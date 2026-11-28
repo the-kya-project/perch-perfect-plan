@@ -3718,7 +3718,7 @@ test.describe("joining the Flock (members switch on, phone)", () => {
 });
 
 test.describe("the community guidelines walk-through (phone)", () => {
-  test("not agreed yet: any way in opens screen 1; Next, Back, the full guidelines and back; agreeing saves the row and opens Today", async ({ browser, baseURL }) => {
+  test("not agreed yet: any way in opens screen 1; Next, Back, the full guidelines and back; agreeing saves the row and opens the Feed", async ({ browser, baseURL }) => {
     const { context, page, state } = await open(browser, baseURL!, { admin: true });
     state.guidelinesAgreed = false;
     // The brief's phone: 390×844 (screens 2 and 3 must fit it without scrolling).
@@ -3775,7 +3775,7 @@ test.describe("the community guidelines walk-through (phone)", () => {
     state.agreeFails = false;
     await page.getByTestId("walkthrough-agree").click();
     await expect(page).toHaveURL(/\/flock$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
     const saved = state.calls.filter((c) => c.fn === "flock_guideline_agreements.insert");
     expect(saved.at(-1)?.args).toEqual({ user_id: expect.any(String), version: 1 });
 

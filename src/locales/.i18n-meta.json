@@ -87,6 +87,18 @@
     "account.helpSupport": {
       "stamp": "b532f2e7415f3fc9"
     },
+    "account.homePostcode": {
+      "stamp": "83e48daf9ca8add3"
+    },
+    "account.homePostcodeHelp": {
+      "stamp": "a045c8928f538f3b"
+    },
+    "account.homePostcodeInvalid": {
+      "stamp": "2e90fe42c86e460e"
+    },
+    "account.homePostcodeRemove": {
+      "stamp": "7a3c74b21c1d6ef1"
+    },
     "account.household": {
       "stamp": "da35ceae68b17eed"
     },
@@ -4413,6 +4425,27 @@
     "dashboard.todayCardThrough": {
       "stamp": "53ad766a42e40f29"
     },
+    "dashboard.weatherAddPostcode": {
+      "stamp": "9e545fdab53bef4c"
+    },
+    "dashboard.weatherColdBody": {
+      "stamp": "74ded28ae1687acd"
+    },
+    "dashboard.weatherColdTitle": {
+      "stamp": "e6dc63615799c9c4"
+    },
+    "dashboard.weatherForecastFor": {
+      "stamp": "fc81a35d96e887d4"
+    },
+    "dashboard.weatherHeatBodyMany": {
+      "stamp": "7359eabd3d28049f"
+    },
+    "dashboard.weatherHeatBodyOne": {
+      "stamp": "7e9c2f84ea75f9ac"
+    },
+    "dashboard.weatherHeatTitle": {
+      "stamp": "ebf86cdd981fb2bd"
+    },
     "dashboard.weighedDaysAgo_one": {
       "stamp": "0e0ad5355508d189"
     },
@@ -5586,9 +5619,6 @@
     "flock.block.action": {
       "stamp": "59d3412166b082d4"
     },
-    "flock.block.andReport": {
-      "stamp": "2c3e8d0bc355f74b"
-    },
     "flock.block.confirm": {
       "stamp": "5db01ee66ef345db"
     },
@@ -5597,15 +5627,6 @@
     },
     "flock.block.line": {
       "stamp": "1ed9489b15ea8987"
-    },
-    "flock.block.reportSend": {
-      "stamp": "7e949d1011e5966e"
-    },
-    "flock.block.reportThanks": {
-      "stamp": "87641f14ad363277"
-    },
-    "flock.block.reportTitle": {
-      "stamp": "2c3e8d0bc355f74b"
     },
     "flock.block.thisMember": {
       "stamp": "41e6150e46734886"
@@ -6342,6 +6363,93 @@
     "flock.events.wherePlaceholder": {
       "stamp": "6e6a60aa8ac616c4"
     },
+    "flock.flag.backToFeed": {
+      "stamp": "d97fb6a91f09f8ac"
+    },
+    "flock.flag.blockLine": {
+      "stamp": "58fd09aee8cf91ba"
+    },
+    "flock.flag.careStandards": {
+      "stamp": "c326c54f890756aa"
+    },
+    "flock.flag.careStandardsLine": {
+      "stamp": "95d97bd87aa8c5ef"
+    },
+    "flock.flag.done": {
+      "stamp": "3e00dbef8dddb12e"
+    },
+    "flock.flag.error": {
+      "stamp": "9e36190421ae8520"
+    },
+    "flock.flag.harmful": {
+      "stamp": "1c2b0c0383db80d1"
+    },
+    "flock.flag.harmfulLine": {
+      "stamp": "8ea0d1bbca3df71e"
+    },
+    "flock.flag.line": {
+      "stamp": "a890e7260956a4eb"
+    },
+    "flock.flag.noteLabel": {
+      "stamp": "61a8b5503ed98a7b"
+    },
+    "flock.flag.notePlaceholder": {
+      "stamp": "bf739b41ff4b2090"
+    },
+    "flock.flag.optionLine": {
+      "stamp": "38bbffd75c121c51"
+    },
+    "flock.flag.optionsTitle": {
+      "stamp": "db3ee8fc77c38cb4"
+    },
+    "flock.flag.other": {
+      "stamp": "b613b408cb5cecde"
+    },
+    "flock.flag.otherLine": {
+      "stamp": "5501721d8b1cd923"
+    },
+    "flock.flag.reason": {
+      "stamp": "4563b086e0fe9b7a"
+    },
+    "flock.flag.send": {
+      "stamp": "0c439d81dcc22db4"
+    },
+    "flock.flag.sending": {
+      "stamp": "2696b1cead25f426"
+    },
+    "flock.flag.sentHarmful": {
+      "stamp": "dda18fe5eed5daa5"
+    },
+    "flock.flag.sentLine": {
+      "stamp": "745788757354b531"
+    },
+    "flock.flag.sentOther": {
+      "stamp": "e610388fe4edb086"
+    },
+    "flock.flag.sentTitle": {
+      "stamp": "38663cabdc7079c3"
+    },
+    "flock.flag.spam": {
+      "stamp": "01ea0473fe6d4010"
+    },
+    "flock.flag.spamLine": {
+      "stamp": "ca983f38a7c8d0a7"
+    },
+    "flock.flag.thisComment": {
+      "stamp": "a5a026e04650cd4e"
+    },
+    "flock.flag.thisPost": {
+      "stamp": "a491a4bd13211570"
+    },
+    "flock.flag.thisSkill": {
+      "stamp": "2e5907efdc5dab97"
+    },
+    "flock.flag.thisUpdate": {
+      "stamp": "8f8fe16ef0e230c0"
+    },
+    "flock.flag.title": {
+      "stamp": "d84385855c6d8877"
+    },
     "flock.founders.badgeLink": {
       "stamp": "27238ccdc35ee27e"
     },
@@ -6384,62 +6492,20 @@
     "flock.founders.toggleTitle": {
       "stamp": "df7f09f36005bac2"
     },
-    "flock.guidelines.birds": {
-      "stamp": "951c3a011fa90992"
-    },
-    "flock.guidelines.birdsTitle": {
-      "stamp": "b4645197a14e8c3d"
-    },
-    "flock.guidelines.closing": {
-      "stamp": "09d47ebadbf26409"
-    },
     "flock.guidelines.contact": {
       "stamp": "5f3cd0f59730cd42"
     },
     "flock.guidelines.contactTitle": {
       "stamp": "60e8c05075141b32"
     },
-    "flock.guidelines.intro": {
-      "stamp": "605d625c08debca6"
-    },
-    "flock.guidelines.introTitle": {
-      "stamp": "140befe03dd62379"
-    },
-    "flock.guidelines.kind": {
-      "stamp": "e7da92afd4366956"
-    },
-    "flock.guidelines.kindTitle": {
-      "stamp": "87cc78f60db86214"
-    },
     "flock.guidelines.line": {
       "stamp": "7f7a06f2ee90243d"
     },
-    "flock.guidelines.meetups": {
-      "stamp": "f0f986d6de1d73bf"
-    },
-    "flock.guidelines.meetupsTitle": {
-      "stamp": "b796265f3826bf27"
-    },
-    "flock.guidelines.selling": {
-      "stamp": "d9cd42dc6bb0ae1f"
-    },
-    "flock.guidelines.sellingTitle": {
-      "stamp": "fe4bb714553625b7"
+    "flock.guidelines.questions": {
+      "stamp": "b9255034c3c363f4"
     },
     "flock.guidelines.title": {
       "stamp": "a889d350d44fd611"
-    },
-    "flock.guidelines.vet": {
-      "stamp": "0ecf50f9fab187a7"
-    },
-    "flock.guidelines.vetTitle": {
-      "stamp": "bc36f42ef15de2c5"
-    },
-    "flock.guidelines.yours": {
-      "stamp": "12d4b143cb9316f7"
-    },
-    "flock.guidelines.yoursTitle": {
-      "stamp": "e5ca3f1670b4f375"
     },
     "flock.idea.addPhoto": {
       "stamp": "bc3fa4206acaa8d8"
@@ -6618,9 +6684,6 @@
     "flock.join.adult": {
       "stamp": "2eb92243c0818e86"
     },
-    "flock.join.agree": {
-      "stamp": "85c0f3fbabb5dcde"
-    },
     "flock.join.back": {
       "stamp": "4c3870f0cd196078"
     },
@@ -6633,17 +6696,14 @@
     "flock.join.error": {
       "stamp": "9f13d034dd701c4b"
     },
-    "flock.join.guidelinesHint": {
-      "stamp": "aaf661b79dcf4fbc"
-    },
-    "flock.join.line": {
-      "stamp": "cabc13d8108b5517"
+    "flock.join.lineChapter": {
+      "stamp": "709ad83618ee8c00"
     },
     "flock.join.loading": {
       "stamp": "9038593a5fbeca26"
     },
-    "flock.join.needBoth": {
-      "stamp": "f592d07301fea4ea"
+    "flock.join.needAdult": {
+      "stamp": "1a434d21b2f1530d"
     },
     "flock.join.needRegion": {
       "stamp": "3edff57cfe3fcca7"
@@ -6656,6 +6716,9 @@
     },
     "flock.join.outdated": {
       "stamp": "e22317bb372d004a"
+    },
+    "flock.join.readGuidelines": {
+      "stamp": "ad06937e04eefbd6"
     },
     "flock.join.rescueApproved": {
       "stamp": "2f6a6ad5bc1185e0"
@@ -8808,56 +8871,11 @@
     "flock.region.title": {
       "stamp": "d6fe4c89a4c4554c"
     },
-    "flock.report.action": {
-      "stamp": "05aa0849e046abe7"
-    },
-    "flock.report.close": {
-      "stamp": "3e00dbef8dddb12e"
-    },
-    "flock.report.error": {
-      "stamp": "f2d02bc7a3fc804b"
-    },
-    "flock.report.noteLabel": {
-      "stamp": "3f1bed5c6115b329"
-    },
-    "flock.report.other": {
-      "stamp": "b613b408cb5cecde"
-    },
-    "flock.report.send": {
-      "stamp": "a6ed0e5e38765e5a"
-    },
-    "flock.report.sending": {
-      "stamp": "2696b1cead25f426"
-    },
-    "flock.report.spam": {
-      "stamp": "01ea0473fe6d4010"
-    },
-    "flock.report.thanks": {
-      "stamp": "7e419455236c10ed"
-    },
-    "flock.report.thanksTitle": {
-      "stamp": "da7bd69e33a43661"
-    },
-    "flock.report.titleComment": {
-      "stamp": "1a4c2414d15bb1bc"
-    },
-    "flock.report.titlePost": {
-      "stamp": "4d936f557be8f865"
-    },
-    "flock.report.titleSkill": {
-      "stamp": "e551d76c0c147ad5"
-    },
-    "flock.report.titleUpdate": {
-      "stamp": "572cb3de2ddaa1a4"
-    },
     "flock.report.unkind": {
       "stamp": "ebd45b5c61fd4195"
     },
     "flock.report.unsafe": {
       "stamp": "bb63ebd86a101048"
-    },
-    "flock.report.why": {
-      "stamp": "d94b4e21020cf10c"
     },
     "flock.rescue.about": {
       "stamp": "a2e7106934a9cb18"
@@ -9239,6 +9257,141 @@
     },
     "flock.review.title": {
       "stamp": "51e347b04e379cae"
+    },
+    "flock.rules.believe.basics": {
+      "stamp": "87b32d8a30547b3e"
+    },
+    "flock.rules.believe.bridge": {
+      "stamp": "aca1c7c11f9f8163"
+    },
+    "flock.rules.believe.bridgeLead": {
+      "stamp": "f9c28373ead23ec6"
+    },
+    "flock.rules.believe.diet": {
+      "stamp": "6e8fbdbf48a0ba0f"
+    },
+    "flock.rules.believe.flight": {
+      "stamp": "eae75c84e684992b"
+    },
+    "flock.rules.believe.husbandry": {
+      "stamp": "af7223c6d709e2e7"
+    },
+    "flock.rules.believe.intro": {
+      "stamp": "8709e6b9067af4db"
+    },
+    "flock.rules.believe.standardsLead": {
+      "stamp": "353ded44691d1e2f"
+    },
+    "flock.rules.believe.table": {
+      "stamp": "a63622df6b43d0b8"
+    },
+    "flock.rules.believe.tableLead": {
+      "stamp": "4652cf958c0f210f"
+    },
+    "flock.rules.believe.title": {
+      "stamp": "936826eb86faeae0"
+    },
+    "flock.rules.believe.training": {
+      "stamp": "99f45281f200a885"
+    },
+    "flock.rules.believe.vet": {
+      "stamp": "90fe6aed3c559b8a"
+    },
+    "flock.rules.believe.vetLead": {
+      "stamp": "6872b6530badac47"
+    },
+    "flock.rules.believe.wild": {
+      "stamp": "e21e849d6c8984cf"
+    },
+    "flock.rules.believe.wildLead": {
+      "stamp": "5882a4f73aa563b0"
+    },
+    "flock.rules.rules.age": {
+      "stamp": "743275ccb28b29a4"
+    },
+    "flock.rules.rules.broken": {
+      "stamp": "6fc33bda19d53da2"
+    },
+    "flock.rules.rules.brokenLead": {
+      "stamp": "6bd1e4e7683092b2"
+    },
+    "flock.rules.rules.clipping": {
+      "stamp": "914cb29b8d15181e"
+    },
+    "flock.rules.rules.harassment": {
+      "stamp": "711ce48025cb7b3c"
+    },
+    "flock.rules.rules.harm": {
+      "stamp": "9bf567b9b63c9a42"
+    },
+    "flock.rules.rules.intro": {
+      "stamp": "0c5a3023fad7142a"
+    },
+    "flock.rules.rules.medical": {
+      "stamp": "37e323253ccb9ab7"
+    },
+    "flock.rules.rules.objectionable": {
+      "stamp": "3cc83374264bdb00"
+    },
+    "flock.rules.rules.personal": {
+      "stamp": "82d8b4809c5ba34f"
+    },
+    "flock.rules.rules.selling": {
+      "stamp": "cd9fd7fc4e29bd08"
+    },
+    "flock.rules.rules.spam": {
+      "stamp": "7e510ef34cdf81d9"
+    },
+    "flock.rules.rules.title": {
+      "stamp": "ad80903331370437"
+    },
+    "flock.rules.treat.experience": {
+      "stamp": "2be6456958d5d9aa"
+    },
+    "flock.rules.treat.feedback": {
+      "stamp": "32eeee8270017429"
+    },
+    "flock.rules.treat.intent": {
+      "stamp": "0e5c5827e465a957"
+    },
+    "flock.rules.treat.intro": {
+      "stamp": "f73c025ff4b24586"
+    },
+    "flock.rules.treat.kind": {
+      "stamp": "fdfee29662e822fc"
+    },
+    "flock.rules.treat.pileOn": {
+      "stamp": "68193878717dc6b6"
+    },
+    "flock.rules.treat.privacy": {
+      "stamp": "41a8989e260bba5b"
+    },
+    "flock.rules.treat.title": {
+      "stamp": "ea17fc462f30fdc5"
+    },
+    "flock.rules.works.chapter": {
+      "stamp": "c6f8de8c14241626"
+    },
+    "flock.rules.works.contact": {
+      "stamp": "c1a0bab271d296db"
+    },
+    "flock.rules.works.flagging": {
+      "stamp": "8517713e2df530f7"
+    },
+    "flock.rules.works.journeys": {
+      "stamp": "2c625761c8963eb8"
+    },
+    "flock.rules.works.private": {
+      "stamp": "169a8364d425508c"
+    },
+    "flock.rules.works.review": {
+      "stamp": "b16d2f4b0f7262be"
+    },
+    "flock.rules.works.spaces": {
+      "stamp": "a1e37277d57c74f0"
+    },
+    "flock.rules.works.title": {
+      "stamp": "5aad3200792a6102"
     },
     "flock.setup.birds": {
       "stamp": "692c3c7504ca0f64"
@@ -9722,6 +9875,138 @@
     },
     "flock.votesAdmin.voteCount_other": {
       "stamp": "003289b6cdd01fc6"
+    },
+    "flock.walkthrough.back": {
+      "stamp": "5001815e48b3af8b"
+    },
+    "flock.walkthrough.close": {
+      "stamp": "d981ee660d866d8c"
+    },
+    "flock.walkthrough.next": {
+      "stamp": "1968e42a073fd8cb"
+    },
+    "flock.walkthrough.one.advocateTitle": {
+      "stamp": "7cc38dc6db15d028"
+    },
+    "flock.walkthrough.one.bridgeBody": {
+      "stamp": "0017b0e7bbb6198e"
+    },
+    "flock.walkthrough.one.bridgeTitle": {
+      "stamp": "ceac24175633f437"
+    },
+    "flock.walkthrough.one.conservationists": {
+      "stamp": "81786d7a31d0e314"
+    },
+    "flock.walkthrough.one.diet": {
+      "stamp": "7790ab0d8e034830"
+    },
+    "flock.walkthrough.one.dietTitle": {
+      "stamp": "03dcec5e267a7c2e"
+    },
+    "flock.walkthrough.one.flight": {
+      "stamp": "7d90d96de4981155"
+    },
+    "flock.walkthrough.one.flightTitle": {
+      "stamp": "2b81273e0c836923"
+    },
+    "flock.walkthrough.one.husbandry": {
+      "stamp": "0fb7f18bebbec103"
+    },
+    "flock.walkthrough.one.husbandryTitle": {
+      "stamp": "641f4c8ce62b157e"
+    },
+    "flock.walkthrough.one.line": {
+      "stamp": "1d9ac42ae359df50"
+    },
+    "flock.walkthrough.one.owners": {
+      "stamp": "0a1d1fceb3cef1bd"
+    },
+    "flock.walkthrough.one.researchers": {
+      "stamp": "8a16045b31c290bd"
+    },
+    "flock.walkthrough.one.tableBody": {
+      "stamp": "5e10a1846cb1f693"
+    },
+    "flock.walkthrough.one.tableTitle": {
+      "stamp": "729e0a5d3fc46128"
+    },
+    "flock.walkthrough.one.title": {
+      "stamp": "140befe03dd62379"
+    },
+    "flock.walkthrough.one.training": {
+      "stamp": "64e7877061ec0074"
+    },
+    "flock.walkthrough.one.trainingTitle": {
+      "stamp": "94ab2874ca58dcbf"
+    },
+    "flock.walkthrough.progress": {
+      "stamp": "c836c28b787d9440"
+    },
+    "flock.walkthrough.promise1": {
+      "stamp": "48b5f80566c7182f"
+    },
+    "flock.walkthrough.promise2": {
+      "stamp": "fd17cc96b2898c99"
+    },
+    "flock.walkthrough.promise3": {
+      "stamp": "6ee626cf8f928846"
+    },
+    "flock.walkthrough.promise4": {
+      "stamp": "f8dccbeb0f6340c9"
+    },
+    "flock.walkthrough.promise5": {
+      "stamp": "89740a1e4a495a5c"
+    },
+    "flock.walkthrough.promise6": {
+      "stamp": "7c4c1bc838573c37"
+    },
+    "flock.walkthrough.three.agree": {
+      "stamp": "fc7d70b1f99960b0"
+    },
+    "flock.walkthrough.three.failed": {
+      "stamp": "bdb3991fed11bd6d"
+    },
+    "flock.walkthrough.three.line": {
+      "stamp": "c7b701e9e2256679"
+    },
+    "flock.walkthrough.three.readFull": {
+      "stamp": "729b8fd78723fd85"
+    },
+    "flock.walkthrough.three.saving": {
+      "stamp": "0b998d1b1ad7ec9e"
+    },
+    "flock.walkthrough.three.title": {
+      "stamp": "1b1a3a7ddc6f4664"
+    },
+    "flock.walkthrough.two.feedback": {
+      "stamp": "83d98e1cc2babe14"
+    },
+    "flock.walkthrough.two.feedbackTitle": {
+      "stamp": "feb02f2009b587c8"
+    },
+    "flock.walkthrough.two.flag": {
+      "stamp": "4dcf1051f086c6ce"
+    },
+    "flock.walkthrough.two.flagTitle": {
+      "stamp": "37d3f8b8b0e10dde"
+    },
+    "flock.walkthrough.two.line": {
+      "stamp": "ccc7b7f875b60f81"
+    },
+    "flock.walkthrough.two.private": {
+      "stamp": "15d444222ee9e8d3"
+    },
+    "flock.walkthrough.two.privateTitle": {
+      "stamp": "c8925a4bed2eaa39"
+    },
+    "flock.walkthrough.two.title": {
+      "stamp": "ede1004ebe42cfd4"
+    },
+    "flock.walkthrough.two.vet": {
+      "stamp": "90fe6aed3c559b8a"
+    },
+    "flock.walkthrough.two.vetTitle": {
+      "stamp": "2008c994800d5745"
     },
     "flock.welcome.cta": {
       "stamp": "f160137413e889d1"
