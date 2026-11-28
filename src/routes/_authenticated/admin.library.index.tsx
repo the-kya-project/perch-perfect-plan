@@ -3,7 +3,7 @@ import { Loader2, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { K, KyaBackRow, KyaBody, KyaHeader, KyaPage, KyaTitle } from "@/components/kya";
 import { AdminOnly } from "@/components/flock/AdminOnly";
-import { ResourceTypeIcon, resourceTypeLabel } from "@/components/flock/LibraryParts";
+import { episodeLabel, ResourceTypeIcon, resourceTypeLabel } from "@/components/flock/LibraryParts";
 import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
 import { useIsAdmin } from "@/lib/flockData";
 import { useAdminLibrary } from "@/lib/flockLibrary";
@@ -59,7 +59,8 @@ function AdminLibrary() {
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate text-[15px] font-[700]">{r.title || t("flock.library.untitled", "Untitled")}</span>
                           <span className="truncate text-[12.5px]" style={{ color: K.quiet }}>
-                            {[resourceTypeLabel(t, r.resource_type), r.vet_reviewed ? t("flock.library.vetShort", "Vet reviewed") : null,
+                            {[resourceTypeLabel(t, r.resource_type), r.series_name ? [r.series_name, episodeLabel(t, r.episode_number)].filter(Boolean).join(" ") : null,
+                              r.vet_reviewed ? t("flock.library.vetShort", "Vet reviewed") : null,
                               t("flock.libraryAdmin.edited", "Edited {{day}}", { day: day(r.updated_at) })].filter(Boolean).join(" · ")}
                           </span>
                         </span>

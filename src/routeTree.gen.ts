@@ -126,6 +126,7 @@ import { Route as AuthenticatedFlockJourneysSkillsRouteImport } from './routes/_
 import { Route as AuthenticatedFlockJourneysStartRouteImport } from './routes/_authenticated/flock.journeys.start'
 import { Route as AuthenticatedFlockLibraryIndexRouteImport } from './routes/_authenticated/flock.library.index'
 import { Route as AuthenticatedFlockLibraryResourceIdRouteImport } from './routes/_authenticated/flock.library.$resourceId'
+import { Route as AuthenticatedFlockLibrarySeriesRouteImport } from './routes/_authenticated/flock.library.series'
 import { Route as AuthenticatedFlockMembersIndexRouteImport } from './routes/_authenticated/flock.members.index'
 import { Route as AuthenticatedFlockMembersUserIdRouteImport } from './routes/_authenticated/flock.members.$userId'
 import { Route as AuthenticatedFlockPodsIndexRouteImport } from './routes/_authenticated/flock.pods.index'
@@ -816,6 +817,12 @@ const AuthenticatedFlockLibraryResourceIdRoute =
     path: '/library/$resourceId',
     getParentRoute: () => AuthenticatedFlockRoute,
   } as any)
+const AuthenticatedFlockLibrarySeriesRoute =
+  AuthenticatedFlockLibrarySeriesRouteImport.update({
+    id: '/library/series',
+    path: '/library/series',
+    getParentRoute: () => AuthenticatedFlockRoute,
+  } as any)
 const AuthenticatedFlockMembersIndexRoute =
   AuthenticatedFlockMembersIndexRouteImport.update({
     id: '/members/',
@@ -1201,6 +1208,7 @@ export interface FileRoutesByFullPath {
   '/flock/journeys/skills': typeof AuthenticatedFlockJourneysSkillsRoute
   '/flock/journeys/start': typeof AuthenticatedFlockJourneysStartRoute
   '/flock/library/$resourceId': typeof AuthenticatedFlockLibraryResourceIdRoute
+  '/flock/library/series': typeof AuthenticatedFlockLibrarySeriesRoute
   '/flock/members/$userId': typeof AuthenticatedFlockMembersUserIdRoute
   '/flock/post/new': typeof AuthenticatedFlockPostNewRoute
   '/flock/votes/$voteId': typeof AuthenticatedFlockVotesVoteIdRoute
@@ -1358,6 +1366,7 @@ export interface FileRoutesByTo {
   '/flock/journeys/skills': typeof AuthenticatedFlockJourneysSkillsRoute
   '/flock/journeys/start': typeof AuthenticatedFlockJourneysStartRoute
   '/flock/library/$resourceId': typeof AuthenticatedFlockLibraryResourceIdRoute
+  '/flock/library/series': typeof AuthenticatedFlockLibrarySeriesRoute
   '/flock/members/$userId': typeof AuthenticatedFlockMembersUserIdRoute
   '/flock/post/new': typeof AuthenticatedFlockPostNewRoute
   '/flock/votes/$voteId': typeof AuthenticatedFlockVotesVoteIdRoute
@@ -1524,6 +1533,7 @@ export interface FileRoutesById {
   '/_authenticated/flock/journeys/skills': typeof AuthenticatedFlockJourneysSkillsRoute
   '/_authenticated/flock/journeys/start': typeof AuthenticatedFlockJourneysStartRoute
   '/_authenticated/flock/library/$resourceId': typeof AuthenticatedFlockLibraryResourceIdRoute
+  '/_authenticated/flock/library/series': typeof AuthenticatedFlockLibrarySeriesRoute
   '/_authenticated/flock/members/$userId': typeof AuthenticatedFlockMembersUserIdRoute
   '/_authenticated/flock/post/new': typeof AuthenticatedFlockPostNewRoute
   '/_authenticated/flock/votes/$voteId': typeof AuthenticatedFlockVotesVoteIdRoute
@@ -1690,6 +1700,7 @@ export interface FileRouteTypes {
     | '/flock/journeys/skills'
     | '/flock/journeys/start'
     | '/flock/library/$resourceId'
+    | '/flock/library/series'
     | '/flock/members/$userId'
     | '/flock/post/new'
     | '/flock/votes/$voteId'
@@ -1847,6 +1858,7 @@ export interface FileRouteTypes {
     | '/flock/journeys/skills'
     | '/flock/journeys/start'
     | '/flock/library/$resourceId'
+    | '/flock/library/series'
     | '/flock/members/$userId'
     | '/flock/post/new'
     | '/flock/votes/$voteId'
@@ -2012,6 +2024,7 @@ export interface FileRouteTypes {
     | '/_authenticated/flock/journeys/skills'
     | '/_authenticated/flock/journeys/start'
     | '/_authenticated/flock/library/$resourceId'
+    | '/_authenticated/flock/library/series'
     | '/_authenticated/flock/members/$userId'
     | '/_authenticated/flock/post/new'
     | '/_authenticated/flock/votes/$voteId'
@@ -2933,6 +2946,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFlockLibraryResourceIdRouteImport
       parentRoute: typeof AuthenticatedFlockRoute
     }
+    '/_authenticated/flock/library/series': {
+      id: '/_authenticated/flock/library/series'
+      path: '/library/series'
+      fullPath: '/flock/library/series'
+      preLoaderRoute: typeof AuthenticatedFlockLibrarySeriesRouteImport
+      parentRoute: typeof AuthenticatedFlockRoute
+    }
     '/_authenticated/flock/members/': {
       id: '/_authenticated/flock/members/'
       path: '/members'
@@ -3295,6 +3315,7 @@ interface AuthenticatedFlockRouteChildren {
   AuthenticatedFlockJourneysSkillsRoute: typeof AuthenticatedFlockJourneysSkillsRoute
   AuthenticatedFlockJourneysStartRoute: typeof AuthenticatedFlockJourneysStartRoute
   AuthenticatedFlockLibraryResourceIdRoute: typeof AuthenticatedFlockLibraryResourceIdRoute
+  AuthenticatedFlockLibrarySeriesRoute: typeof AuthenticatedFlockLibrarySeriesRoute
   AuthenticatedFlockMembersUserIdRoute: typeof AuthenticatedFlockMembersUserIdRoute
   AuthenticatedFlockPostNewRoute: typeof AuthenticatedFlockPostNewRoute
   AuthenticatedFlockVotesVoteIdRoute: typeof AuthenticatedFlockVotesVoteIdRoute
@@ -3348,6 +3369,7 @@ const AuthenticatedFlockRouteChildren: AuthenticatedFlockRouteChildren = {
   AuthenticatedFlockJourneysStartRoute: AuthenticatedFlockJourneysStartRoute,
   AuthenticatedFlockLibraryResourceIdRoute:
     AuthenticatedFlockLibraryResourceIdRoute,
+  AuthenticatedFlockLibrarySeriesRoute: AuthenticatedFlockLibrarySeriesRoute,
   AuthenticatedFlockMembersUserIdRoute: AuthenticatedFlockMembersUserIdRoute,
   AuthenticatedFlockPostNewRoute: AuthenticatedFlockPostNewRoute,
   AuthenticatedFlockVotesVoteIdRoute: AuthenticatedFlockVotesVoteIdRoute,

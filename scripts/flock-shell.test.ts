@@ -22,7 +22,10 @@ import {
   LIBRARY_RESOURCE_TYPES, resourceTypeFor,
 } from "@/lib/flockNav";
 import { parseBody, parseInline, plainText, safeHref } from "@/lib/libraryMarkdown";
-import { normalizeUrl, publishProblems, speciesFromText } from "@/lib/flockLibraryRules";
+import {
+  episodeFromText, groupLibraryResults, LIBRARY_VIDEO_MAX_BYTES, LIBRARY_VIDEO_MAX_SECONDS, nextEpisode, normalizeUrl, publishProblems, seriesKey,
+  speciesFromText, videoFileProblem,
+} from "@/lib/flockLibraryRules";
 import { birdsLine, filterRoster, speciesGroup, topGroups } from "@/lib/flockMembers";
 import { TALLEST, WIDEST, jpegSize, photoFrame } from "@/lib/flockPhotos";
 import { CARD_MARK, CARD_SIZES, canMakeJourneyCard, cardFileName, layoutJourneyCard } from "@/lib/journeyCard";
@@ -222,8 +225,62 @@ check("library editing: species tags, links and what publishing needs", () => {
   const ok = { title: "T", summary: "S", topics: ["diet"], resource_type: "guide" as const, external_url: null };
   assert.deepEqual(publishProblems(ok), []);
   assert.deepEqual(publishProblems({ ...ok, title: " ", summary: "", topics: [] }), ["title", "summary", "topics"]);
-  assert.deepEqual(publishProblems({ ...ok, resource_type: "video" }), ["url"]);
+  // A video needs an upload or a web link; a link needs its web link.
+  assert.deepEqual(publishProblems({ ...ok, resource_type: "video" }), ["video"]);
+  assert.deepEqual(publishProblems({ ...ok, resource_type: "video", external_url: "https://vimeo.com/1" }), []);
+  assert.deepEqual(publishProblems({ ...ok, resource_type: "video", video_ref: "cfstream:abc12345" }), []);
+  assert.deepEqual(publishProblems({ ...ok, resource_type: "link" }), ["url"]);
   assert.deepEqual(publishProblems({ ...ok, resource_type: "link", external_url: "https://x.org" }), []);
+  // An uploaded video publishes once it's ready; unknown status doesn't block.
+  assert.deepEqual(publishProblems({ ...ok, resource_type: "video", video_ref: "cfstream:abc12345" }, { videoReady: false }), ["processing"]);
+  assert.deepEqual(publishProblems({ ...ok, resource_type: "video", video_ref: "cfstream:abc12345" }, { videoReady: true }), []);
+  // The database's publish rule says the same (20261128230000_flock_library_videos).
+  const sql = readFileSync("supabase/migrations/20261128230000_flock_library_videos.sql", "utf8");
+  assert.match(sql, /resource_type <> 'video' or external_url is not null or video_ref is not null/);
+  assert.match(sql, /resource_type <> 'link' or external_url is not null/);
+});
+check("library videos: 15 minutes and 2 GB, their own limits; clip limits unchanged", () => {
+  assert.equal(LIBRARY_VIDEO_MAX_SECONDS, 900);
+  assert.equal(LIBRARY_VIDEO_MAX_BYTES, 2 * 1024 ** 3);
+  const f = { type: "video/mp4", name: "ep2.mp4", size: 300 * 1024 ** 2, seconds: 240 };
+  assert.equal(videoFileProblem(f), null);
+  assert.equal(videoFileProblem({ ...f, type: "", name: "ep2.MOV" }), null);
+  assert.equal(videoFileProblem({ ...f, seconds: null }), null);
+  assert.equal(videoFileProblem({ ...f, type: "image/jpeg", name: "x.jpg" }), "type");
+  assert.equal(videoFileProblem({ ...f, size: LIBRARY_VIDEO_MAX_BYTES + 1 }), "size");
+  assert.equal(videoFileProblem({ ...f, seconds: 15 * 60 + 30 }), "length");
+  assert.equal(videoFileProblem({ ...f, seconds: 15 * 60 }), null);
+  // The upload tells Cloudflare the library's own cap; the care app's and
+  // journeys' clip caps live elsewhere and stay as they were.
+  const fn = readFileSync("src/lib/libraryVideo.functions.ts", "utf8");
+  assert.match(fn, /maxDurationSeconds: LIBRARY_VIDEO_MAX_SECONDS/);
+  assert.match(fn, /assertAdmin\(\(context as any\)\.supabase\);\n    if \(data\.uploadLength > LIBRARY_VIDEO_MAX_BYTES\)/);
+  assert.match(readFileSync("src/lib/clips.functions.ts", "utf8"), /const MAX_CLIP_SECONDS = 60;/);
+});
+check("library series: one card per series, episodes in order, next episode", () => {
+  assert.equal(seriesKey("  Kya's   Story "), "kya's story");
+  assert.equal(seriesKey(" "), null);
+  assert.equal(episodeFromText(" 2 "), 2);
+  assert.equal(episodeFromText("0"), null);
+  assert.equal(episodeFromText("1000"), null);
+  assert.equal(episodeFromText("2a"), null);
+  const r = (id: string, series: string | null, ep: number | null, at: string, count: number | null = null) =>
+    ({ id, series_name: series, series_count: count, episode_number: ep, published_at: at });
+  // Newest first, as flock_library_search returns them.
+  const list = [
+    r("e3", "kya's story", 3, "2026-11-28", 3), r("g", null, null, "2026-11-27"), r("e1", "Kya's story", 1, "2026-11-26", 3),
+    r("x", "Other", null, "2026-11-25", 1), r("e2", "Kya's  story", 2, "2026-11-24", 3),
+  ];
+  const items = groupLibraryResults(list);
+  assert.deepEqual(items.map((i) => (i.kind === "series" ? `series:${i.name}:${i.count}` : i.resource.id)), ["series:Kya's story:3", "g", "series:Other:1"]);
+  const kya = items[0] as Extract<(typeof items)[number], { kind: "series" }>;
+  assert.deepEqual(kya.episodes.map((e) => e.id), ["e1", "e2", "e3"]);
+  assert.equal(nextEpisode(kya.episodes, "e1")?.id, "e2");
+  assert.equal(nextEpisode(kya.episodes, "e3"), null);
+  // Unnumbered episodes come after numbered ones, oldest first.
+  const mixed = [r("b", "S", null, "2026-11-02"), r("a", "S", null, "2026-11-01"), r("n", "S", 5, "2026-11-03")];
+  assert.equal(nextEpisode(mixed, "n")?.id, "a");
+  assert.equal(nextEpisode(mixed, "a")?.id, "b");
 });
 check("library search text: trimmed to 100 characters, blank is none", () => {
   assert.equal(pickQuery("pellets"), "pellets");

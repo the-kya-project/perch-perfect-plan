@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Camera, Eye, FileText, Loader2, Pencil, Trash2 } from "lucide-react";
+import { Camera, Eye, FileText, Film, Loader2, Pencil, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { K, KyaBackRow, KyaBody, KyaField, KyaHeader, KyaPage, KyaPrimaryButton, KyaSecondaryButton, KyaSwitch, KyaTitle } from "@/components/kya";
 import { AdminOnly } from "@/components/flock/AdminOnly";
@@ -9,9 +9,10 @@ import { ResourceView, resourceTypeLabel, subjectLabel } from "@/components/floc
 import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
 import { useIsAdmin } from "@/lib/flockData";
 import {
-  deleteResource, emptyDraft, LibraryFileError, normalizeUrl, publishProblems, removeLibraryFiles, saveResource, speciesFromText,
-  libraryKeys, uploadCover, uploadPdf, useAdminResource, useInvalidateLibrary, useLibraryFileUrls,
-  type LibraryStatus, type PublishProblem, type ResourceDraft,
+  deleteResource, emptyDraft, episodeFromText, LibraryFileError, normalizeUrl, publishProblems, readVideoSeconds, removeLibraryFiles,
+  removeLibraryVideos, saveResource, speciesFromText, uploadLibraryVideo, UploadCancelled, videoFileProblem,
+  libraryKeys, uploadCover, uploadPdf, useAdminResource, useInvalidateLibrary, useLibraryFileUrls, useLibraryUploadStatus,
+  type LibraryStatus, type PublishProblem, type ResourceDraft, type VideoFileProblem,
 } from "@/lib/flockLibrary";
 import { LIBRARY_RESOURCE_TYPES, LIBRARY_SUBJECTS } from "@/lib/flockNav";
 import { useFormInProgress } from "@/lib/formsInProgress";
@@ -19,8 +20,11 @@ import type { TFunction } from "i18next";
 
 // Writing one library resource: edit, preview (exactly what members will
 // see), save as a draft, publish, unpublish, delete; a cover photo and a PDF
-// in the private flock-library bucket. "new" makes a new one. Behind the
-// Flock gate, then admins only; RLS refuses everyone else on every call.
+// in the private flock-library bucket; for a video, an uploaded video on
+// Cloudflare Stream (up to 15 minutes and 2 GB, resumable), which can be
+// saved as a draft while Cloudflare is still processing it, and publishes once
+// it's ready. "new" makes a new one. Behind the Flock gate, then admins only;
+// RLS and the server functions refuse everyone else on every call.
 export const Route = createFileRoute("/_authenticated/admin/library/$resourceId")({
   head: () => ({ meta: [{ title: "Edit resource — Kya & Co." }, { name: "robots", content: "noindex,nofollow" }] }),
   beforeLoad: async ({ context }) => {
@@ -66,40 +70,75 @@ function problemLabel(t: TFunction, p: PublishProblem): string {
     case "title": return t("flock.libraryAdmin.problemTitle", "a title");
     case "summary": return t("flock.libraryAdmin.problemSummary", "a short summary");
     case "topics": return t("flock.libraryAdmin.problemTopics", "at least one topic");
-    case "url": return t("flock.libraryAdmin.problemUrl", "the web link (videos and links need one)");
+    case "url": return t("flock.libraryAdmin.problemLink", "the web link (links need one)");
+    case "video": return t("flock.libraryAdmin.problemVideo", "a video upload or a web link");
+    case "processing": return t("flock.libraryAdmin.problemProcessing", "a moment for the video to finish processing");
   }
+}
+
+function videoProblemText(t: TFunction, p: VideoFileProblem): string {
+  switch (p) {
+    case "type": return t("flock.libraryAdmin.videoNotVideo", "That isn't a video file. Choose an MP4 or MOV.");
+    case "size": return t("flock.libraryAdmin.videoTooBig", "That video is over 2 GB. Export a smaller file and try again.");
+    case "length": return t("flock.libraryAdmin.videoTooLong", "That video is over 15 minutes. Library videos can be up to 15 minutes.");
+  }
+}
+
+// False only in a Vercel preview built without Cloudflare Stream credentials.
+const VIDEO_UPLOADS = typeof __KYA_CLIPS_AVAILABLE__ === "undefined" || __KYA_CLIPS_AVAILABLE__ !== false;
+
+function videoUploadError(t: TFunction, e: unknown): string {
+  const m = String((e as { message?: string })?.message ?? "");
+  if (/not configured/i.test(m)) return t("flock.libraryAdmin.videoNotSetUp", "Video uploads aren't set up here yet.");
+  return `${t("flock.libraryAdmin.videoUploadFailed", "The upload didn't finish. Check your connection and try again.")}${m ? ` (${m.slice(0, 120)})` : ""}`;
 }
 
 function Editor({ initial, onCreated }: { initial: ResourceDraft; onCreated: (d: ResourceDraft) => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const invalidate = useInvalidateLibrary();
-  const ids = { title: useId(), summary: useId(), body: useId(), species: useId(), url: useId(), reviewer: useId(), reviewedOn: useId() };
+  const ids = { title: useId(), summary: useId(), body: useId(), species: useId(), url: useId(), reviewer: useId(), reviewedOn: useId(), series: useId(), episode: useId() };
   const [d, setD] = useState<ResourceDraft>(initial);
   // What's saved in the database, to know which files a save replaces.
   const saved = useRef<ResourceDraft>(initial);
   const [speciesText, setSpeciesText] = useState(initial.species.join(", "));
   const [urlText, setUrlText] = useState(initial.external_url ?? "");
+  const [seriesText, setSeriesText] = useState(initial.series_name ?? "");
+  const [episodeText, setEpisodeText] = useState(initial.episode_number != null ? String(initial.episode_number) : "");
+  const [upload, setUpload] = useState<{ ratio: number; cancel?: () => void } | null>(null);
   const [mode, setMode] = useState<"edit" | "preview">("edit");
-  const [busy, setBusy] = useState<null | "save" | "cover" | "pdf" | "delete">(null);
+  const [busy, setBusy] = useState<null | "save" | "cover" | "pdf" | "video" | "delete">(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const coverRef = useRef<HTMLInputElement>(null);
   const pdfRef = useRef<HTMLInputElement>(null);
-  useFormInProgress(dirty && busy === null);
+  const videoRef = useRef<HTMLInputElement>(null);
+  useFormInProgress((dirty && busy === null) || busy === "video");
 
-  const current = (): ResourceDraft => ({ ...d, species: speciesFromText(speciesText), external_url: normalizeUrl(urlText) });
+  const current = (): ResourceDraft => {
+    const series = seriesText.trim().replace(/\s+/g, " ") || null;
+    return { ...d, species: speciesFromText(speciesText), external_url: normalizeUrl(urlText), series_name: series, episode_number: series ? episodeFromText(episodeText) : null };
+  };
   const set = (p: Partial<ResourceDraft>) => { setD((x) => ({ ...x, ...p })); setDirty(true); setNotice(null); };
   const { data: urls } = useLibraryFileUrls([d.cover_path, d.attachment_path]);
+  const videoStatus = useLibraryUploadStatus(d.video_ref);
   useEffect(() => { if (error) setNotice(null); }, [error]);
 
-  const problems = publishProblems(current());
+  // An uploaded video publishes once Cloudflare has it ready (unknown while
+  // its status is loading or can't be read: the database doesn't check this).
+  const videoReady = d.video_ref && videoStatus.data ? videoStatus.data.status === "ready" : undefined;
+  const problems = publishProblems(current(), { videoReady });
   const save = async (status: LibraryStatus) => {
     const draft = { ...current(), status };
-    if (status === "published" && publishProblems(draft).length) {
-      setError(t("flock.libraryAdmin.cantPublish", "Add {{what}} before publishing.", { what: publishProblems(draft).map((p) => problemLabel(t, p)).join(", ") }));
+    const blockers = publishProblems(draft, { videoReady });
+    if (status === "published" && blockers.length) {
+      setError(t("flock.libraryAdmin.cantPublish", "Add {{what}} before publishing.", { what: blockers.map((p) => problemLabel(t, p)).join(", ") }));
+      return;
+    }
+    if (seriesText.trim() && episodeText.trim() && draft.episode_number == null) {
+      setError(t("flock.libraryAdmin.episodeInvalid", "The episode number has to be a whole number from 1 to 999."));
       return;
     }
     setBusy("save"); setError(null);
@@ -111,6 +150,7 @@ function Editor({ initial, onCreated }: { initial: ResourceDraft; onCreated: (d:
         was.cover_path && was.cover_path !== draft.cover_path ? was.cover_path : null,
         was.attachment_path && was.attachment_path !== draft.attachment_path ? was.attachment_path : null,
       ]);
+      if (was.video_ref && was.video_ref !== draft.video_ref) await removeLibraryVideos([was.video_ref]);
       const next = { ...draft, id };
       saved.current = next;
       setD(next);
@@ -123,9 +163,11 @@ function Editor({ initial, onCreated }: { initial: ResourceDraft; onCreated: (d:
       if (!was.id) void navigate({ to: "/admin/library/$resourceId", params: { resourceId: id }, replace: true });
     } catch (e) {
       const code = (e as { code?: string })?.code;
-      setError(code === "23514"
-        ? t("flock.libraryAdmin.checkError", "Something in the form isn't allowed. Check the link and the topics, then try again.")
-        : t("flock.review.error", "That didn't save. Try again."));
+      setError(code === "23505"
+        ? t("flock.libraryAdmin.episodeTaken", "Another published episode of this series already has that number. Change the number, or unpublish the other one first.")
+        : code === "23514"
+          ? t("flock.libraryAdmin.checkError", "Something in the form isn't allowed. Check the link and the topics, then try again.")
+          : t("flock.review.error", "That didn't save. Try again."));
     } finally {
       setBusy(null);
     }
@@ -154,11 +196,35 @@ function Editor({ initial, onCreated }: { initial: ResourceDraft; onCreated: (d:
     set(kind === "cover" ? { cover_path: null } : { attachment_path: null });
   };
 
+  const pickVideo = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    const problem = videoFileProblem({ type: file.type, name: file.name, size: file.size, seconds: await readVideoSeconds(file) });
+    if (problem) { setError(videoProblemText(t, problem)); return; }
+    setBusy("video"); setUpload({ ratio: 0 });
+    try {
+      const ref = await uploadLibraryVideo(file, (ratio) => setUpload((u) => ({ ...u, ratio })), (cancel) => setUpload((u) => ({ ratio: u?.ratio ?? 0, cancel })));
+      // An upload that was never saved can go straight away.
+      if (d.video_ref && d.video_ref !== saved.current.video_ref) await removeLibraryVideos([d.video_ref]);
+      set({ video_ref: ref });
+      setNotice(t("flock.libraryAdmin.videoUploaded", "Uploaded. Cloudflare is preparing the video, which can take a few minutes. You can save the draft now."));
+    } catch (e) {
+      if (!(e instanceof UploadCancelled)) setError(videoUploadError(t, e));
+    } finally {
+      setBusy(null); setUpload(null);
+    }
+  };
+  const unattachVideo = async () => {
+    if (d.video_ref && d.video_ref !== saved.current.video_ref) await removeLibraryVideos([d.video_ref]);
+    set({ video_ref: null });
+  };
+
   const remove = async () => {
     setBusy("delete"); setError(null);
     try {
       await deleteResource(saved.current);
       await removeLibraryFiles([d.cover_path !== saved.current.cover_path ? d.cover_path : null, d.attachment_path !== saved.current.attachment_path ? d.attachment_path : null]);
+      if (d.video_ref && d.video_ref !== saved.current.video_ref) await removeLibraryVideos([d.video_ref]);
       await invalidate();
       setDirty(false);
       void navigate({ to: "/admin/library", replace: true });
@@ -201,7 +267,8 @@ function Editor({ initial, onCreated }: { initial: ResourceDraft; onCreated: (d:
               <div className="flex flex-col gap-3" data-testid="resource-preview">
                 <p className="m-0 text-[13.5px]" style={{ color: K.quiet }}>{t("flock.libraryAdmin.previewNote", "This is how members will see it, including anything you haven't saved yet.")}</p>
                 <div className="rounded-[22px] p-4" style={{ background: K.mist, border: `1px dashed ${K.teal}` }}>
-                  <ResourceView r={current()} urls={urls} />
+                  <ResourceView r={current()} urls={urls}
+                    video={d.video_ref ? { video: videoStatus.data, loading: videoStatus.isLoading, onRetry: () => void videoStatus.refetch() } : undefined} />
                 </div>
               </div>
             )
@@ -225,8 +292,56 @@ function Editor({ initial, onCreated }: { initial: ResourceDraft; onCreated: (d:
                   <p className="m-0 px-1 text-[13px]" style={{ color: K.quiet }}>{t("flock.libraryAdmin.summaryHint", "One or two sentences. Shows in the list and under the title.")} {d.summary.length}/300</p>
                 </div>
 
+                {d.resource_type === "video" && (
+                  <Group label={t("flock.libraryAdmin.videoLabel", "Video")}
+                    hint={t("flock.libraryAdmin.videoHint", "Up to 15 minutes and 2 GB. Only Flock members can watch it; its first frame becomes the resource's photo unless you add a cover.")}>
+                    <input ref={videoRef} type="file" accept="video/*,.mp4,.mov,.m4v" className="hidden" data-testid="video-input"
+                      onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void pickVideo(f); }} />
+                    {upload
+                      ? (
+                        <div className="flex flex-col gap-2.5 rounded-[16px] bg-white p-4" role="status" data-testid="video-progress">
+                          <div className="flex items-center justify-between gap-2 text-[15px] font-[700]" style={{ color: K.forest }}>
+                            <span>{t("flock.libraryAdmin.videoUploading", "Uploading the video…")}</span>
+                            <span className="tabular-nums">{Math.round(upload.ratio * 100)}%</span>
+                          </div>
+                          <div className="h-2.5 w-full overflow-hidden rounded-full" style={{ background: K.mist }}>
+                            <div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${Math.round(upload.ratio * 100)}%`, background: K.forest }} />
+                          </div>
+                          <p className="m-0 text-[13.5px]" style={{ color: K.quiet }}>{t("flock.libraryAdmin.videoKeepOpen", "Keep this page open until it reaches 100%. A dropped connection picks up where it left off.")}</p>
+                          {upload.cancel && (
+                            <button type="button" onClick={upload.cancel} className="self-start text-[14.5px] font-[700]" style={{ color: K.moss }} data-testid="video-cancel">
+                              {t("clipRecorder.cancelUpload", "Cancel upload")}
+                            </button>
+                          )}
+                        </div>
+                      )
+                      : (
+                        <div className="flex items-center gap-3 rounded-[16px] bg-white p-3">
+                          <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-[12px]" style={{ background: K.mist, color: K.forest }}>
+                            {videoStatus.data?.status === "ready" ? <img src={videoStatus.data.thumbnail} alt="" className="size-full object-cover" /> : <Film className="size-5" aria-hidden="true" />}
+                          </span>
+                          <span className="flex flex-1 flex-col text-[14.5px] font-[700]" style={{ color: K.forest }} data-testid="video-status" data-status={d.video_ref ? videoStatus.data?.status ?? "loading" : "none"}>
+                            {!d.video_ref ? t("flock.libraryAdmin.noVideo", "No video uploaded")
+                              : videoStatus.data?.status === "ready" ? t("flock.libraryAdmin.videoReady", "Video ready")
+                              : videoStatus.data?.status === "failed" ? t("flock.libraryAdmin.videoFailed", "Cloudflare couldn't process this video. Try uploading it again.")
+                              : t("flock.libraryAdmin.videoProcessing", "Video uploaded. Cloudflare is still processing it.")}
+                            {!VIDEO_UPLOADS && !d.video_ref && (
+                              <span className="text-[13px] font-normal" style={{ color: K.quiet }}>{t("clipRecorder.previewUnavailable", "Clips aren't available in preview links.")}</span>
+                            )}
+                          </span>
+                          <MiniButton onClick={() => videoRef.current?.click()} disabled={busy !== null || !VIDEO_UPLOADS} testId="video-choose">
+                            {d.video_ref ? t("flock.libraryAdmin.replace", "Replace") : t("flock.libraryAdmin.upload", "Upload")}
+                          </MiniButton>
+                          {d.video_ref && <MiniButton onClick={() => void unattachVideo()} disabled={busy !== null} testId="video-remove">{t("flock.libraryAdmin.remove", "Remove")}</MiniButton>}
+                        </div>
+                      )}
+                  </Group>
+                )}
+
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor={ids.body} className="text-[13.5px] font-[700]" style={{ color: K.forest }}>{t("flock.libraryAdmin.bodyLabel", "Body")}</label>
+                  <label htmlFor={ids.body} className="text-[13.5px] font-[700]" style={{ color: K.forest }}>
+                    {d.resource_type === "video" ? t("flock.libraryAdmin.descriptionLabel", "Description") : t("flock.libraryAdmin.bodyLabel", "Body")}
+                  </label>
                   <textarea id={ids.body} value={d.body} maxLength={60000} rows={14} onChange={(e) => set({ body: e.target.value })}
                     className={field} style={{ borderColor: "#d5dfd5", color: K.forest }} data-testid="resource-body-input" />
                   <p className="m-0 px-1 text-[13px] leading-[1.5]" style={{ color: K.quiet }}>
@@ -248,9 +363,23 @@ function Editor({ initial, onCreated }: { initial: ResourceDraft; onCreated: (d:
                   hint={t("flock.libraryAdmin.speciesHint", "Separate with commas. Leave empty if it's for every bird.")}
                   onChange={(e) => { setSpeciesText(e.target.value); setDirty(true); }} data-testid="resource-species" />
 
-                <KyaField id={ids.url} type="url" inputMode="url" label={d.resource_type === "video" || d.resource_type === "link" ? t("flock.libraryAdmin.urlRequired", "Web link") : t("flock.libraryAdmin.urlLabel", "Web link (optional)")}
+                <div className="grid grid-cols-[1fr_7.5rem] gap-3">
+                  <KyaField id={ids.series} label={t("flock.libraryAdmin.seriesLabel", "Series name (optional)")} value={seriesText} maxLength={120}
+                    placeholder={t("flock.libraryAdmin.seriesPlaceholder", "Kya's story")}
+                    onChange={(e) => { setSeriesText(e.target.value); setDirty(true); setNotice(null); }} data-testid="resource-series-name" />
+                  <KyaField id={ids.episode} type="text" inputMode="numeric" label={t("flock.libraryAdmin.episodeLabel", "Episode")} value={episodeText} maxLength={3}
+                    placeholder="1" disabled={!seriesText.trim()}
+                    onChange={(e) => { setEpisodeText(e.target.value.replace(/[^0-9]/g, "")); setDirty(true); setNotice(null); }} data-testid="resource-episode" />
+                </div>
+                <p className="-mt-2 m-0 px-1 text-[13px] leading-[1.4]" style={{ color: K.quiet }}>
+                  {t("flock.libraryAdmin.seriesHint", "Resources with the same series name show in the Library as one series, in episode order. Each episode links to the next.")}
+                </p>
+
+                <KyaField id={ids.url} type="url" inputMode="url" label={d.resource_type === "link" ? t("flock.libraryAdmin.urlRequired", "Web link") : t("flock.libraryAdmin.urlLabel", "Web link (optional)")}
                   value={urlText} maxLength={2000} placeholder="https://"
-                  hint={t("flock.libraryAdmin.urlHint", "For a video, its YouTube or Vimeo page. For a link, the page to open.")}
+                  hint={d.resource_type === "video"
+                    ? t("flock.libraryAdmin.urlHintVideo", "Upload the video above, or link to its YouTube or Vimeo page instead.")
+                    : t("flock.libraryAdmin.urlHint", "For a video, its YouTube or Vimeo page. For a link, the page to open.")}
                   onChange={(e) => { setUrlText(e.target.value); setDirty(true); }} data-testid="resource-url" />
 
                 <Group label={t("flock.libraryAdmin.filesLabel", "Cover photo and PDF (optional)")} hint={t("flock.libraryAdmin.filesHint", "Files stay private: only people who can open the resource can open them.")}>
@@ -329,7 +458,9 @@ function Editor({ initial, onCreated }: { initial: ResourceDraft; onCreated: (d:
             {d.id && (confirmDelete
               ? (
                 <div className="flex flex-col gap-2 rounded-[16px] bg-white p-3" role="alertdialog" aria-label={t("flock.libraryAdmin.deleteConfirm", "Delete this resource?")}>
-                  <p className="m-0 text-[15px]" style={{ color: K.forest }}>{t("flock.libraryAdmin.deleteConfirmLine", "Delete it for good, with its cover and PDF? This can't be undone.")}</p>
+                  <p className="m-0 text-[15px]" style={{ color: K.forest }}>{saved.current.video_ref
+                    ? t("flock.libraryAdmin.deleteConfirmLineVideo", "Delete it for good, with its cover, PDF and video? This can't be undone.")
+                    : t("flock.libraryAdmin.deleteConfirmLine", "Delete it for good, with its cover and PDF? This can't be undone.")}</p>
                   <div className="flex gap-2">
                     <button type="button" onClick={() => setConfirmDelete(false)} className="min-h-[44px] flex-1 rounded-full text-[15px] font-[700]" style={{ background: K.mist, color: K.forest }}>{t("flock.libraryAdmin.keep", "Keep it")}</button>
                     <button type="button" onClick={() => void remove()} disabled={busy !== null} data-testid="delete-confirm" className="min-h-[44px] flex-1 rounded-full text-[15px] font-[700] text-white" style={{ background: K.red }}>
