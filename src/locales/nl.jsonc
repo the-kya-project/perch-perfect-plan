@@ -61,6 +61,14 @@
   "account.helpAndLegal": "Hulp en juridisch",
   // Help & support
   "account.helpSupport": "Hulp & ondersteuning",
+  // Home ZIP or postcode
+  "account.homePostcode": "Postcode thuis",
+  // Optional. We use it only to show heat and cold reminders on Home. We never use your phone's location.
+  "account.homePostcodeHelp": "Optioneel. We gebruiken hem alleen om op Home herinneringen bij hitte en kou te tonen. We gebruiken nooit de locatie van je telefoon.",
+  // That doesn't look like a ZIP or postcode. Check it and try again.
+  "account.homePostcodeInvalid": "Dat lijkt geen postcode of ZIP-code. Controleer hem en probeer het opnieuw.",
+  // Remove
+  "account.homePostcodeRemove": "Verwijderen",
   // Household
   "account.household": "Huishouden",
   // Just you
@@ -2945,6 +2953,20 @@
   "dashboard.todayCardSeasonalTip": "Seizoenstip",
   // Through {{date}}
   "dashboard.todayCardThrough": "T/m {{date}}",
+  // Want a heads-up on very hot or cold days? Add your home ZIP or postcode in Account.
+  "dashboard.weatherAddPostcode": "Wil je een seintje op heel warme of koude dagen? Vul je postcode thuis in bij Account.",
+  // Move the cage away from drafty windows and outside doors tonight. A cover over part of the cage helps hold in warmth, and space heaters stay well away from it.
+  "dashboard.weatherColdBody": "Zet de kooi vannacht uit de buurt van tochtige ramen en buitendeuren. Een doek over een deel van de kooi helpt de warmte vast te houden, en houd elektrische kacheltjes er ver vandaan.",
+  // Cold night ahead: {{temp}}
+  "dashboard.weatherColdTitle": "Koude nacht op komst: {{temp}}",
+  // Forecast for {{postcode}}. Change it in Account.
+  "dashboard.weatherForecastFor": "Weersverwachting voor {{postcode}}. Wijzig dit bij Account.",
+  // Keep your birds' cages out of direct sun and away from windows, and check the water more often today. A cool shower or misting helps on a hot afternoon.
+  "dashboard.weatherHeatBodyMany": "Houd de kooien van je vogels uit de directe zon en weg van ramen, en controleer vandaag vaker het water. Een koele douche of wat sproeien helpt op een warme middag.",
+  // Keep {{bird}}'s cage out of direct sun and away from windows, and check the water more often today. A cool shower or misting helps on a hot afternoon.
+  "dashboard.weatherHeatBodyOne": "Houd de kooi van {{bird}} uit de directe zon en weg van ramen, en controleer vandaag vaker het water. Een koele douche of wat sproeien helpt op een warme middag.",
+  // Hot day ahead: {{temp}}
+  "dashboard.weatherHeatTitle": "Warme dag op komst: {{temp}}",
   // {{count}} day ago
   "dashboard.weighedDaysAgo_one": "{{count}} dag geleden",
   // {{count}} days ago
@@ -3727,20 +3749,12 @@
   "flock.birds.none": "Er staan nog geen vogels op je account. Je kunt ze later in je profiel kiezen.",
   // Block {{name}}
   "flock.block.action": "{{name}} blokkeren",
-  // Block and report
-  "flock.block.andReport": "Blokkeren en melden",
   // Block
   "flock.block.confirm": "Blokkeren",
   // That didn't go through. Try again.
   "flock.block.error": "Dat is niet gelukt. Probeer het opnieuw.",
   // You won't see each other's posts, comments, journeys or profile in the Flock. They won't be told. You can unblock them any time in Flock settings.
   "flock.block.line": "Jullie zien elkaars berichten, reacties, trajecten en profiel niet meer in de Flock. Zij krijgen dat niet te horen. Je kunt ze altijd weer deblokkeren in de Flock-instellingen.",
-  // Report and block
-  "flock.block.reportSend": "Melden en blokkeren",
-  // We'll take a look. You've also blocked {{name}}, so you won't see each other in the Flock. Neither the report nor the block is shown to them.
-  "flock.block.reportThanks": "We gaan het bekijken. Je hebt {{name}} ook geblokkeerd, dus jullie zien elkaar niet meer in de Flock. De melding en de blokkering worden niet aan diegene getoond.",
-  // Block and report
-  "flock.block.reportTitle": "Blokkeren en melden",
   // this member
   "flock.block.thisMember": "dit lid",
   // Block {{name}}?
@@ -4231,6 +4245,64 @@
   "flock.events.where": "Waar",
   // A library, a park, a café
   "flock.events.wherePlaceholder": "Een bibliotheek, een park, een café",
+  // Back to the Feed
+  "flock.flag.backToFeed": "Terug naar de feed",
+  // You won't see each other's posts, comments, or journeys. You can undo this in Settings.
+  "flock.flag.blockLine": "Jullie zien elkaars berichten, reacties en trajecten niet meer. Je kunt dit ongedaan maken in Instellingen.",
+  // Goes against Kya care standards
+  "flock.flag.careStandards": "Gaat in tegen de verzorgingsnormen van Kya",
+  // Like a seed-only diet, clipping, a cage that looks too small, or punishment-based training.
+  "flock.flag.careStandardsLine": "Zoals een dieet van alleen zaden, kortwieken, een kooi die te klein lijkt of training met straf.",
+  // Done
+  "flock.flag.done": "Klaar",
+  // We couldn't send that. Check your connection and try again.
+  "flock.flag.error": "We konden dat niet versturen. Controleer je verbinding en probeer het opnieuw.",
+  // Harmful or unkind
+  "flock.flag.harmful": "Schadelijk of onvriendelijk",
+  // Harassment, hateful content, or harm to an animal.
+  "flock.flag.harmfulLine": "Intimidatie, haatdragende inhoud of schade aan een dier.",
+  // The Kya team reviews every flag. {{name}} won't know who flagged it.
+  "flock.flag.line": "Het Kya-team bekijkt elke melding. {{name}} weet niet wie het heeft gemeld.",
+  // Add a note (optional)
+  "flock.flag.noteLabel": "Voeg een toelichting toe (optioneel)",
+  // For example, I think this cage may be too small for a macaw.
+  "flock.flag.notePlaceholder": "Bijvoorbeeld: ik denk dat deze kooi te klein is voor een ara.",
+  // The Kya team reviews it privately. {{name}} won't know who flagged it.
+  "flock.flag.optionLine": "Het Kya-team bekijkt het privé. {{name}} weet niet wie het heeft gemeld.",
+  // Options
+  "flock.flag.optionsTitle": "Opties",
+  // Something else
+  "flock.flag.other": "Iets anders",
+  // Tell us a little in the note below.
+  "flock.flag.otherLine": "Vertel ons er iets over in de toelichting hieronder.",
+  // Reason
+  "flock.flag.reason": "Reden",
+  // Send to the Kya team
+  "flock.flag.send": "Stuur naar het Kya-team",
+  // Sending…
+  "flock.flag.sending": "Versturen…",
+  // Flags like this one are reviewed within 24 hours.
+  "flock.flag.sentHarmful": "Meldingen zoals deze worden binnen 24 uur bekeken.",
+  // The Kya team will take a look. If anything needs a follow-up, we'll reach out to {{name}} privately, so you won't see a public reply.
+  "flock.flag.sentLine": "Het Kya-team kijkt ernaar. Als er iets moet gebeuren, nemen we privé contact op met {{name}}, dus je ziet geen openbare reactie.",
+  // You can keep scrolling. There's nothing else you need to do.
+  "flock.flag.sentOther": "Je kunt gewoon verder scrollen. Je hoeft verder niets te doen.",
+  // Thanks for looking out
+  "flock.flag.sentTitle": "Bedankt dat je oplet",
+  // Spam or selling
+  "flock.flag.spam": "Spam of verkoop",
+  // Ads, affiliate links, or selling or trading birds.
+  "flock.flag.spamLine": "Advertenties, affiliatelinks, of vogels verkopen of ruilen.",
+  // Flag this comment
+  "flock.flag.thisComment": "Meld deze reactie",
+  // Flag this post
+  "flock.flag.thisPost": "Meld dit bericht",
+  // Flag this skill
+  "flock.flag.thisSkill": "Meld deze vaardigheid",
+  // Flag this update
+  "flock.flag.thisUpdate": "Meld deze update",
+  // What's going on?
+  "flock.flag.title": "Wat is er aan de hand?",
   // Founding member: see the founding members
   "flock.founders.badgeLink": "Oprichtend lid: bekijk de oprichtende leden",
   // Founding members can choose to appear here. When the first one does, you'll find them on this page.
@@ -4259,44 +4331,16 @@
   "flock.founders.toggleLabel": "Toon mij op de pagina met oprichtende leden.",
   // Founding members page
   "flock.founders.toggleTitle": "Pagina met oprichtende leden",
-  // Share what keeps parrots safe and healthy. Posts that encourage harmful care, or the sale of wild-caught birds, will be removed.
-  "flock.guidelines.birds": "Deel wat papegaaien veilig en gezond houdt. Berichten die schadelijke verzorging aanmoedigen, of de verkoop van in het wild gevangen vogels, worden verwijderd.",
-  // Put the birds first.
-  "flock.guidelines.birdsTitle": "De vogels komen eerst.",
-  // If something feels wrong, you can report or block anyone, and the Kya team reviews every report. Members who break these guidelines may have posts removed or lose access to the Flock.
-  "flock.guidelines.closing": "Voelt er iets niet goed? Je kunt iedereen melden of blokkeren, en het Kya-team bekijkt elke melding. Bij leden die zich niet aan deze richtlijnen houden, kunnen berichten worden verwijderd of kan hun toegang tot de Flock worden ingetrokken.",
   // Email the Kya team at {{email}}.
   "flock.guidelines.contact": "Mail het Kya-team op {{email}}.",
   // Questions or a problem?
   "flock.guidelines.contactTitle": "Vragen of een probleem?",
-  // We're a community of people who love parrots and want to give them good lives. These are the few things we ask of everyone here.
-  "flock.guidelines.intro": "We zijn een community van mensen die van papegaaien houden en ze een goed leven willen geven. Dit zijn de paar dingen die we van iedereen hier vragen.",
-  // Welcome to the Flock
-  "flock.guidelines.introTitle": "Welkom in de Flock",
-  // Everyone here is learning, including the people who've had birds for decades. Disagree with ideas, never with people, and assume the best of each other.
-  "flock.guidelines.kind": "Iedereen hier is aan het leren, ook mensen die al tientallen jaren vogels hebben. Je mag het oneens zijn met ideeën, nooit met mensen, en ga uit van het beste in elkaar.",
-  // Be kind.
-  "flock.guidelines.kindTitle": "Wees vriendelijk.",
   // What everyone in the Flock agrees to.
   "flock.guidelines.line": "Waar iedereen in de Flock mee akkoord gaat.",
-  // Chapter events happen in public places, and you're never obligated to share where you live.
-  "flock.guidelines.meetups": "Afdelingsevenementen vinden plaats op openbare plekken, en je hoeft nooit te vertellen waar je woont.",
-  // Meet up safely.
-  "flock.guidelines.meetupsTitle": "Spreek veilig af.",
-  // Please don't advertise products, services, or birds for sale. Sharing a rescue that needs help is always welcome.
-  "flock.guidelines.selling": "Maak geen reclame voor producten, diensten of vogels die te koop zijn. Een opvang delen die hulp nodig heeft, is altijd welkom.",
-  // No selling or spam.
-  "flock.guidelines.sellingTitle": "Geen verkoop of spam.",
+  // Questions? Write to {{email}}
+  "flock.guidelines.questions": "Vragen? Schrijf naar {{email}}",
   // Community guidelines
   "flock.guidelines.title": "Communityrichtlijnen",
-  // Members share experience, not medical advice. If your bird seems unwell, please call an avian vet before posting.
-  "flock.guidelines.vet": "Leden delen ervaring, geen medisch advies. Lijkt je vogel ziek? Bel dan eerst een vogeldierenarts voordat je iets plaatst.",
-  // The Flock isn't your vet.
-  "flock.guidelines.vetTitle": "De Flock is niet je dierenarts.",
-  // Post your own photos, videos, and stories, and don't share anything another member told you privately.
-  "flock.guidelines.yours": "Plaats je eigen foto's, video's en verhalen, en deel niets wat een ander lid je privé heeft verteld.",
-  // Share only what's yours.
-  "flock.guidelines.yoursTitle": "Deel alleen wat van jou is.",
   // Add a photo (optional)
   "flock.idea.addPhoto": "Voeg een foto toe (optioneel)",
   // Conservation
@@ -4415,8 +4459,6 @@
   "flock.ideasAdmin.titleLabel": "Titel",
   // I'm 18 or older
   "flock.join.adult": "Ik ben 18 jaar of ouder",
-  // I agree to the community guidelines
-  "flock.join.agree": "Ik ga akkoord met de communityrichtlijnen",
   // Back to my birds
   "flock.join.back": "Terug naar mijn vogels",
   // Choose
@@ -4425,14 +4467,12 @@
   "flock.join.cta": "Word lid van de Flock",
   // We couldn't save that. Check your connection and try again.
   "flock.join.error": "We konden dat niet opslaan. Controleer je verbinding en probeer het opnieuw.",
-  // Please read them before you join.
-  "flock.join.guidelinesHint": "Lees ze voordat je lid wordt.",
-  // Choose your chapter, read the community guidelines, and you're in.
-  "flock.join.line": "Kies je afdeling, lees de communityrichtlijnen en je bent binnen.",
+  // Choose your chapter, confirm you're 18 or older, and you're in.
+  "flock.join.lineChapter": "Kies je afdeling, bevestig dat je 18 jaar of ouder bent en je bent binnen.",
   // Loading
   "flock.join.loading": "Laden",
-  // Please confirm you're 18 or older and agree to the guidelines.
-  "flock.join.needBoth": "Bevestig dat je 18 jaar of ouder bent en ga akkoord met de richtlijnen.",
+  // Please confirm you're 18 or older.
+  "flock.join.needAdult": "Bevestig dat je 18 jaar of ouder bent.",
   // Choose your chapter first.
   "flock.join.needRegion": "Kies eerst je afdeling.",
   // Not chosen yet
@@ -4441,6 +4481,8 @@
   "flock.join.notOpen": "De Flock is nog niet open voor nieuwe leden.",
   // The guidelines have just changed. Reload the page to read the new version.
   "flock.join.outdated": "De richtlijnen zijn net gewijzigd. Laad de pagina opnieuw om de nieuwe versie te lezen.",
+  // Read the community guidelines →
+  "flock.join.readGuidelines": "Lees de communityrichtlijnen →",
   // Your rescue adoption is confirmed
   "flock.join.rescueApproved": "Je adoptie via de opvang is bevestigd",
   // You have six months in the Flock, free.
@@ -5875,40 +5917,10 @@
   "flock.region.line": "Je afdeling bestaat uit de leden bij jou in de buurt. Leden zien je regio, nooit je adres.",
   // Choose your chapter
   "flock.region.title": "Kies je afdeling",
-  // Report
-  "flock.report.action": "Melden",
-  // Done
-  "flock.report.close": "Klaar",
-  // We couldn't send that. Try again.
-  "flock.report.error": "We konden dat niet versturen. Probeer het opnieuw.",
-  // Anything we should know? (optional)
-  "flock.report.noteLabel": "Moeten we nog iets weten? (optioneel)",
-  // Something else
-  "flock.report.other": "Iets anders",
-  // Send report
-  "flock.report.send": "Melding versturen",
-  // Sending…
-  "flock.report.sending": "Versturen…",
-  // Spam or selling
-  "flock.report.spam": "Spam of verkoop",
-  // We'll take a look. Your report is private: the person who posted it won't know it was you.
-  "flock.report.thanks": "We gaan het bekijken. Je melding is privé: degene die het plaatste weet niet dat jij het was.",
-  // Thanks for telling us
-  "flock.report.thanksTitle": "Bedankt dat je het laat weten",
-  // Report this comment
-  "flock.report.titleComment": "Deze reactie melden",
-  // Report this post
-  "flock.report.titlePost": "Dit bericht melden",
-  // Report this skill
-  "flock.report.titleSkill": "Deze vaardigheid melden",
-  // Report this update
-  "flock.report.titleUpdate": "Deze update melden",
   // Unkind or harassing
   "flock.report.unkind": "Onaardig of intimiderend",
   // Unsafe advice for birds
   "flock.report.unsafe": "Onveilig advies voor vogels",
-  // What's wrong with it?
-  "flock.report.why": "Wat is er mis mee?",
   // Adopted from a partner rescue? Your code gives you six months in the Flock.
   "flock.rescue.about": "Geadopteerd via een partneropvang? Met je code krijg je zes maanden in de Flock.",
   // Adoption date
@@ -6163,6 +6175,96 @@
   "flock.review.rescues_other": "Opvang {{count}}",
   // Review queue
   "flock.review.title": "Beoordelingslijst",
+  // Parrots also need 10 to 12 hours of quiet, dark sleep, clean air (no nonstick cookware, aerosols, or scented candles near them), and daily social time with their people.
+  "flock.rules.believe.basics": "Papegaaien hebben ook 10 tot 12 uur rustige, donkere slaap nodig, schone lucht (geen pannen met antiaanbaklaag, spuitbussen of geurkaarsen in hun buurt) en elke dag tijd samen met hun mensen.",
+  // The Flock brings researchers, conservationists, and parrot owners together. Our care recommendations come from avian research and veterinary science, and our mission is a place where all of us collaborate.
+  "flock.rules.believe.bridge": "De Flock brengt onderzoekers, natuurbeschermers en papegaaieneigenaren samen. Onze verzorgingsadviezen komen uit vogelonderzoek en diergeneeskunde, en onze missie is een plek waar we allemaal samenwerken.",
+  // We're bridging research and life with birds.
+  "flock.rules.believe.bridgeLead": "We slaan een brug tussen onderzoek en het leven met vogels.",
+  // We advocate for a varied, fresh diet built on fresh foods and a quality pellet.
+  "flock.rules.believe.diet": "We staan voor een gevarieerd, vers dieet, gebaseerd op vers voedsel en goede pellets.",
+  // Research shows how beneficial flight is for birds, so we advocate for keeping them fully flighted whenever possible.
+  "flock.rules.believe.flight": "Onderzoek laat zien hoe goed vliegen is voor vogels, dus we staan ervoor om ze waar mogelijk volledig te laten vliegen.",
+  // We advocate for good husbandry, which means an appropriately sized cage, daily enrichment, plenty of foraging, and time out of the cage.
+  "flock.rules.believe.husbandry": "We staan voor goede verzorging: een kooi van de juiste grootte, elke dag verrijking, veel foerageren en tijd buiten de kooi.",
+  // The Flock is a place to get better at caring for parrots, together. These beliefs shape everything else on this page.
+  "flock.rules.believe.intro": "De Flock is een plek om samen beter te worden in het verzorgen van papegaaien. Deze overtuigingen bepalen al het andere op deze pagina.",
+  // A few things are non-negotiable for us, because the research is clear.
+  "flock.rules.believe.standardsLead": "Over een paar dingen valt voor ons niet te onderhandelen, omdat het onderzoek duidelijk is.",
+  // We separate the issue from the person. Most of us didn't know all of this when we started, and all of us are still learning. Parrots aren't domesticated the way dogs and cats are, so we're figuring out how to do better together. Wherever you and your bird are today, you're welcome here, and if you're committed to doing better, we want you in the Flock.
+  "flock.rules.believe.table": "We scheiden het onderwerp van de persoon. De meesten van ons wisten dit niet allemaal toen we begonnen, en we leren allemaal nog steeds. Papegaaien zijn niet gedomesticeerd zoals honden en katten, dus we zoeken samen uit hoe het beter kan. Waar jij en je vogel vandaag ook staan, je bent hier welkom, en als je het beter wilt doen, willen we je graag in de Flock.",
+  // Most importantly, we're building a bigger table.
+  "flock.rules.believe.tableLead": "Het allerbelangrijkste: we maken de tafel groter.",
+  // What we believe
+  "flock.rules.believe.title": "Waar we in geloven",
+  // We train with positive reinforcement, because research shows it's the best way to train and bond with a bird. We don't advocate for dominance or punishment-based methods.
+  "flock.rules.believe.training": "We trainen met positieve bekrachtiging, omdat onderzoek laat zien dat dit de beste manier is om een vogel te trainen en een band op te bouwen. We staan niet achter methoden die draaien om dominantie of straf.",
+  // We never give medical advice here. You're welcome to share what's worked for you, but none of us are avian vets, and posts that give medical advice will be taken down.
+  "flock.rules.believe.vet": "We geven hier nooit medisch advies. Je mag delen wat voor jou heeft gewerkt, maar niemand van ons is vogeldierenarts, en berichten met medisch advies worden verwijderd.",
+  // Health questions go to an avian vet.
+  "flock.rules.believe.vetLead": "Met gezondheidsvragen ga je naar een vogeldierenarts.",
+  // That's why part of every membership goes to rescue and conservation partners, and why we choose those partners together.
+  "flock.rules.believe.wild": "Daarom gaat een deel van elk lidmaatschap naar opvangen en natuurbeschermingspartners, en kiezen we die partners samen.",
+  // Caring for the bird at home is connected to protecting parrots in the wild.
+  "flock.rules.believe.wildLead": "De zorg voor de vogel thuis hangt samen met het beschermen van papegaaien in het wild.",
+  // Members must be 18 or older.
+  "flock.rules.rules.age": "Leden moeten 18 jaar of ouder zijn.",
+  // Most of the time, it starts with a private note from the Kya team. If it keeps happening, the content comes down, then the member's account is paused for 30 days, and after that they're removed from the Flock. Harassment, hateful content, animal cruelty, sharing someone's personal information, and selling birds lead straight to removal. Anyone removed from the Flock gets a refund for the unused part of their membership.
+  "flock.rules.rules.broken": "Meestal begint het met een privébericht van het Kya-team. Gebeurt het vaker, dan wordt de inhoud verwijderd, daarna wordt het account van het lid 30 dagen gepauzeerd, en daarna wordt het lid uit de Flock verwijderd. Intimidatie, haatdragende inhoud, dierenmishandeling, het delen van iemands persoonlijke gegevens en het verkopen van vogels leiden direct tot verwijdering. Wie uit de Flock wordt verwijderd, krijgt het ongebruikte deel van het lidmaatschap terug.",
+  // What happens when a rule is broken.
+  "flock.rules.rules.brokenLead": "Wat er gebeurt als een regel wordt overtreden.",
+  // No how-to content for wing clipping, and no posts encouraging others to clip. Sharing your own bird's history is fine.
+  "flock.rules.rules.clipping": "Geen uitleg over het kortwieken van vleugels en geen berichten die anderen aanmoedigen om te kortwieken. De geschiedenis van je eigen vogel delen mag gewoon.",
+  // No harassment, bullying, threats, or hateful content toward anyone, for any reason.
+  "flock.rules.rules.harassment": "Geen intimidatie, pesten, bedreigingen of haatdragende inhoud tegen wie dan ook, om welke reden dan ook.",
+  // No content showing or encouraging harm to an animal, including punishment-based training like hitting, yelling, spraying, "dominance" techniques, or withholding food to force a behavior.
+  "flock.rules.rules.harm": "Geen inhoud die schade aan een dier laat zien of aanmoedigt, ook geen training met straf zoals slaan, schreeuwen, natspuiten, \"dominantie\"-technieken of voer achterhouden om gedrag af te dwingen.",
+  // These are the firm lines. We have zero tolerance for harassment, hateful content, or anything that harms people or animals.
+  "flock.rules.rules.intro": "Dit zijn de harde grenzen. We tolereren geen intimidatie, haatdragende inhoud of iets wat mensen of dieren schaadt.",
+  // No diagnosing another member's bird or recommending medications or doses. Share your own experience, and if something sounds urgent, tell them to call an avian vet now.
+  "flock.rules.rules.medical": "Stel geen diagnose bij de vogel van een ander lid en raad geen medicijnen of doseringen aan. Deel je eigen ervaring, en als iets dringend klinkt, zeg dan dat ze nu een vogeldierenarts moeten bellen.",
+  // No sexual, graphic, or otherwise objectionable content.
+  "flock.rules.rules.objectionable": "Geen seksuele, schokkende of andere aanstootgevende inhoud.",
+  // No sharing anyone's personal information, including addresses, phone numbers, and private messages.
+  "flock.rules.rules.personal": "Deel geen persoonlijke gegevens van anderen, zoals adressen, telefoonnummers en privéberichten.",
+  // No selling, trading, or breeding birds, and no posts asking where to buy one. If you need to rehome a bird, the Kya team will point you to a partner rescue.
+  "flock.rules.rules.selling": "Geen vogels verkopen, ruilen of fokken, en geen berichten waarin je vraagt waar je er een kunt kopen. Moet je een vogel herplaatsen, dan wijst het Kya-team je de weg naar een partneropvang.",
+  // No spam, affiliate links, or business promotion. You can recommend products you love, and fundraising belongs in Do good, where it's reviewed first.
+  "flock.rules.rules.spam": "Geen spam, affiliatelinks of reclame voor bedrijven. Je mag producten aanraden waar je blij mee bent, en inzamelacties horen in Do good, waar ze eerst worden beoordeeld.",
+  // The rules
+  "flock.rules.rules.title": "De regels",
+  // Share your own experience. "Here's what helped when we switched off seeds" teaches more than "you're doing it wrong." Talk about what worked for you rather than telling someone what they have to do.
+  "flock.rules.treat.experience": "Deel je eigen ervaring. \"Dit hielp ons toen we stopten met zaden\" leert meer dan \"je doet het verkeerd\". Vertel wat voor jou werkte in plaats van iemand te zeggen wat die moet doen.",
+  // Give feedback when it's asked for. If someone posts "What do you think of my setup?", thoughtful, constructive feedback is welcome. If someone just shares a photo of their bird, celebrate the bird. If something in it worries you, flag it and let the Kya team follow up privately.
+  "flock.rules.treat.feedback": "Geef feedback als erom wordt gevraagd. Als iemand vraagt \"Wat vinden jullie van mijn opstelling?\", is doordachte, opbouwende feedback welkom. Deelt iemand gewoon een foto van een vogel, vier dan de vogel. Als iets je zorgen baart, meld het dan en laat het Kya-team het privé oppakken.",
+  // Assume good intent. Nearly everyone here is trying to do right by their bird, including the people who are newest to this.
+  "flock.rules.treat.intent": "Ga uit van goede bedoelingen. Bijna iedereen hier probeert het goed te doen voor zijn vogel, ook wie hier net mee begint.",
+  // This is the heart of the Flock. It's what makes this place different from the groups many of us left.
+  "flock.rules.treat.intro": "Dit is het hart van de Flock. Het is wat deze plek anders maakt dan de groepen die velen van ons hebben verlaten.",
+  // Be kind in the comments. Talk to people the way you'd want someone to talk to you on a hard day with your bird.
+  "flock.rules.treat.kind": "Wees vriendelijk in de reacties. Praat met mensen zoals je zelf aangesproken wilt worden op een moeilijke dag met je vogel.",
+  // Never pile on. If you see someone getting a lot of critique, don't add to it. Flag it if it's gone too far.
+  "flock.rules.treat.pileOn": "Doe nooit mee aan een stortvloed. Zie je dat iemand veel kritiek krijgt, voeg er dan niets aan toe. Meld het als het te ver gaat.",
+  // Respect privacy. Don't share someone else's personal details, location, or messages, and don't screenshot posts to share outside the Flock.
+  "flock.rules.treat.privacy": "Respecteer privacy. Deel geen persoonlijke gegevens, locatie of berichten van een ander, en maak geen screenshots van berichten om buiten de Flock te delen.",
+  // How we treat each other
+  "flock.rules.treat.title": "Hoe we met elkaar omgaan",
+  // Your chapter is your local corner of the Flock. If a bird is lost or found near you, post it there right away. Please share the general area only, never your home address or your bird's leg band or microchip number.
+  "flock.rules.works.chapter": "Je afdeling is jouw stukje Flock bij jou in de buurt. Is er een vogel vermist of gevonden in jouw omgeving, plaats het daar dan meteen. Deel alleen de omgeving, nooit je huisadres of het ringnummer of chipnummer van je vogel.",
+  // Questions or concerns about the community can always go to the Kya team at {{email}}.
+  "flock.rules.works.contact": "Met vragen of zorgen over de community kun je altijd terecht bij het Kya-team via {{email}}.",
+  // Flagging is how we keep the Flock kind. If something looks harmful, unkind, or out of line with the care standards above, flag it and add a note if you'd like. You don't need to correct anyone yourself.
+  "flock.rules.works.flagging": "Met melden houden we de Flock vriendelijk. Ziet iets er schadelijk of onvriendelijk uit, of past het niet bij de verzorgingsnormen hierboven, meld het dan en voeg als je wilt een toelichting toe. Je hoeft niemand zelf te corrigeren.",
+  // Journeys are where members share the skills they're teaching their birds, along with what's working and what isn't.
+  "flock.rules.works.journeys": "In trajecten delen leden de vaardigheden die ze hun vogels leren, en wat wel en niet werkt.",
+  // What you share stays in the Flock. We'll never feature your posts, photos, or videos anywhere else without asking you first.
+  "flock.rules.works.private": "Wat je deelt, blijft in de Flock. We tonen je berichten, foto's of video's nooit ergens anders zonder het je eerst te vragen.",
+  // The Kya team reviews every flag. Harmful content is handled within 24 hours. When a post goes against our care standards, someone from the Kya team reaches out to that member privately, never with a public correction.
+  "flock.rules.works.review": "Het Kya-team bekijkt elke melding. Schadelijke inhoud wordt binnen 24 uur afgehandeld. Als een bericht ingaat tegen onze verzorgingsnormen, neemt iemand van het Kya-team privé contact op met dat lid, nooit met een openbare correctie.",
+  // Start here is for introductions and getting your bearings. Learn together is for questions, setups, and what you're working on. Do good is for rescue and conservation needs, and posts there are reviewed before they go live.
+  "flock.rules.works.spaces": "Begin hier is om je voor te stellen en je weg te vinden. Samen leren is voor vragen, opstellingen en waar je mee bezig bent. Do good is voor wat opvangen en natuurbescherming nodig hebben, en berichten daar worden beoordeeld voordat ze live gaan.",
+  // How the Flock works
+  "flock.rules.works.title": "Hoe de Flock werkt",
   // Which birds should members meet?
   "flock.setup.birds": "Welke vogels mogen leden ontmoeten?",
   // Only their name, species, and photo. Care records stay private.
@@ -6485,6 +6587,94 @@
   "flock.votesAdmin.voteCount_one": "{{count}} stem",
   // {{count}} votes
   "flock.votesAdmin.voteCount_other": "{{count}} stemmen",
+  // Back
+  "flock.walkthrough.back": "Terug",
+  // Close
+  "flock.walkthrough.close": "Sluiten",
+  // Next
+  "flock.walkthrough.next": "Volgende",
+  // What we advocate for
+  "flock.walkthrough.one.advocateTitle": "Waar we voor staan",
+  // The Flock brings these communities together. Our care recommendations come from avian research and veterinary science, and our mission is a place where all of us collaborate.
+  "flock.walkthrough.one.bridgeBody": "De Flock brengt deze groepen samen. Onze verzorgingsadviezen komen uit vogelonderzoek en diergeneeskunde, en onze missie is een plek waar we allemaal samenwerken.",
+  // Bridging research and life with birds
+  "flock.walkthrough.one.bridgeTitle": "Een brug tussen onderzoek en het leven met vogels",
+  // Conservationists
+  "flock.walkthrough.one.conservationists": "Natuurbeschermers",
+  // We advocate for fresh foods and a quality pellet.
+  "flock.walkthrough.one.diet": "We staan voor vers voedsel en goede pellets.",
+  // A varied, fresh diet
+  "flock.walkthrough.one.dietTitle": "Een gevarieerd, vers dieet",
+  // Research shows how beneficial flight is for birds, so we advocate for keeping them flighted whenever possible.
+  "flock.walkthrough.one.flight": "Onderzoek laat zien hoe goed vliegen is voor vogels, dus we staan ervoor om ze waar mogelijk te laten vliegen.",
+  // Fully flighted birds
+  "flock.walkthrough.one.flightTitle": "Vogels die volledig kunnen vliegen",
+  // That means an appropriately sized cage, daily enrichment, plenty of foraging, and time out of the cage.
+  "flock.walkthrough.one.husbandry": "Dat betekent een kooi van de juiste grootte, elke dag verrijking, veel foerageren en tijd buiten de kooi.",
+  // Good husbandry
+  "flock.walkthrough.one.husbandryTitle": "Goede verzorging",
+  // Before you join, here's a quick look at what we're all about.
+  "flock.walkthrough.one.line": "Voordat je lid wordt, een korte blik op waar we voor staan.",
+  // Parrot owners
+  "flock.walkthrough.one.owners": "Papegaaieneigenaren",
+  // Researchers
+  "flock.walkthrough.one.researchers": "Onderzoekers",
+  // We separate the issue from the person. We're all still learning, so wherever you and your bird are today, you're welcome here.
+  "flock.walkthrough.one.tableBody": "We scheiden het onderwerp van de persoon. We leren allemaal nog, dus waar jij en je vogel vandaag ook staan, je bent hier welkom.",
+  // Most importantly, we're building a bigger table
+  "flock.walkthrough.one.tableTitle": "Het allerbelangrijkste: we maken de tafel groter",
+  // Welcome to the Flock
+  "flock.walkthrough.one.title": "Welkom in de Flock",
+  // Research shows it's the best way to train and bond with a bird. We don't advocate for dominance or punishment-based methods.
+  "flock.walkthrough.one.training": "Onderzoek laat zien dat dit de beste manier is om een vogel te trainen en een band op te bouwen. We staan niet achter methoden die draaien om dominantie of straf.",
+  // Positive reinforcement training
+  "flock.walkthrough.one.trainingTitle": "Training met positieve bekrachtiging",
+  // {{step}} of {{total}}
+  "flock.walkthrough.progress": "{{step}} van {{total}}",
+  // I'll be kind, and I'll give feedback only when someone asks for it.
+  "flock.walkthrough.promise1": "Ik ben vriendelijk, en ik geef alleen feedback als iemand erom vraagt.",
+  // I'll flag anything that worries me instead of calling someone out.
+  "flock.walkthrough.promise2": "Ik meld alles wat me zorgen baart in plaats van iemand openlijk aan te spreken.",
+  // I'll follow science-based care and positive reinforcement training when I share.
+  "flock.walkthrough.promise3": "Als ik iets deel, volg ik wetenschappelijk onderbouwde verzorging en training met positieve bekrachtiging.",
+  // I'll take health questions to an avian vet.
+  "flock.walkthrough.promise4": "Met gezondheidsvragen ga ik naar een vogeldierenarts.",
+  // I won't sell, trade, or breed birds here.
+  "flock.walkthrough.promise5": "Ik verkoop, ruil of fok hier geen vogels.",
+  // I understand that harassment and harmful content mean removal from the Flock.
+  "flock.walkthrough.promise6": "Ik begrijp dat intimidatie en schadelijke inhoud leiden tot verwijdering uit de Flock.",
+  // I agree, take me to the Flock
+  "flock.walkthrough.three.agree": "Ik ga akkoord, breng me naar de Flock",
+  // We couldn't save that just now. Check your connection and tap the button again.
+  "flock.walkthrough.three.failed": "We konden dat nu niet opslaan. Controleer je verbinding en tik nog een keer op de knop.",
+  // This is what every member agrees to before coming in.
+  "flock.walkthrough.three.line": "Hiermee gaat elk lid akkoord voordat het binnenkomt.",
+  // Read the full guidelines →
+  "flock.walkthrough.three.readFull": "Lees de volledige richtlijnen →",
+  // Saving…
+  "flock.walkthrough.three.saving": "Opslaan…",
+  // Our promises to each other
+  "flock.walkthrough.three.title": "Onze beloftes aan elkaar",
+  // If someone asks, "What do you think of my setup?", share kind, honest ideas. If someone just shares a photo of their bird, celebrate the bird, and please don't pile on in the comments.
+  "flock.walkthrough.two.feedback": "Als iemand vraagt \"Wat vinden jullie van mijn opstelling?\", deel dan vriendelijke, eerlijke ideeën. Deelt iemand gewoon een foto van een vogel, vier dan de vogel, en stort je alsjeblieft niet met z'n allen op de reacties.",
+  // We give feedback only when it's asked for
+  "flock.walkthrough.two.feedbackTitle": "We geven alleen feedback als erom wordt gevraagd",
+  // If something someone shares worries you, tap flag. The Kya team reviews every single one and reaches out privately, so nobody gets corrected in front of everyone.
+  "flock.walkthrough.two.flag": "Baart iets wat iemand deelt je zorgen, tik dan op melden. Het Kya-team bekijkt elke melding en neemt privé contact op, zodat niemand waar iedereen bij is wordt gecorrigeerd.",
+  // We flag it instead of calling it out
+  "flock.walkthrough.two.flagTitle": "We melden het in plaats van iemand openlijk aan te spreken",
+  // This is what makes the Flock different.
+  "flock.walkthrough.two.line": "Dit is wat de Flock anders maakt.",
+  // We never feature your posts or photos anywhere else without asking you first.
+  "flock.walkthrough.two.private": "We tonen je berichten of foto's nooit ergens anders zonder het je eerst te vragen.",
+  // What you share stays here
+  "flock.walkthrough.two.privateTitle": "Wat je deelt, blijft hier",
+  // How we look after each other
+  "flock.walkthrough.two.title": "Hoe we voor elkaar zorgen",
+  // We never give medical advice here. You're welcome to share what's worked for you, but none of us are avian vets, and posts that give medical advice will be taken down.
+  "flock.walkthrough.two.vet": "We geven hier nooit medisch advies. Je mag delen wat voor jou heeft gewerkt, maar niemand van ons is vogeldierenarts, en berichten met medisch advies worden verwijderd.",
+  // Health questions go to your vet
+  "flock.walkthrough.two.vetTitle": "Met gezondheidsvragen ga je naar je dierenarts",
   // Let's get you set up
   "flock.welcome.cta": "Laten we beginnen",
   // Founding member · {{n}} of 50
