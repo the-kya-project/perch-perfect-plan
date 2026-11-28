@@ -44,6 +44,23 @@ English only; behind the Flock gate (admins only). Dutch for these waits for CR1
   - After: "…Flock talk is for questions, setups, and what you're working on.…" (only the space's name changed; the guidelines version wasn't bumped, see "Decisions agents made")
 - **Where:** the Spaces sheet's "Community guidelines" row (from #584): still in the code, but nothing opens the sheet now, so the row isn't shown until CR2's menu row replaces it.
 
+### [#591](https://github.com/the-kya-project/perch-perfect-plan/pull/591) · Flagging: one options sheet and the flag sheet (mockups 04–06) · **merged on Brittany's OK (Nov 28, 2026)**
+All new member-facing wording, word for word from the approved mockups (source: `src/components/flock/FlagSheets.tsx`). English only; Dutch in the next translation pass.
+- **Where:** the ··· options sheet on someone else's post, comment, journey update or member skill
+  - Before: "Reply", "Report", "Block [name]", "Block and report", "Cancel"
+  - After: "Flag this post" (or "Flag this comment", "Flag this update", "Flag this skill") / "The Kya team reviews it privately. [Name] won't know who flagged it."; "Block [name]" / "You won't see each other's posts, comments, or journeys. You can undo this in Settings."; "Cancel"
+- **Where:** the flag sheet (replaces the report sheet)
+  - Before: "Report this post", "What's wrong with it?", "Unkind or harassing", "Unsafe advice for birds", "Spam or selling", "Something else", "Anything we should know? (optional)", "Send report"
+  - After: "What's going on?" / "The Kya team reviews every flag. [Name] won't know who flagged it."; "Harmful or unkind" / "Harassment, hateful content, or harm to an animal."; "Goes against Kya care standards" / "Like a seed-only diet, clipping, a cage that looks too small, or punishment-based training."; "Spam or selling" / "Ads, affiliate links, or selling or trading birds."; "Something else" / "Tell us a little in the note below."; "Add a note (optional)" with the example "For example, I think this cage may be too small for a macaw."; "Send to the Kya team"; "Sending…"
+  - New (not in the mockups; when sending fails): "We couldn't send that. Check your connection and try again."
+- **Where:** after sending
+  - Before: "Thanks for telling us" / "We'll take a look. Your report is private: the person who posted it won't know it was you." / "Done"
+  - After: "Thanks for looking out" / "The Kya team will take a look. If anything needs a follow-up, we'll reach out to [Name] privately, so you won't see a public reply." / then "Flags like this one are reviewed within 24 hours." (Harmful or unkind) or "You can keep scrolling. There's nothing else you need to do." (every other reason) / "Back to the Feed" (from the feed) or "Done" (elsewhere)
+- **Where:** the journey story's flag button (screen-reader label) and a member skill's link
+  - Before: "Report this update", "Report this skill" · After: "Flag this update", "Flag this skill"
+- **Where:** the review queue: new flags show "Harmful or unkind" and "Goes against Kya care standards"; older reports keep "Unkind or harassing" and "Unsafe advice for birds".
+- **Gone:** "Block and report", "Report and block", and its thank-you ("We'll take a look. You've also blocked …").
+
 ### [#586](https://github.com/the-kya-project/perch-perfect-plan/pull/586) · Dutch wording gaps from #582 · **merged on Brittany's OK (Nov 28, 2026)**
 English is unchanged everywhere. New Dutch:
 - **Where:** a bird's name in journey and notification lines ("Started from Max' journey")
@@ -1565,6 +1582,12 @@ No new strings: every line reuses existing wording, in new places (admins only).
 - **Decision:** #584 merged while this run was working, so the branch took in `main` and the guidelines line now says "Flock talk", as #584's own code comment expected. The guidelines version (`current_guidelines_version()` = 1) wasn't bumped: only the space's name changed, the Flock isn't open, and bumping needs a migration that would ask everyone to agree again. **Brittany, say if you'd rather bump it.**
 - **Decision:** #584 put the guidelines link at the top of the Spaces sheet "until CR2's drawer". CR1 removes the Spaces button, so until CR2 lands the guidelines page has no link from the Feed's header. It still opens from the walk-through ("Read the full guidelines"), the join step ("Read the community guidelines") and by URL, and only admins can reach the Flock today. CR2 is next in the build order and puts the row at the top of the menu. The e2e test that opened the guidelines from the Spaces sheet now opens the page directly.
 
+### [#587](https://github.com/the-kya-project/perch-perfect-plan/pull/587) · Load each language only when it's needed
+- **Decision:** English stays in the main bundle; Dutch is fetched the first time it's needed (`loadLocale` in `src/lib/i18n`). The main file drops from 2.24 MB to 1.66 MB for everyone.
+- **Decision:** A Dutch sitter sees the usual loading skeleton until the Dutch file arrives (a moment on first open; the service worker caches it after), never English first. If the fetch fails, the sitter page carries on in English rather than staying blank. The owner app shows English until the file arrives, then switches, as it already did after its first paint.
+- **Decision:** The 3 MiB precache limit from #582 goes back to Workbox's 2 MiB default, so a growing bundle shows up as a build failure again.
+- **Why:** the server only ever renders English, so nothing here can cause a hydration mismatch; the only new thing is a short wait before Dutch appears.
+
 ### [#586](https://github.com/the-kya-project/perch-perfect-plan/pull/586) · Dutch wording gaps from #582
 - **Decision:** No change for `dashboard.yourBirds` / `dashboard.yourFlock` (both "Je vogels vandaag" in Dutch). They're alternatives for the same title on Home (with or without a household), never shown together, so reading the same is fine.
 - **Decision:** The Dutch possessive rule lives in `possessive(name, lang)` in `src/lib/journeys.ts`, with tests in `npm run test:flock-shell`.
@@ -1842,6 +1865,14 @@ Format:
 - **Why:** <the reason, in plain language>
 - **To change it:** <what would need to change>
 ```
+
+### [#591](https://github.com/the-kya-project/perch-perfect-plan/pull/591) · Flagging
+- **No "Reply" in the options sheet,** matching mockup 04. Comments keep their inline Reply link; posts have their Comment button.
+- **No combined "Block and report".** The mockup has Flag and Block as separate rows; flagging and blocking are each one tap from the sheet.
+- **"Back to the Feed" only on the feed.** Mockup 06 shows it from the feed; on a post page, a comment, a journey update or a member skill the thank-you's button says "Done", since there's no feed to go back to.
+- **Reason values:** `harmful` and `care_standards` are new; "Spam or selling" and "Something else" reuse `spam` and `other`. The old `unkind` and `unsafe` stay valid for existing flags (no row changed) and keep their names in the review queue.
+- **"Something else" doesn't require a note,** since the mockup calls the note optional; its line asks for one.
+- **Harmful flags aren't reviewed any differently by the system.** The "within 24 hours" line describes the Kya team's promise in the guidelines; the queue and the hiding threshold are unchanged.
 
 ### [#584](https://github.com/the-kya-project/perch-perfect-plan/pull/584) · Community guidelines walk-through
 - **One agreement (your call, Nov 28):** the join step's "I agree to the community guidelines" checkbox is retired. The walk-through's record is the only guidelines agreement and `current_guidelines_version()` the only version to bump. The join step keeps its chapter and "I'm 18 or older" (still `flock_agree()`, whose version "2026-12" is now frozen), and `flock_join()` needs both that record and the walk-through agreement (`20261128210000_flock_join_uses_walkthrough.sql`).
