@@ -19,6 +19,11 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#593](https://github.com/the-kya-project/perch-perfect-plan/pull/593) · Dutch for the new English lines
+133 lines, all new Dutch, listed English next to Dutch in [`docs/translations/nl-2026-11-28-new-lines.md`](translations/nl-2026-11-28-new-lines.md). For a native speaker's read.
+- **Where:** the guidelines walk-through (44) and full guidelines page (45), the flag sheets (29), the join step (3) and guidelines link (1), all in the Flock; the weather cards on Home and the home postcode in Account (11, behind the `weather_cards` switch).
+- **Terms:** "flag" is "melden" ("Meld dit bericht"), the same word as "report"; the promises Dutch-speaking members agree to are in the walk-through section of the list.
+
 ### [#591](https://github.com/the-kya-project/perch-perfect-plan/pull/591) · Flagging: one options sheet and the flag sheet (mockups 04–06) · **merged on Brittany's OK (Nov 28, 2026)**
 All new member-facing wording, word for word from the approved mockups (source: `src/components/flock/FlagSheets.tsx`). English only; Dutch in the next translation pass.
 - **Where:** the ··· options sheet on someone else's post, comment, journey update or member skill
@@ -2236,6 +2241,9 @@ Format:
 ### <PR link> · <item ID> <item title>
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
+
+### [#593](https://github.com/the-kya-project/perch-perfect-plan/pull/593) · Dutch for the new English lines
+- **Needs:** your OK in the PR to merge, after any read you want. Everything is behind the Flock gate or the `weather_cards` switch. Dutch-speaking members will agree to the six promises in the walk-through, so they're worth a native speaker's read.
 
 ### Reminder · the hourly runs' GitHub token expires Feb 20, 2027
 - **Needs:** a new token before **Feb 20, 2027**. That's 90 days from Nov 22, 2026; GitHub → Settings → Developer settings → Fine-grained tokens shows the exact date. When it expires, runs can still build and test but can't push or open PRs, and each run's note in `~/.kya-agent/job.log` says so.

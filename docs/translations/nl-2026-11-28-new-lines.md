@@ -1,6 +1,6 @@
 # Dutch for the new English lines, Nov 28, 2026
 
-The 133 lines added after the full translation (#582): the guidelines walk-through and full guidelines page (#584), the flag sheets (#585), the join step changes (#592) and the weather cards (#581). English on the left, Dutch on the right. "Flag" is "melden", like "report". For a native speaker's read. PR: [#PRNUM](https://github.com/the-kya-project/perch-perfect-plan/pull/PRNUM).
+The 133 lines added after the full translation (#582): the guidelines walk-through and full guidelines page (#584), the flag sheets (#585), the join step changes (#592) and the weather cards (#581). English on the left, Dutch on the right. "Flag" is "melden", like "report". For a native speaker's read. PR: [#593](https://github.com/the-kya-project/perch-perfect-plan/pull/593).
 
 ## Weather cards on Home and the home postcode (behind the weather_cards switch) (11)
 
