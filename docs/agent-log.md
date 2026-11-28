@@ -23,7 +23,7 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 ### 2026-11-28 23:10 EST · Dutch for the new English lines (started by Brittany in a session)
 - **Built:** Dutch for the 133 lines other PRs added today: the guidelines walk-through and full guidelines page, the flag sheets, the join step changes, and the weather cards and home postcode. Nothing is left untranslated in any catalog.
 - **PR:** [#593](https://github.com/the-kya-project/perch-perfect-plan/pull/593)
-- **Outcome:** Held: for Brittany's OK.
+- **Outcome:** Merged on Brittany's OK once checks passed (Nov 28, 2026).
 - **Problems:** none.
 
 ### 2026-11-28 18:20 EST · Load each language only when it's needed (started by Brittany in a session)
