@@ -1598,6 +1598,7 @@ No new strings: every line reuses existing wording, in new places (admins only).
 - **Decision:** The selected space's row is lit with a lighter forest fill and bold name (the mockup draws the Flock talk row bold); Feed is lime only when no space is chosen. Tapping any link closes the menu, including Feed when the Feed is already showing.
 - **Decision:** The "SPACES" and "MY BIRDS" eyebrows are the strings "Spaces" and the existing "My birds", drawn in capitals by CSS, so Dutch can translate them normally.
 - **Decision:** The Spaces sheet's code stays (it holds `spaceLabel`); still nothing opens it. It can be removed with CR5, when the Feed's chips go.
+- **Decision (a small CR1 fix):** on the new `/flock/events` page the bar's Feed tab showed as the current page, because the router marks any link whose path is a prefix of the page's as current, and every Community path starts with `/flock`. The Feed tab now counts as current to the router only on `/flock` itself (any space); everywhere else the shell's own rule (`destForPath`) decides, as it already did. Spec §1: event pages light no tab.
 
 ### [#589](https://github.com/the-kya-project/perch-perfect-plan/pull/589) · CR1 Community bottom bar and header
 - **Decision:** The Feed's space chips stay until CR5. Spec §2 lists them with what the header loses, but CR1's "done means" doesn't, and CR5 removes them; keeping them means a space can still be picked while the menu opens nothing (CR2).

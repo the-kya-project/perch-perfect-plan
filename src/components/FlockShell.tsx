@@ -33,6 +33,10 @@ const ICONS: Record<FlockDest, typeof Rows2> = {
 };
 
 const DEST_TO = Object.fromEntries(FLOCK_DESTS.map((d) => [d.key, d.to])) as Record<FlockDest, string>;
+/** The router marks an active link "page" itself, and every Community path
+ *  starts with /flock, so Feed matches /flock exactly (any ?space=); which
+ *  tab is lit elsewhere is destForPath's call. */
+const activeFor = (key: FlockDest) => (key === "feed" ? { exact: true, includeSearch: false } : undefined);
 
 export function flockDestLabel(t: TFunction, key: FlockDest): string {
   switch (key) {
@@ -94,6 +98,7 @@ function FlockTabBar({ current }: { current: FlockDest | null }) {
             <Link
               key={key}
               to={DEST_TO[key]}
+              activeOptions={activeFor(key)}
               data-flock-tab={key}
               onClick={key === "care" ? () => rememberMode("care") : undefined}
               aria-current={on ? "page" : undefined}
@@ -124,6 +129,7 @@ function ColumnTabs({ current }: { current: FlockDest | null }) {
           <Link
             key={key}
             to={DEST_TO[key]}
+            activeOptions={activeFor(key)}
             data-flock-tab={key}
             onClick={key === "care" ? () => rememberMode("care") : undefined}
             aria-current={on ? "page" : undefined}
