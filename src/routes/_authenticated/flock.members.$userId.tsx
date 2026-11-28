@@ -14,10 +14,13 @@ import { BlockSheet } from "@/components/flock/BlockSheet";
 import { blockName } from "@/lib/flockBlocks";
 import { useMemberBadges } from "@/lib/flockBadges";
 import { BadgePills } from "@/components/flock/BadgeParts";
+import { LoadMore, PostList } from "@/components/flock/PostFeed";
+import { useMemberPosts } from "@/lib/flockPostData";
 
-// Another member: photo or initial, name, region, bio, founding badge, the
-// birds they chose to show, and the Flock badges they haven't hidden. Nothing
-// else exists to show (flock_member_profile, flock_member_badges).
+// A member (you too, from the side menu's "Your profile and posts"): photo or
+// initial, name, region, bio, founding badge, the birds they chose to show,
+// the Flock badges they haven't hidden, and their posts you may see
+// (flock_member_profile, flock_member_badges, flock_member_posts).
 export const Route = createFileRoute("/_authenticated/flock/members/$userId")({
   component: FlockMember,
 });
@@ -90,6 +93,7 @@ function FlockMember() {
           </ul>
         )}
       </KyaCard>
+      {m && <MemberPosts userId={userId} mine={myId === userId} />}
       {isAdmin && m && (
         <div data-testid="lead-admin"><KyaCard className="p-5">
           <KyaHeading size={18}>{t("flock.members.leadAdminTitle", "Chapter lead (admins only)")}</KyaHeading>
@@ -131,5 +135,28 @@ function FlockMember() {
           }} />
       )}
     </FlockSubPage>
+  );
+}
+
+/** Their posts, newest first: only what you may see (flock_member_posts,
+ *  the Feed's rules). Your own include ones waiting for review. */
+function MemberPosts({ userId, mine }: { userId: string; mine: boolean }) {
+  const { t } = useTranslation();
+  const feed = useMemberPosts(userId);
+  const posts = (feed.data?.pages ?? []).flat();
+  return (
+    <section className="flex flex-col gap-3" data-testid="member-posts">
+      <KyaHeading size={20} className="px-1">{mine ? t("flock.member.yourPosts", "Your posts") : t("flock.member.posts", "Posts")}</KyaHeading>
+      {posts.length > 0 ? (
+        <>
+          <PostList posts={posts} />
+          <LoadMore hasMore={!!feed.hasNextPage} loading={feed.isFetchingNextPage} onMore={() => void feed.fetchNextPage()} />
+        </>
+      ) : !feed.isLoading && (
+        <p className="m-0 px-1 text-[15px]" style={{ color: K.quiet }} data-testid="member-posts-empty">
+          {mine ? t("flock.member.noPostsMine", "You haven't posted yet.") : t("flock.member.noPosts", "No posts yet")}
+        </p>
+      )}
+    </section>
   );
 }
