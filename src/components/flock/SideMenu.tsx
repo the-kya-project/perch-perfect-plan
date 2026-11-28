@@ -142,7 +142,9 @@ export function SideMenu({ onClose }: { onClose: () => void }) {
           </span>
         </Link>
 
-        <Link to="/flock" data-menu="feed" aria-current={selected === "feed" ? "page" : undefined}
+        {/* exact: the router marks an active link "page" itself, and Feed
+            mustn't count as active while a space narrows it. */}
+        <Link to="/flock" activeOptions={{ exact: true }} data-menu="feed" aria-current={selected === "feed" ? "page" : undefined}
           className={`flex h-[50px] items-center gap-3 rounded-[14px] px-3 text-[16px] font-[700] ${selected === "feed" ? "" : ROW_HOVER}`}
           style={selected === "feed" ? { background: K.lime, color: K.forest } : { color: "#fff" }}>
           <Rows2 className="size-5 shrink-0" strokeWidth={2} aria-hidden="true" />

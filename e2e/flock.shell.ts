@@ -963,7 +963,9 @@ test.describe("as an admin, on a phone", () => {
     await expect(page).toHaveURL(/\/flock\/events$/);
     await expect(page.getByRole("heading", { level: 1, name: "Events" })).toBeVisible();
     await expect(page.getByTestId("flock-empty")).toContainText("Events are coming soon");
-    // No tab is lit on Events.
+    // No tab is lit on Events (loaded fresh, as the Chapter check does).
+    await page.goto("/flock/events");
+    await expect(page.getByTestId("flock-empty")).toContainText("Events are coming soon");
     await expect(page.locator("nav[aria-label='Community']:visible [data-flock-tab][aria-current='page']")).toHaveCount(0);
     await context.close();
   });
