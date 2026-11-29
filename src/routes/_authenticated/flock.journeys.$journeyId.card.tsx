@@ -7,11 +7,22 @@ import { FlockSubPage } from "@/components/flock/FlockSubPage";
 import { useMyProfile, useOwnBirdPhotoUrls, type FlockPhotoSrc } from "@/lib/flockData";
 import { useJourney, useJourneyBirds, useJourneyUpdates, useJourneyView, useJourneyViewUpdates } from "@/lib/journeyData";
 import { getJourneyCardPhotos } from "@/lib/journeyMedia.functions";
+import { getShareCardMedia, getShareCardStill } from "@/lib/shareCardMedia.functions";
+import { pickStartingItem, type ShareCardItem } from "@/lib/shareCardMedia";
+import { ShareCardImageRow, ShareCardImageSheet } from "@/components/flock/ShareCardImagePicker";
+import { stillFromVideoFile, type CardPicture } from "@/lib/shareCardPicture";
+import { ShareCardFraming } from "@/components/flock/ShareCardFraming";
+import { ShareCardVideoControls, ShareCardVideoStatus } from "@/components/flock/ShareCardVideo";
+import { useCardVideo } from "@/lib/useCardVideo";
+import { clipWindow, clockTime } from "@/lib/cardVideo";
+import { ShareCardWords } from "@/components/flock/ShareCardWords";
+import { cardTitle } from "@/lib/cardWords";
+import { DEFAULT_FRAMING, isDefaultFraming, type Framing } from "@/lib/cardFraming";
 import { possessive, skillInSentence } from "@/lib/journeys";
 import { CARD_SIZES, canMakeJourneyCard, cardFileName, renderJourneyCard, type CardKind, type CardSize, type CardText } from "@/lib/journeyCard";
 import { toast } from "sonner";
 import { nativePlatform } from "@/lib/nativeApp";
-import { saveFile, saveRoute, shareFile, type SaveOutcome, type SaveRoute, type ShareableFile } from "@/lib/shareFile";
+import { saveFile, saveRoute, saveUnavailableHere, shareFile, type SaveOutcome, type SaveRoute, type ShareableFile } from "@/lib/shareFile";
 
 // Share card (backlog 1.7, SpecShareCards screens 2 and 3): a preview of the
 // card in post (1080×1350) or story (1080×1920) size, the bird's name on by
@@ -60,16 +71,75 @@ function ShareCard() {
     queryFn: () => getJourneyCardPhotos({ data: { cardJourneyId: journeyId, updateIds: pair } }),
   });
 
+  // The card's picture (share card customization, PR 1): the bird's photos and
+  // clips, read as the caller; the card starts with the big moment's own clip,
+  // else the newest item, else (nothing found, or the list failed) the profile
+  // photo as before. Day one vs. now keeps its two stills.
+  const pickable = !compare && !!birdId;
+  const { data: media, isFetched: mediaFetched, isLoading: mediaLoading } = useQuery({
+    queryKey: ["flock", "journeys", "card-media", birdId],
+    enabled: pickable,
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: () => getShareCardMedia({ data: { shareCardBirdId: birdId! } }),
+  });
+  const [picture, setPicture] = useState<CardPicture | null>(null);
+  // Framing (PR 2): one per size, back to the default whenever the picture changes.
+  const [framings, setFramings] = useState<Record<CardSize, Framing>>({ post: DEFAULT_FRAMING, story: DEFAULT_FRAMING });
+  const [framingOpen, setFramingOpen] = useState(false);
+  const pictureId = picture ? (picture.from === "record" ? picture.item.key : picture.url) : null;
+  useEffect(() => { setFramings({ post: DEFAULT_FRAMING, story: DEFAULT_FRAMING }); }, [pictureId]);
+  const [picking, setPicking] = useState(false);
+  const [rollFailed, setRollFailed] = useState(false);
+  useEffect(() => {
+    if (picture || !media) return;
+    const start = pickStartingItem(media, { kind, momentUpdateId: u });
+    if (start) setPicture({ from: "record", item: start });
+  }, [media, picture, kind, u]);
+  const recordKey = picture?.from === "record" ? picture.item.key : null;
+  const { data: still, isFetched: stillFetched } = useQuery({
+    queryKey: ["flock", "journeys", "card-still", birdId, recordKey],
+    enabled: !!recordKey && !!birdId,
+    staleTime: 50 * 60_000,
+    retry: false,
+    queryFn: () => getShareCardStill({ data: { shareCardBirdId: birdId!, shareCardItem: recordKey! } }),
+  });
+  // Settled: the list came back (or failed), and the chosen item's picture is in.
+  const pictureUrl = picture?.from === "roll" ? picture.url : (still?.url ?? null);
+  const pictureSettled = !pickable || (mediaFetched && (!media?.length || (!!picture && (picture.from === "roll" || stillFetched))));
+  const pickRecord = (item: ShareCardItem) => { setPicking(false); setRollFailed(false); setPicture({ from: "record", item }); };
+  const pickFile = async (file: File) => {
+    setPicking(false);
+    setRollFailed(false);
+    try {
+      const clip = file.type.startsWith("video/");
+      const url = clip ? await stillFromVideoFile(file) : URL.createObjectURL(file);
+      setPicture((old) => { if (old?.from === "roll" && old.url.startsWith("blob:")) URL.revokeObjectURL(old.url); return { from: "roll", kind: clip ? "clip" : "photo", url, file }; });
+    } catch {
+      setRollFailed(true);
+    }
+  };
+
   const [size, setSize] = useState<CardSize>(compare ? "story" : "post");
   const [showBird, setShowBird] = useState(true);
   const [showMe, setShowMe] = useState(false);
+  // The card's own title (PR 4): null until the member types; never saved.
+  const [customTitle, setCustomTitle] = useState<string | null>(null);
+  // The card is redrawn once typing pauses, not on every key.
+  const [drawnTitle, setDrawnTitle] = useState<string | null>(null);
+  useEffect(() => {
+    const id = setTimeout(() => setDrawnTitle(customTitle), customTitle === null ? 0 : 300);
+    return () => clearTimeout(id);
+  }, [customTitle]);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   // Read after mount: it looks at the browser, and the first render must match the server's.
   const [route, setRoute] = useState<SaveRoute | null>(null);
-  useEffect(() => { setRoute(saveRoute("image/png")); }, []);
+  // Today's iOS app (before 1.3.0) can't offer Save Image, so it gets Share only.
+  const [shareOnly, setShareOnly] = useState(false);
+  useEffect(() => { setRoute(saveRoute("image/png")); setShareOnly(saveUnavailableHere()); }, []);
 
   const day = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString(i18n.language, { month: "short", day: "numeric" }) : null);
   const birdName = bird?.name ?? view?.bird_name ?? "";
@@ -81,7 +151,7 @@ function ShareCard() {
   if (!compare && journey && bird) {
     allowed = canMakeJourneyCard({ kind, isMine: true });
     const skill = journey.template?.name ?? journey.custom_name ?? "";
-    const photos = [photoUrl(birdPhotos[bird.id])];
+    const photos = [pictureUrl ?? photoUrl(birdPhotos[bird.id])];
     if (kind === "finished") {
       card = {
         skill, photos, text: {
@@ -128,14 +198,18 @@ function ShareCard() {
       };
     }
   }
-  const key = card ? JSON.stringify([size, card.text, card.photos.map((p) => (p ? `${p.length}:${p.slice(-80)}` : null))]) : "";
+  // The member's own title replaces the card's (an empty field shows the card's again).
+  const defaultTitle = card?.text.title ?? "";
+  if (card) card = { ...card, text: { ...card.text, title: cardTitle(drawnTitle, defaultTitle) } };
+  const framing = framings[size];
+  const key = card ? JSON.stringify([size, card.text, card.photos.map((p) => (p ? `${p.length}:${p.slice(-80)}` : null)), compare || isDefaultFraming(framing) ? null : framing]) : "";
 
   useEffect(() => {
-    if (!card) return;
+    if (!card || !pictureSettled) return;
     let gone = false;
     let url: string | null = null;
     setFailed(false);
-    renderJourneyCard({ kind, size, photos: card.photos, text: card.text })
+    renderJourneyCard({ kind, size, photos: card.photos, text: card.text, framing: compare ? undefined : framing })
       .then((made) => {
         if (gone) return;
         url = URL.createObjectURL(made);
@@ -144,9 +218,26 @@ function ShareCard() {
       })
       .catch(() => { if (!gone) setFailed(true); });
     return () => { gone = true; if (url) URL.revokeObjectURL(url); };
-    // The key holds everything the card is drawn from.
+    // The key (and whether the picture has settled) holds everything the card is drawn from.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, pictureSettled]);
+
+  // Save as a video (PR 3), when the card uses a clip.
+  const v = useCardVideo({ birdId, picture, kind, size, text: card?.text ?? null, framing });
+  const videoFile = (b: Blob): ShareableFile | null =>
+    card ? { blob: b, fileName: cardFileName([showBird ? birdName : null, card.skill], size, "mp4"), mimeType: "video/mp4" } : null;
+  const runVideo = async (how: (f: ShareableFile) => Promise<SaveOutcome>) => {
+    if (busy || v.making !== null) return;
+    const blob = v.readyNow ?? (await v.make());
+    const f = blob && videoFile(blob);
+    if (!f) return;
+    setBusy(true);
+    // After a long export the browser may refuse to open the share sheet (it
+    // wants a fresh tap); the "Your video is ready." line then asks for one.
+    try { tell(await how(f)); } catch { /* the ready line stays */ } finally { setBusy(false); }
+  };
+  const act = (how: (f: ShareableFile) => Promise<SaveOutcome>) => (v.video ? runVideo(how) : run(how));
+  const videoBlocked = v.video && (v.sourceState !== "ready" || v.making !== null);
 
   const cardFile = (): ShareableFile | null =>
     blob && card ? { blob, fileName: cardFileName([showBird ? birdName : null, card.skill], size), mimeType: "image/png" } : null;
@@ -202,41 +293,70 @@ function ShareCard() {
             {chip("post", t("flock.journeys.shareCard.post", "Post"))}
             {chip("story", t("flock.journeys.shareCard.story", "Story"))}
           </div>
-          <div className="self-center overflow-hidden rounded-[16px]" style={{ width: size === "post" ? 280 : 250, aspectRatio: `${w} / ${h}`, background: K.forest }}>
+          <div className="relative self-center overflow-hidden rounded-[16px]" style={{ width: size === "post" ? 280 : 250, aspectRatio: `${w} / ${h}`, background: K.forest }}>
+            {v.video && v.duration !== null && (
+              <span className="absolute left-3 top-3 z-[1] rounded-full px-2.5 py-1 text-[12px] font-[700] text-white" style={{ background: "rgba(18,41,31,.82)" }} data-testid="card-video-badge">
+                ▶ {clockTime(clipWindow(v.duration, v.start).end - clipWindow(v.duration, v.start).start)}
+              </span>
+            )}
             {preview && !failed
               ? <img src={preview} alt={card?.text.title ?? ""} className="block size-full" data-testid="card-preview" />
               : failed && <p role="alert" className="m-0 p-4 text-[14px] text-white">{t("flock.journeys.shareCard.failed", "We couldn't make the card. Try again in a moment.")}</p>}
           </div>
+          {pickable && (
+            <ShareCardImageRow picture={picture} birdName={birdName} onChange={() => setPicking(true)}
+              onAdjust={card?.photos[0] ? () => setFramingOpen(true) : undefined} />
+          )}
+          {rollFailed && (
+            <p role="alert" className="m-0 text-[14px]" style={{ color: K.ink }} data-testid="card-image-failed">
+              {t("flock.journeys.shareCard.failed", "We couldn't make the card. Try again in a moment.")}
+            </p>
+          )}
           <KyaCard>
             {toggle(t("flock.journeys.shareCard.showBird", "Show {{name}} name", { name: possessive(birdName, i18n.language) }), showBird, setShowBird, "card-show-bird")}
             {profile?.display_name && (
               <div style={{ borderTop: `1px solid ${K.line}` }}>{toggle(t("flock.journeys.shareCard.addMe", "Add my name"), showMe, setShowMe, "card-add-me")}</div>
             )}
           </KyaCard>
+          {card && (
+            <ShareCardWords value={customTitle ?? defaultTitle} edited={customTitle !== null}
+              onChange={setCustomTitle} onReset={() => setCustomTitle(null)} />
+          )}
+          {pickable && <ShareCardVideoControls v={v} />}
           <div className="flex gap-2">
-            <button type="button" onClick={() => void run(saveFile)} disabled={!blob || failed || busy} data-testid="card-save"
+            {!shareOnly && <button type="button" onClick={() => void act(saveFile)} disabled={!blob || failed || busy || videoBlocked} data-testid="card-save"
               className="min-h-[48px] flex-1 rounded-full px-4 text-[15px] font-[700] text-white disabled:opacity-45" style={{ background: K.forest }}>
               {route === "download"
                 ? t("flock.journeys.shareCard.saveImage", "Save image")
                 : t("flock.journeys.shareCard.saveToPhotos", "Save to Photos")}
-            </button>
-            <button type="button" onClick={() => void run(shareFile)} disabled={!blob || failed || busy} data-testid="card-share"
-              className="min-h-[48px] rounded-full px-6 text-[15px] font-[700] disabled:opacity-45"
-              style={{ background: "#fff", color: K.forest, border: "1px solid #c9d3c8" }}>
+            </button>}
+            <button type="button" onClick={() => void act(shareFile)} disabled={!blob || failed || busy || videoBlocked} data-testid="card-share"
+              className={`min-h-[48px] rounded-full px-6 text-[15px] font-[700] disabled:opacity-45${shareOnly ? " flex-1 text-white" : ""}`}
+              style={shareOnly ? { background: K.forest } : { background: "#fff", color: K.forest, border: "1px solid #c9d3c8" }}>
               {t("flock.journeys.shareCard.share", "Share")}
             </button>
           </div>
-          {route === "share_sheet" && (
+          {pickable && <ShareCardVideoStatus v={v} />}
+          {route === "share_sheet" && !shareOnly && !v.video && (
             <p className="m-0 text-[13px] leading-[1.45]" style={{ color: K.quiet }} data-testid="card-hint">
               {t("flock.journeys.shareCard.saveHintIos", "Tap Save Image in the menu that opens to add the card to your Photos.")}
             </p>
           )}
-          {route === "download" && (
+          {route === "download" && !v.video && (
             <p className="m-0 text-[13px] leading-[1.45]" style={{ color: K.quiet }} data-testid="card-hint">
               {t("flock.journeys.shareCard.webHint", "On the web, this downloads the image so you can post it.")}
             </p>
           )}
         </div>
+      )}
+      {pickable && card && (
+        <ShareCardFraming open={framingOpen} kind={kind} text={card.text} size={size} onSize={setSize}
+          pictureUrl={card.photos[0] ?? null} framings={framings}
+          onFraming={(s, f) => setFramings((old) => ({ ...old, [s]: f }))} onClose={() => setFramingOpen(false)} />
+      )}
+      {pickable && (
+        <ShareCardImageSheet open={picking} items={media ?? []} loading={mediaLoading} birdName={birdName}
+          selectedKey={recordKey} onPick={pickRecord} onPickFile={(f) => void pickFile(f)} onClose={() => setPicking(false)} />
       )}
     </FlockSubPage>
   );

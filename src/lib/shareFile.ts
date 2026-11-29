@@ -108,6 +108,17 @@ export function deviceFacts(mimeType = "image/png", fileName = "card.png"): Devi
   };
 }
 
+/** True in the iOS app builds that can't save to Photos: everything before
+ *  1.3.0. Those builds have no photo permission text
+ *  (NSPhotoLibraryAddUsageDescription), and without it iOS leaves Save Image
+ *  out of the share sheet (it shows Print instead; checked in the iOS
+ *  Simulator, Nov 2026). Builds from 1.3.0 carry the text and the media
+ *  plugin, so the plugin's presence tells them apart. Safari and the PWA have
+ *  their own permission, so this is false there. Read after mount. */
+export function saveUnavailableHere(): boolean {
+  return isNativeApp() && nativePlatform() === "ios" && !nativePluginAvailable("Media");
+}
+
 /** Android 10 is where saving to the shared folders needs no permission. Below
  *  it, the plugin would need the storage permission (which we remove), so
  *  those phones get the share menu instead. An unreadable version counts as old. */

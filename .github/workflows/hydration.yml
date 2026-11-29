@@ -86,6 +86,7 @@ jobs:
           npm run test:local-day
           npm run test:native-app-tags
           npm run test:no-home-screen
+          npm run test:native-oauth-flow
           npm run test:oauth-errors
           npm run test:onboarding-plan
           npm run test:onboarding-welcome
@@ -152,6 +153,10 @@ jobs:
       # A made-up session against e2e/duo-mock-server.ts; nothing real.
       - name: Community shell (admin and non-admin)
         run: |
+          npm run test:share-card-media
+          npm run test:card-framing
+          npm run test:card-video
+          npm run test:card-words
           npm run test:flock-shell
           npm run test:flock-analytics
           npx playwright test -c e2e/flock.config.ts

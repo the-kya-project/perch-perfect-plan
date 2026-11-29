@@ -8,7 +8,7 @@ import { FlockEmpty } from "@/components/flock/FlockChips";
 import { cardPicture, ResourceTile, SeriesTile, subjectLabel } from "@/components/flock/LibraryParts";
 import { filterTypeLabel, LibraryFiltersSheet, sortLine, type LibraryFilters } from "@/components/flock/LibraryFilters";
 import { useIsAdmin } from "@/lib/flockData";
-import { groupLibraryResults, useLibraryFileUrls, useLibrarySearch, useLibraryVideos } from "@/lib/flockLibrary";
+import { firstPic, groupLibraryList, pic, useLibraryFileUrls, useLibrarySearch, useLibraryVideos } from "@/lib/flockLibrary";
 import {
   LIBRARY_FILTER_TYPES, LIBRARY_SORTS, LIBRARY_SUBJECTS, listParam, pickList, pickOptional, pickQuery, resourceTypeFor,
   type LibraryFilterType, type LibrarySort, type LibrarySubject,
@@ -22,9 +22,10 @@ type LibrarySearch = { type?: string; subject?: string; q?: string; sort?: Libra
 // a sort), the active filters as removable chips, then a two-column grid.
 // Everything lives in the URL (?q=&type=guides,videos&subject=diet&sort=oldest)
 // so a filtered view can be shared or reloaded; old single values
-// (?type=videos&subject=diet) still read. Resources that share a series name
-// fold into one series tile (where its newest episode would be), which opens
-// the episode list.
+// (?type=videos&subject=diet) still read. A tile opens the resource or the
+// series page. The episodes of a series fold into one series tile; series
+// tiles come first, in the order set under Manage library → Series, then
+// everything else in the chosen sort.
 export const Route = createFileRoute("/_authenticated/flock/library/")({
   validateSearch: (s: Record<string, unknown>): LibrarySearch => ({
     type: listParam(pickList(s.type, LIBRARY_FILTER_TYPES)),
@@ -73,12 +74,17 @@ function FlockLibrary() {
   const { data: results, isLoading, isError, refetch } = useLibrarySearch({
     q: search.q, types: types.map((v) => resourceTypeFor(v)!), topics: subjects, sort,
   });
-  const { data: urls } = useLibraryFileUrls((results ?? []).map((r) => r.cover_path));
-  // Video thumbnails stand in for a missing cover photo.
-  const { data: videos } = useLibraryVideos((results ?? []).filter((r) => r.has_video && !r.cover_path).map((r) => r.id));
+  const { data: urls } = useLibraryFileUrls((results ?? []).flatMap((r) => [r.cover_path, r.series_cover_path, r.series_first_chapter_cover_path, r.series_first_episode_cover_path]));
+  // Video thumbnails stand in for a missing cover photo, on a resource or on
+  // the first episode of a series.
+  const { data: videos } = useLibraryVideos((results ?? []).flatMap((r) => [
+    r.has_video && !r.cover_path ? r.id : null,
+    r.series_first_episode_has_video && !r.series_first_episode_cover_path ? r.series_first_episode_id : null,
+  ]));
+  const url = (p: string | null | undefined) => (p ? urls?.[p] : undefined);
   const filtered = !!search.q || activeCount > 0;
   const list = results ?? [];
-  const items = groupLibraryResults(list);
+  const items = groupLibraryList(list);
 
   const chips = [
     ...types.map((v) => ({ key: `type-${v}`, label: filterTypeLabel(t, v), remove: () => setFilters({ types: types.filter((x) => x !== v) }) })),
@@ -161,9 +167,19 @@ function FlockLibrary() {
               ? (
                 <ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0" data-testid="library-results" aria-label={t("flock.library.results", "Library resources")}>
                   {items.map((it) => it.kind === "series"
-                    ? <SeriesTile key={`series-${it.key}`} name={it.name} count={it.count}
-                        coverUrl={it.episodes.map((e) => cardPicture(e, urls, videos)).find(Boolean)} />
-                    : <ResourceTile key={it.resource.id} r={it.resource} coverUrl={cardPicture(it.resource, urls, videos)} />)}
+                    ? <SeriesTile key={`series-${it.key}`} seriesId={it.seriesId} name={it.name} count={it.count}
+                        picture={it.seriesId
+                          // Series cover → first chapter's picture (its cover, else its first episode's) → first episode's.
+                          ? firstPic(
+                              pic(url(it.first.series_cover_path), it.first.series_cover_focus_x, it.first.series_cover_focus_y),
+                              pic(url(it.first.series_first_chapter_cover_path), it.first.series_first_chapter_cover_focus_x, it.first.series_first_chapter_cover_focus_y),
+                              it.first.series_first_episode_id
+                                ? cardPicture({ id: it.first.series_first_episode_id, cover_path: it.first.series_first_episode_cover_path ?? null,
+                                    cover_focus_x: it.first.series_first_episode_cover_focus_x, cover_focus_y: it.first.series_first_episode_cover_focus_y }, urls, videos)
+                                : undefined,
+                              ...it.episodes.map((e) => cardPicture(e, urls, videos)))
+                          : firstPic(...it.episodes.map((e) => cardPicture(e, urls, videos)))} />
+                    : <ResourceTile key={it.resource.id} r={it.resource} picture={cardPicture(it.resource, urls, videos)} />)}
                 </ul>
               )
               : filtered

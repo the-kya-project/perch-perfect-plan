@@ -3572,6 +3572,310 @@ test.describe("share cards (admin, phone)", () => {
     await context.close();
   });
 
+  test("in the iOS app before 1.3.0 (no photo permission, so no Save Image), only Share shows; 1.3.0 shows both", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a5";
+    for (const hasMedia of [false, true]) {
+      const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+      await context.addInitScript((media: boolean) => {
+        const w = window as unknown as { __shared: unknown[]; Capacitor?: unknown };
+        w.__shared = [];
+        Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KyaApp" });
+        Object.defineProperty(navigator, "canShare", { value: (d: ShareData) => !!d.files?.length });
+        Object.defineProperty(navigator, "share", { value: async (d: ShareData) => { w.__shared.push(Object.keys(d)); } });
+        // Only what the share card reads: platform and which plugins this build has.
+        // @capacitor/core fills these in on window.Capacitor when it loads, so the stub ignores writes to them.
+        const fixed: Record<string, unknown> = { isNativePlatform: () => true, getPlatform: () => "ios", isPluginAvailable: (n: string) => media && n === "Media" };
+        const cap = {};
+        for (const [k, v] of Object.entries(fixed)) Object.defineProperty(cap, k, { get: () => v, set: () => {}, enumerable: true });
+        Object.defineProperty(window, "Capacitor", { get: () => cap, set: () => {}, configurable: true });
+      }, hasMedia);
+      await page.goto(`/flock/journeys/${id}/card?kind=moment&u=00000000-0000-4000-8000-000000009001`);
+      await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+      await expect(page.getByTestId("card-share")).toHaveText("Share");
+      if (!hasMedia) {
+        await expect(page.getByTestId("card-save")).toHaveCount(0);
+        await expect(page.getByTestId("card-hint")).toHaveCount(0);
+        await page.getByTestId("card-share").click();
+        await expect.poll(() => page.evaluate(() => (window as unknown as { __shared: string[][] }).__shared)).toEqual([["files"]]);
+      } else {
+        await expect(page.getByTestId("card-save")).toHaveText("Save to Photos");
+      }
+      await context.close();
+    }
+  });
+
+  // Share card customization, PR 1: change the card's picture.
+  const MOMENT = "00000000-0000-4000-8000-000000009001";
+  const mediaItems = () => [
+    { key: "journal:j-new", kind: "photo", source: "journal", at: "2026-11-28T10:00:00Z", thumb: svgPhoto(300, 300), skill: null },
+    { key: `journey:${MOMENT}`, kind: "clip", source: "journey", at: "2026-11-27T10:00:00Z", thumb: svgPhoto(270, 480), skill: "Step up" },
+    { key: "care_plan:clip_step_up_path", kind: "clip", source: "care_plan", at: "2026-08-01T10:00:00Z", thumb: null, skill: null },
+    { key: "profile:photo", kind: "photo", source: "profile", at: "2025-01-01T10:00:00Z", thumb: svgPhoto(300, 300), skill: null },
+  ];
+  const mockCardMedia = async (context: BrowserContext, items: () => unknown[], stills: string[]) => {
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!body.includes("shareCardBirdId")) return route.fallback();
+      if (body.includes("shareCardItem")) {
+        stills.push(/(journey|journal|care_plan|profile|moment|anchor|attachment):[A-Za-z0-9_-]+/.exec(body)?.[0] ?? "?");
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { url: PNG } }) });
+      }
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: items() }) });
+    });
+  };
+
+  test("change the picture: starts with the big moment's own clip, picks from the record or the camera roll", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a6";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    const stills: string[] = [];
+    await mockCardMedia(context, mediaItems, stills);
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    const row = page.getByTestId("card-image-row");
+    // The moment's own clip, although a journal photo is newer.
+    await expect(row).toContainText("Echo's clip");
+    await expect(row).toContainText("Step up ·");
+    await expect.poll(() => stills).toEqual([`journey:${MOMENT}`]);
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    // The sheet: newest first, labels, the camera roll.
+    await page.getByTestId("card-image-change").click();
+    const sheet = page.getByTestId("card-image-sheet");
+    await expect(page.getByRole("dialog")).toContainText("Choose a photo or clip");
+    await expect(sheet).toContainText("Echo's photos and clips, newest first");
+    await expect(page.getByTestId("card-image-item")).toHaveCount(4);
+    await expect(page.getByTestId("card-image-item").first()).toHaveAttribute("data-key", "journal:j-new");
+    for (const label of ["Journal", "Care plan", "Profile"]) await expect(sheet.getByText(label, { exact: true })).toBeVisible();
+    await expect(page.getByTestId("card-image-item").nth(1)).toHaveAttribute("aria-pressed", "true");
+    await page.locator('[data-key="journal:j-new"]').click();
+    await expect(sheet).toHaveCount(0);
+    await expect(row).toContainText("Echo's photo");
+    await expect(row).toContainText("Journal ·");
+    await expect.poll(() => stills).toEqual([`journey:${MOMENT}`, "journal:j-new"]);
+    // The camera roll: the file stays on the phone (no server call for it).
+    await page.getByTestId("card-image-change").click();
+    await page.getByTestId("card-image-file").setInputFiles({ name: "kiwi.png", mimeType: "image/png", buffer: Buffer.from(PNG.split(",")[1], "base64") });
+    await expect(row).toContainText("Camera roll");
+    expect(stills).toHaveLength(2);
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    await context.close();
+  });
+
+  test("adjust framing: drag and zoom, Post and Story each keep their own, Reset, and a new picture starts fresh", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a8";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    const stills: string[] = [];
+    // A 1200x800 still, so there's room to move it.
+    const wide = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="100%" height="100%" fill="#5a8c7a"/><circle cx="300" cy="400" r="120" fill="#f2c94c"/></svg>')}`;
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!body.includes("shareCardBirdId")) return route.fallback();
+      if (body.includes("shareCardItem")) { stills.push("x"); return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { url: wide } }) }); }
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: mediaItems() }) });
+    });
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    const preview = page.getByTestId("card-preview");
+    await expect(preview).toHaveAttribute("src", /^blob:/);
+    const first = await preview.getAttribute("src");
+    await expect(page.getByTestId("card-framing-open")).toContainText("Move and zoom so Echo isn't cut off");
+    await page.getByTestId("card-framing-open").click();
+    const screen = page.getByTestId("card-framing");
+    await expect(screen).toContainText("Adjust framing");
+    await expect(screen).toContainText("Drag to move, pinch to zoom");
+    const frameEl = page.getByTestId("framing-frame");
+    await expect(frameEl).toHaveAttribute("data-zoom", "1.00");
+    // Zoom with the slider, then drag left: the picture moves right of centre's view.
+    await page.getByTestId("framing-zoom").fill("2");
+    await expect(frameEl).toHaveAttribute("data-zoom", "2.00");
+    const box = (await frameEl.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2, { steps: 6 });
+    await page.mouse.up();
+    const x = Number(await frameEl.getAttribute("data-x"));
+    expect(x).toBeGreaterThan(0);
+    // Story has its own framing, untouched.
+    await page.getByTestId("framing-size-story").click();
+    await expect(frameEl).toHaveAttribute("data-zoom", "1.00");
+    await page.getByTestId("framing-size-post").click();
+    await expect(frameEl).toHaveAttribute("data-zoom", "2.00");
+    // Done: back to the card, redrawn with the new framing.
+    await page.getByTestId("framing-done").click();
+    await expect(screen).toHaveCount(0);
+    await expect(page.getByTestId("share-card")).toHaveAttribute("data-size", "post");
+    await expect.poll(() => preview.getAttribute("src")).not.toBe(first);
+    // Reset puts the default back.
+    await page.getByTestId("card-framing-open").click();
+    await page.getByTestId("framing-reset").click();
+    await expect(frameEl).toHaveAttribute("data-zoom", "1.00");
+    await expect(frameEl).toHaveAttribute("data-y", "-0.30");
+    await page.getByTestId("framing-zoom").fill("3");
+    await page.getByTestId("framing-done").click();
+    // A different picture starts with the default framing again.
+    await page.getByTestId("card-image-change").click();
+    await page.locator('[data-key="profile:photo"]').click();
+    await page.getByTestId("card-framing-open").click();
+    await expect(frameEl).toHaveAttribute("data-zoom", "1.00");
+    await context.close();
+  });
+
+  // Share card customization, PR 4: edit the card's words.
+  test("edit the card's words: up to 60 characters, an empty field shows the card's own title, Reset", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074ab";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    await mockCardMedia(context, mediaItems, []);
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    const preview = page.getByTestId("card-preview");
+    const input = page.getByTestId("card-title-input");
+    // The field starts with the card's own words, and there's nothing to reset.
+    await expect(page.getByTestId("card-words")).toContainText("Card title");
+    await expect(input).toHaveValue("A big moment for Echo!");
+    await expect(preview).toHaveAttribute("alt", "A big moment for Echo!");
+    await expect(page.getByTestId("card-title-reset")).toHaveCount(0);
+    await expect(page.getByTestId("card-title-count")).toHaveText("22 of 60");
+    // Their own words go on the card.
+    const first = await preview.getAttribute("src");
+    await input.fill("Echo finally stepped up for Dad!");
+    await expect(preview).toHaveAttribute("alt", "Echo finally stepped up for Dad!");
+    await expect.poll(() => preview.getAttribute("src")).not.toBe(first);
+    await expect(page.getByTestId("card-title-count")).toHaveText("32 of 60");
+    // The bird's-name switch changes only the card's own title, never theirs.
+    await page.getByTestId("card-show-bird").getByRole("switch").click();
+    await expect(input).toHaveValue("Echo finally stepped up for Dad!");
+    await page.getByTestId("card-show-bird").getByRole("switch").click();
+    // 60 at most, and one very long word still draws.
+    await input.fill("x".repeat(75));
+    await expect(input).toHaveValue("x".repeat(60));
+    await expect(page.getByTestId("card-title-count")).toHaveText("60 of 60");
+    await expect(preview).toHaveAttribute("alt", "x".repeat(60));
+    // Cleared: the card shows its own title again; Reset fills the field back in.
+    await input.fill("");
+    await expect(preview).toHaveAttribute("alt", "A big moment for Echo!");
+    await page.getByTestId("card-title-reset").click();
+    await expect(input).toHaveValue("A big moment for Echo!");
+    await expect(page.getByTestId("card-title-reset")).toHaveCount(0);
+    // Story size keeps the same words.
+    await input.fill("Step up day");
+    await page.getByTestId("card-size-story").click();
+    await expect(preview).toHaveAttribute("alt", "Step up day");
+    await context.close();
+  });
+
+  test("save as a video @video: a camera-roll clip and a clip from the record make MP4s with the card around them", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a9";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    const clipBytes = readFileSync("e2e/fixtures/card-clip.mp4");
+    let clipAsks = 0;
+    // Like Cloudflare: answers byte ranges (206), with CORS.
+    await context.route("https://videodelivery.net/test-token/downloads/default.mp4", (route) => {
+      const cors = { "access-control-allow-origin": "*", "access-control-expose-headers": "content-range, content-length, accept-ranges", "accept-ranges": "bytes" };
+      const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers()["range"] ?? "");
+      if (!range) return route.fulfill({ status: 200, contentType: "video/mp4", body: clipBytes, headers: cors });
+      const start = Number(range[1]);
+      const end = range[2] ? Math.min(Number(range[2]), clipBytes.length - 1) : clipBytes.length - 1;
+      return route.fulfill({ status: 206, contentType: "video/mp4", body: clipBytes.subarray(start, end + 1),
+        headers: { ...cors, "content-range": `bytes ${start}-${end}/${clipBytes.length}` } });
+    });
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!body.includes("shareCardBirdId")) return route.fallback();
+      if (body.includes("shareCardClip")) {
+        clipAsks++;
+        const result = clipAsks === 1 ? { status: "preparing", percent: 40 } : { status: "ready", url: "https://videodelivery.net/test-token/downloads/default.mp4" };
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result }) });
+      }
+      if (body.includes("shareCardItem")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { url: PNG } }) });
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: mediaItems() }) });
+    });
+    // Catch what goes to the share sheet (WebKit here acts like an iPhone, so Save opens it).
+    await context.addInitScript(() => {
+      const w = window as unknown as { __shared: { name: string; type: string; size: number; head: string }[] };
+      w.__shared = [];
+      Object.defineProperty(navigator, "canShare", { value: (d: ShareData) => !!d.files?.length });
+      Object.defineProperty(navigator, "share", {
+        value: async (d: ShareData) => {
+          for (const f of d.files ?? []) {
+            const head = new TextDecoder().decode(new Uint8Array(await f.slice(4, 8).arrayBuffer()));
+            w.__shared.push({ name: f.name, type: f.type, size: f.size, head });
+          }
+        },
+      });
+    });
+    const shared = () => page.evaluate(() => (window as unknown as { __shared: { name: string; type: string; size: number; head: string }[] }).__shared);
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    const canEncode = await page.evaluate(async () => typeof VideoEncoder !== "undefined"
+      && (await VideoEncoder.isConfigSupported({ codec: "avc1.42001f", width: 540, height: 960, bitrate: 1e6, framerate: 30 })).supported === true);
+    test.skip(!canEncode, "This browser can't encode H.264 (WebCodecs), so a phone like it would save the card as a picture.");
+
+    // The moment's own clip: Video is on, Cloudflare's MP4 is "preparing" first, then ready.
+    await expect(page.getByTestId("card-format")).toBeVisible();
+    await expect(page.getByTestId("card-format-video")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("card-video-limit")).toHaveText("Videos use up to 30 seconds of the clip.", { timeout: 15_000 });
+    expect(clipAsks).toBeGreaterThanOrEqual(2);
+    await expect(page.getByTestId("card-video-badge")).toContainText("▶ 0:03");
+    await page.getByTestId("card-save").click();
+    await expect(page.getByTestId("card-video-making")).toBeVisible();
+    await expect.poll(shared, { timeout: 60_000 }).toHaveLength(1);
+    const [mp4] = await shared();
+    expect(mp4).toMatchObject({ name: "echo-step-up-post.mp4", type: "video/mp4", head: "ftyp" });
+    expect(mp4.size).toBeGreaterThan(20_000);
+    await expect(page.getByTestId("card-video-ready")).toHaveText("Your video is ready.");
+    // A second tap hands over the same video at once (no new export).
+    await page.getByTestId("card-share").click();
+    await expect.poll(shared).toHaveLength(2);
+    await expect(page.getByTestId("card-video-making")).toHaveCount(0);
+
+    // Picture still works for a clip.
+    await page.getByTestId("card-format-picture").click();
+    await page.getByTestId("card-save").click();
+    await expect.poll(shared).toHaveLength(3);
+    expect((await shared())[2]).toMatchObject({ name: "echo-step-up-post.png", type: "image/png" });
+
+    // A camera-roll clip, Story size, sound switch off.
+    await page.getByTestId("card-image-change").click();
+    await page.getByTestId("card-image-file").setInputFiles("e2e/fixtures/card-clip.mp4");
+    await expect(page.getByTestId("card-image-row")).toContainText("Camera roll");
+    await page.getByTestId("card-size-story").click();
+    await expect(page.getByTestId("card-format-video")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("card-video-limit")).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId("card-share").click();
+    await expect.poll(shared, { timeout: 60_000 }).toHaveLength(4);
+    expect((await shared())[3]).toMatchObject({ name: "echo-step-up-story.mp4", type: "video/mp4", head: "ftyp" });
+    await context.close();
+  });
+
+  test("save as a video: a phone that can't make video shows no Video option and saves a picture", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074aa";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    await context.addInitScript(() => {
+      const VE = (window as unknown as { VideoEncoder?: { isConfigSupported: unknown } }).VideoEncoder;
+      if (VE) VE.isConfigSupported = async () => ({ supported: false });
+    });
+    await mockCardMedia(context, mediaItems, []);
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    await expect(page.getByTestId("card-image-row")).toContainText("Echo's clip");
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    await expect(page.getByTestId("card-format")).toHaveCount(0);
+    const download = page.waitForEvent("download");
+    await page.getByTestId("card-save").click();
+    expect((await download).suggestedFilename()).toBe("echo-step-up-post.png");
+    await context.close();
+  });
+
+  test("change the picture: a bird with nothing yet keeps the profile photo and offers the camera roll", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a7";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "spin", done: 5, status: "finished" }] } });
+    const stills: string[] = [];
+    await mockCardMedia(context, () => [], stills);
+    await page.goto(`/flock/journeys/${id}/card?kind=finished`);
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    await expect(page.getByTestId("card-image-row")).toContainText("Echo's photo");
+    await page.getByTestId("card-image-change").click();
+    await expect(page.getByTestId("card-image-empty")).toHaveText("No photos or clips for Echo yet. Choose one from your camera roll.");
+    await expect(page.getByTestId("card-image-roll")).toBeVisible();
+    expect(stills).toEqual([]);
+    await context.close();
+  });
+
   test("a finished journey: the card from the journey page", async ({ browser, baseURL }) => {
     const id = "00000000-0000-4000-8000-0000000074a2";
     const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Willow", slug: "spin", done: 5, status: "finished" }] } });
@@ -3637,20 +3941,43 @@ type LibraryState = {
 /** The library the way the database answers: flock_library_search and
  *  flock_library_resource return published rows only; the admin reads and
  *  writes library_resources; files in flock-library are signed and uploaded. */
-async function mockLibrary(context: BrowserContext, rows: Record<string, any>[] = []): Promise<LibraryState> {
+async function mockLibrary(context: BrowserContext, rows: Record<string, any>[] = [],
+  records: { series?: Record<string, any>[]; chapters?: Record<string, any>[] } = {}): Promise<LibraryState> {
   const state: LibraryState = { rows, searches: [], writes: [], uploads: [], removed: [] };
+  const seriesRows = records.series ?? [];
+  const chapterRows = records.chapters ?? [];
+  const seriesOf = (id: unknown) => seriesRows.find((x) => x.id === id);
+  const chaptersOf = (id: unknown) => chapterRows.filter((c) => c.series_id === id).sort((a, b) => a.sort_order - b.sort_order);
   const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
   const full = (r: any) => ({
     summary: "", body: "", topics: [], species: [], cover_path: null, external_url: null, attachment_path: null, status: "draft",
     vet_reviewed: false, vet_reviewer: null, vet_reviewed_on: null, published_at: null, updated_at: new Date().toISOString(), resource_type: "guide",
-    video_ref: null, series_name: null, episode_number: null, ...r,
+    video_ref: null, series_name: null, episode_number: null, series_id: null, chapter_id: null, video_thumb_seconds: null, ...r,
+    ...(r.series_id ? { series_name: seriesOf(r.series_id)?.title ?? null } : {}),
   });
   const key = (n: unknown) => String(n ?? "").trim().replace(/\s+/g, " ").toLowerCase();
-  const card = (r: any, live: any[]) => ({
-    ...r, has_attachment: !!r.attachment_path, has_video: !!r.video_ref,
-    series_count: r.series_name ? live.filter((x) => key(x.series_name) === key(r.series_name)).length : null,
+  // Reading order: chapters in order, then episodes by number (as the database sorts).
+  const order = (eps: any[]) => [...eps].sort((x, y) => {
+    const cx = chapterRows.find((c) => c.id === x.chapter_id)?.sort_order ?? 1e9, cy = chapterRows.find((c) => c.id === y.chapter_id)?.sort_order ?? 1e9;
+    return cx - cy || (x.episode_number ?? 1e9) - (y.episode_number ?? 1e9) || String(x.published_at).localeCompare(String(y.published_at));
   });
+  const card = (r: any, live: any[]) => {
+    const se = r.series_id ? seriesOf(r.series_id) : null;
+    const eps = se ? order(live.filter((x) => x.series_id === se.id)) : [];
+    const firstChapter = se ? chaptersOf(se.id).find((c) => eps.some((e) => e.chapter_id === c.id)) : null;
+    return {
+      ...r, has_attachment: !!r.attachment_path, has_video: !!r.video_ref,
+      series_count: se ? eps.length : r.series_name ? live.filter((x) => !x.series_id && key(x.series_name) === key(r.series_name)).length : null,
+      series_title: se?.title ?? null, series_cover_path: se?.cover_path ?? null, series_sort_order: se?.sort_order ?? null,
+      series_first_chapter_cover_path: firstChapter?.cover_path ?? null, series_first_episode_id: eps[0]?.id ?? null,
+      series_first_episode_cover_path: eps[0]?.cover_path ?? null, series_first_episode_has_video: !!eps[0]?.video_ref,
+      series_cover_focus_x: se?.cover_focus_x ?? null, series_cover_focus_y: se?.cover_focus_y ?? null,
+      series_first_chapter_cover_focus_x: firstChapter?.cover_focus_x ?? null, series_first_chapter_cover_focus_y: firstChapter?.cover_focus_y ?? null,
+      series_first_episode_cover_focus_x: eps[0]?.cover_focus_x ?? null, series_first_episode_cover_focus_y: eps[0]?.cover_focus_y ?? null,
+      chapter_title: chapterRows.find((c) => c.id === r.chapter_id)?.title ?? null,
+    };
+  };
   await context.route(`${MOCK}/rest/v1/rpc/flock_library_*`, async (route) => {
     const fn = new URL(route.request().url()).pathname.split("/").pop();
     const a = (route.request().postDataJSON() ?? {}) as Record<string, any>;
@@ -3671,12 +3998,37 @@ async function mockLibrary(context: BrowserContext, rows: Record<string, any>[] 
         .map((r) => card(r, live)));
     }
     if (fn === "flock_library_resource") return json(route, live.filter((r) => r.id === a.p_id).map((r) => card(r, live)));
+    if (fn === "flock_library_series_detail") {
+      const se = seriesOf(a.p_id);
+      const eps = se ? live.filter((r) => r.series_id === se.id) : [];
+      if (!se || eps.length === 0) return json(route, null);
+      return json(route, { summary: "", description: "", cover_path: null, ...se,
+        chapters: chaptersOf(se.id).filter((c) => eps.some((e) => e.chapter_id === c.id)).map((c) => ({ summary: "", cover_path: null, ...c })),
+        episodes: eps.map((r) => card(r, live)) });
+    }
+    if (fn === "flock_library_series_id") return json(route, seriesRows.find((x) => key(x.title) === key(a.p_name))?.id ?? null);
     if (fn === "flock_library_series") {
       return json(route, live.filter((r) => r.series_name && key(r.series_name) === key(a.p_name))
         .sort((x, y) => (x.episode_number ?? 1e9) - (y.episode_number ?? 1e9) || String(x.published_at).localeCompare(String(y.published_at)))
         .map((r) => card(r, live)));
     }
     return json(route, null);
+  });
+  await context.route(`${MOCK}/rest/v1/library_series**`, async (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    if (req.method() === "GET") {
+      return json(route, [...seriesRows].sort((a, b) => a.sort_order - b.sort_order).map((x) => ({ summary: "", description: "", cover_path: null, ...x,
+        library_chapters: chapterRows.filter((c) => c.series_id === x.id).map((c) => ({ summary: "", cover_path: null, created_at: "2026-11-01", ...c })) })));
+    }
+    state.writes.push({ method: req.method(), body: req.postDataJSON(), url: req.url() });
+    return json(route, [{ id: "00000000-0000-4000-8000-0000000099e1" }], req.method() === "POST" ? 201 : 200);
+  });
+  await context.route(`${MOCK}/rest/v1/library_chapters**`, async (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    state.writes.push({ method: req.method(), body: req.postDataJSON(), url: req.url() });
+    return json(route, [{ id: "00000000-0000-4000-8000-0000000099c1" }], req.method() === "POST" ? 201 : 200);
   });
   await context.route(`${MOCK}/rest/v1/library_resources**`, async (route) => {
     const req = route.request();
@@ -3883,43 +4235,212 @@ test.describe("the library (admin, phone)", () => {
     await context.close();
   });
 
-  test("a series: one card in the list, episodes in order, each links to the next", async ({ browser, baseURL }) => {
+  test("a series with chapters: one card, chapters in order, next episode crosses chapters", async ({ browser, baseURL }) => {
     const { context, page } = await open(browser, baseURL!, { admin: true });
-    const ep = (n: number, title: string, at: string, extra: Record<string, unknown> = {}) => ({
-      id: `00000000-0000-4000-8000-0000000095a${n}`, title, summary: `Episode ${n}.`, resource_type: "video", topics: ["training"], species: [],
-      external_url: `https://example.com/kya-${n}`, series_name: n === 2 ? "kya's  story" : "Kya's story", episode_number: n, status: "published", published_at: at, ...extra,
+    const SERIES = "00000000-0000-4000-8000-0000000095b1";
+    const FEAR = "00000000-0000-4000-8000-0000000095c1";
+    const TARGET = "00000000-0000-4000-8000-0000000095c2";
+    const ep = (n: string, title: string, chapter: string, num: number, at: string, extra: Record<string, unknown> = {}) => ({
+      id: `00000000-0000-4000-8000-0000000095a${n}`, title, summary: `About ${title}.`, resource_type: "video", topics: ["training"], species: [],
+      external_url: `https://example.com/kya-${n}`, series_id: SERIES, chapter_id: chapter, episode_number: num, status: "published", published_at: at, ...extra,
     });
     await mockLibrary(context, [
       ...LIBRARY_ROWS(),
-      ep(1, "Meet Kya", "2026-11-20T12:00:00Z"),
-      ep(2, "Kya's fear of the dark", "2026-11-22T12:00:00Z"),
-      ep(3, "Kya's first flight", "2026-11-21T12:00:00Z"),
-      ep(4, "Not ready yet", "2026-11-23T12:00:00Z", { status: "draft" }),
-    ]);
+      ep("1", "Meet Kya", FEAR, 1, "2026-11-20T12:00:00Z"),
+      ep("2", "Kya's fear of the dark", FEAR, 2, "2026-11-22T12:00:00Z"),
+      ep("3", "A first target", TARGET, 1, "2026-11-21T12:00:00Z", { cover_path: "covers/00000000-0000-4000-8000-00000000c0b3.jpg" }),
+      ep("4", "Not ready yet", TARGET, 2, "2026-11-23T12:00:00Z", { status: "draft" }),
+    ], {
+      series: [{ id: SERIES, title: "Kya's journey", summary: "From a fearful bird to a confident one.", description: "Kya came home scared of almost everything.", sort_order: 1 }],
+      // Out of order on purpose: the page sorts them.
+      chapters: [
+        { id: TARGET, series_id: SERIES, title: "Targeting", sort_order: 2, cover_path: "covers/00000000-0000-4000-8000-00000000c0c2.jpg" },
+        { id: FEAR, series_id: SERIES, title: "Fearful bird", summary: "Where it started.", sort_order: 1 },
+      ],
+    });
     await page.goto("/flock/library");
     const results = page.getByTestId("library-results");
-    // Three episodes fold into one series card, placed where the newest episode would be.
+    // Three published episodes fold into one series card, ahead of the single resources, with a picture.
     await expect(results.locator("[data-series]")).toHaveCount(1);
     await expect(results.locator("> li").first().locator("[data-series]")).toBeVisible();
-    await expect(results.locator("[data-series]")).toContainText("Kya's story");
+    await expect(results.locator("[data-series]")).toContainText("Kya's journey");
     await expect(results.getByTestId("series-count")).toHaveText("3 episodes");
+    await expect(results.getByTestId("series-picture")).toBeVisible();
     await expect(results.locator("[data-resource]")).toHaveCount(3);
     await results.locator("[data-series]").click();
-    await expect(page).toHaveURL(/\/flock\/library\/series\?name=/);
+    await expect(page).toHaveURL(/\/flock\/library\/series\?id=/);
     const list = page.getByTestId("library-series");
+    await expect(page.getByTestId("series-title")).toHaveText("Kya's journey");
+    await expect(list).toContainText("Kya came home scared of almost everything.");
+    await expect(list.getByTestId("chapter-title")).toHaveText(["Fearful bird", "Targeting"]);
+    await expect(list.getByTestId("chapter-header").nth(0)).toContainText("Chapter 1");
+    // Targeting has its own cover.
+    await expect(list.getByTestId("chapter-header").nth(1).getByTestId("chapter-picture")).toBeVisible();
     await expect(list.locator("[data-resource]")).toHaveCount(3);
-    await expect(list.getByTestId("card-episode")).toHaveText(["Episode 1", "Episode 2", "Episode 3"]);
+    await expect(list.getByTestId("card-episode")).toHaveText(["Episode 1", "Episode 2", "Episode 1"]);
     await expect(list).not.toContainText("Not ready yet");
     await list.locator("[data-resource]").nth(1).click();
     await expect(page.getByRole("heading", { level: 2, name: "Kya's fear of the dark" })).toBeVisible();
-    await expect(page.getByTestId("resource-series")).toHaveText("Kya's story · Episode 2");
-    await expect(page.getByTestId("next-episode")).toContainText("Episode 3");
-    await expect(page.getByTestId("next-episode")).toContainText("Kya's first flight");
+    await expect(page.getByTestId("resource-series")).toHaveText("Kya's journey · Fearful bird · Episode 2");
+    // The last episode of a chapter leads to the first of the next.
+    await expect(page.getByTestId("next-episode")).toContainText("Targeting");
+    await expect(page.getByTestId("next-episode")).toContainText("A first target");
     await page.getByTestId("next-episode").click();
-    await expect(page.getByRole("heading", { level: 2, name: "Kya's first flight" })).toBeVisible();
-    // The last episode has no next one.
+    await expect(page.getByRole("heading", { level: 2, name: "A first target" })).toBeVisible();
+    // The last published episode has no next one.
     await expect(page.getByTestId("resource-series")).toBeVisible();
     await expect(page.getByTestId("next-episode")).toHaveCount(0);
+    // An old series link (by name) finds the series.
+    await page.goto(`/flock/library/series?name=${encodeURIComponent("kya's journey")}`);
+    await expect(page).toHaveURL(/\/flock\/library\/series\?id=/);
+    await expect(page.getByTestId("series-title")).toHaveText("Kya's journey");
+    await context.close();
+  });
+
+  test("a series without chapters lists its episodes directly", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true });
+    const SERIES = "00000000-0000-4000-8000-0000000096b1";
+    const ep = (n: number, title: string) => ({
+      id: `00000000-0000-4000-8000-0000000096a${n}`, title, summary: `Part ${n}.`, resource_type: "guide", topics: ["diet"], species: [],
+      series_id: SERIES, episode_number: n, status: "published", published_at: `2026-11-2${n}T12:00:00Z`,
+    });
+    await mockLibrary(context, [ep(2, "Part two"), ep(1, "Part one"), ep(3, "Part three")], { series: [{ id: SERIES, title: "Pellet switch", sort_order: 1 }] });
+    await page.goto(`/flock/library/series?id=${SERIES}`);
+    const list = page.getByTestId("library-series");
+    await expect(list.getByTestId("chapter-header")).toHaveCount(0);
+    await expect(list.getByTestId("card-episode")).toHaveText(["Episode 1", "Episode 2", "Episode 3"]);
+    await list.locator("[data-resource]").first().click();
+    await expect(page.getByTestId("resource-series")).toHaveText("Pellet switch · Episode 1");
+    await expect(page.getByTestId("next-episode")).toContainText("Part two");
+    await context.close();
+  });
+
+  test("admin: series list, a series with its chapters, and picking a series and chapter on a resource", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true });
+    const SERIES = "00000000-0000-4000-8000-0000000097b1";
+    const PLAIN = "00000000-0000-4000-8000-0000000097b2";
+    const FEAR = "00000000-0000-4000-8000-0000000097c1";
+    const EP = "00000000-0000-4000-8000-0000000097a1";
+    const lib = await mockLibrary(context, [
+      { id: EP, title: "Kya's fear of the dark", summary: "Night light.", resource_type: "guide", topics: ["training"], series_id: SERIES, chapter_id: FEAR, episode_number: 2, status: "published", published_at: "2026-11-22T12:00:00Z" },
+    ], {
+      series: [{ id: SERIES, title: "Kya's journey", sort_order: 1 }, { id: PLAIN, title: "Pellet switch", sort_order: 2 }],
+      chapters: [{ id: FEAR, series_id: SERIES, title: "Fearful bird", sort_order: 1 }],
+    });
+    await page.goto("/admin/library");
+    await page.getByTestId("manage-series").click();
+    await expect(page).toHaveURL(/\/admin\/library\/series$/);
+    await expect(page.getByTestId("admin-series-title")).toHaveText(["Kya's journey", "Pellet switch"]);
+    await expect(page.getByTestId("admin-series-list").locator("li").first()).toContainText("1 chapter · 1 of 1 episodes published");
+    // The first can't move up; moving the second up renumbers both.
+    await expect(page.getByTestId("move-up").first()).toBeDisabled();
+    await page.getByTestId("move-up").nth(1).click();
+    await expect.poll(() => lib.writes.filter((w) => w.url.includes("library_series") && w.method === "PATCH").map((w) => w.body.sort_order)).toEqual([1, 2]);
+    await page.getByTestId("admin-series-title").first().click();
+    await expect(page.getByTestId("series-title-input")).toHaveValue("Kya's journey");
+    await expect(page.getByTestId("chapter-row-title")).toHaveText(["Fearful bird"]);
+    await expect(page.getByTestId("series-episodes")).toContainText("Fearful bird · Episode 2 · Published");
+    // A series with episodes can't be removed from here.
+    await expect(page.getByTestId("series-delete")).toHaveCount(0);
+    await page.getByTestId("add-chapter").click();
+    await page.getByTestId("chapter-title-input").fill("Targeting");
+    await page.getByTestId("chapter-save").click();
+    await expect.poll(() => lib.writes.find((w) => w.url.includes("library_chapters") && w.method === "POST")?.body).toMatchObject({ series_id: SERIES, title: "Targeting", sort_order: 2 });
+    // The resource form picks the series and chapter from lists.
+    await page.goto(`/admin/library/${EP}`);
+    await expect(page.getByTestId("resource-series-select")).toHaveValue(SERIES);
+    await expect(page.getByTestId("resource-chapter-select")).toHaveValue(FEAR);
+    await expect(page.getByTestId("resource-episode")).toHaveValue("2");
+    // A series without chapters asks for no chapter.
+    await page.getByTestId("resource-series-select").selectOption(PLAIN);
+    await expect(page.getByTestId("resource-chapter-select")).toHaveCount(0);
+    await page.getByTestId("resource-series-select").selectOption(SERIES);
+    await expect(page.getByTestId("resource-chapter-select")).toHaveValue("");
+    await expect(page.getByTestId("publish-needs")).toHaveCount(0); // it's live; the button is what's blocked
+    await context.close();
+  });
+
+  test("admin: an uploaded video's picture comes from 3 s in, or the moment picked on the slider", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true });
+    const VID = "00000000-0000-4000-8000-0000000098a1";
+    const lib = await mockLibrary(context, [
+      { id: VID, title: "Kya's fear of the dark", summary: "Night light.", resource_type: "video", topics: ["training"], video_ref: "cfstream:abcdef0123456789", status: "draft" },
+    ]);
+    const thumb = "https://videodelivery.net/TOKEN/thumbnails/thumbnail.jpg?time=3s&height=720";
+    await context.route("https://videodelivery.net/**", (route) => route.fulfill({ status: 200, contentType: "image/jpeg", body: readFileSync("public/brand/email/juno.jpg") }));
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!body.includes("abcdef0123456789")) return route.continue();
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: {
+        id: "abcdef0123456789", status: "ready", player: "https://iframe.videodelivery.net/TOKEN", thumbnail: thumb,
+        hls: "https://videodelivery.net/TOKEN/manifest/video.m3u8", width: 1280, height: 720, seconds: 95 } }) });
+    });
+    await page.goto(`/admin/library/${VID}`);
+    const frame = page.getByTestId("video-frame");
+    await expect(frame.getByTestId("video-frame-time")).toHaveText("At 0:03");
+    await expect(frame.getByTestId("video-frame-preview")).toHaveAttribute("src", /time=3s/);
+    await expect(frame.getByTestId("video-frame-reset")).toHaveCount(0);
+    await frame.getByTestId("video-frame-slider").fill("12");
+    await expect(frame.getByTestId("video-frame-time")).toHaveText("At 0:12");
+    await expect(frame.getByTestId("video-frame-preview")).toHaveAttribute("src", /time=12s/);
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect.poll(() => lib.writes.find((w) => w.method === "PATCH")?.body?.video_thumb_seconds).toBe(12);
+    // Back to the default: saved as "no choice".
+    await frame.getByTestId("video-frame-reset").click();
+    await expect(frame.getByTestId("video-frame-time")).toHaveText("At 0:03");
+    await context.close();
+  });
+
+  /** Where a cover's focus point lands in its frame, as fractions of the
+   *  frame's width and height (0.5, 0.5 = the middle), from the photo's real
+   *  size, the frame's size and the object-position the page applied. */
+  const focusLanding = (img: ReturnType<Page["locator"]>) => img.evaluate((el: HTMLImageElement) => {
+    const [fx, fy] = (el.dataset.focus ?? "50,50").split(",").map(Number);
+    const r = el.getBoundingClientRect();
+    const scale = Math.max(r.width / el.naturalWidth, r.height / el.naturalHeight);
+    const sw = el.naturalWidth * scale, sh = el.naturalHeight * scale;
+    const [px, py] = getComputedStyle(el).objectPosition.split(" ").map((v) => parseFloat(v) / 100);
+    return { x: (px * (r.width - sw) + (fx / 100) * sw) / r.width, y: (py * (r.height - sh) + (fy / 100) * sh) / r.height };
+  });
+
+  test("cover focus: tap the photo to choose what stays in view; members see it in every crop", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true });
+    const SERIES = "00000000-0000-4000-8000-0000000099b1";
+    const lib = await mockLibrary(context, [
+      { id: "00000000-0000-4000-8000-0000000099a1", title: "Kya's fear of the dark", summary: "Night light.", resource_type: "guide", topics: ["training"],
+        series_id: SERIES, episode_number: 1, status: "published", published_at: "2026-11-22T12:00:00Z" },
+    ], { series: [{ id: SERIES, title: "Kya's journey", sort_order: 1, cover_path: "covers/00000000-0000-4000-8000-00000000c0f1.jpg", cover_focus_x: 50, cover_focus_y: 40 }] });
+    // Members: the chosen spot sits in the middle of the Library's short, wide
+    // tile (plain CSS would leave it at 40% of the frame), and of the series header.
+    await page.goto("/flock/library");
+    const tile = page.getByTestId("series-picture");
+    await expect(tile).toHaveAttribute("data-focus", "50,40");
+    // The photo fills its frame exactly (it used to render at its own height
+    // and be clipped in the middle, so no focus point could move it).
+    const fit = await tile.evaluate((el) => ({ img: el.getBoundingClientRect().height, frame: el.parentElement!.getBoundingClientRect().height }));
+    expect(Math.abs(fit.img - fit.frame)).toBeLessThan(1);
+    await expect.poll(async () => Math.round((await focusLanding(tile)).y * 100)).toBe(50);
+    await page.locator("[data-series]").click();
+    await expect.poll(async () => Math.round((await focusLanding(page.getByTestId("series-hero"))).y * 100)).toBe(50);
+    // Admin: the picker shows the saved point; a tap moves it, and the previews follow.
+    await page.goto(`/admin/library/series/${SERIES}`);
+    const focus = page.getByTestId("series-focus");
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "50,40");
+    await focus.getByTestId("series-focus-photo").scrollIntoViewIfNeeded();
+    const box = (await focus.getByTestId("series-focus-photo").boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.75);
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "25,75");
+    // Low in the photo: the preview tile shows as low as it can go, never past the photo's edge.
+    await expect(focus.getByTestId("series-focus-preview")).toHaveCSS("object-position", "50% 100%");
+    // Arrow keys nudge it too.
+    await focus.getByTestId("series-focus-photo").focus();
+    await page.keyboard.press("ArrowUp");
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "25,70");
+    await page.getByRole("button", { name: "Save series" }).click();
+    await expect.poll(() => lib.writes.find((w) => w.url.includes("library_series") && w.method === "PATCH")?.body).toMatchObject({ cover_focus_x: 25, cover_focus_y: 70 });
+    // Back to the middle clears it.
+    await focus.getByTestId("series-focus-reset").click();
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "50,50");
     await context.close();
   });
 

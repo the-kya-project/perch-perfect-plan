@@ -20,6 +20,85 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-29 EST · #619 merged; #609 brought up to date with main
+- **Built:**
+  - **#619 merged** on Brittany's word ("Merge when checks pass"), every check passing; live as build `b18ef65`. All four share card PRs are in.
+  - **#609 updated from `main`** (Brittany: resolve its conflict once all four are merged). Conflicts were in `src/lib/shareFile.ts` (kept #609's native routes and added back `saveUnavailableHere`, which today's App Store app still needs until 1.3.0 is installed), `package.json` (both sides' test scripts) and the three record files (both sides kept).
+  - Checked on the merged branch: `test:share-file` (24), `test:native-media` (20), the four share card unit tests, `test:flock-shell`, and the 13 share card e2e tests, including the real video export.
+- **PR:** [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) (still held)
+- **Outcome:** #609 held for the 1.3.0 store steps, which happen only with Brittany.
+- **Problems:** none.
+
+### 2026-11-29 EST · Share card customization: #618 merged; PR 4, edit the card's words
+- **Built:**
+  - **#618 merged** on Brittany's word ("Merge when green"), every check passing. The real-video e2e ran on CI's Linux WebKit too (it didn't need to skip). Live in production as build `75d924c`, admins only.
+  - **PR 4:** a "Card title" field on the share card screen, filled with the card's own title. The member can write their own, up to 60 characters, with a counter and Reset; an empty field shows the card's own title again. The title goes on the picture, the video and the framing screen. Nothing is saved.
+  - Long titles now get three lines on every card, end in "…" if they still don't fit, and a very long word is broken across lines. The date moved a little lower under the title, because a three-line title touched it.
+  - Recorded #616–#618's wording under "Copy that merged" (missed when they merged).
+- **PR:** [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618) (merged); [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619) (held)
+- **Outcome:** #618 merged; #619 held for review. #609 stays held until #619 merges.
+- **Problems:** none new. `npx tsc` reports an error in `e2e/helpers.ts`, and `npm run lint` one in `scripts/flock-shell.test.ts`; both are on `main` already, and this PR doesn't touch either file.
+
+### 2026-11-29 EST · Share card customization: #616 and #617 merged; PR 3, save as a video
+- **Built:**
+  - **#616 and #617 merged** on Brittany's word ("Merge both"), with every check passing. On #617, the Free-user regression failed once on the daily health check step (code the PR doesn't touch, and nothing on `main` changed it); a re-run passed.
+  - **PR 3:** when the card uses a clip, "Picture / Video". Video makes an MP4 on the phone (WebCodecs through Mediabunny, loaded only on that screen), with the card around the clip and the chosen framing.
+    - Clip sound, with a switch; up to 30 seconds, with "Start at" for longer clips; progress with Cancel.
+    - Sizes try 1080, then 720, then 540; Baseline H.264 first. A phone that can't encode isn't offered Video.
+    - Record clips are read from Cloudflare's MP4 download (made on request); camera-roll clips stay on the phone.
+- **PR:** [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616) and [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617) (merged); [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618) (held)
+- **Outcome:** #616 and #617 merged; #618 held for review. #609 stays held.
+- **Problems:**
+  - WebKit's encoder stalled on High-profile H.264 in testing, so Baseline is tried first.
+  - Feeding all the video before the sound stalled the MP4 writer, so they're fed side by side.
+  - Linux WebKit in CI may lack H.264 encoding; the real-export e2e then skips with a reason (it passes on the Mac).
+  - Cloudflare's pricing for MP4 downloads is unconfirmed (asked in the PR).
+  - The real-clip check caught a 403 on the signed MP4 link: Cloudflare tokens need `downloadable: true` to fetch the MP4. Fixed in the same PR, and the re-run passes (206 range, CORS `*`, a real MP4).
+
+### 2026-11-29 EST · 1.21 and 1.22 Billing in the apps: new direction and mockups (asked for by Brittany)
+- **Built:** following Brittany's new direction, app members see the web billing screens she approved instead of a separate paywall.
+  - I rewrote 1.22 in the backlog and added 1.21 (gift holders and rescue adopters billed from their own end date) and 1.21 (the reminder, grace period and paused screens).
+  - I re-checked Apple's and Google's rules country by country:
+    - the US web link on iPhone is allowed, but Apple still expects its own purchase alongside it;
+    - the Netherlands gets Apple's sheet;
+    - Android everywhere gets a "Finish on the website" note with no link, and enrolling with Google isn't worth it yet;
+    - there's a fallback in case Apple wins its appeal.
+  - I made 23 draft screens from copies of the approved ones and a comparison page that shows each next to its original.
+- **PR:** [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615)
+- **Outcome:** Held for Brittany's OK.
+- **Problems:** none. Screens were checked by screenshot at phone width. The comparison page doesn't scroll sideways at 390 px or 1280 px.
+
+### 2026-11-29 EST · 1.22 In-app payments (backlog entry, asked for by Brittany)
+- **Built:** a new backlog item, 1.22, under "Before billing opens". It covers the iPhone paywall's spec and mockups (1.22a), the RevenueCat build, switched off and sandbox only (1.22b), and the Android check and recommendation (1.22c). Every part is marked as needing Brittany, and it lists everything she sets up herself in App Store Connect and RevenueCat, including offer codes. I checked Apple's and Google's current rules and wrote down what I found. Apple's still match the plan, and the US link-out is in front of the Supreme Court. Google no longer requires its billing for US users, but the settlement terms are still pending. My recommendation is that Android waits. Docs only.
+- **PR:** [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615)
+- **Outcome:** Held for Brittany's read and word to merge.
+- **Problems:** none. Done in a separate worktree (`~/kya-wt-iap-backlog`), so the main folder wasn't touched.
+
+### 2026-11-29 EST · Share card customization PR 2: adjust framing
+- **Built:** an "Adjust framing" row under the picture row, opening a screen (mockup screen 3) to drag and zoom the card's picture inside its photo frame (pinch or a Zoom slider, 1× to 4×).
+  - Post and Story each keep their own framing. Reset restores the original crop exactly, and a new picture starts from the default.
+  - No database or server change. Copy is provisional; English only.
+- **PR:** [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617) (built on #616)
+- **Outcome:** Held for Brittany's review. Brittany tests Community features in production, so clips get no preview check; the CI real-clip check is enough (Brittany, Nov 29).
+- **Problems:** pinch can't be simulated in the desktop test browser. It's covered by the math tests, and needs a check on her iPhone.
+
+### 2026-11-29 EST · Share card customization PR 1: change the picture
+- **Built:** the share card's "Change" link and its "Choose a photo or clip" sheet.
+  - **What it lists:** the bird's photos and clips, newest first: profile, moments and gotcha/hatch-day photos, journal photos and image attachments, care plan clips, and journey clips. Plus "Choose from your camera roll".
+  - **Starting picture:** a big moment card starts with that moment's own clip, else the newest item, else the profile photo.
+  - **Left out:** health check and droppings photos, vet and meds journal entries, PDFs, and old Storage clips.
+  - **No database change.** Lists are read as the signed-in person, so the existing access rules decide, and each file is checked against the bird's own folder or `clip_assets` before it's signed.
+  - **Copy is provisional;** English only.
+- **PR:** [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616)
+- **Outcome:** Held for Brittany's review (all four share card PRs are held). #609 stays held.
+- **Problems:** Vercel's Preview has no Cloudflare Stream credentials (Production-only), so clips can't be signed on a preview. Photos work there. Real clips are covered by the "Clip playback" workflow, which now loads the exact stills this uses. A test Stream token in Preview would be Brittany's call. Signing in to the preview needs a staging account, which this session doesn't have.
+
+### 2026-11-29 EST · Share cards: Share only in today's iOS app (asked for by Brittany)
+- **Built:** in the iOS app before 1.3.0, the share card screen now shows one Share button and no "Save to Photos" or "Tap Save Image…" line, because those builds can't offer Save Image (no photo permission text; see `docs/share-card-save-to-photos.md`). Builds from 1.3.0 carry the media plugin, and that's how the page tells them apart; they show both buttons again. Safari, the PWA, desktop and Android are unchanged. No new copy.
+- **PR:** [#610](https://github.com/the-kya-project/perch-perfect-plan/pull/610)
+- **Outcome:** Held for Brittany's word to merge (a change current users see in the app).
+- **Problems:** none. #609 changes the same helper file and will need a small merge after this lands.
+
 ### 2026-11-29 EST · Share cards: the real reason Save Image is missing in the app
 - **Built:** a diagnosis, no code. Brittany tested #606 in production: the app still opened the share sheet without Save Image. In the iOS Simulator, a test page shared the same 1.7 MB PNG. Safari offered Save Image with and without a title. Inside the app's web view, it offered Save Image only when the app has the photo permission text (`NSPhotoLibraryAddUsageDescription`); without it, iOS shows Print instead. Today's App Store app has no such text. So the first diagnosis (the title) was wrong, and the fix is the 1.3.0 store build in #609, which adds it. `docs/share-card-save-to-photos.md` is corrected.
 - **PR:** [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) (this note); #606 already merged

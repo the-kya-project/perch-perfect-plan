@@ -22,6 +22,18 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616), [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617), [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618) · Share card customization PRs 1–3 (recorded late, in #619)
+All new, on the share card screen; admins only while the Flock is closed. **Provisional:** placeholder English from section 7 of `docs/share-card-customization.md`, waiting on Brittany's approved English. No Dutch yet.
+- **Where:** the picture row and its sheet (#616)
+  - Before: new
+  - After: "{{name}}'s clip" / "{{name}}'s photo", "Change", "{{skill}} · {{date}}", "Journal", "Moment", "Care plan", "Profile", "Camera roll", "Choose a photo or clip", "{{name}}'s photos and clips, newest first", "Choose from your camera roll", "Show more", "No photos or clips for {{name}} yet. Choose one from your camera roll."
+- **Where:** Adjust framing (#617)
+  - Before: new
+  - After: "Adjust framing", "Move and zoom so {{name}} isn't cut off", "Drag to move, pinch to zoom", "Zoom", "Reset", "Done", "Post and Story each keep their own framing."
+- **Where:** save as a video (#618)
+  - Before: new
+  - After: "Picture", "Video", "Clip sound", "Videos use up to 30 seconds of the clip.", "Start at {{time}}", "Making your video… {{percent}}%", "Keep this screen open while it finishes.", "Cancel", "We couldn't make the video. Try again, or save it as a picture.", and "Your video is ready." (not in section 7)
+
 ### [#603](https://github.com/the-kya-project/perch-perfect-plan/pull/603) · CR9 Library search and filters
 English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then). From the mockups (Final-06-Library, Final-07-Filters) and spec §7.
 - **Where:** Library, the button beside the search
@@ -1674,6 +1686,55 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619) · Share card: edit the card's words
+- **Decision:** one "Card title" field under the name switches, filled with the card's own title, so editing starts from the words already there. Nothing is saved; leaving the screen goes back to the card's own words.
+- **Decision:** an empty field puts the card's own title back on the card (no blank cards); Reset appears only once the field has been changed.
+- **Decision:** the "Show [bird]'s name" switch changes only the card's own title; a member's own title stays as they wrote it.
+- **Decision:** 60 characters, counting an emoji as one; line breaks become spaces.
+- **Decision:** every card now allows three title lines (Day one vs. now allowed two). A title that still doesn't fit ends in "…", and one very long word is broken across lines, instead of words silently going missing.
+- **Decision:** the date sits a little lower under the title (24 px instead of 6 at full size), because a three-line title's last line touched the date. This shows on every card with a date, admins only.
+- **Decision:** the card redraws 300 ms after typing pauses, not on every key.
+
+### [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618) · Share card video
+- **Decision:** Video is on by default when the card uses a clip; Picture is one tap away.
+- **Decision:** after a long export, Safari may refuse the share sheet without a fresh tap, so the finished video is kept for exactly the current settings and "Your video is ready." asks for one more tap (new copy, flagged).
+- **Decision:** record clips are read from Cloudflare's MP4 download, asked for on first use and polled every 3 s for up to 3 minutes ("Getting the clip ready…", existing copy), instead of from HLS.
+- **Decision:** Baseline H.264 is tried before Main and High (WebKit stalled on High; Baseline plays everywhere).
+- **Decision:** the clip-preview badge shows "▶ 0:12" with no "sound on" text, to avoid new copy.
+
+### [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615) · 1.21 and 1.22 Copy approved (Nov 29)
+- **Recorded:** Brittany approved round 2 of the billing copy, including the four word choices as written: "free time", "Pick a plan", "Paused" and "Continue with Apple". The copy deck is marked approved.
+- **Recorded:** Brittany said the card-free 14-day trial "structure works". 6f in the payments plan and the App Store setup in 1.22 now say: no Stripe or Apple trial; 14 days of access on our side with no card, then the reminder, grace week and pause.
+- **Dutch drafted:** it's at the end of `docs/flock/specs/app-billing-copy.md` and follows the app's existing Dutch. It needs a native speaker's read, and three wording questions are listed there.
+- **Recorded:** Brittany approved the mockups and asked for the PR to be merged (Nov 29).
+- **Still open:** the Dutch read; the four #613 lines not covered by round 2 (the card step line after the free months, the founder grace banner, the email, the phone line); in the US, when "Pay with Apple" appears; Apple's grace length for failed renewals; Android (1.22c); and Apple's EU web link later. Founders getting the grace week and the Feed reminder card were already decided in #613.
+
+### [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615) · 1.21 and 1.22 Billing in the apps (update Nov 29)
+- **Decision:** every changed screen is a copy of its approved original with only the wording or the pay button swapped. A script in the PR builds them, so nothing else in the design moved. The originals are untouched; the drafts are in `docs/flock/mockups/billing/v2/`.
+- **Decision:** on Apple screens the yearly tile shows "€299.99/yr" first and "About €25 a month" second, because Apple wants the amount billed to be the biggest price. Euro amounts are samples; the app reads Apple's local prices. Crew's "Save $96" becomes "Save €90" there.
+- **Decision:** since Apple can't charge on a chosen date, outside the US the Apple button opens on the day free time ends (greyed out before), and the reminder says so. That keeps "nobody pays before their free time is up" true for everyone.
+- **Decision:** in the US, before free time ends, only the Safari button shows, with a line saying Apple is available from the end date. From that day both buttons show at the same size, since Apple may object to a link that's bigger than its own button.
+- **Decision:** Android everywhere gets the approved screens ending in a "Finish on the website" note with the address as plain text, not a link or button. Google's Payments policy FAQ allows this for an app that sells nothing itself.
+- **Decision:** the three new screens follow the approved past-due screen's layout, and appear in Membership and billing (and as a Feed banner, if you want it). The paused screen notes that the care app stays free and is never paused.
+- **Decision:** numbering follows #613, which landed first. Gift and rescue billing, the reminder, grace and pause are all in 1.21 (my mockups and approved copy replace #613's draft reminder, grace and paused wording there). Billing in the apps is 1.22, with my plan in 1.22a–c. The "Membership and billing" screen also showed the season date, so it changes too, though it wasn't on your list.
+- **Decision:** the US web link is a per-storefront setting from the start, so if Apple wins its appeal, the fallback (Apple's sheet only in the US) is a setting change, not a rebuild.
+
+### [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617) · Share card framing
+- **Decision:** framing isn't saved anywhere. It lasts while the card screen is open, like the picture choice, so there's no database change.
+- **Decision:** zoom runs from 1× (the picture just covers the frame, as before) to 4×. The default framing reproduces the old crop exactly (centred, 35% down a tall picture's overflow).
+- **Decision:** the framing screen leaves out the mockup's darkened card around the frame. It shows only the photo frame, at the card's real shape for that size, so dragging stays simple on a phone.
+- **Decision:** clips aren't tested on Vercel previews: Brittany tests Community features in production, and the "Clip playback" workflow checks real clips (Nov 29).
+
+### [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616) · Share card picker
+- **Decision:** no database change. The planned read function wasn't needed: the server reads the lists as the caller (row-level security decides) and signs only files in the bird's or owner's folder, and clips bound in `clip_assets`.
+- **Decision:** vet and meds journal entries, and their attachments, stay off share cards, alongside health check and droppings photos (health records).
+- **Decision:** old care plan clips stored in Supabase Storage (from before Cloudflare) aren't offered; only Cloudflare clips are.
+- **Decision:** the profile photo counts as "added" when the bird was created, so it's only the starting picture when nothing newer exists.
+- **Decision:** a camera-roll video gives a still from about one second in; the file never leaves the phone (the video export in PR 3 will use the same file).
+
+### [#610](https://github.com/the-kya-project/perch-perfect-plan/pull/610) · Share only in today's iOS app
+- **Decision:** "today's iOS app" means the native iOS app without the media plugin (`saveUnavailableHere()`); every build from 1.3.0 has it, so they get Save to Photos back with no web change. In Share-only mode, Share becomes the full-width dark green button.
+
 ### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) / [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) · Correction: why Save Image is missing in the app
 - **Decision:** the diagnosis behind #606 was wrong. Save Image is missing in the app because the app has no `NSPhotoLibraryAddUsageDescription`, not because of the title (tested in the iOS Simulator; table in `docs/share-card-save-to-photos.md`). #606's change stays (harmless), and the fix is the 1.3.0 build in #609.
 
@@ -2469,6 +2530,21 @@ PRs waiting on Brittany, and exactly what each one needs.
 Format:
 
 ```
+### [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619) · Share card customization PR 4: edit the card's words
+- **Needs:** Brittany's review and her word to merge. New wording, **provisional** (not in section 7, so it's agent wording): "Card title", "Reset", "{{count}} of {{max}}" (reads "22 of 60"). English only.
+- **After it merges:** all four PRs are in, so #609's conflict with `main` gets resolved, followed by the list of what to check before the 1.3.0 store steps.
+
+### [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618) · Share card customization PR 3: save as a video
+- **Needs:** Brittany's review, then testing in production on her iPhone (and an Android phone if possible). Provisional copy: "Picture", "Video", "Clip sound", "Videos use up to 30 seconds of the clip.", "Start at {{time}}", "Making your video… {{percent}}%", "Keep this screen open while it finishes.", "Cancel", "We couldn't make the video. Try again, or save it as a picture.", and the new **"Your video is ready."** (not in section 7). Also: confirm Cloudflare doesn't charge extra for MP4 downloads.
+- **Merged** Nov 29 on Brittany's word ("Merge when green"), all checks passing. Still open: her phone test in production and the Cloudflare cost question.
+
+### [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617) · Share card customization PR 2: adjust framing
+- **Needs:** Brittany's review, after #616 (this PR is built on it). The provisional copy: "Adjust framing", "Move and zoom so {{name}} isn't cut off", "Drag to move, pinch to zoom", "Zoom", "Reset", "Done", "Post and Story each keep their own framing.". Check pinch-to-zoom on her iPhone.
+
+### [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616) · Share card customization PR 1: change the picture
+- **Needs:** Brittany's review and test (Safari preview, photos only; see the next point). The provisional copy, listed in the PR: "Change", "{{name}}'s clip" / "{{name}}'s photo", "{{skill}} · {{date}}", "{{label}} · {{date}}", "Journal", "Moment", "Care plan", "Profile", "Camera roll", "Choose a photo or clip", "{{name}}'s photos and clips, newest first", "Choose from your camera roll", "Show more", "No photos or clips for {{name}} yet. Choose one from your camera roll.".
+- **Decision for Brittany:** clips can't be tested on a Vercel preview, because Preview has no Cloudflare Stream token. Either add a separate **test** Stream token to Preview, or rely on the "Clip playback" workflow plus a check after merge (admins only).
+
 ### [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) · Native Save to Photos (iOS 1.3.0 build 14, Android 5 / 1.3.0)
 - **Needs:** Brittany's review and merge, after #606 (I'll move it onto `main` once #606 merges). A read of the new Dutch iOS permission text: "Kya & Co. bewaart de kaarten die je maakt in je Foto's." Then the store steps together: Xcode archive, TestFlight, App Store submission, the Android bundle, internal testing and production. Nothing has been archived, uploaded or submitted.
 
@@ -2485,6 +2561,20 @@ Format:
 ### <PR link> · <item ID> <item title>
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
+
+### [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615) · 1.21 and 1.22 Billing in the apps (backlog and mockups, update Nov 29)
+- **Merged on Brittany's OK (Nov 29):** mockups and copy approved. The decisions still open are listed under "Decisions agents made" (#615, Copy approved).
+- **Needs:** your read and OK. Docs and mockups only, with nothing switched on. Open `docs/flock/mockups/billing/compare-app-billing.html`: every changed or new screen sits next to the approved one. Decisions:
+  - **The mockups:** approve them.
+  - **US iPhone:** "Pay with Apple" next to the Safari button from the day free time ends (as drawn), or from the start with "Apple charges today". Apple still expects its own purchase alongside the link.
+  - **iPhone outside the US:** the Apple button opens on the end date (as drawn), or a one-month Apple trial instead.
+  - **Android:** no Google enrollment and a "Finish on the website" note with no link, everywhere (recommended), or enroll in the US.
+  - **The 7-day grace (1.21):** for founders too (h16 says no grace today)? After a gift or rescue membership ends too? A Feed banner as well as the Membership card?
+  - **Apple's billing grace for failed renewals:** 3, 16 or 28 days. Apple has no 7-day option.
+- **New copy (not merged), round 2:** rewritten as complete sentences at your request (Nov 29). Every line is in `docs/flock/specs/app-billing-copy.md`, including the card-free 14-day trial ("Try it free for 14 days. No card needed."), the Feed banners and the app states without a mockup. It ends with four word choices to confirm. The mockups match it. English only; Dutch comes after you approve.
+
+### [#613](https://github.com/the-kya-project/perch-perfect-plan/pull/613) · 1.21 No card until the free months end, and 1.22 membership in the apps
+- **Needs:** a read of the draft English wording in backlog 1.21: the rescue and gift reminder cards, the grace banners (the founder one is new), the paused screen, the card-step line, the reminder email you'd send from Brevo, and the phone line before 1.22. Dutch comes later. Then your OK to merge. Your Nov 29 answers are in 1.21, 1.22 is the new in-app build, and decision 16 in `docs/flock/payments-plan.md` now says founders get 7 days' grace. Docs only.
 
 ### [#602](https://github.com/the-kya-project/perch-perfect-plan/pull/602) · CR8 Save a post to the bird's moments
 - **Needs:** your OK to merge. It adds one nullable column, `moments.flock_post_id` (plus a unique index on it), to the care table `moments`; merging applies that to production. Nothing existing changes: no policy, grant or data, and every current moment keeps the column empty. The backlog also asks for a look at the Moments page as a free account: it reads only the columns it always did, so it should look the same; the Free-user regression covers sign-in, Home and the bird flows but doesn't open Moments, so that look is yours. Every check passed, but "Supabase Preview" skipped this PR, so the migration was validated only by the Database checks job (fresh database, new check passing).
