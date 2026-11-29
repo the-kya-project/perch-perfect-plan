@@ -1,4 +1,4 @@
-// Library videos (20261128230000_flock_library_videos.sql). Flock code only.
+// Library videos (20261129003000_flock_library_videos.sql). Flock code only.
 //
 // Upload: admins only (is_admin, and the Flock gate, asked as the caller). The
 // server makes a resumable (tus) direct upload on Cloudflare Stream with the

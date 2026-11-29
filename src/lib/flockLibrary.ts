@@ -32,7 +32,7 @@ export type LibraryCard = {
   id: string; title: string; summary: string; resource_type: LibraryResourceType;
   topics: LibrarySubject[]; species: string[]; cover_path: string | null;
   has_attachment: boolean; vet_reviewed: boolean; published_at: string | null;
-  /** An uploaded video (20261128230000_flock_library_videos). */
+  /** An uploaded video (20261129003000_flock_library_videos). */
   has_video: boolean; series_name: string | null; episode_number: number | null;
   /** Published episodes in its series (search results only). */
   series_count?: number | null;

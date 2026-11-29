@@ -181,7 +181,7 @@ export async function readLibraryDirectly(supabaseUrl: string, apikey: string, t
     call("table: the fixture", `/rest/v1/library_resources?select=id&id=eq.${LIBRARY_FIXTURE.id}`),
     call("search", "/rest/v1/rpc/flock_library_search", { method: "POST", body: "{}" }),
     call("one resource", "/rest/v1/rpc/flock_library_resource", { method: "POST", body: JSON.stringify({ p_id: LIBRARY_FIXTURE.id }) }),
-    // Library videos (20261128230000_flock_library_videos): a series, and the
+    // Library videos (20261129003000_flock_library_videos): a series, and the
     // uploads table, which no app user can read at all.
     call("a series", "/rest/v1/rpc/flock_library_series", { method: "POST", body: JSON.stringify({ p_name: "Free-user check" }) }),
     call("table: library videos", "/rest/v1/library_videos?select=uid"),

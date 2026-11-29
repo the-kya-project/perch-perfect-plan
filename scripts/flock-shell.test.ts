@@ -234,8 +234,8 @@ check("library editing: species tags, links and what publishing needs", () => {
   // An uploaded video publishes once it's ready; unknown status doesn't block.
   assert.deepEqual(publishProblems({ ...ok, resource_type: "video", video_ref: "cfstream:abc12345" }, { videoReady: false }), ["processing"]);
   assert.deepEqual(publishProblems({ ...ok, resource_type: "video", video_ref: "cfstream:abc12345" }, { videoReady: true }), []);
-  // The database's publish rule says the same (20261128230000_flock_library_videos).
-  const sql = readFileSync("supabase/migrations/20261128230000_flock_library_videos.sql", "utf8");
+  // The database's publish rule says the same (20261129003000_flock_library_videos).
+  const sql = readFileSync("supabase/migrations/20261129003000_flock_library_videos.sql", "utf8");
   assert.match(sql, /resource_type <> 'video' or external_url is not null or video_ref is not null/);
   assert.match(sql, /resource_type <> 'link' or external_url is not null/);
 });
