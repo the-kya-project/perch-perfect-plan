@@ -75,6 +75,41 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). Befo
 - [ ] Run two test checkouts: one normal, one in the free season's last 49 hours.
 - [ ] Have a native speaker read the Dutch.
 - [ ] Run two test checkouts during a test free season, one with a "20% off for 3 months" promotion code and one with a "once" code, to see whether Stripe counts the months from when the card is added or from the first charge (1.17, #543).
+- [ ] Build 1.21: no card for rescue adopters and gift holders until their free months end (below).
+
+### 1.21 No card until the free months end: rescue adopters and gift holders
+Brittany's decisions: rescue adopters on Nov 28, 2026, gift holders on Nov 29, 2026.
+- **The rule:**
+  - A member who joins with a rescue partner code (1.16) isn't asked for a card during their six free months.
+  - A member who redeems a gift isn't asked for a card when they redeem it. They're asked only when the gift is about to end.
+  - About 7 days before the free months end, both get a friendly reminder to add a card so they keep their Flock membership.
+  - If no card is on file when the free months end, they get 7 days' grace with full access and a gentle reminder. After that the membership pauses. Their birds, posts, journeys and badges stay saved, and adding a card turns everything back on. The free care app works the whole time.
+  - Nothing here ever charges anyone without a card they added themselves. It must work for founders, rescue codes and gifts, and never combine with a founding spot.
+- **Done means:**
+  - The card step and "Add your card" prompts never appear for a member whose current access comes from a rescue row (`source = 'rescue'`) or a redeemed gift, until 7 days before that row ends.
+  - From 7 days before the end, a reminder card shows on Membership and on the Feed, with "Add a card" and "Not now". "Not now" hides it for 2 days.
+  - A card added before the end starts the subscription at $0 today, with the first charge on the day the free months end (`trial_end` = the row's end, the same pattern as the free season).
+  - With no card at the end there are 7 days' grace with full access and the grace banner. Day 8 onwards is the paused screen. Nothing is deleted or hidden from the member's own view of their data, and adding a card restores access at once. The paused member can still read their own posts and journeys and keep using the care app.
+  - No code path creates a Stripe subscription, invoice or charge without a card the member added in the card step. A check proves it: a rescue or gift member with no card, run past the end and through grace, has no Stripe customer, subscription or charge.
+  - Founders: a founding claim never gets rescue months (already refused by `place_rescue_grant`). A gift held by a founder never extends, replaces or re-opens the founding price. The founder release job's rules are unchanged unless Brittany says otherwise (see "Needs Brittany").
+  - Everything stays behind `BILLING_ENABLED` and Stripe test mode. English wording below (approved by Brittany first), Dutch later in a separate pass. Pinned by `npm run test:billing` and a new `supabase/checks/*_checks.sql` block.
+- **Draft wording (English, for Brittany to approve):**
+  - **Reminder card, rescue (7 days before):** title "Your six free months end on {date}". Body "Add a card to keep your place in the Flock. You won't be charged before {date}, and you can cancel any time." Buttons "Add a card" / "Not now".
+  - **Reminder card, gift (7 days before):** title "Your gift membership ends on {date}". Body "We hope you've loved your time in the Flock. Add a card to keep your membership going. You won't be charged before {date}, and you can cancel any time." Buttons "Add a card" / "Not now".
+  - **Grace banner (the 7 days after the end):** "Your free months have ended. Add a card by {date} to keep your Flock membership. You haven't been charged." Button "Add a card". For a gift: "Your gift membership has ended. Add a card by {date} to keep your Flock membership. You haven't been charged."
+  - **Paused screen:** title "Your Flock membership is paused". Body "Everything is saved. Your birds, posts, journeys and badges are right where you left them. Add a card to turn it all back on." Second line "The care app is still free, so {bird}'s care plan, weights and health checks are all here as always." Buttons "Add a card" / "Go to my birds". With no bird, the second line is "The care app is still free and works just as it always has."
+  - **Card step line after the free months have ended:** "You'll be charged {price} today. You can cancel any time."
+- **Size:** L
+- **Depends on:** 1.14 and 1.14a (billing and the card step), 1.16 (rescue codes), gifts (done)
+- **Overnight alone:** no (payments)
+- **Needs Brittany:**
+  - Her approval of the English wording above. Dutch comes after.
+  - **Founders and grace:** the payments plan (decision 16) says founders get no automatic grace at the free season's end, and that she can restore a released founder by hand within 14 days. Should the 7-day grace apply to rescue and gift members only, as written here, or to founders too?
+  - **How the reminder reaches them:** in the app only (as written), plus an email she sends herself from Brevo (the no-card lists, like the founders' "Add your card" emails), or a push? A push would be allowed, since adding a card is something to act on, but it's money-related.
+  - **Gift holders and the 14-day trial:** new members get 14 days free once billing has started. A gift holder who adds a card after the gift ends: charged at once (as written), or the trial?
+  - **iPhone and Android:** the card step never runs in the native apps. On a phone, does the reminder say "Add a card at app.thekyaproject.com", or wait for the in-app purchase build?
+  - **What "paused" changes in the database:** grace and pause mean `is_flock_member()` (or what reads it) must count 7 days past a rescue or gift row's end. That changes an existing function, which needs her explicit OK and a test that care flows still work.
+  - Her OK to merge.
 
 ---
 
