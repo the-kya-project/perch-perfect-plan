@@ -4,11 +4,11 @@ import { ChevronRight, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { K } from "@/components/kya";
 import { FlockSubPage } from "@/components/flock/FlockSubPage";
-import { BirdThumb } from "@/components/flock/FlockPeople";
 import { useCardBirdPhotos } from "@/components/flock/JourneyBrowse";
 import { MemberSuppliedNote, MemberSuppliedTag } from "@/components/flock/JourneyParts";
 import { useJourneyAccess, useMemberSkills } from "@/lib/journeyData";
 import { possessive } from "@/lib/journeys";
+import { BirdAvatar } from "@/components/BirdAvatar";
 
 // Skills from the Flock (journeys redesign, screen 8): other members' own
 // skills, shared with the community with at least one update, searched by
@@ -69,7 +69,7 @@ function MemberSkills() {
             <button key={s.journey_id} type="button" data-member-skill={s.journey_id}
               onClick={() => void navigate({ to: "/flock/journeys/setup", search: { bird: bird ?? "", from: s.journey_id } })}
               className="flex min-h-[64px] w-full items-center gap-3 rounded-[14px] bg-white px-3.5 py-2.5 text-left active:scale-[0.99]" style={{ color: K.forest }}>
-              <BirdThumb name={s.bird_name} photo={photos[s.bird_id]} size={40} />
+              <BirdAvatar name={s.bird_name} photo={photos[s.bird_id]} size={40} />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="text-[15px] font-[700]">{s.skill}</span>
                 {s.description && <span className="line-clamp-2 text-[12.5px] leading-[1.35]" style={{ color: K.quiet }}>{s.description}</span>}

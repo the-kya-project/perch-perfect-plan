@@ -7,11 +7,10 @@
 // px or aspect-ratio). The crop is object-fit: cover + object-position = the
 // focal point (a CSS "X% Y%" string), identical to the bird-record hero.
 //
-// IMPORTANT: callers must feed this the SAME signed image URL across surfaces.
-// A smaller Supabase width-transform (e.g. 256px) was observed to crop to a
-// different effective aspect than the 800px the hero/preview use, so the tile
-// diverged from the preview. Resolve tile photos at the same width the
-// reposition preview uses.
+// Resized copies keep the whole photo (`wholeImageAtWidth`,
+// src/lib/imageTransform.ts), so any display width shows the same crop. The
+// old warning here, that a 256px resize "cropped to a different aspect" than
+// 800px, was a width-only Supabase resize returning a strip of the photo.
 //
 // No stored focal point: BIRD_PHOTO_FOCUS (upper part, where the head is).
 import { BIRD_PHOTO_FOCUS } from "@/lib/birdPhotoFocus";

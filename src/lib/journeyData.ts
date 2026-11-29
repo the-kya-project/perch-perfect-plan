@@ -51,7 +51,7 @@ export const journeyKeys = {
   customAbout: (id: string) => ["flock", "journeys", "custom-about", id] as const,
 };
 
-export type JourneyBird = { id: string; name: string; species: string | null; sex: string | null; photo_url: string | null; birth_date: string | null };
+export type JourneyBird = { id: string; name: string; species: string | null; sex: string | null; photo_url: string | null; photo_position?: string | null; birth_date: string | null };
 export type BirdSkill = { id: string; name: string; template_id: string | null; source: "known" | "journey" };
 export type JourneyMilestone = {
   id: string; position: number; title: string; state: "todo" | "already" | "reached"; reached_at: string | null; shared_at: string | null;
@@ -106,7 +106,7 @@ export function useJourneyBirds() {
     queryKey: journeyKeys.birds,
     staleTime: STALE,
     queryFn: async (): Promise<JourneyBird[]> =>
-      must(await sb.from("birds").select("id, name, species, sex, photo_url, birth_date").is("passed_at", null).order("name")) as JourneyBird[],
+      must(await sb.from("birds").select("id, name, species, sex, photo_url, photo_position, birth_date").is("passed_at", null).order("name")) as JourneyBird[],
   });
 }
 

@@ -5,7 +5,7 @@ import { Flag, Hand, Heart, MessageCircle, MoreHorizontal, Star } from "lucide-r
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { K, KyaHeading, KyaSheet } from "@/components/kya";
-import { BirdThumb, FlockAvatar } from "@/components/flock/FlockPeople";
+import { FlockAvatar } from "@/components/flock/FlockPeople";
 import { reactionLabel } from "@/components/flock/JourneyBrowse";
 import { spaceLabel } from "@/components/flock/SpacesSheet";
 import type { FlockPhotoSrc } from "@/lib/flockData";
@@ -14,6 +14,7 @@ import type { PostPhoto } from "@/lib/flockPostMedia.functions";
 import { AAV_FIND_A_VET_URL, type PostRowSpace, type VetTier } from "@/lib/flockPosts";
 import { REACTIONS, type ReactionKind } from "@/lib/journeyData";
 import { chapterName as localChapter } from "@/lib/flockNav";
+import { BirdAvatar } from "@/components/BirdAvatar";
 
 /** "5m", "2h", or "Nov 3". */
 export function timeAgo(t: TFunction, iso: string, lang: string, now: Date = new Date()): string {
@@ -314,7 +315,7 @@ export function PostCard({ post, avatar, photos, birdPhoto, full = false, onMenu
       <PhotoGrid photos={photos} count={post.photo_count} alt={t("flock.posts.photoAlt", "Photo from {{name}}", { name })} />
       {post.bird_name && (
         <span className="inline-flex items-center gap-2 self-start rounded-full py-1 pl-1 pr-3 text-[13px] font-[700]" style={{ background: K.mist }} data-testid="post-bird">
-          <BirdThumb name={post.bird_name} photo={birdPhoto} size={28} />{post.bird_name}
+          <BirdAvatar name={post.bird_name} photo={birdPhoto} size={28} />{post.bird_name}
         </span>
       )}
       {live && (
@@ -419,7 +420,7 @@ export function PostCardCompact({ post, avatar, photos, birdPhoto, onMenu }: {
       </div>
       {post.bird_name && (
         <span className="inline-flex items-center gap-2 self-start rounded-full py-0.5 pl-0.5 pr-3 text-[12.5px] font-[700]" style={{ background: K.mist }} data-testid="post-bird">
-          <BirdThumb name={post.bird_name} photo={birdPhoto} size={24} />{post.bird_name}
+          <BirdAvatar name={post.bird_name} photo={birdPhoto} size={24} />{post.bird_name}
         </span>
       )}
       {live && (

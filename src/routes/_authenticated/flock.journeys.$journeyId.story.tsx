@@ -6,9 +6,9 @@ import { Flag, X } from "lucide-react";
 import { FlagSheet } from "@/components/flock/FlagSheets";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import { BirdAvatar } from "@/components/BirdAvatar";
 import { K } from "@/components/kya";
 import { ClipState, ReadyClip, useClipPhase } from "@/components/flock/JourneyClipView";
-import { BirdThumb } from "@/components/flock/FlockPeople";
 import { useCardBirdPhotos } from "@/components/flock/JourneyBrowse";
 import {
   reactTo, useBigMoments, useInvalidateJourneys, useJourneyAccess, useJourneyClips, useJourneyFollowing, useJourneyView, useJourneyViewUpdates,
@@ -107,7 +107,7 @@ function Story() {
         {reel.map((x, k) => <span key={x.update_id} className="h-[3px] flex-1 rounded-full" style={{ background: k <= i ? "#fff" : "rgba(255,255,255,0.3)" }} />)}
       </div>
       <div className="flex items-center gap-2.5 px-3 py-2.5">
-        {card && <BirdThumb name={name} photo={photos[card.bird_id]} size={36} />}
+        {card && <BirdAvatar name={name} photo={photos[card.bird_id]} size={36} />}
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[14px] font-[700]" style={{ color: K.lime }} data-testid="story-title">{card ? `${name} · ${card.skill}` : " "}</span>
           <span className="truncate text-[12.5px]" style={{ color: K.paleGreen }} data-testid="story-line">

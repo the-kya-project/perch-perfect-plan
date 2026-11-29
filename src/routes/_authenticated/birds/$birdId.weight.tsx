@@ -29,6 +29,7 @@ import { DraftRestoredNote } from "@/components/DraftRestoredNote";
 import i18next from "i18next";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { BirdAvatar } from "@/components/BirdAvatar";
 import { BIRD_PHOTO_FOCUS } from "@/lib/birdPhotoFocus";
 import { NotEnoughWeights, WeightChart } from "@/components/WeightChart";
 import { WeightBaselinePanel } from "@/components/WeightBaselineCard";
@@ -478,7 +479,9 @@ function WeightHeaderA({ name, photo, position, latest, loaded, count, compact =
       style={{ background: K.forest }}
     >
       {photo ? (
-        <img src={photo} alt="" className="size-14 shrink-0 rounded-full border-[3px] object-cover" style={{ borderColor: "#8fc4a8", objectPosition: position || BIRD_PHOTO_FOCUS }} />
+        <span className="shrink-0 rounded-full border-[3px]" style={{ borderColor: "#8fc4a8" }}>
+          <BirdAvatar name={name} photo={photo} position={position || BIRD_PHOTO_FOCUS} size={50} background={K.forestDeep} testId="weight-bird-photo" />
+        </span>
       ) : (
         <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full border-[3px] text-[22px] font-[700]" style={{ borderColor: "#8fc4a8", background: K.forestDeep }}>{name.charAt(0)}</span>
       )}

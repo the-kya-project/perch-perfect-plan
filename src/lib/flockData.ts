@@ -29,7 +29,7 @@ export type MyProfile = {
 } | null;
 export type MySetup = { suggested_region: string | null; founding_spot: number | null; setup_completed_at: string | null };
 export type CareName = { first_name: string | null; full_name: string | null };
-export type OwnBird = { id: string; name: string; species: string | null; photo_url: string | null };
+export type OwnBird = { id: string; name: string; species: string | null; photo_url: string | null; photo_position?: string | null };
 export type VisibleBird = { bird_id: string; owner_id: string; name: string; species: string | null; has_photo: boolean };
 export type MemberProfile = {
   user_id: string; display_name: string; region_slug: string; region_name: string; region_states: string[];
@@ -123,7 +123,7 @@ export function useOwnBirds() {
     staleTime: STALE,
     queryFn: async (): Promise<OwnBird[]> => {
       const id = await myId();
-      return must(await sb.from("birds").select("id, name, species, photo_url")
+      return must(await sb.from("birds").select("id, name, species, photo_url, photo_position")
         .eq("owner_id", id).is("passed_at", null).order("name")) as OwnBird[];
     },
   });

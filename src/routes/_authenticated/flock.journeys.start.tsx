@@ -4,11 +4,11 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { K, KyaLink } from "@/components/kya";
 import { FlockSubPage } from "@/components/flock/FlockSubPage";
-import { BirdThumb } from "@/components/flock/FlockPeople";
 import { CustomLimitSheet, FlowFooter, JourneyEyebrow, TemplateRow } from "@/components/flock/JourneyParts";
 import { useOwnBirdPhotoUrls } from "@/lib/flockData";
 import { useBirdJourneys, useBirdSkills, useJourneyAccess, useJourneyBirds, useJourneyTemplates } from "@/lib/journeyData";
 import { canStartCustom, groupSkills, type JourneyTemplate, type SkillGroup } from "@/lib/journeys";
+import { BirdAvatar } from "@/components/BirdAvatar";
 
 // Pick a skill (journeys redesign, screen 2): one list of all 14, no
 // free/Flock split, grouped Handling and health, Foundations, Food, Tricks.
@@ -55,7 +55,7 @@ function StartJourney() {
             <button key={b.id} type="button" data-bird={b.id}
               onClick={() => void navigate({ to: "/flock/journeys/start", search: { bird: b.id }, replace: true })}
               className="flex min-h-[60px] items-center gap-3 rounded-[14px] bg-white px-3.5 py-2 text-left active:scale-[0.99]" style={{ color: K.forest }}>
-              <BirdThumb name={b.name} photo={photos[b.id]} size={40} />
+              <BirdAvatar name={b.name} photo={photos[b.id]} size={40} />
               <span className="flex flex-col"><span className="text-[15px] font-[700]">{b.name}</span>{b.species && <span className="text-[12.5px]" style={{ color: K.quiet }}>{b.species}</span>}</span>
             </button>
           ))}
