@@ -263,6 +263,11 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
     if (fn === "flock_chapter_lead_of") return json(route, state.leadOf?.[args.p_user_id] ?? null);
     if (fn === "flock_visible_birds") return json(route, []);
     if (fn === "flock_member_profile") {
+      // Your own profile too ("Your profile and posts" in the side menu).
+      if (args.p_user_id === userId && state.profile) {
+        return json(route, [{ user_id: userId, display_name: state.profile.display_name, region_slug: state.profile.region_slug, region_name: "Great Lakes",
+          region_states: ["IL", "IN", "MI", "OH"], bio: null, photo_path: null, is_founder: false }]);
+      }
       const r = (state.roster ?? []).find((m) => m.user_id === args.p_user_id);
       return json(route, r ? [{ user_id: r.user_id, display_name: r.display_name, region_slug: "great-lakes", region_name: "Great Lakes", region_states: ["IL", "IN", "MI", "OH"],
         bio: null, photo_path: null, is_founder: r.is_founder }] : []);
@@ -292,6 +297,11 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
         .filter((p) => args.p_space === "everything" || p.space === args.p_space)
         .sort((a, b) => b.created_at.localeCompare(a.created_at));
       return json(route, visible.map(postRow));
+    }
+    if (fn === "flock_member_posts") {
+      const theirs = state.posts.filter((p) => p.author_id === args.p_user_id && (p.status === "live" || p.author_id === userId) && !blocked(p.author_id))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
+      return json(route, theirs.map(postRow));
     }
     if (fn === "flock_post") { const p = state.posts.find((x) => x.post_id === args.p_post_id && !blocked(x.author_id)); return json(route, p ? [postRow(p)] : []); }
     if (fn === "flock_block") {
@@ -803,7 +813,7 @@ async function mockJourneys(context: BrowserContext, opts: JourneyMockOpts, bird
 }
 
 // Community code chunks (FlockHealthDuo is the care app's, not Community's).
-const FLOCK_CHUNK = /\/assets\/(?!FlockHealthDuo)(Flock\w+|SpacesSheet|CommentThread|ReportSheet|IdeaParts|EventParts|PodParts|admin\.(?:review|ideas|library|pods)|LibraryParts|AdminOnly|Post(?:Compose|Feed|Parts)|Journey\w+|[jJ]ourney\w*(\.[\w$-]+)*|flock\w*(\.[\w$-]+)*)-[\w-]+\.js/;
+const FLOCK_CHUNK = /\/assets\/(?!FlockHealthDuo)(Flock\w+|SpacesSheet|SideMenu|CommentThread|ReportSheet|IdeaParts|EventParts|PodParts|admin\.(?:review|ideas|library|pods)|LibraryParts|AdminOnly|Post(?:Compose|Feed|Parts)|Journey\w+|[jJ]ourney\w*(\.[\w$-]+)*|flock\w*(\.[\w$-]+)*)-[\w-]+\.js/;
 
 const tabs = (page: Page) => page.locator("nav[aria-label='Community']:visible [data-flock-tab]");
 
@@ -878,6 +888,85 @@ test.describe("as an admin, on a phone", () => {
     await page.goto("/flock/library");
     await expect(page.locator("header").first().getByRole("link", { name: "Updates" })).toBeVisible();
     await expect(page.getByTestId("flock-updates-dot")).toHaveCount(0);
+    await context.close();
+  });
+
+  test("Side menu (CR2): the drawer in the mockup's order, spaces, your profile and posts, Escape returns focus", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: true, setupDone: true });
+    const me = state.profile!.user_id;
+    state.posts.push({ post_id: "00000000-0000-4000-8000-0000000c2001", author_id: me, author_name: "Brittany K.", space: "learn", title: null,
+      body: "Kiwi tried the new foraging box.", status: "live", created_at: new Date(Date.now() - 3_600_000).toISOString() });
+    await page.goto("/flock");
+    const menuButton = page.locator("header").first().getByRole("button", { name: "Menu" });
+    const menu = page.getByRole("dialog", { name: "Kya & Co." });
+
+    await menuButton.click();
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole("button", { name: "Close menu" })).toBeFocused();
+    // Exactly the mockup's order.
+    const items = menu.locator("[data-menu], [data-menu-space]");
+    expect(await items.evaluateAll((els) => els.map((e) => e.getAttribute("data-menu") ?? `space:${e.getAttribute("data-menu-space")}`))).toEqual([
+      "guidelines", "feed", "space:start", "space:learn", "space:good", "journeys", "chapter", "events", "home", "sits", "profile", "notifications", "settings",
+    ]);
+    await expect(menu.getByRole("link", { name: /Community guidelines/ })).toHaveAttribute("href", "/flock/guidelines");
+    await expect(menu.locator("[data-menu='feed']")).toHaveAttribute("aria-current", "page");
+    await expect(menu.locator("[data-menu-space='learn']")).toContainText("Flock talk");
+    await expect(menu.locator("[data-menu-space='learn']")).toContainText("Questions, wins, and everyday life with your bird");
+    await expect(menu.locator("[data-menu='chapter']")).toHaveText("Great Lakes chapter");
+    await expect(menu.locator("[data-menu='chapter']")).toHaveAttribute("href", "/flock/chapter");
+    await expect(menu.locator("[data-menu='events']")).toHaveAttribute("href", "/flock/chapter?tab=events");
+    await expect(menu.locator("[data-menu='home']")).toHaveAttribute("href", "/dashboard");
+    await expect(menu.locator("[data-menu='sits']")).toHaveAttribute("href", "/sits");
+    await expect(menu.locator("[data-menu='profile']")).toContainText("Your profile and posts");
+    await expect(menu.locator("[data-menu='notifications']")).toHaveAttribute("href", "/flock/you/notifications");
+    await expect(menu.locator("[data-menu='settings']")).toHaveAttribute("href", "/flock/you");
+    // Tab stays inside; Escape closes and focus goes back to the menu tile.
+    for (let i = 0; i < 15; i++) await page.keyboard.press("Tab");
+    expect(await menu.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(menuButton).toBeFocused();
+
+    // A space: the Feed narrows to it, the menu closes, and its row is lit next time.
+    await menuButton.click();
+    await menu.locator("[data-menu-space='learn']").click();
+    await expect(page).toHaveURL(/\/flock\?space=learn$/);
+    await expect(menu).toBeHidden();
+    await menuButton.click();
+    await expect(menu.locator("[data-menu-space='learn']")).toHaveAttribute("aria-current", "page");
+    await expect(menu.locator("[data-menu='feed']")).not.toHaveAttribute("aria-current", /.*/);
+    // Feed clears the space and closes it.
+    await menu.locator("[data-menu='feed']").click();
+    await expect(page).toHaveURL(/\/flock$/);
+    await expect(menu).toBeHidden();
+
+    // Your profile and posts.
+    await menuButton.click();
+    await menu.locator("[data-menu='profile']").click();
+    await expect(page).toHaveURL(new RegExp(`/flock/members/${me}$`));
+    const posts = page.getByTestId("member-posts");
+    await expect(posts.getByRole("heading", { name: "Your posts" })).toBeVisible();
+    await expect(posts).toContainText("Kiwi tried the new foraging box.");
+    expect(state.calls.some((c) => c.fn === "flock_member_posts" && c.args.p_user_id === me)).toBe(true);
+    await context.close();
+  });
+
+  test("Side menu with no chapter: no chapter tile, and Events says it's coming soon", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true, setupDone: true, region: "other" });
+    await page.goto("/flock/journeys");
+    await page.locator("header").first().getByRole("button", { name: "Menu" }).click();
+    const menu = page.getByRole("dialog", { name: "Kya & Co." });
+    await expect(menu.locator("[data-menu='journeys']")).toBeVisible();
+    await expect(menu.locator("[data-menu='chapter']")).toHaveCount(0);
+    await expect(menu.locator("[data-menu='events']")).toHaveAttribute("href", "/flock/events");
+    await menu.locator("[data-menu='events']").click();
+    await expect(page).toHaveURL(/\/flock\/events$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Events" })).toBeVisible();
+    await expect(page.getByTestId("flock-empty")).toContainText("Events are coming soon");
+    // No tab is lit on Events (loaded fresh, as the Chapter check does).
+    await page.goto("/flock/events");
+    await expect(page.getByTestId("flock-empty")).toContainText("Events are coming soon");
+    await expect(page.locator("nav[aria-label='Community']:visible [data-flock-tab][aria-current='page']")).toHaveCount(0);
     await context.close();
   });
 

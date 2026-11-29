@@ -43,6 +43,7 @@ export const postKeys = {
   all: ["flock", "posts"] as const,
   feed: (space: FeedSpace) => ["flock", "posts", "feed", space] as const,
   post: (id: string) => ["flock", "posts", "post", id] as const,
+  member: (userId: string) => ["flock", "posts", "member", userId] as const,
   comments: (type: string, id: string) => ["flock", "posts", "comments", type, id] as const,
   counts: (type: string, ids: string) => ["flock", "posts", "comment-counts", type, ids] as const,
   reactors: (type: string, id: string) => ["flock", "posts", "reactors", type, id] as const,
@@ -61,6 +62,20 @@ export function useFlockFeed(space: FeedSpace) {
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }): Promise<FlockPost[]> =>
       asArray<FlockPost>(must(await sb.rpc("flock_feed", { p_space: space, p_before: pageParam, p_limit: PAGE }))).map(tidy),
+    getNextPageParam: (last) => (last.length < PAGE ? undefined : last[last.length - 1].created_at),
+  });
+}
+
+/** A member profile's Posts (backlog CR2): only what you may see of theirs,
+ *  through the Feed's visibility rules (flock_member_posts). */
+export function useMemberPosts(userId: string) {
+  return useInfiniteQuery({
+    queryKey: postKeys.member(userId),
+    enabled: !!userId,
+    staleTime: STALE,
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam }): Promise<FlockPost[]> =>
+      asArray<FlockPost>(must(await sb.rpc("flock_member_posts", { p_user_id: userId, p_before: pageParam, p_limit: PAGE }))).map(tidy),
     getNextPageParam: (last) => (last.length < PAGE ? undefined : last[last.length - 1].created_at),
   });
 }
