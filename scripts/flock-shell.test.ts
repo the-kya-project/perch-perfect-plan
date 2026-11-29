@@ -52,6 +52,7 @@ import {
   rescueErrorKind, rescueStep, type MyRescue,
 } from "@/lib/flockRescue";
 import { FLAG_REASONS, QUEUE_FILTERS, queueItemPlace, type QueueItem } from "@/lib/flockModeration";
+import { MENU_AREAS, menuBadgeText, menuHasNews, toMenuCounts } from "@/lib/flockMenuCounts";
 import { reasonLabel } from "@/components/flock/FlagSheets";
 import { PLACE_KINDS, PLACE_LIMITS, groupPlaces, telHref, updatedDay, websiteHref, type Place } from "@/lib/flockPlaces";
 import { VOTE_GUARANTEED_PCT, VOTE_LIMITS, choiceColor, cleanVote, emptyVoteDraft, isDonationVote, openProblems, rankedChoices, toLocalInput, topNames, voteDay, votesFor, type Vote } from "@/lib/flockVotes";
@@ -128,6 +129,22 @@ check("the bar: Feed, Journeys, Add something, Library, My birds last and back t
   assert.deepEqual(FLOCK_BAR, ["feed", "journeys", "add", "library", "care"]);
   assert.deepEqual(FLOCK_DESTS.map((d) => d.key), ["feed", "journeys", "library", "care"]);
   assert.deepEqual(FLOCK_DESTS.map((d) => d.to), ["/flock", "/flock/journeys", "/flock/library", "/dashboard"]);
+});
+check("menu badges: hidden at zero, 9+ past nine; the tile's dot for any of them (CR3)", () => {
+  assert.equal(menuBadgeText(0), null);
+  assert.equal(menuBadgeText(-1), null);
+  assert.equal(menuBadgeText(Number.NaN), null);
+  assert.equal(menuBadgeText(1), "1");
+  assert.equal(menuBadgeText(9), "9");
+  assert.equal(menuBadgeText(10), "9+");
+  assert.deepEqual(MENU_AREAS, ["start", "learn", "good", "journeys", "chapter"]);
+  assert.deepEqual(toMenuCounts(null), { start: 0, learn: 0, good: 0, journeys: 0, chapter: 0 });
+  assert.deepEqual(toMenuCounts([{ start: 2, learn: "3", good: null, journeys: -4 }]), { start: 2, learn: 3, good: 0, journeys: 0, chapter: 0 });
+  assert.equal(menuHasNews(undefined), false);
+  assert.equal(menuHasNews(toMenuCounts([{}])), false);
+  assert.equal(menuHasNews(toMenuCounts([{ chapter: 1 }])), true);
+  const migration = readFileSync("supabase/migrations/20261129013000_flock_menu_counts.sql", "utf8");
+  for (const a of MENU_AREAS) assert.ok(migration.includes(`'${a}'`), `the database knows the area ${a}`);
 });
 check("every path lights the right tab; Chapter is off the bar and lights none", () => {
   assert.equal(destForPath("/flock"), "feed");

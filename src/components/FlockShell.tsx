@@ -10,6 +10,7 @@ import { AddSheet } from "@/components/flock/AddSheet";
 import { SideMenu } from "@/components/flock/SideMenu";
 import { rememberMode } from "@/lib/flock";
 import { trackFlockActive } from "@/lib/flockAnalytics";
+import { menuHasNews, useMenuCounts } from "@/lib/flockMenuCounts";
 import { useUnreadNotifications } from "@/lib/flockModeration";
 import { FLOCK_BAR, FLOCK_DESTS, destForPath, isFlockFullScreenPath, isFlockOnboardingPath, type FlockDest } from "@/lib/flockNav";
 
@@ -223,24 +224,30 @@ export function FlockShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** The header's menu tile: opens the side menu (CR2). The lime dot for new
- *  activity comes in CR3. */
+/** The header's menu tile: opens the side menu (CR2), with a lime dot while
+ *  anything in it has a badge (CR3). */
 function MenuButton() {
   const { t } = useTranslation();
   const menu = useContext(MenuContext);
   const ref = useRef<HTMLButtonElement>(null);
+  const { data: counts } = useMenuCounts();
+  const dot = menuHasNews(counts);
   return (
     <button
       ref={ref}
       type="button"
       data-testid="flock-menu-button"
-      aria-label={t("flock.header.menu", "Menu")}
+      aria-label={dot ? t("flock.header.menuNew", "Menu, new activity") : t("flock.header.menu", "Menu")}
       aria-haspopup="dialog"
       onClick={() => menu?.open(ref.current)}
       className="relative grid size-[52px] shrink-0 place-items-center rounded-[16px] text-white active:scale-95"
       style={{ background: "rgba(255,255,255,.14)" }}
     >
       <Menu className="size-[26px]" strokeWidth={2.3} aria-hidden="true" />
+      {dot && (
+        <span data-testid="flock-menu-dot" aria-hidden="true" className="absolute right-[9px] top-[9px] size-2.5 rounded-full"
+          style={{ background: K.lime, boxShadow: `0 0 0 2px ${K.forest}` }} />
+      )}
     </button>
   );
 }

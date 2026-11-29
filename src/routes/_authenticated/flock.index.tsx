@@ -14,6 +14,7 @@ import { PostCard } from "@/components/flock/PostParts";
 import { TodaysIdeaCard } from "@/components/flock/IdeaParts";
 import { useIdeaPhotos, useTodaysIdea } from "@/lib/flockIdeas";
 import { useCommentCounts, useFlockFeed, type FlockPost } from "@/lib/flockPostData";
+import { useMarkFlockSeen } from "@/lib/flockMenuCounts";
 import { feedSpaceFor, mergeFeed } from "@/lib/flockPosts";
 import { FollowRings, useCardBirdPhotos } from "@/components/flock/JourneyBrowse";
 import { useFollowingLatest, useJourneyFollowing, useMomentCards, useWeighReminders } from "@/lib/journeyData";
@@ -64,6 +65,8 @@ function FlockToday() {
   const navigate = useNavigate({ from: Route.fullPath });
   const filter: TodayFilter = space ?? "everything";
   const empty = emptyCopy(t, filter);
+  // Opening a space clears its menu badge (CR3).
+  useMarkFlockSeen(space);
   const { data: following } = useJourneyFollowing();
   const { data: latest } = useFollowingLatest(!!following?.length);
   const { data: cards } = useMomentCards();

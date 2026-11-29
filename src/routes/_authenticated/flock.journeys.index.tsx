@@ -11,6 +11,7 @@ import { DayBadge, JourneyEyebrow, WhichJourneySheet } from "@/components/flock/
 import { JourneyBigCard, useCardBirdPhotos } from "@/components/flock/JourneyBrowse";
 import { ChallengeCard } from "@/components/flock/ChallengeParts";
 import { useCurrentChallenges } from "@/lib/flockChallenges";
+import { useMarkFlockSeen } from "@/lib/flockMenuCounts";
 import { useJourneyAccess, useJourneyFeed, useYourJourneys, type JourneysFilterKey, type YourJourney } from "@/lib/journeyData";
 import { daysSince, journeyDay, journeyDays, sortYourJourneys } from "@/lib/journeys";
 import { JOURNEYS_FILTERS, pickOptional, type JourneysFilter } from "@/lib/flockNav";
@@ -87,6 +88,8 @@ function FlockJourneys() {
   const navigate = useNavigate({ from: Route.fullPath });
   const current: JourneysFilter = filter ?? "for-you";
   const empty = emptyCopy(t, current);
+  // Opening Journeys clears its menu badge (CR3).
+  useMarkFlockSeen("journeys");
   const { data: access } = useJourneyAccess();
   const community = !!access?.can_view_community;
   const { data: yours } = useYourJourneys();
