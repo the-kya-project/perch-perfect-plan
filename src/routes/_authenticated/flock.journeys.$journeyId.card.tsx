@@ -7,6 +7,10 @@ import { FlockSubPage } from "@/components/flock/FlockSubPage";
 import { useMyProfile, useOwnBirdPhotoUrls, type FlockPhotoSrc } from "@/lib/flockData";
 import { useJourney, useJourneyBirds, useJourneyUpdates, useJourneyView, useJourneyViewUpdates } from "@/lib/journeyData";
 import { getJourneyCardPhotos } from "@/lib/journeyMedia.functions";
+import { getShareCardMedia, getShareCardStill } from "@/lib/shareCardMedia.functions";
+import { pickStartingItem, type ShareCardItem } from "@/lib/shareCardMedia";
+import { ShareCardImageRow, ShareCardImageSheet } from "@/components/flock/ShareCardImagePicker";
+import { stillFromVideoFile, type CardPicture } from "@/lib/shareCardPicture";
 import { possessive, skillInSentence } from "@/lib/journeys";
 import { CARD_SIZES, canMakeJourneyCard, cardFileName, renderJourneyCard, type CardKind, type CardSize, type CardText } from "@/lib/journeyCard";
 import { toast } from "sonner";
@@ -60,6 +64,50 @@ function ShareCard() {
     queryFn: () => getJourneyCardPhotos({ data: { cardJourneyId: journeyId, updateIds: pair } }),
   });
 
+  // The card's picture (share card customization, PR 1): the bird's photos and
+  // clips, read as the caller; the card starts with the big moment's own clip,
+  // else the newest item, else (nothing found, or the list failed) the profile
+  // photo as before. Day one vs. now keeps its two stills.
+  const pickable = !compare && !!birdId;
+  const { data: media, isFetched: mediaFetched, isLoading: mediaLoading } = useQuery({
+    queryKey: ["flock", "journeys", "card-media", birdId],
+    enabled: pickable,
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: () => getShareCardMedia({ data: { shareCardBirdId: birdId! } }),
+  });
+  const [picture, setPicture] = useState<CardPicture | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [rollFailed, setRollFailed] = useState(false);
+  useEffect(() => {
+    if (picture || !media) return;
+    const start = pickStartingItem(media, { kind, momentUpdateId: u });
+    if (start) setPicture({ from: "record", item: start });
+  }, [media, picture, kind, u]);
+  const recordKey = picture?.from === "record" ? picture.item.key : null;
+  const { data: still, isFetched: stillFetched } = useQuery({
+    queryKey: ["flock", "journeys", "card-still", birdId, recordKey],
+    enabled: !!recordKey && !!birdId,
+    staleTime: 50 * 60_000,
+    retry: false,
+    queryFn: () => getShareCardStill({ data: { shareCardBirdId: birdId!, shareCardItem: recordKey! } }),
+  });
+  // Settled: the list came back (or failed), and the chosen item's picture is in.
+  const pictureUrl = picture?.from === "roll" ? picture.url : (still?.url ?? null);
+  const pictureSettled = !pickable || (mediaFetched && (!media?.length || (!!picture && (picture.from === "roll" || stillFetched))));
+  const pickRecord = (item: ShareCardItem) => { setPicking(false); setRollFailed(false); setPicture({ from: "record", item }); };
+  const pickFile = async (file: File) => {
+    setPicking(false);
+    setRollFailed(false);
+    try {
+      const clip = file.type.startsWith("video/");
+      const url = clip ? await stillFromVideoFile(file) : URL.createObjectURL(file);
+      setPicture((old) => { if (old?.from === "roll" && old.url.startsWith("blob:")) URL.revokeObjectURL(old.url); return { from: "roll", kind: clip ? "clip" : "photo", url, file }; });
+    } catch {
+      setRollFailed(true);
+    }
+  };
+
   const [size, setSize] = useState<CardSize>(compare ? "story" : "post");
   const [showBird, setShowBird] = useState(true);
   const [showMe, setShowMe] = useState(false);
@@ -83,7 +131,7 @@ function ShareCard() {
   if (!compare && journey && bird) {
     allowed = canMakeJourneyCard({ kind, isMine: true });
     const skill = journey.template?.name ?? journey.custom_name ?? "";
-    const photos = [photoUrl(birdPhotos[bird.id])];
+    const photos = [pictureUrl ?? photoUrl(birdPhotos[bird.id])];
     if (kind === "finished") {
       card = {
         skill, photos, text: {
@@ -133,7 +181,7 @@ function ShareCard() {
   const key = card ? JSON.stringify([size, card.text, card.photos.map((p) => (p ? `${p.length}:${p.slice(-80)}` : null))]) : "";
 
   useEffect(() => {
-    if (!card) return;
+    if (!card || !pictureSettled) return;
     let gone = false;
     let url: string | null = null;
     setFailed(false);
@@ -146,9 +194,9 @@ function ShareCard() {
       })
       .catch(() => { if (!gone) setFailed(true); });
     return () => { gone = true; if (url) URL.revokeObjectURL(url); };
-    // The key holds everything the card is drawn from.
+    // The key (and whether the picture has settled) holds everything the card is drawn from.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, pictureSettled]);
 
   const cardFile = (): ShareableFile | null =>
     blob && card ? { blob, fileName: cardFileName([showBird ? birdName : null, card.skill], size), mimeType: "image/png" } : null;
@@ -209,6 +257,14 @@ function ShareCard() {
               ? <img src={preview} alt={card?.text.title ?? ""} className="block size-full" data-testid="card-preview" />
               : failed && <p role="alert" className="m-0 p-4 text-[14px] text-white">{t("flock.journeys.shareCard.failed", "We couldn't make the card. Try again in a moment.")}</p>}
           </div>
+          {pickable && (
+            <ShareCardImageRow picture={picture} birdName={birdName} onChange={() => setPicking(true)} />
+          )}
+          {rollFailed && (
+            <p role="alert" className="m-0 text-[14px]" style={{ color: K.ink }} data-testid="card-image-failed">
+              {t("flock.journeys.shareCard.failed", "We couldn't make the card. Try again in a moment.")}
+            </p>
+          )}
           <KyaCard>
             {toggle(t("flock.journeys.shareCard.showBird", "Show {{name}} name", { name: possessive(birdName, i18n.language) }), showBird, setShowBird, "card-show-bird")}
             {profile?.display_name && (
@@ -239,6 +295,10 @@ function ShareCard() {
             </p>
           )}
         </div>
+      )}
+      {pickable && (
+        <ShareCardImageSheet open={picking} items={media ?? []} loading={mediaLoading} birdName={birdName}
+          selectedKey={recordKey} onPick={pickRecord} onPickFile={(f) => void pickFile(f)} onClose={() => setPicking(false)} />
       )}
     </FlockSubPage>
   );

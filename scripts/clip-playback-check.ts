@@ -11,7 +11,8 @@
  * (getVideoStatus, signPlaybackToken, signedClipUrls), it checks:
  *   1. the video is ready to stream;
  *   2. the unsigned link is refused (so signing really is required);
- *   3. the signed HLS manifest, thumbnail and player page load;
+ *   3. the signed HLS manifest, thumbnail and player page load, and the share
+ *      card's stills (clipStillUrl, 360 and 1080 tall) come back as JPEGs;
  *   4. the signed stream downloads and parses: the manifest, a variant
  *      playlist and its first video segment, which must be MPEG-TS or fMP4
  *      carrying H.264 or HEVC video;
@@ -27,6 +28,7 @@ import { appendFileSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getVideoStatus, signPlaybackToken, signedClipUrls } from "@/lib/cloudflareStream.server";
+import { clipStillUrl } from "@/lib/shareCardMedia";
 
 const NAME = "kya-playback-check";
 const NOT_COVERED = "iPhone-style playback (WebKit playing the signed stream in a <video>) is NOT covered in this job. "
@@ -206,6 +208,14 @@ async function main() {
   check("the signed thumbnail loads", thumb.ok && /^image\//.test(thumb.headers.get("content-type") ?? ""), `HTTP ${thumb.status}`);
   const player = await fetch(urls.player);
   check("the signed player page loads", player.ok, `HTTP ${player.status}`);
+
+  // 3b. The share card's stills (share card customization), built exactly as
+  // getShareCardMedia and getShareCardStill build them.
+  for (const height of [360, 1080] as const) {
+    const still = await fetch(clipStillUrl(await signPlaybackToken(uid, 600), height));
+    const bytes = new Uint8Array(await still.arrayBuffer());
+    check(`the share card still (${height} tall) is a JPEG`, still.ok && bytes[0] === 0xff && bytes[1] === 0xd8, `HTTP ${still.status}, ${bytes.length} bytes`);
+  }
 
   // 4. The stream itself, downloaded and parsed (no browser needed).
   await checkStream(urls.hls);
