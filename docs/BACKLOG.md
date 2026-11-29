@@ -115,7 +115,7 @@ Added in [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615).
 No new screens either way.
 
 #### 1.21a App billing screens: mockups and spec
-- **Status:** copy approved by Brittany (Nov 29, 2026, round 2: every line in [`docs/flock/specs/app-billing-copy.md`](flock/specs/app-billing-copy.md), word choices as written), and the mockups match it. The Dutch is drafted in the same file and waits for a native speaker's read. Draft mockups in [`docs/flock/mockups/billing/v2/`](flock/mockups/billing/v2/), each shown next to its approved original on [`compare-1.21a.html`](flock/mockups/billing/compare-1.21a.html). Every changed screen is a copy of the approved one with only wording or the pay button swapped. Held for Brittany's OK.
+- **Status:** mockups and copy approved by Brittany (Nov 29, 2026); the copy is round 2: every line in [`docs/flock/specs/app-billing-copy.md`](flock/specs/app-billing-copy.md), word choices as written), and the mockups match it. The Dutch is drafted in the same file and waits for a native speaker's read. Draft mockups in [`docs/flock/mockups/billing/v2/`](flock/mockups/billing/v2/), each shown next to its approved original on [`compare-1.21a.html`](flock/mockups/billing/compare-1.21a.html). Every changed screen is a copy of the approved one with only wording or the pay button swapped. Held for Brittany's OK.
 - **What's in them:**
   - **iPhone US:** the approved card step, with "Opens our checkout in Safari" under the button. Back in the app, the approved "Confirming your card" screen, unchanged.
   - **iPhone outside the US:**
@@ -135,7 +135,7 @@ No new screens either way.
 - **Size:** M
 - **Overnight alone:** no
 - **Needs Brittany:**
-  - the copy is approved (Nov 29); the mockups themselves still need her OK;
+  - the mockups and copy are approved (Nov 29);
   - in the US, whether "Pay with Apple" appears only once free time ends (as drawn) or from the start, with "Apple charges today";
   - outside the US: decided, the Apple button waits for the end date. The 14-day trial is card-free on our side, so there's no Apple trial;
   - whether to try Apple's EU web link in the Netherlands later.
