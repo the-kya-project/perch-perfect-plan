@@ -144,7 +144,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 - **Duplicate notifications with both the PWA and the store app installed.** Simplest fix: remove the PWA. Only write code if real users hit it.
 
 ### Native app
-- **Share cards: save straight to Photos (images and MP4) and share in the Android app.** Planned in `docs/share-card-save-to-photos.md`: iPhone `@capacitor-community/media` ("Add Photos Only" access); Android `@capgo/capacitor-file-sharer` (shared Pictures and Movies folders, kept after uninstall, no permission on Android 10+, plus the share menu; the share menu instead on Android 9 and below); `@capacitor/filesystem` for the hand-off; the web side turns on only in builds with the plugins; routing and native guard tests; new App Store (1.3.0) and Play Store builds. **Needs Brittany:** approve the plan, then do the archive and upload steps with help. Nothing installed yet.
+- **Share cards: save straight to Photos (images and MP4) and share in the Android app.** Built in [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) (held): iPhone `@capacitor-community/media` ("Add Photos Only" access); Android `@capgo/capacitor-file-sharer` (shared Pictures and Movies folders, kept after uninstall, no permission on Android 10+, the share menu on 9 and below); storage permissions removed; iOS 1.3.0 (14), Android 5 / 1.3.0; `test:share-file` and `test:native-media`. **Needs Brittany:** merge after #606, then the archive, TestFlight, Play upload and submission steps with help.
 - **Deep links for email links.** The code is built. Still to do, in order:
   1. Android app-signing SHA-256 into `ANDROID_APP_SIGNING_SHA256`.
   2. Associated Domains on the Apple identifier, then regenerate the profiles.
