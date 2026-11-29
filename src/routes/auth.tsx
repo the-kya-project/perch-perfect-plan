@@ -166,7 +166,7 @@ function AuthPage() {
           return;
         }
         if (error) throw error; // any other signup error
-        track("owner_signup", { method: "email", marketing_opt_in: marketingOptIn, verification_required: !data.session });
+        track("owner_signup", { method: "email", mode: "signup", marketing_opt_in: marketingOptIn, verification_required: !data.session });
         if (marketingOptIn) track("marketing_opt_in_checked", { context: "signup" });
         void captureLead({
           email,
@@ -358,10 +358,12 @@ function AuthPage() {
             <OpenInAppBar variant="card" path={openInAppPath("/auth", returnTo ? `?redirect=${encodeURIComponent(returnTo)}` : "")} />
             <SocialSignInButtons
               redirectPath="/welcome"
+              mode={mode}
               beforeStart={() => stashReturnTo(returnTo)}
               disabled={loading}
               onBusyChange={setLoading}
               onError={setError}
+              onUseEmail={() => document.getElementById("auth-email")?.focus()}
             />
 
             <div className="flex items-center gap-3 py-1" style={{ color: K.quiet }}>

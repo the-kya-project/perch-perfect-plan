@@ -154,6 +154,8 @@ import { Route as ApiPublicHooksSendEmailRouteImport } from './routes/api/public
 import { Route as ApiPublicHooksWeightBaselineShadowRouteImport } from './routes/api/public/hooks/weight-baseline-shadow'
 import { Route as ApiPublicStripeBillingRouteImport } from './routes/api/public/stripe/billing'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe/webhook'
+import { Route as AuthenticatedAdminLibrarySeriesIndexRouteImport } from './routes/_authenticated/admin.library.series.index'
+import { Route as AuthenticatedAdminLibrarySeriesSeriesIdRouteImport } from './routes/_authenticated/admin.library.series.$seriesId'
 import { Route as AuthenticatedBirdsBirdIdPlanIndexRouteImport } from './routes/_authenticated/birds/$birdId.plan.index'
 import { Route as AuthenticatedBirdsBirdIdPlanEditorRouteImport } from './routes/_authenticated/birds/$birdId.plan.editor'
 import { Route as AuthenticatedBirdsBirdIdScansScanIdRouteImport } from './routes/_authenticated/birds/$birdId.scans.$scanId'
@@ -983,6 +985,18 @@ const ApiPublicStripeWebhookRoute = ApiPublicStripeWebhookRouteImport.update({
   path: '/api/public/stripe/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminLibrarySeriesIndexRoute =
+  AuthenticatedAdminLibrarySeriesIndexRouteImport.update({
+    id: '/admin/library/series/',
+    path: '/admin/library/series/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminLibrarySeriesSeriesIdRoute =
+  AuthenticatedAdminLibrarySeriesSeriesIdRouteImport.update({
+    id: '/admin/library/series/$seriesId',
+    path: '/admin/library/series/$seriesId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedBirdsBirdIdPlanIndexRoute =
   AuthenticatedBirdsBirdIdPlanIndexRouteImport.update({
     id: '/',
@@ -1249,6 +1263,7 @@ export interface FileRoutesByFullPath {
   '/flock/members/': typeof AuthenticatedFlockMembersIndexRoute
   '/flock/pods/': typeof AuthenticatedFlockPodsIndexRoute
   '/flock/you/': typeof AuthenticatedFlockYouIndexRoute
+  '/admin/library/series/$seriesId': typeof AuthenticatedAdminLibrarySeriesSeriesIdRoute
   '/birds/$birdId/plan/editor': typeof AuthenticatedBirdsBirdIdPlanEditorRoute
   '/birds/$birdId/scans/$scanId': typeof AuthenticatedBirdsBirdIdScansScanIdRoute
   '/flock/challenges/$challengeId/entry': typeof AuthenticatedFlockChallengesChallengeIdEntryRoute
@@ -1262,6 +1277,7 @@ export interface FileRoutesByFullPath {
   '/flock/post/$postId/edit': typeof AuthenticatedFlockPostPostIdEditRoute
   '/flock/reactions/$subjectType/$subjectId': typeof AuthenticatedFlockReactionsSubjectTypeSubjectIdRoute
   '/api/public/bereavement-review/$reviewId/$sig': typeof ApiPublicBereavementReviewReviewIdSigRoute
+  '/admin/library/series/': typeof AuthenticatedAdminLibrarySeriesIndexRoute
   '/birds/$birdId/plan/': typeof AuthenticatedBirdsBirdIdPlanIndexRoute
   '/flock/challenges/$challengeId/': typeof AuthenticatedFlockChallengesChallengeIdIndexRoute
   '/flock/journeys/$journeyId/': typeof AuthenticatedFlockJourneysJourneyIdIndexRoute
@@ -1408,6 +1424,7 @@ export interface FileRoutesByTo {
   '/flock/members': typeof AuthenticatedFlockMembersIndexRoute
   '/flock/pods': typeof AuthenticatedFlockPodsIndexRoute
   '/flock/you': typeof AuthenticatedFlockYouIndexRoute
+  '/admin/library/series/$seriesId': typeof AuthenticatedAdminLibrarySeriesSeriesIdRoute
   '/birds/$birdId/plan/editor': typeof AuthenticatedBirdsBirdIdPlanEditorRoute
   '/birds/$birdId/scans/$scanId': typeof AuthenticatedBirdsBirdIdScansScanIdRoute
   '/flock/challenges/$challengeId/entry': typeof AuthenticatedFlockChallengesChallengeIdEntryRoute
@@ -1421,6 +1438,7 @@ export interface FileRoutesByTo {
   '/flock/post/$postId/edit': typeof AuthenticatedFlockPostPostIdEditRoute
   '/flock/reactions/$subjectType/$subjectId': typeof AuthenticatedFlockReactionsSubjectTypeSubjectIdRoute
   '/api/public/bereavement-review/$reviewId/$sig': typeof ApiPublicBereavementReviewReviewIdSigRoute
+  '/admin/library/series': typeof AuthenticatedAdminLibrarySeriesIndexRoute
   '/birds/$birdId/plan': typeof AuthenticatedBirdsBirdIdPlanIndexRoute
   '/flock/challenges/$challengeId': typeof AuthenticatedFlockChallengesChallengeIdIndexRoute
   '/flock/journeys/$journeyId': typeof AuthenticatedFlockJourneysJourneyIdIndexRoute
@@ -1576,6 +1594,7 @@ export interface FileRoutesById {
   '/_authenticated/flock/members/': typeof AuthenticatedFlockMembersIndexRoute
   '/_authenticated/flock/pods/': typeof AuthenticatedFlockPodsIndexRoute
   '/_authenticated/flock/you/': typeof AuthenticatedFlockYouIndexRoute
+  '/_authenticated/admin/library/series/$seriesId': typeof AuthenticatedAdminLibrarySeriesSeriesIdRoute
   '/_authenticated/birds/$birdId/plan/editor': typeof AuthenticatedBirdsBirdIdPlanEditorRoute
   '/_authenticated/birds/$birdId/scans/$scanId': typeof AuthenticatedBirdsBirdIdScansScanIdRoute
   '/_authenticated/flock/challenges/$challengeId/entry': typeof AuthenticatedFlockChallengesChallengeIdEntryRoute
@@ -1589,6 +1608,7 @@ export interface FileRoutesById {
   '/_authenticated/flock/post/$postId/edit': typeof AuthenticatedFlockPostPostIdEditRoute
   '/_authenticated/flock/reactions/$subjectType/$subjectId': typeof AuthenticatedFlockReactionsSubjectTypeSubjectIdRoute
   '/api/public/bereavement-review/$reviewId/$sig': typeof ApiPublicBereavementReviewReviewIdSigRoute
+  '/_authenticated/admin/library/series/': typeof AuthenticatedAdminLibrarySeriesIndexRoute
   '/_authenticated/birds/$birdId/plan/': typeof AuthenticatedBirdsBirdIdPlanIndexRoute
   '/_authenticated/flock/challenges/$challengeId/': typeof AuthenticatedFlockChallengesChallengeIdIndexRoute
   '/_authenticated/flock/journeys/$journeyId/': typeof AuthenticatedFlockJourneysJourneyIdIndexRoute
@@ -1744,6 +1764,7 @@ export interface FileRouteTypes {
     | '/flock/members/'
     | '/flock/pods/'
     | '/flock/you/'
+    | '/admin/library/series/$seriesId'
     | '/birds/$birdId/plan/editor'
     | '/birds/$birdId/scans/$scanId'
     | '/flock/challenges/$challengeId/entry'
@@ -1757,6 +1778,7 @@ export interface FileRouteTypes {
     | '/flock/post/$postId/edit'
     | '/flock/reactions/$subjectType/$subjectId'
     | '/api/public/bereavement-review/$reviewId/$sig'
+    | '/admin/library/series/'
     | '/birds/$birdId/plan/'
     | '/flock/challenges/$challengeId/'
     | '/flock/journeys/$journeyId/'
@@ -1903,6 +1925,7 @@ export interface FileRouteTypes {
     | '/flock/members'
     | '/flock/pods'
     | '/flock/you'
+    | '/admin/library/series/$seriesId'
     | '/birds/$birdId/plan/editor'
     | '/birds/$birdId/scans/$scanId'
     | '/flock/challenges/$challengeId/entry'
@@ -1916,6 +1939,7 @@ export interface FileRouteTypes {
     | '/flock/post/$postId/edit'
     | '/flock/reactions/$subjectType/$subjectId'
     | '/api/public/bereavement-review/$reviewId/$sig'
+    | '/admin/library/series'
     | '/birds/$birdId/plan'
     | '/flock/challenges/$challengeId'
     | '/flock/journeys/$journeyId'
@@ -2070,6 +2094,7 @@ export interface FileRouteTypes {
     | '/_authenticated/flock/members/'
     | '/_authenticated/flock/pods/'
     | '/_authenticated/flock/you/'
+    | '/_authenticated/admin/library/series/$seriesId'
     | '/_authenticated/birds/$birdId/plan/editor'
     | '/_authenticated/birds/$birdId/scans/$scanId'
     | '/_authenticated/flock/challenges/$challengeId/entry'
@@ -2083,6 +2108,7 @@ export interface FileRouteTypes {
     | '/_authenticated/flock/post/$postId/edit'
     | '/_authenticated/flock/reactions/$subjectType/$subjectId'
     | '/api/public/bereavement-review/$reviewId/$sig'
+    | '/_authenticated/admin/library/series/'
     | '/_authenticated/birds/$birdId/plan/'
     | '/_authenticated/flock/challenges/$challengeId/'
     | '/_authenticated/flock/journeys/$journeyId/'
@@ -3155,6 +3181,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicStripeWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin/library/series/': {
+      id: '/_authenticated/admin/library/series/'
+      path: '/admin/library/series'
+      fullPath: '/admin/library/series/'
+      preLoaderRoute: typeof AuthenticatedAdminLibrarySeriesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/library/series/$seriesId': {
+      id: '/_authenticated/admin/library/series/$seriesId'
+      path: '/admin/library/series/$seriesId'
+      fullPath: '/admin/library/series/$seriesId'
+      preLoaderRoute: typeof AuthenticatedAdminLibrarySeriesSeriesIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/birds/$birdId/plan/': {
       id: '/_authenticated/birds/$birdId/plan/'
       path: '/'
@@ -3580,6 +3620,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminChallengesIndexRoute: typeof AuthenticatedAdminChallengesIndexRoute
   AuthenticatedAdminLibraryIndexRoute: typeof AuthenticatedAdminLibraryIndexRoute
   AuthenticatedAdminVotesIndexRoute: typeof AuthenticatedAdminVotesIndexRoute
+  AuthenticatedAdminLibrarySeriesSeriesIdRoute: typeof AuthenticatedAdminLibrarySeriesSeriesIdRoute
+  AuthenticatedAdminLibrarySeriesIndexRoute: typeof AuthenticatedAdminLibrarySeriesIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -3621,6 +3663,10 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedAdminChallengesIndexRoute,
   AuthenticatedAdminLibraryIndexRoute: AuthenticatedAdminLibraryIndexRoute,
   AuthenticatedAdminVotesIndexRoute: AuthenticatedAdminVotesIndexRoute,
+  AuthenticatedAdminLibrarySeriesSeriesIdRoute:
+    AuthenticatedAdminLibrarySeriesSeriesIdRoute,
+  AuthenticatedAdminLibrarySeriesIndexRoute:
+    AuthenticatedAdminLibrarySeriesIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

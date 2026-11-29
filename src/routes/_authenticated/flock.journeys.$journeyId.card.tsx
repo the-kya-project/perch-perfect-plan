@@ -9,12 +9,18 @@ import { useJourney, useJourneyBirds, useJourneyUpdates, useJourneyView, useJour
 import { getJourneyCardPhotos } from "@/lib/journeyMedia.functions";
 import { possessive, skillInSentence } from "@/lib/journeys";
 import { CARD_SIZES, canMakeJourneyCard, cardFileName, renderJourneyCard, type CardKind, type CardSize, type CardText } from "@/lib/journeyCard";
-import { canShareImageFiles, shareOrSaveImage } from "@/lib/momentCard";
+import { toast } from "sonner";
+import { nativePlatform } from "@/lib/nativeApp";
+import { saveFile, saveRoute, shareFile, type SaveOutcome, type SaveRoute, type ShareableFile } from "@/lib/shareFile";
 
 // Share card (backlog 1.7, SpecShareCards screens 2 and 3): a preview of the
 // card in post (1080×1350) or story (1080×1920) size, the bird's name on by
-// default, the member's name off unless they add it, then Share (the share
-// sheet, or a download where the browser can't share files). Made only by
+// default, the member's name off unless they add it, then Save to Photos
+// (the share sheet with only the image on iOS, so Save Image shows; a
+// download elsewhere; straight to Photos once a native build can) and Share
+// (the share sheet, or a download where the browser can't share files). The
+// save and share code (src/lib/shareFile.ts) takes any file, so a video card
+// can use it later. Made only by
 // the bird's household: a milestone or a finish is read through the
 // household-only journeys table, and day one vs. now's stills come from
 // getJourneyCardPhotos, which checks is_mine.
@@ -60,9 +66,10 @@ function ShareCard() {
   const [blob, setBlob] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const [canShare, setCanShare] = useState(true);
-  useEffect(() => { setCanShare(canShareImageFiles()); }, []);
+  const [busy, setBusy] = useState(false);
+  // Read after mount: it looks at the browser, and the first render must match the server's.
+  const [route, setRoute] = useState<SaveRoute | null>(null);
+  useEffect(() => { setRoute(saveRoute("image/png")); }, []);
 
   const day = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString(i18n.language, { month: "short", day: "numeric" }) : null);
   const birdName = bird?.name ?? view?.bird_name ?? "";
@@ -141,15 +148,28 @@ function ShareCard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  const share = async () => {
-    if (!blob || !card) return;
-    setNote(null);
-    try {
-      const r = await shareOrSaveImage(blob, cardFileName([showBird ? birdName : null, card.skill], size), card.text.title);
-      if (r === "saved") setNote(t("flock.journeys.shareCard.saved", "The card is in your downloads, ready to post."));
-    } catch (e: any) {
-      if (e?.name !== "AbortError") setNote(t("flock.journeys.shareCard.failed", "We couldn't make the card. Try again in a moment."));
+  const cardFile = (): ShareableFile | null =>
+    blob && card ? { blob, fileName: cardFileName([showBird ? birdName : null, card.skill], size), mimeType: "image/png" } : null;
+  const tell = (r: SaveOutcome) => {
+    if (r === "saved_photos") toast.success(t("flock.journeys.shareCard.savedPhotos", "Saved to your Photos."));
+    else if (r === "downloaded") toast.success(t("flock.journeys.shareCard.saved", "The card is in your downloads, ready to post."));
+    else if (r === "denied") {
+      toast(t("flock.journeys.shareCard.photosDeniedTitle", "Kya & Co. can't add photos yet"), {
+        description: nativePlatform() === "android"
+          ? t("flock.journeys.shareCard.photosDeniedAndroid", "To save cards, open Settings, tap Apps, then Kya & Co., then Permissions, and allow Photos.")
+          : t("flock.journeys.shareCard.photosDeniedIos", "To save cards, open Settings, tap Kya & Co., then Photos, and choose Add Photos Only."),
+        duration: 10_000,
+      });
     }
+    // "shared" and "cancelled": the share sheet said all there is to say.
+  };
+  const run = async (how: (f: ShareableFile) => Promise<SaveOutcome>) => {
+    const f = cardFile();
+    if (!f || busy) return;
+    setBusy(true);
+    try { tell(await how(f)); }
+    catch { toast.error(t("flock.journeys.shareCard.failed", "We couldn't make the card. Try again in a moment.")); }
+    finally { setBusy(false); }
   };
 
   // Nothing to make: not the household's journey, an update that isn't a big
@@ -193,16 +213,29 @@ function ShareCard() {
               <div style={{ borderTop: `1px solid ${K.line}` }}>{toggle(t("flock.journeys.shareCard.addMe", "Add my name"), showMe, setShowMe, "card-add-me")}</div>
             )}
           </KyaCard>
-          <button type="button" onClick={() => void share()} disabled={!blob || failed} data-testid="card-share"
-            className="min-h-[48px] w-full rounded-full text-[15px] font-[700] text-white disabled:opacity-45" style={{ background: K.forest }}>
-            {t("flock.journeys.shareCard.share", "Share")}
-          </button>
-          {!canShare && (
-            <p className="m-0 text-[13px] leading-[1.45]" style={{ color: K.quiet }}>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => void run(saveFile)} disabled={!blob || failed || busy} data-testid="card-save"
+              className="min-h-[48px] flex-1 rounded-full px-4 text-[15px] font-[700] text-white disabled:opacity-45" style={{ background: K.forest }}>
+              {route === "download"
+                ? t("flock.journeys.shareCard.saveImage", "Save image")
+                : t("flock.journeys.shareCard.saveToPhotos", "Save to Photos")}
+            </button>
+            <button type="button" onClick={() => void run(shareFile)} disabled={!blob || failed || busy} data-testid="card-share"
+              className="min-h-[48px] rounded-full px-6 text-[15px] font-[700] disabled:opacity-45"
+              style={{ background: "#fff", color: K.forest, border: "1px solid #c9d3c8" }}>
+              {t("flock.journeys.shareCard.share", "Share")}
+            </button>
+          </div>
+          {route === "share_sheet" && (
+            <p className="m-0 text-[13px] leading-[1.45]" style={{ color: K.quiet }} data-testid="card-hint">
+              {t("flock.journeys.shareCard.saveHintIos", "Tap Save Image in the menu that opens to add the card to your Photos.")}
+            </p>
+          )}
+          {route === "download" && (
+            <p className="m-0 text-[13px] leading-[1.45]" style={{ color: K.quiet }} data-testid="card-hint">
               {t("flock.journeys.shareCard.webHint", "On the web, this downloads the image so you can post it.")}
             </p>
           )}
-          {note && <p role="status" className="m-0 text-[14px]" style={{ color: K.ink }} data-testid="card-note">{note}</p>}
         </div>
       )}
     </FlockSubPage>

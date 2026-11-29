@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { K, KyaHeading, KyaPrimaryButton } from "@/components/kya";
 import { FlockSubPage } from "@/components/flock/FlockSubPage";
 import { FlockEmpty } from "@/components/flock/FlockChips";
-import { BirdThumb } from "@/components/flock/FlockPeople";
 import { categoryLabel, outcomeLabel } from "@/components/flock/IdeaParts";
 import { AvatarError } from "@/lib/flockAvatar";
 import { useOwnBirdPhotoUrls } from "@/lib/flockData";
@@ -13,6 +12,7 @@ import { IDEA_OUTCOMES, pluralSpecies, tryIdea, useIdeaPhotos, useInvalidateIdea
 import { discardPostPhotos, uploadPostPhoto } from "@/lib/flockPostData";
 import { useJourneyBirds } from "@/lib/journeyData";
 import { birdPronoun } from "@/lib/journeys";
+import { BirdAvatar } from "@/components/BirdAvatar";
 
 // We tried it (Batch 2, screen 5): one tap for how your bird did, an optional
 // photo, then every bird that tried it today and how it went. The numbers
@@ -93,7 +93,7 @@ function WeTriedIt() {
 
         {answered ? (
           <section className="flex items-center gap-3 rounded-[18px] bg-white p-4" data-testid="my-answer">
-            {chosen && <BirdThumb name={chosen.name} photo={birdPhotos[chosen.id]} size={40} />}
+            {chosen && <BirdAvatar name={chosen.name} photo={birdPhotos[chosen.id]} size={40} />}
             <span className="flex-1 text-[15px]" style={{ color: K.ink }}>
               {t("flock.idea.yourAnswer", "{{bird}}: {{outcome}}", { bird: chosen?.name ?? "", outcome: outcomeLabel(t, idea.my_outcome!, pronoun) })}
             </span>
@@ -107,7 +107,7 @@ function WeTriedIt() {
                   <button key={b.id} type="button" aria-pressed={chosen?.id === b.id} onClick={() => setBirdId(b.id)} data-bird={b.id}
                     className="inline-flex min-h-[40px] items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[14px] font-[700]"
                     style={chosen?.id === b.id ? { background: K.lime, border: `2px solid ${K.forest}` } : { background: "#fff", border: "1px solid #c9d3c8" }}>
-                    <BirdThumb name={b.name} photo={birdPhotos[b.id]} size={28} />{b.name}
+                    <BirdAvatar name={b.name} photo={birdPhotos[b.id]} size={28} />{b.name}
                   </button>
                 ))}
               </div>

@@ -2,12 +2,12 @@ import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { K, KyaHeading } from "@/components/kya";
-import { BirdThumb } from "@/components/flock/FlockPeople";
 import { WhichJourneySheet } from "@/components/flock/JourneyParts";
 import { useCardBirdPhotos } from "@/components/flock/JourneyBrowse";
 import { useOwnBirdPhotoUrls, type FlockPhotoSrc } from "@/lib/flockData";
 import { useJourneyBirds, useStoryRow, useYourJourneys, type StoryRowItem } from "@/lib/journeyData";
 import { daysSince, journeyDay, sortYourJourneys } from "@/lib/journeys";
+import { BirdAvatar } from "@/components/BirdAvatar";
 
 const OUTER = 68;
 const RING = 3;
@@ -43,7 +43,7 @@ function StoryCircle({ item, photo, onOpen }: { item: StoryRowItem; photo: Flock
         ? t("flock.feed.journeys.circleNew", "{{name}}'s {{skill}}, new clip", { name: item.bird_name, skill: item.skill })
         : t("flock.feed.journeys.circle", "{{name}}'s {{skill}}", { name: item.bird_name, skill: item.skill })}
       data={{ "data-story": item.journey_id, "data-source": item.source, "data-unseen": item.unseen ? "true" : "false" }}>
-      <BirdThumb name={item.bird_name} photo={photo} size={INNER} />
+      <BirdAvatar name={item.bird_name} photo={photo} size={INNER} />
     </Circle>
   );
 }
@@ -80,7 +80,7 @@ export function FeedJourneysRow() {
         <Circle label={t("flock.feed.journeys.yours", "Your journey")} ring={K.moss} badge onClick={openYours} testId="your-journey"
           ariaLabel={open.length === 0 ? t("flock.feed.journeys.startAria", "Start a journey") : t("flock.feed.journeys.yoursAria", "Your journeys: post an update")}>
           {yourBird && yourPhotos[yourBird.id]
-            ? <BirdThumb name={yourBird.name} photo={yourPhotos[yourBird.id]} size={INNER} />
+            ? <BirdAvatar name={yourBird.name} photo={yourPhotos[yourBird.id]} position={yourBird.photo_position} size={INNER} />
             : <span className="block rounded-full" style={{ width: INNER, height: INNER, background: "#a8cbbd" }} aria-hidden="true" />}
         </Circle>
         {(row ?? []).map((item) => (

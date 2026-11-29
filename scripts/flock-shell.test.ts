@@ -25,6 +25,8 @@ import { parseBody, parseInline, plainText, safeHref } from "@/lib/libraryMarkdo
 import {
   episodeFromText, groupLibraryResults, LIBRARY_VIDEO_MAX_BYTES, LIBRARY_VIDEO_MAX_SECONDS, nextEpisode, normalizeUrl, publishProblems, seriesKey,
   speciesFromText, videoFileProblem,
+  clockTime, firstPicture, groupLibraryList, LIBRARY_THUMB_DEFAULT_SECONDS, moveInOrder, nextInSeries, nextSortOrder, readingOrder, seriesSections,
+  thumbnailAt, thumbSeconds,
 } from "@/lib/flockLibraryRules";
 import { birdsLine, filterRoster, speciesGroup, topGroups } from "@/lib/flockMembers";
 import { TALLEST, WIDEST, jpegSize, photoFrame } from "@/lib/flockPhotos";
@@ -300,6 +302,73 @@ check("library series: one card per series, episodes in order, next episode", ()
   const mixed = [r("b", "S", null, "2026-11-02"), r("a", "S", null, "2026-11-01"), r("n", "S", 5, "2026-11-03")];
   assert.equal(nextEpisode(mixed, "n")?.id, "a");
   assert.equal(nextEpisode(mixed, "a")?.id, "b");
+});
+check("library series records: chapters in order, next episode crosses chapters", () => {
+  const ch = (id: string, sort_order: number) => ({ id, sort_order });
+  const ep = (id: string, chapter_id: string | null, n: number | null, at = "2026-11-01") => ({ id, chapter_id, episode_number: n, published_at: at });
+  // Chapters come back in any order; "c3" has nothing published (no section).
+  const chapters = [ch("c2", 2), ch("c1", 1), ch("c3", 3)];
+  const eps = [ep("b1", "c2", 1), ep("a2", "c1", 2), ep("a1", "c1", 1), ep("loose", null, 1)];
+  const secs = seriesSections(chapters, eps);
+  assert.deepEqual(secs.map((x) => [x.chapter?.id ?? null, x.episodes.map((e) => e.id)]), [["c1", ["a1", "a2"]], ["c2", ["b1"]], [null, ["loose"]]]);
+  assert.deepEqual(readingOrder(chapters, eps).map((e) => e.id), ["a1", "a2", "b1", "loose"]);
+  // The last episode of a chapter leads to the first of the next.
+  assert.equal(nextInSeries(chapters, eps, "a2")?.id, "b1");
+  assert.equal(nextInSeries(chapters, eps, "loose"), null);
+  // A series without chapters is one section, in episode order.
+  const flat = [ep("p2", null, 2), ep("p1", null, 1), ep("p3", null, 3)];
+  assert.deepEqual(seriesSections([], flat).map((x) => [x.chapter, x.episodes.map((e) => e.id)]), [[null, ["p1", "p2", "p3"]]]);
+  assert.equal(nextInSeries([], flat, "p1")?.id, "p2");
+  assert.equal(nextInSeries([], flat, "p3"), null);
+  // Reordering swaps neighbours and numbers everything 1, 2, 3…; nothing past the ends.
+  assert.deepEqual(moveInOrder(chapters, "c2", -1), [{ id: "c2", sort_order: 1 }, { id: "c1", sort_order: 2 }]);
+  assert.deepEqual(moveInOrder(chapters, "c1", -1), []);
+  assert.deepEqual(moveInOrder(chapters, "c3", 1), []);
+  assert.deepEqual(moveInOrder([ch("x", 0), ch("y", 0)], "x", 1), [{ id: "y", sort_order: 1 }, { id: "x", sort_order: 2 }]);
+  assert.equal(nextSortOrder(chapters), 4);
+  assert.equal(nextSortOrder([]), 1);
+});
+check("library list: series cards first in display order, then everything else newest first", () => {
+  const r = (id: string, series_id: string | null, sort: number | null, at: string, count: number | null = null) =>
+    ({ id, series_id, series_title: series_id ? `Series ${series_id}` : null, series_name: series_id ? `Series ${series_id}` : null,
+       series_sort_order: sort, series_count: count, episode_number: 1, published_at: at, chapter_id: null });
+  const list = [r("g1", null, null, "2026-11-28"), r("b", "B", 2, "2026-11-27", 1), r("g2", null, null, "2026-11-26"), r("a", "A", 1, "2026-11-25", 4)];
+  const items = groupLibraryList(list);
+  assert.deepEqual(items.map((i) => (i.kind === "series" ? `series:${i.name}:${i.count}` : i.resource.id)), ["series:Series A:4", "series:Series B:1", "g1", "g2"]);
+  // A resource from before series records still folds by its typed name, after the records.
+  const old = [{ ...r("o", null, null, "2026-11-20"), series_name: "Typed" }, r("a", "A", 1, "2026-11-25")];
+  assert.deepEqual(groupLibraryList(old).map((i) => (i.kind === "series" ? i.key : i.resource.id)), ["id:A", "name:typed"]);
+});
+check("library pictures: first one there wins; video frame 3 s in unless chosen", () => {
+  assert.equal(firstPicture(undefined, null, "", "chapter.jpg", "episode.jpg"), "chapter.jpg");
+  assert.equal(firstPicture(undefined, null), undefined);
+  assert.equal(LIBRARY_THUMB_DEFAULT_SECONDS, 3);
+  assert.equal(thumbSeconds(null, 120), 3);
+  assert.equal(thumbSeconds(42.5, 120), 42.5);
+  assert.equal(thumbSeconds(null, 2), 1.9); // a short clip: never past its end
+  assert.equal(thumbSeconds(500, 60), 59.9);
+  assert.equal(thumbSeconds(-1, null), 3);
+  const signed = "https://videodelivery.net/TOKEN/thumbnails/thumbnail.jpg?time=1s&height=720";
+  assert.equal(thumbnailAt(signed, 3), "https://videodelivery.net/TOKEN/thumbnails/thumbnail.jpg?time=3s&height=720");
+  assert.equal(thumbnailAt("https://x/t.jpg", 12.25), "https://x/t.jpg?time=12.3s");
+  assert.equal(clockTime(65), "1:05");
+  assert.equal(clockTime(3), "0:03");
+  // The server signs the picture at the resource's chosen moment.
+  const fn = readFileSync("src/lib/libraryVideo.functions.ts", "utf8");
+  assert.match(fn, /thumbnailAt\(urls\.thumbnail\.replace\("height=480", "height=720"\), thumbSeconds\(thumbAt, seconds\)\)/);
+  assert.match(fn, /select\("id, video_ref, video_thumb_seconds"\)/);
+});
+check("library series: a series with chapters needs one before an episode publishes", () => {
+  const d = { title: "T", summary: "S", topics: ["training"], resource_type: "guide" as const, external_url: null };
+  assert.deepEqual(publishProblems(d, { needsChapter: true }), ["chapter"]);
+  assert.deepEqual(publishProblems({ ...d, chapter_id: "c1" }, { needsChapter: true }), []);
+  assert.deepEqual(publishProblems(d), []);
+  // The migration moves "Kya's story" to "Kya's journey" and files its episode under "Fearful bird".
+  const sql = readFileSync("supabase/migrations/20261129120000_flock_library_series_chapters.sql", "utf8");
+  assert.match(sql, /set title = 'Kya''s journey'\s+where lower\(title\) = lower\('Kya''s story'\)/);
+  assert.match(sql, /select s\.id, 'Fearful bird', 1/);
+  assert.match(sql, /lower\(r\.title\) = lower\('Kya''s fear of the dark'\)/);
+  assert.doesNotMatch(sql, /status = 'draft'|set status/);
 });
 check("library search text: trimmed to 100 characters, blank is none", () => {
   assert.equal(pickQuery("pellets"), "pellets");

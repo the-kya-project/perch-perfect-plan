@@ -1679,6 +1679,23 @@ No new strings: every line reuses existing wording, in new places (admins only).
 - **Decision:** The photo is copied on the server from the bird's moment folder into the owner's own `flock-posts` folder with its metadata segments (EXIF, GPS, XMP, comments) taken out rather than redrawn, because the server has no image library; the moment photo was already redrawn by the browser when it was added. Its width and height are stored with it as post photos are.
 - **Decision:** No new analytics event: the post records the usual `flock_post_created` (space `learn`, `has_bird` true).
 
+### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Android save plugin
+- **Decision:** the plan recommends `@capgo/capacitor-file-sharer` for Android (MediaStore into `Pictures/Kya & Co.` and `Movies/Kya & Co.`, kept after uninstall, no permission on Android 10+, plus the share menu) over `@capacitor-community/media`, whose Android saves are deleted on uninstall, and over writing our own code. Others ruled out: `@capgo/capacitor-photo-library` (asks to read photos), `@odion-cloud/capacitor-mediastore` (Capacitor 6 only, no Swift package), and the agorapulse and cotecna MediaStore plugins (not updated since 2023 and 2024).
+- **Decision:** on Android 9 and below, Save to Photos opens the share menu instead of asking for the storage permission (Android's prompt can't be reworded and sounds broader than what we do), and the plugin's `WRITE_EXTERNAL_STORAGE` line is removed from the app. Nobody used the app on those versions in the last 90 days.
+- **Decision:** plugin versions are pinned exactly, and a guard test reads the installed file-sharer code, so an update can't quietly change where cards go.
+
+### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: native Save to Photos plan
+- **Decision:** the plan recommends `@capacitor-community/media` for saving on both platforms over writing our own native code, because there's no engineer to maintain custom code. The Android trade-off is listed for Brittany to decide.
+- **Decision:** on iOS, Share stays the web share sheet (already fixed, works on old builds and for video). Only Android gets native sharing, through `@capacitor/share`.
+- **Decision:** cards go to the native side as a file written in chunks to the cache folder, not as one data URL, so long videos don't crash older Android phones.
+- **Decision:** proposed versions are iOS 1.3.0 (build 14) and Android versionCode 5 / versionName 1.3.0, so both apps show the same version.
+
+### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Save to Photos
+- **Decision:** on a computer or Android browser the main button reads "Save image", not "Save to Photos", because it downloads the picture and there's no Photos app to save to.
+- **Decision:** after the iPhone share sheet closes, the app shows no "Saved" message: it can't tell whether Save Image or another option was picked. A line under the buttons says to tap Save Image instead. "Saved to your Photos." shows only when the app saved it itself (a native build, later) or for a download.
+- **Decision:** the confirmation messages are toasts now; the old line under the button ("The card is in your downloads, ready to post.") is the same words in a toast.
+- **Decision:** no native plugin was added (Brittany asked to be told first). The web code has an off seam (`nativePhotoSaveAvailable`) for it.
+
 ### [#603](https://github.com/the-kya-project/perch-perfect-plan/pull/603) · CR9 Library search and filters
 - **Decision:** "Show N resources" is forest with white text, as Final-07 draws it; the spec's §7 says gold. The spec says the mockup wins on looks, and gold isn't in the spec's own list of gold buttons.
 - **Decision:** Within Type, a resource matches any type picked; within Subject, any subject picked; with both, it has to match both (Guides + Videos with Diet = guides or videos about diet).
@@ -2447,6 +2464,16 @@ PRs waiting on Brittany, and exactly what each one needs.
 Format:
 
 ```
+### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Save to Photos (update 2, Nov 29)
+- **Needs:** Brittany's iPhone test of the preview, then her word to merge (unchanged). Separately, her approval of the updated native plan in `docs/share-card-save-to-photos.md`: Android saves through `@capgo/capacitor-file-sharer` into the shared Pictures and Movies folders, so cards survive an uninstall; iPhone stays on `@capacitor-community/media`. The Android uninstall decision from the earlier update is settled: Brittany chose to keep cards.
+
+### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Save to Photos (update, Nov 29)
+- **Copy:** approved by Brittany, with the helper line changed to "Tap Save Image in the menu that opens to add the card to your Photos." (done, Dutch to match). The iOS photo permission text is approved for the native build.
+- **Needs:** Brittany's iPhone test of the Vercel preview, then her word to merge. Separately, her approval of the native plan in `docs/share-card-save-to-photos.md`, including one decision: the recommended plugin saves Android cards in the app's own media folder, which Android deletes if the app is uninstalled. The other option is our own Android code, which means more to maintain.
+
+### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Save to Photos
+- **Needs:** your review and OK to merge (the Moments page's share changes for everyone: on iPhone the sheet now shows the card as a photo with Save Image). A read of the new copy (English and Dutch, in the PR's table): "Save to Photos", "Save image", "Save to Photos opens the share sheet. Tap Save Image to add the card to your Photos.", and, for a later native build, "Saved to your Photos." and the "can't add photos yet" Settings steps. A yes or no on the native step (a photo-library plugin, new App Store and Play Store builds): `docs/share-card-save-to-photos.md`.
+
 ### <PR link> · <item ID> <item title>
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```

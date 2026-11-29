@@ -1,4 +1,5 @@
 import i18next from "i18next";
+import { canShareFile, downloadFile, shareDataFor, toFile } from "@/lib/shareFile";
 
 // Render a moment to a shareable branded image (canvas → PNG) and hand it to the
 // OS share sheet, or save it. No backend, no community target — just an image.
@@ -93,31 +94,18 @@ export async function renderMomentCard(opts: { photoUrl?: string | null; title: 
  *  to a download ("save to your photos"). Returns nothing; toasts handled by caller. */
 export async function shareMomentCard(opts: { photoUrl?: string | null; title: string; context: string; fileName?: string }): Promise<"shared" | "saved"> {
   const blob = await renderMomentCard(opts);
-  return shareOrSaveImage(blob, opts.fileName ?? "moment.png", opts.title);
+  return shareOrSaveImage(blob, opts.fileName ?? "moment.png");
 }
 
-/** True when this browser can hand an image file to the share sheet. */
-export function canShareImageFiles(): boolean {
-  if (typeof navigator === "undefined" || typeof File === "undefined") return false;
-  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-  try {
-    return !!nav.share && !!nav.canShare?.({ files: [new File([new Blob()], "card.png", { type: "image/png" })] });
-  } catch { return false; }
-}
-
-/** Hand a PNG to the share sheet, or download it where files can't be shared. */
-export async function shareOrSaveImage(blob: Blob, fileName: string, title: string): Promise<"shared" | "saved"> {
-  const file = new File([blob], fileName, { type: "image/png" });
-  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-  if (nav.share && nav.canShare?.({ files: [file] })) {
-    await nav.share({ files: [file], title });
+/** Hand a PNG to the share sheet (the file alone, so iOS offers Save Image),
+ *  or download it where files can't be shared. Closing the sheet rejects with
+ *  an AbortError, as before. */
+export async function shareOrSaveImage(blob: Blob, fileName: string): Promise<"shared" | "saved"> {
+  const f = { blob, fileName, mimeType: "image/png" };
+  if (canShareFile("image/png", fileName)) {
+    await navigator.share(shareDataFor(toFile(f)));
     return "shared";
   }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = file.name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  downloadFile(f);
   return "saved";
 }

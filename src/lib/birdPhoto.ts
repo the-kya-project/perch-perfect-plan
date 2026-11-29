@@ -10,6 +10,7 @@
 
 import i18next from "i18next";
 import { supabase } from "@/integrations/supabase/client";
+import { wholeImageAtWidth } from "@/lib/imageTransform";
 
 /** True when `photo_url` is a Storage object path (not a legacy data: URL or absolute URL). */
 export function isStoragePath(value: string | null | undefined): value is string {
@@ -137,7 +138,7 @@ export async function signBirdPhotos(
         // with the transform. These are tiny (no image bytes) and cached.
         const { data } = await supabase.storage
           .from("bird-photos")
-          .createSignedUrl(p, 3600, { transform: { width, quality } });
+          .createSignedUrl(p, 3600, { transform: wholeImageAtWidth(width, quality) });
         if (data?.signedUrl) url = data.signedUrl;
       }
       if (url) out.set(p, { url, original: original || url });

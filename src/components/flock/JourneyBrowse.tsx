@@ -4,11 +4,11 @@ import { Check, Pause, Play, Share, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { K, KyaHeading, KyaPrimaryButton, KyaSheet } from "@/components/kya";
-import { BirdThumb } from "@/components/flock/FlockPeople";
 import { ChoiceChips, MemberSuppliedTag } from "@/components/flock/JourneyParts";
 import { useBirdPhotoUrls, useOwnBirdPhotoUrls, type FlockPhotoSrc } from "@/lib/flockData";
 import { REACTIONS, useJourneyBirds, type JourneyCard, type ReactionKind } from "@/lib/journeyData";
 import { isMemberSupplied, journeyDay, journeyDays, visibilityChoices, type JourneyStatus, type JourneyVisibility } from "@/lib/journeys";
+import { BirdAvatar } from "@/components/BirdAvatar";
 
 /** Bird photos for journey cards: your own birds signed as usual; other
  *  members' only when the database says the bird is shown (bird_has_photo). */
@@ -80,7 +80,7 @@ export function JourneyBigCard({ card, photo }: { card: JourneyCard; photo: Floc
     <Link to="/flock/journeys/$journeyId" params={{ journeyId: card.journey_id }} data-journey-card={card.journey_id}
       className="block overflow-hidden rounded-[22px] bg-white active:scale-[0.995]" style={{ color: K.forest, border: `1px solid ${K.line}` }}>
       <div className="relative grid aspect-[4/3] place-items-center" style={{ background: "linear-gradient(180deg,#3b5d4c,#1d3328)" }}>
-        <BirdThumb name={card.bird_name} photo={photo} size={132} />
+        <BirdAvatar name={card.bird_name} photo={photo} size={132} />
         {card.status === "finished" && (
           <span className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11.5px] font-[700]" style={{ background: K.lime, color: K.forest }}>
             {t("flock.journeys.card.learnedPill", "Learned it")}
