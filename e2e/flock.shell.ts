@@ -2075,7 +2075,7 @@ test.describe("posts, comments and reactions (admin, phone)", () => {
     await page.goto("/flock");
     await expect(page.getByRole("heading", { level: 2, name: "From the spaces" })).toBeVisible();
     const post = page.locator(`[data-post='${POST}']`);
-    await expect(post).toHaveAttribute("data-compact", "");
+    await expect(post).toHaveAttribute("data-compact", "true");
     await expect(post.getByTestId("post-meta")).toHaveText("Flock talk · 3h");
     await expect(post.getByRole("heading", { level: 3 })).toHaveText("Recall treats");
     await expect(post.getByTestId("post-body").locator("p")).toHaveClass(/line-clamp-3/);
