@@ -12,6 +12,7 @@ import { BirdThumb } from "@/components/flock/FlockPeople";
 import { useCardBirdPhotos } from "@/components/flock/JourneyBrowse";
 import {
   reactTo, useBigMoments, useInvalidateJourneys, useJourneyAccess, useJourneyClips, useJourneyFollowing, useJourneyView, useJourneyViewUpdates,
+  useMarkStorySeen,
 } from "@/lib/journeyData";
 
 // The story viewer (JourneyEverywhere, screen 7): a journey's clips play like
@@ -45,6 +46,8 @@ function Story() {
   // Watching clips clears Journeys' menu badge (CR3).
   useMarkFlockSeen("journeys");
   const { data: card } = useJourneyView(journeyId);
+  // ...and this journey's ring in the Feed's Journeys row (CR4).
+  useMarkStorySeen(journeyId, !!card);
   const { data: updates } = useJourneyViewUpdates(journeyId);
   const { data: clips, isLoading: clipsLoading, refetch: refetchClips } = useJourneyClips(journeyId, !!card);
   const { data: access } = useJourneyAccess();

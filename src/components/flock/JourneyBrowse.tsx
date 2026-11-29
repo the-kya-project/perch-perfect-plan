@@ -7,7 +7,7 @@ import { K, KyaHeading, KyaPrimaryButton, KyaSheet } from "@/components/kya";
 import { BirdThumb } from "@/components/flock/FlockPeople";
 import { ChoiceChips, MemberSuppliedTag } from "@/components/flock/JourneyParts";
 import { useBirdPhotoUrls, useOwnBirdPhotoUrls, type FlockPhotoSrc } from "@/lib/flockData";
-import { REACTIONS, useJourneyBirds, useJourneyClips, type JourneyCard, type ReactionKind } from "@/lib/journeyData";
+import { REACTIONS, useJourneyBirds, type JourneyCard, type ReactionKind } from "@/lib/journeyData";
 import { isMemberSupplied, journeyDay, journeyDays, visibilityChoices, type JourneyStatus, type JourneyVisibility } from "@/lib/journeys";
 
 /** Bird photos for journey cards: your own birds signed as usual; other
@@ -97,47 +97,6 @@ export function JourneyBigCard({ card, photo }: { card: JourneyCard; photo: Floc
         </span>
       </div>
     </Link>
-  );
-}
-
-/** One followed journey's ring on Today: the latest clip's still (or the
- *  bird), and "Day N" under the name. */
-function FollowRing({ card, photo, latest, onOpen }: { card: JourneyCard; photo: FlockPhotoSrc; latest: string | null | undefined; onOpen: () => void }) {
-  const { t } = useTranslation();
-  const { data: clips } = useJourneyClips(card.journey_id, !!latest);
-  const clip = latest ? clips?.[latest] : undefined;
-  const still = clip?.status === "ready" ? clip.thumbnail : null;
-  const size = 62;
-  const day = card.status === "finished" ? t("flock.today.ringLearned", "Learned it") : t("flock.journeys.card.day", "Day {{day}}", { day: journeyDay(card.started_at) });
-  return (
-    <button type="button" data-ring={card.journey_id} onClick={onOpen}
-      aria-label={t("flock.today.ringAriaDay", "{{name}}'s {{skill}}, {{day}}", { name: card.bird_name, skill: card.skill, day })}
-      className="flex w-[70px] shrink-0 flex-col items-center gap-1">
-      <span className="relative grid place-items-center overflow-hidden rounded-full" style={{ width: size, height: size, border: `3px solid ${K.moss}` }}>
-        {still
-          ? <img src={still} alt="" className="size-full object-cover" loading="lazy" data-testid="ring-clip" />
-          : <BirdThumb name={card.bird_name} photo={photo} size={size - 8} />}
-      </span>
-      <span className="w-full truncate text-center text-[12px]" style={{ color: K.forest }}>{card.bird_name}</span>
-      <span className="w-full truncate text-center text-[11px] font-[700]" style={{ color: K.moss }} data-testid="ring-day">{day}</span>
-    </button>
-  );
-}
-
-/** Followed journeys as rings across the top of Today: the latest clip and
- *  "Day N" (no step counts). */
-export function FollowRings({ cards, photos, latest, onOpen }: {
-  cards: JourneyCard[]; photos: Record<string, FlockPhotoSrc>; latest?: Record<string, string | null>; onOpen: (id: string) => void;
-}) {
-  const { t } = useTranslation();
-  if (cards.length === 0) return null;
-  return (
-    <section data-testid="follow-rings">
-      <h2 className="m-0 mb-2 text-[11.5px] font-[700] uppercase tracking-[0.06em]" style={{ color: "#5a8c7a" }}>{t("flock.today.following", "Journeys you follow")}</h2>
-      <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
-        {cards.map((c) => <FollowRing key={c.journey_id} card={c} photo={photos[c.bird_id]} latest={latest?.[c.journey_id]} onOpen={() => onOpen(c.journey_id)} />)}
-      </div>
-    </section>
   );
 }
 

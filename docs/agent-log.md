@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-28 22:37 EST · CR4 Feed: Journeys row and Try today
+- **Built:** the top of the Community Feed, from the approved mockup. A "Journeys" heading with See all, then a row of story circles: "Your journey" first with a gold plus (it starts a journey, or offers your open ones to post an update), then journeys you follow, then other members' community journeys with clips to fill the row (skills you're working on first). A green ring marks a clip you haven't seen; opening the stories clears it, remembered in a new database table so it's the same on every device. Below it, the amber "Try today" card replaces the old Today's idea card, with "Tried it" (or "See how everyone did" once you've answered). Choosing a space hides both. The old "Journeys you follow" rings are gone. Admins only, behind the Flock gate.
+- **PR:** [#598](https://github.com/the-kya-project/perch-perfect-plan/pull/598)
+- **Outcome:** Merged once every check passed: hidden behind `flock_enabled()` (members switch off in production, checked read-only), the migration only adds a table and functions, and the screen follows the approved mockup (small differences listed in the review queue).
+- **Problems:** no screenshots next to the mockup, since the browsers can't start in the job's sandbox. No open agent PRs to update (#596 is from one of Brittany's sessions, left alone), no drafts abandoned, no PRs closed, and `~/.kya-agent/pending-log.md` was empty. `npm run i18n:extract` isn't allowed in the job, so `en.jsonc` was edited by hand (`i18n:check` passes). The Playwright browsers and a local database aren't available in the job's sandbox, so the new e2e tests and checks block run only in CI.
+
 ### 2026-11-28 20:13 EST · CR3 Menu badges and the header dot
 - **Built:** badges on the Community's side menu. Start here, Flock talk, Do good, Journeys and your chapter now show a small lime number for what's new since you last opened them (hidden at zero, "9+" past nine), and the menu button in the header gets a lime dot while any of them has something. Your own posts never count, and the counts follow the same visibility and blocking rules as the screens. Opening a space, Journeys, a story or your chapter clears its number. A new database table remembers when you last opened each area, and two new database functions count and record it. Admins only, behind the Flock gate.
 - **PR:** [#597](https://github.com/the-kya-project/perch-perfect-plan/pull/597)

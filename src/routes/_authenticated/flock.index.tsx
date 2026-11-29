@@ -11,13 +11,14 @@ import { useCurrentVotes, votesFor } from "@/lib/flockVotes";
 import { JourneyMomentCard } from "@/components/flock/JourneyToday";
 import { ComposePrompt, LoadMore, PostMenus, usePostMedia } from "@/components/flock/PostFeed";
 import { PostCard } from "@/components/flock/PostParts";
-import { TodaysIdeaCard } from "@/components/flock/IdeaParts";
+import { TryTodayCard } from "@/components/flock/IdeaParts";
+import { FeedJourneysRow } from "@/components/flock/FeedJourneys";
 import { useIdeaPhotos, useTodaysIdea } from "@/lib/flockIdeas";
 import { useCommentCounts, useFlockFeed, type FlockPost } from "@/lib/flockPostData";
 import { useMarkFlockSeen } from "@/lib/flockMenuCounts";
 import { feedSpaceFor, mergeFeed } from "@/lib/flockPosts";
-import { FollowRings, useCardBirdPhotos } from "@/components/flock/JourneyBrowse";
-import { useFollowingLatest, useJourneyFollowing, useMomentCards, useWeighReminders } from "@/lib/journeyData";
+import { useCardBirdPhotos } from "@/components/flock/JourneyBrowse";
+import { useMomentCards, useWeighReminders } from "@/lib/journeyData";
 import { WeighTodayCard } from "@/components/flock/JourneyDiet";
 import { Sun } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -67,10 +68,8 @@ function FlockToday() {
   const empty = emptyCopy(t, filter);
   // Opening a space clears its menu badge (CR3).
   useMarkFlockSeen(space);
-  const { data: following } = useJourneyFollowing();
-  const { data: latest } = useFollowingLatest(!!following?.length);
   const { data: cards } = useMomentCards();
-  const photos = useCardBirdPhotos([...(following ?? []), ...(cards ?? [])]);
+  const photos = useCardBirdPhotos(cards);
   const feed = useFlockFeed(feedSpaceFor(space));
   const posts = (feed.data?.pages ?? []).flat();
   const media = usePostMedia(posts);
@@ -105,18 +104,16 @@ function FlockToday() {
             <Settings2 className="size-4" aria-hidden="true" />{t("flock.votes.manageAll", "Manage votes")}
           </Link>
         )}
+        {/* CR4: the Journeys row and Try today lead the Feed; a space shows only its posts. */}
+        {showJourneys && <FeedJourneysRow />}
+        {showJourneys && idea && <TryTodayCard idea={idea} photo={ideaPhotos?.find((p) => p.kind === "idea")?.url ?? null} />}
         {/* Badges (1.13a): what history earned, once, then each new one. */}
         <TodayBadges />
         {/* Challenges (1.10): open ones, Flock-wide first, on Everything. */}
         {filter === "everything" && (challenges ?? []).map((c) => <ChallengeCard key={c.challenge_id} challenge={c} />)}
         {shownVotes.map((v) => <VoteCard key={v.vote_id} vote={v} />)}
         {(weighReminders ?? []).map((w) => <WeighTodayCard key={w.journey_id} birdId={w.bird_id} birdName={w.bird_name} />)}
-        {idea && <TodaysIdeaCard idea={idea} photo={ideaPhotos?.find((p) => p.kind === "idea")?.url ?? null} />}
         <ComposePrompt space={space} />
-        {showJourneys && following && following.length > 0 && (
-          <FollowRings cards={following} photos={photos} latest={latest}
-            onOpen={(id) => void navigate({ to: "/flock/journeys/$journeyId/story", params: { journeyId: id }, search: { queue: "following" } })} />
-        )}
         {items.length > 0 ? (
           <div className="flex flex-col gap-3" data-testid="today-feed">
             {items.map((x) => x.kind === "post"
