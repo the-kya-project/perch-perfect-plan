@@ -1,7 +1,7 @@
 // The Flock library (20261118120000_flock_library.sql). Flock code only:
 // imported by the Library screens and /admin/library, never by shared code.
 //
-// Members read through flock_library_search / flock_library_resource
+// Members read through flock_library_search_many / flock_library_resource
 // (SECURITY INVOKER, so the table's RLS decides); admins read and write the
 // table directly, which RLS allows only for admins. Files live in the private
 // 'flock-library' bucket; storage signs a one-hour link only for someone its
@@ -9,7 +9,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AvatarError, reencodeJpeg } from "@/lib/flockAvatar";
-import { LIBRARY_RESOURCE_TYPES, LIBRARY_SUBJECTS, type LibraryResourceType, type LibrarySubject } from "@/lib/flockNav";
+import { LIBRARY_RESOURCE_TYPES, LIBRARY_SUBJECTS, type LibraryResourceType, type LibrarySort, type LibrarySubject } from "@/lib/flockNav";
 import { getLibraryUploadStatus, getLibraryVideos, type LibraryVideo } from "@/lib/libraryVideo.functions";
 export {
   normalizeUrl, publishProblems, speciesFromText, episodeFromText, videoFileProblem, groupLibraryResults, nextEpisode, sortEpisodes,
@@ -56,7 +56,7 @@ export type ResourceDraft = Omit<LibraryResource, "id" | "published_at" | "updat
 
 export const libraryKeys = {
   all: ["flock", "library"] as const,
-  search: (q: string, type: string, topic: string) => ["flock", "library", "search", q, type, topic] as const,
+  search: (q: string, types: string, topics: string, sort: string) => ["flock", "library", "search", q, types, topics, sort] as const,
   resource: (id: string) => ["flock", "library", "resource", id] as const,
   files: (paths: string[]) => ["flock", "library", "files", ...paths] as const,
   series: (name: string) => ["flock", "library", "series", name.toLowerCase()] as const,
@@ -77,14 +77,19 @@ const cleanCard = (r: any): LibraryCard => ({
 
 // ---- Members ----------------------------------------------------------------
 
-export function useLibrarySearch(input: { q?: string; type: LibraryResourceType | null; topic?: LibrarySubject }) {
+/** Published resources matching the search, any of the types and any of the
+ *  subjects (empty = any), in the chosen order (flock_library_search_many,
+ *  backlog CR9). The Library and its Filters sheet's live count both ask. */
+export function useLibrarySearch(input: { q?: string; types: LibraryResourceType[]; topics: LibrarySubject[]; sort: LibrarySort }) {
   const q = input.q?.trim() ?? "";
+  const types = [...input.types].sort();
+  const topics = [...input.topics].sort();
   return useQuery({
-    queryKey: libraryKeys.search(q, input.type ?? "", input.topic ?? ""),
+    queryKey: libraryKeys.search(q, types.join(","), topics.join(","), input.sort),
     staleTime: 60_000,
     placeholderData: (prev) => prev,
-    queryFn: async (): Promise<LibraryCard[]> => asArray<LibraryCard>(must(await sb.rpc("flock_library_search", {
-      p_q: q || null, p_type: input.type, p_topic: input.topic ?? null, p_limit: 200,
+    queryFn: async (): Promise<LibraryCard[]> => asArray<LibraryCard>(must(await sb.rpc("flock_library_search_many", {
+      p_q: q || null, p_types: types.length ? types : null, p_topics: topics.length ? topics : null, p_sort: input.sort,
     }))).map(cleanCard),
   });
 }

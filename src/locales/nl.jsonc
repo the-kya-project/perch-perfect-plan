@@ -5099,8 +5099,6 @@
   "flock.journeys.yours.paused": "Gepauzeerd",
   // Your journeys
   "flock.journeys.yours.title": "Je trajecten",
-  // All
-  "flock.library.all": "Alles",
   // Checklists
   "flock.library.checklists": "Checklists",
   // Conservation
@@ -5147,8 +5145,6 @@
   "flock.library.searchLabel": "Zoek in de bibliotheek",
   // Search guides, recordings, and episodes
   "flock.library.searchPlaceholder": "Zoek gidsen, opnames en afleveringen",
-  // Subject
-  "flock.library.subjectAria": "Onderwerp",
   // Tags
   "flock.library.tags": "Tags",
   // Library
@@ -5163,8 +5159,6 @@
   "flock.library.type.link": "Link",
   // Video
   "flock.library.type.video": "Video",
-  // Type
-  "flock.library.typeAria": "Soort",
   // Untitled
   "flock.library.untitled": "Zonder titel",
   // Reviewed by an avian vet

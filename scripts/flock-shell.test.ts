@@ -19,7 +19,7 @@ import { avatarInitial } from "@/lib/accountInitial";
 import {
   CHAPTER_TABS, FLOCK_BAR, FLOCK_DESTS, FLOCK_REDIRECTS, FLOCK_SPACES, JOURNEYS_FILTERS, LIBRARY_SUBJECTS, LIBRARY_TYPES, TODAY_FILTERS,
   CHAPTER_NAMES, chapterLine, chapterName, destForPath, isFlockFullScreenPath, isFlockOnboardingPath, pick, pickOptional, pickQuery,
-  LIBRARY_RESOURCE_TYPES, resourceTypeFor,
+  LIBRARY_RESOURCE_TYPES, resourceTypeFor, LIBRARY_FILTER_TYPES, LIBRARY_SORTS, pickList, listParam,
 } from "@/lib/flockNav";
 import { parseBody, parseInline, plainText, safeHref } from "@/lib/libraryMarkdown";
 import {
@@ -305,6 +305,27 @@ check("library search text: trimmed to 100 characters, blank is none", () => {
   assert.equal(pickQuery("   "), undefined);
   assert.equal(pickQuery(["x"]), undefined);
   assert.equal(pickQuery("a".repeat(150))?.length, 100);
+});
+check("library filters (CR9): lists in the URL, old single values, sorts the database knows", () => {
+  assert.deepEqual(LIBRARY_FILTER_TYPES, LIBRARY_TYPES.filter((t) => t !== "all"));
+  assert.deepEqual(LIBRARY_SORTS, ["newest", "oldest", "az"]);
+  // Several values, in the list's own order, no repeats or unknowns.
+  assert.deepEqual(pickList("videos,guides,videos,nonsense", LIBRARY_FILTER_TYPES), ["guides", "videos"]);
+  // An old single value still reads; "all" is no filter.
+  assert.deepEqual(pickList("videos", LIBRARY_FILTER_TYPES), ["videos"]);
+  assert.equal(pickList("all", LIBRARY_FILTER_TYPES), undefined);
+  assert.equal(pickList("", LIBRARY_SUBJECTS), undefined);
+  assert.equal(pickList(42, LIBRARY_SUBJECTS), undefined);
+  assert.deepEqual(pickList(["diet", " training "], LIBRARY_SUBJECTS), ["diet", "training"]);
+  assert.equal(listParam(["guides", "videos"]), "guides,videos");
+  assert.equal(listParam([]), undefined);
+  // The new search function takes lists and these sorts; the old one is kept.
+  const sql = readFileSync("supabase/migrations/20261129073000_flock_library_search_many.sql", "utf8");
+  assert.match(sql, /flock_library_search_many\(\s*p_q text default null, p_types text\[\] default null, p_topics text\[\] default null, p_sort text/);
+  assert.match(sql, /security invoker/);
+  assert.doesNotMatch(sql, /drop function/i);
+  for (const s of LIBRARY_SORTS.filter((s) => s !== "newest")) assert.match(sql, new RegExp(`p_sort = '${s}'`));
+  assert.match(readFileSync("src/lib/flockLibrary.ts", "utf8"), /rpc\("flock_library_search_many"/);
 });
 check("chapter line: name, then states", () => {
   assert.equal(chapterLine("Great Lakes", ["IL", "IN", "MI", "OH"]), "Great Lakes · IL · IN · MI · OH");
