@@ -34,6 +34,7 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
   - Feeding all the video before the sound stalled the MP4 writer, so they're fed side by side.
   - Linux WebKit in CI may lack H.264 encoding; the real-export e2e then skips with a reason (it passes on the Mac).
   - Cloudflare's pricing for MP4 downloads is unconfirmed (asked in the PR).
+  - The real-clip check caught a 403 on the signed MP4 link: Cloudflare tokens need `downloadable: true` to fetch the MP4. Fixed in the same PR, and the re-run passes (206 range, CORS `*`, a real MP4).
 
 ### 2026-11-29 EST · 1.21 and 1.22 Billing in the apps: new direction and mockups (asked for by Brittany)
 - **Built:** following Brittany's new direction, app members see the web billing screens she approved instead of a separate paywall.
