@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-29 EST · Share cards: the real reason Save Image is missing in the app
+- **Built:** a diagnosis, no code. Brittany tested #606 in production: the app still opened the share sheet without Save Image. In the iOS Simulator, a test page shared the same 1.7 MB PNG. Safari offered Save Image with and without a title. Inside the app's web view, it offered Save Image only when the app has the photo permission text (`NSPhotoLibraryAddUsageDescription`); without it, iOS shows Print instead. Today's App Store app has no such text. So the first diagnosis (the title) was wrong, and the fix is the 1.3.0 store build in #609, which adds it. `docs/share-card-save-to-photos.md` is corrected.
+- **PR:** [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) (this note); #606 already merged
+- **Outcome:** Held: waiting on Brittany's choice for what today's app shows until 1.3.0 is out, and on the store build.
+- **Problems:** #606's "Save to Photos" button and its "Tap Save Image…" line promise something today's iOS app can't offer. The simulator was cleaned up afterwards (test app removed, test server stopped).
+
 ### 2026-11-29 EST · Share cards: #606 merged (Brittany's word)
 - **Built:** nothing new. Brittany said to merge #606 and test it in production. Every required check had passed (iPhone hydration, Free-user regression, Database checks, Clip playback, No Google Fonts, Vercel), so it was squash-merged. #609 (the native build) was moved onto `main` and stays held.
 - **PR:** [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) (merged), [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) (held)

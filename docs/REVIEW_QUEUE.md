@@ -1674,6 +1674,9 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) / [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) · Correction: why Save Image is missing in the app
+- **Decision:** the diagnosis behind #606 was wrong. Save Image is missing in the app because the app has no `NSPhotoLibraryAddUsageDescription`, not because of the title (tested in the iOS Simulator; table in `docs/share-card-save-to-photos.md`). #606's change stays (harmless), and the fix is the 1.3.0 build in #609.
+
 ### [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) · Native Save to Photos
 - **Decision:** `READ_EXTERNAL_STORAGE` is removed from the Android build too (`tools:node="remove"`). Android's manifest merger added it by itself because file-sharer asks for WRITE on Android 9 and below. Nothing in the app reads storage.
 - **Decision:** on Android, an unreadable Android version counts as old (the share menu, not a save), so nobody can hit the storage path by accident.
