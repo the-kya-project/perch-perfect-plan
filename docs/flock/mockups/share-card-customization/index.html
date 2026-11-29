@@ -1,0 +1,153 @@
+<!doctype html>
+<!-- Mockup for docs/share-card-customization.md. Built on a screenshot of the
+     real share card screen (current.png, the e2e mock at 390 px wide), so the
+     header, Post/Story chips, card and buttons are the app's own. New parts are
+     drawn in the same tokens (src/components/kya.tsx). Not app code. -->
+<html><head><meta charset="utf-8"><title>Share card customization mockup</title>
+<link rel="stylesheet" href="../../../../public/fonts/fonts.css">
+<style>
+  :root { --forest:#1a3d2e; --deep:#12291f; --lime:#cdeab0; --mist:#eff4ee; --ink:#3d4f45; --quiet:#5f5e5a; --line:#e3ebe2; --chip:#c9d3c8; --new:#e8a33d; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#dfe5dd; font-family:"DM Sans",system-ui,sans-serif; color:var(--forest); }
+  .row { display:flex; gap:28px; padding:28px; align-items:flex-start; }
+  .label { font:700 15px "DM Sans"; margin:0 0 10px 4px; color:#33443a; width:390px; }
+  .label small { display:block; font-weight:400; color:#5f6b62; margin-top:2px; }
+  .phone { width:390px; background:var(--mist); border-radius:28px; overflow:hidden; position:relative; box-shadow:0 8px 24px rgba(0,0,0,.12); }
+  .hdr { background:var(--forest); color:#fff; padding:20px 20px 46px; }
+  .back { width:44px; height:44px; border-radius:50%; background:var(--deep); display:grid; place-items:center; font-size:22px; }
+  .title { font:600 34px/1.1 "Newsreader",serif; margin-top:18px; letter-spacing:-.5px; }
+  .body { background:var(--mist); border-radius:24px 24px 0 0; margin-top:-26px; padding:20px 16px 22px; display:flex; flex-direction:column; gap:12px; }
+  .chips { display:flex; gap:8px; }
+  .chip { min-height:40px; padding:0 14px; border-radius:999px; font:700 13.5px "DM Sans"; display:inline-flex; align-items:center; }
+  .chip.on { background:var(--forest); color:#fff; } .chip.off { background:#fff; color:var(--forest); border:1px solid var(--chip); }
+  .card { align-self:center; width:280px; height:350px; border-radius:16px; position:relative; background:url(current.png) no-repeat; background-size:390px auto; background-position:-55px -211px; }
+  .card.story { height:498px; width:280px; background:var(--forest); overflow:hidden; }
+  .badge { position:absolute; left:12px; top:12px; background:rgba(18,41,31,.82); color:#fff; font:700 12px "DM Sans"; padding:5px 9px; border-radius:999px; }
+  .new { outline:2px dashed var(--new); outline-offset:3px; border-radius:16px; position:relative; }
+  .tag { position:absolute; right:-6px; top:-12px; background:var(--new); color:#fff; font:700 10px "DM Sans"; padding:2px 7px; border-radius:999px; letter-spacing:.3px; z-index:2; }
+  .kcard { background:#fff; border-radius:16px; }
+  .krow { min-height:52px; display:flex; align-items:center; gap:12px; padding:0 16px; font:700 15px "DM Sans"; }
+  .krow + .krow { border-top:1px solid var(--line); }
+  .krow .grow { flex:1; min-width:0; }
+  .krow .sub { display:block; font:400 13px "DM Sans"; color:var(--quiet); margin-top:1px; }
+  .sw { width:50px; height:30px; border-radius:999px; background:var(--forest); position:relative; flex-shrink:0; }
+  .sw::after { content:""; position:absolute; right:4px; top:4px; width:22px; height:22px; border-radius:50%; background:#fff; }
+  .sw.off { background:#d4ddd3; } .sw.off::after { right:auto; left:4px; }
+  .thumb { width:44px; height:44px; border-radius:10px; background:url(current.png) no-repeat; background-size:520px auto; background-position:-140px -330px; flex-shrink:0; position:relative; }
+  .play { position:absolute; inset:0; display:grid; place-items:center; color:#fff; font-size:15px; text-shadow:0 1px 3px rgba(0,0,0,.6); }
+  .link { color:var(--forest); font:700 14px "DM Sans"; text-decoration:underline; text-underline-offset:3px; }
+  .seg { display:flex; background:#fff; border:1px solid var(--chip); border-radius:999px; padding:3px; }
+  .seg span { flex:1; text-align:center; min-height:36px; display:grid; place-items:center; border-radius:999px; font:700 14px "DM Sans"; }
+  .seg .on { background:var(--forest); color:#fff; }
+  .btns { display:flex; gap:8px; }
+  .primary { flex:1; min-height:48px; border-radius:999px; background:var(--forest); color:#fff; font:700 15px "DM Sans"; display:grid; place-items:center; }
+  .secondary { min-height:48px; padding:0 24px; border-radius:999px; background:#fff; color:var(--forest); border:1px solid var(--chip); font:700 15px "DM Sans"; display:grid; place-items:center; }
+  .hint { font:400 13px/1.45 "DM Sans"; color:var(--quiet); margin:0; }
+  .scrub { height:44px; border-radius:10px; background:repeating-linear-gradient(90deg,#c7d6c9 0 34px,#b3c5b6 34px 36px); position:relative; margin-top:6px; }
+  .scrub .win { position:absolute; left:18%; width:46%; top:-3px; bottom:-3px; border:3px solid var(--forest); border-radius:10px; background:rgba(26,61,46,.08); }
+  .scrim { position:absolute; inset:0; background:rgba(18,41,31,.45); }
+  .sheet { position:absolute; left:0; right:0; bottom:0; background:#fff; border-radius:24px 24px 0 0; padding:10px 16px 20px; }
+  .grab { width:40px; height:5px; border-radius:3px; background:#d3dbd2; margin:0 auto 12px; }
+  .sh { font:600 22px "Newsreader",serif; margin:0 0 2px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:12px; }
+  .cell { aspect-ratio:1; border-radius:10px; background:url(current.png) no-repeat; background-size:700px auto; position:relative; overflow:hidden; }
+  .cell .dur { position:absolute; right:6px; bottom:6px; background:rgba(18,41,31,.82); color:#fff; font:700 11px "DM Sans"; padding:2px 6px; border-radius:999px; }
+  .cell .what { position:absolute; left:6px; top:6px; background:rgba(255,255,255,.9); color:var(--forest); font:700 10.5px "DM Sans"; padding:2px 6px; border-radius:999px; }
+  .cell.sel { outline:3px solid var(--forest); outline-offset:-3px; }
+  .cell.sel::after { content:"✓"; position:absolute; right:6px; top:6px; width:22px; height:22px; border-radius:50%; background:var(--forest); color:#fff; display:grid; place-items:center; font:700 13px "DM Sans"; }
+  .roll { margin-top:12px; min-height:48px; border-radius:999px; border:2px solid var(--forest); display:grid; place-items:center; font:700 15px "DM Sans"; }
+  .adjust { position:relative; width:280px; height:350px; align-self:center; border-radius:16px; overflow:hidden; background:var(--forest); }
+  .adjust .photo { position:absolute; left:-30px; top:-10px; width:340px; height:270px; background:url(current.png) no-repeat; background-size:520px auto; background-position:-95px -300px; }
+  .adjust .frame { position:absolute; left:16px; right:16px; top:16px; height:216px; border:2px solid #fff; border-radius:12px; box-shadow:0 0 0 999px rgba(18,41,31,.55); }
+  .adjust .hand { position:absolute; left:50%; top:110px; transform:translateX(-50%); background:rgba(18,41,31,.85); color:#fff; font:700 12px "DM Sans"; padding:6px 10px; border-radius:999px; white-space:nowrap; }
+  .adjust .rest { position:absolute; left:16px; right:16px; bottom:16px; color:var(--lime); font:700 11px "DM Sans"; letter-spacing:.6px; }
+  .slider { display:flex; align-items:center; gap:10px; font:700 14px "DM Sans"; }
+  .slider .track { flex:1; height:6px; border-radius:3px; background:#d4ddd3; position:relative; }
+  .slider .track::before { content:""; position:absolute; left:0; width:42%; top:0; bottom:0; background:var(--forest); border-radius:3px; }
+  .slider .track::after { content:""; position:absolute; left:42%; top:50%; width:24px; height:24px; margin:-12px 0 0 -12px; border-radius:50%; background:#fff; border:2px solid var(--forest); }
+  .progress { height:8px; border-radius:4px; background:#d4ddd3; overflow:hidden; } .progress i { display:block; height:100%; width:62%; background:var(--forest); }
+</style></head><body>
+<div class="row">
+
+  <div>
+    <p class="label">1 · Share card, using a clip<small>Starts with Echo's newest photo or clip. Dashed orange = new.</small></p>
+    <div class="phone">
+      <div class="hdr"><div class="back">←</div><div class="title">Share card</div></div>
+      <div class="body">
+        <div class="chips"><span class="chip on">Post</span><span class="chip off">Story</span></div>
+        <div class="card"><span class="badge">▶ 0:12 · sound on</span></div>
+        <div class="kcard new"><span class="tag">NEW</span>
+          <div class="krow"><div class="thumb"><span class="play">▶</span></div><div class="grow">Echo's clip<span class="sub">Step up · Nov 27</span></div><span class="link">Change</span></div>
+          <div class="krow"><div class="grow">Adjust framing<span class="sub">Move and zoom so Echo isn't cut off</span></div><span style="font-size:20px;color:var(--quiet)">›</span></div>
+        </div>
+        <div class="kcard">
+          <div class="krow"><span class="grow">Show Echo's name</span><span class="sw"></span></div>
+          <div class="krow"><span class="grow">Add my name</span><span class="sw off"></span></div>
+          <div class="krow new" style="border-radius:0 0 16px 16px"><span class="tag">NEW</span><span class="grow">Clip sound</span><span class="sw"></span></div>
+        </div>
+        <div class="new"><span class="tag">NEW</span>
+          <div class="seg"><span>Picture</span><span class="on">Video</span></div>
+        </div>
+        <div class="btns"><span class="primary">Save to Photos</span><span class="secondary">Share</span></div>
+        <p class="hint">Videos use up to 30 seconds of the clip.</p>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="label">2 · Change photo or clip<small>A sheet over the screen. Newest first; no health-check or droppings photos.</small></p>
+    <div class="phone" style="height:880px">
+      <div class="hdr"><div class="back">←</div><div class="title">Share card</div></div>
+      <div class="body"><div class="chips"><span class="chip on">Post</span><span class="chip off">Story</span></div><div class="card"></div></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <p class="sh">Choose a photo or clip</p>
+        <p class="hint">Echo's photos and clips, newest first</p>
+        <div class="grid">
+          <div class="cell sel" style="background-position:-260px -470px"><span class="dur">0:12</span></div>
+          <div class="cell" style="background-position:-300px -440px"><span class="what">Journal</span></div>
+          <div class="cell" style="background-position:-330px -500px"><span class="dur">0:45</span></div>
+          <div class="cell" style="background-position:-200px -560px"><span class="what">Moment</span></div>
+          <div class="cell" style="background-position:-380px -560px"><span class="dur">0:31</span><span class="what">Care plan</span></div>
+          <div class="cell" style="background-position:-420px -520px"><span class="what">Profile</span></div>
+        </div>
+        <div class="roll">Choose from your camera roll</div>
+        <p class="hint" style="margin-top:10px;text-align:center">Show more</p>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="label">3 · Adjust framing<small>Drag to move, pinch or slide to zoom. Done returns to the card.</small></p>
+    <div class="phone">
+      <div class="hdr"><div class="back">←</div><div class="title">Adjust framing</div></div>
+      <div class="body">
+        <div class="chips"><span class="chip on">Post</span><span class="chip off">Story</span></div>
+        <div class="adjust"><div class="photo"></div><div class="frame"></div><span class="hand">Drag to move, pinch to zoom</span><div class="rest">STEP UP · BIG MOMENT</div></div>
+        <div class="kcard" style="padding:14px 16px"><div class="slider"><span>Zoom</span><span class="track"></span></div></div>
+        <div class="btns"><span class="secondary" style="flex:1">Reset</span><span class="primary">Done</span></div>
+        <p class="hint">Post and Story each keep their own framing.</p>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <p class="label">4 · Making the video<small>Shown after Save to Photos or Share with Video picked.</small></p>
+    <div class="phone">
+      <div class="hdr"><div class="back">←</div><div class="title">Share card</div></div>
+      <div class="body">
+        <div class="chips"><span class="chip on">Post</span><span class="chip off">Story</span></div>
+        <div class="card"><span class="badge">▶ 0:12 · sound on</span></div>
+        <div class="kcard new" style="padding:16px"><span class="tag">NEW</span>
+          <div style="font:700 15px 'DM Sans';margin-bottom:10px">Making your video… 62%</div>
+          <div class="progress"><i></i></div>
+          <p class="hint" style="margin-top:10px">Keep this screen open while it finishes.</p>
+        </div>
+        <div class="btns"><span class="secondary" style="flex:1">Cancel</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body></html>

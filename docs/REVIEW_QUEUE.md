@@ -2456,6 +2456,9 @@ PRs waiting on Brittany, and exactly what each one needs.
 Format:
 
 ```
+### Share card customization plan (`docs/share-card-customization.md`)
+- **Needs:** Brittany's approval of the plan before any code. Her answers on: whether a big moment card should start with that moment's clip (suggested) rather than the newest item; which of the three ideas to build (edit the words, card color, journey day), if any; and the new copy in section 7. Also: #609 stays held until all share card work is done, so one 1.3.0 store build covers it.
+
 ### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Save to Photos (update 2, Nov 29)
 - **Needs:** Brittany's iPhone test of the preview, then her word to merge (unchanged). Separately, her approval of the updated native plan in `docs/share-card-save-to-photos.md`: Android saves through `@capgo/capacitor-file-sharer` into the shared Pictures and Movies folders, so cards survive an uninstall; iPhone stays on `@capacitor-community/media`. The Android uninstall decision from the earlier update is settled: Brittany chose to keep cards.
 

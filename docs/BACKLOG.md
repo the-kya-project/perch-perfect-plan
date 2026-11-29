@@ -45,6 +45,13 @@ Spec: [`docs/specs/community-navigation-redesign.md`](specs/community-navigation
 
 ## Needs Brittany before work starts
 
+### Share card customization (photo or clip, framing, video)
+- **Done means:** the share card can use any photo or clip from the bird's record or the camera roll (newest by default), the framing can be moved and zoomed per size, and a clip card saves as an MP4 (up to 30 s, clip sound with a switch) through `shareFile.ts`. Plan: `docs/share-card-customization.md`.
+- **Size:** L (spike, then three PRs)
+- **Depends on:** #606 (merged); #610 and #609 for the app parts
+- **Overnight alone:** no (the plan needs Brittany's approval first)
+- **Needs Brittany:** approve the plan, the copy, the big-moment default and which extra ideas to build. #609 ships only after this.
+
 ### 2.5 The sitter preview never stalls after a release
 - **Done means:** the Nov 2 bug can't happen. The sitter preview catches up to a new release before it opens, and recovers a stalled frame. Checked in the iPhone Simulator with the app left open across a release (see the "Sitter preview stale-session test" memory).
 - **Size:** M
