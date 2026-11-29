@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Play } from "lucide-react";
+import { ChevronRight, Play } from "lucide-react";
 import { K, KyaCard, KyaHeading, KyaSheet } from "@/components/kya";
 import { possessive } from "@/lib/journeys";
 import { PAGE_SIZE, sourceLabel, type SourceLabel, type ShareCardItem } from "@/lib/shareCardMedia";
@@ -49,7 +49,7 @@ function Thumb({ url, clip, size }: { url: string | null; clip: boolean; size: n
 }
 
 /** The row under the card: what it's using, and Change. */
-export function ShareCardImageRow({ picture, birdName, onChange }: { picture: CardPicture | null; birdName: string; onChange: () => void }) {
+export function ShareCardImageRow({ picture, birdName, onChange, onAdjust }: { picture: CardPicture | null; birdName: string; onChange: () => void; onAdjust?: () => void }) {
   const { t, i18n } = useTranslation();
   const clip = picture ? (picture.from === "roll" ? picture.kind === "clip" : picture.item.kind === "clip") : false;
   const thumb = picture ? (picture.from === "roll" ? picture.url : picture.item.thumb) : null;
@@ -71,6 +71,18 @@ export function ShareCardImageRow({ picture, birdName, onChange }: { picture: Ca
           {t("flock.journeys.shareCard.media.change", "Change")}
         </button>
       </div>
+      {onAdjust && (
+        <button type="button" onClick={onAdjust} data-testid="card-framing-open"
+          className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2 text-left" style={{ borderTop: `1px solid ${K.line}`, color: K.forest }}>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-[700]">{t("flock.journeys.shareCard.framing.row", "Adjust framing")}</span>
+            <span className="block text-[13px]" style={{ color: K.quiet }}>
+              {t("flock.journeys.shareCard.framing.rowLine", "Move and zoom so {{name}} isn't cut off", { name: birdName })}
+            </span>
+          </span>
+          <ChevronRight className="size-[18px] shrink-0" style={{ color: K.quiet }} aria-hidden="true" />
+        </button>
+      )}
     </KyaCard>
   );
 }

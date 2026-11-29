@@ -1671,6 +1671,12 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617) · Share card framing
+- **Decision:** framing isn't saved anywhere. It lasts while the card screen is open, like the picture choice, so there's no database change.
+- **Decision:** zoom runs from 1× (the picture just covers the frame, as before) to 4×. The default framing reproduces the old crop exactly (centred, 35% down a tall picture's overflow).
+- **Decision:** the framing screen leaves out the mockup's darkened card around the frame. It shows only the photo frame, at the card's real shape for that size, so dragging stays simple on a phone.
+- **Decision:** clips aren't tested on Vercel previews: Brittany tests Community features in production, and the "Clip playback" workflow checks real clips (Nov 29).
+
 ### [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616) · Share card picker
 - **Decision:** no database change. The planned read function wasn't needed: the server reads the lists as the caller (row-level security decides) and signs only files in the bird's or owner's folder, and clips bound in `clip_assets`.
 - **Decision:** vet and meds journal entries, and their attachments, stay off share cards, alongside health check and droppings photos (health records).
@@ -2466,6 +2472,9 @@ PRs waiting on Brittany, and exactly what each one needs.
 Format:
 
 ```
+### [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617) · Share card customization PR 2: adjust framing
+- **Needs:** Brittany's review, after #616 (this PR is built on it). The provisional copy: "Adjust framing", "Move and zoom so {{name}} isn't cut off", "Drag to move, pinch to zoom", "Zoom", "Reset", "Done", "Post and Story each keep their own framing.". Check pinch-to-zoom on her iPhone.
+
 ### [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616) · Share card customization PR 1: change the picture
 - **Needs:** Brittany's review and test (Safari preview, photos only; see the next point). The provisional copy, listed in the PR: "Change", "{{name}}'s clip" / "{{name}}'s photo", "{{skill}} · {{date}}", "{{label}} · {{date}}", "Journal", "Moment", "Care plan", "Profile", "Camera roll", "Choose a photo or clip", "{{name}}'s photos and clips, newest first", "Choose from your camera roll", "Show more", "No photos or clips for {{name}} yet. Choose one from your camera roll.".
 - **Decision for Brittany:** clips can't be tested on a Vercel preview, because Preview has no Cloudflare Stream token. Either add a separate **test** Stream token to Preview, or rely on the "Clip playback" workflow plus a check after merge (admins only).

@@ -1,5 +1,6 @@
 import i18next from "i18next";
 import { wrap } from "@/lib/momentCard";
+import { DEFAULT_FRAMING, placePicture, type Framing } from "@/lib/cardFraming";
 
 // Journey share cards (backlog 1.7): a big moment, a finished journey,
 // or day one vs. now, drawn on a canvas as a PNG for Instagram or anywhere
@@ -112,17 +113,16 @@ function roundedRect(ctx: CanvasRenderingContext2D, r: Rect, radius: number) {
   ctx.closePath();
 }
 
-/** A photo, cropped to fill its frame from the centre (tall ones keep a bit more of the top). */
-function drawPhoto(ctx: CanvasRenderingContext2D, img: ImageBitmap | null, r: Rect) {
+/** A photo filling its frame. With no framing chosen it's cropped as before
+ *  (centred, tall ones keep a bit more of the top: DEFAULT_FRAMING); the
+ *  Adjust framing screen can zoom and move it (cardFraming.ts). */
+function drawPhoto(ctx: CanvasRenderingContext2D, img: ImageBitmap | null, r: Rect, framing: Framing = DEFAULT_FRAMING) {
   ctx.save();
   roundedRect(ctx, r, RADIUS);
   ctx.clip();
   if (img) {
-    const scale = Math.max(r.w / img.width, r.h / img.height);
-    const w = img.width * scale;
-    const h = img.height * scale;
-    const y = h > r.h ? r.y - (h - r.h) * 0.35 : r.y + (r.h - h) / 2;
-    ctx.drawImage(img, r.x + (r.w - w) / 2, y, w, h);
+    const placed = placePicture(img.width, img.height, r, framing);
+    ctx.drawImage(img, placed.x, placed.y, placed.w, placed.h);
   } else {
     const g = ctx.createLinearGradient(r.x, r.y, r.x + r.w, r.y + r.h);
     g.addColorStop(0, "#3b5d4c");
@@ -148,9 +148,22 @@ function letterSpacing(ctx: CanvasRenderingContext2D, v: string) {
   try { (ctx as any).letterSpacing = v; } catch { /* not supported: fine */ }
 }
 
+/** Where the card's photo frame(s) fall for this text, measured with the same
+ *  fonts the card uses. The Adjust framing screen uses it for the frame's shape. */
+export async function measureJourneyCard(o: { kind: CardKind; size: CardSize; text: CardText }): Promise<CardLayout> {
+  const { w: W } = CARD_SIZES[o.size];
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) throw new Error("Canvas not available.");
+  try { await document.fonts?.load(`700 ${TITLE}px Newsreader`); } catch { /* the fallbacks are fine */ }
+  ctx.font = `700 ${TITLE}px ${SERIF_FONT}`;
+  const titleLines = wrap(ctx, o.text.title, W - P * 2, o.kind === "compare" ? 2 : 3);
+  return layoutJourneyCard({ kind: o.kind, size: o.size, titleLines: titleLines.length, hasDate: !!o.text.date, hasMember: !!o.text.member });
+}
+
 /** Render the card to a PNG. `photos`: one URL (milestone, finished) or two
- *  (day one vs. now, oldest first); a missing one shows the forest gradient. */
-export async function renderJourneyCard(o: { kind: CardKind; size: CardSize; photos: (string | null | undefined)[]; text: CardText }): Promise<Blob> {
+ *  (day one vs. now, oldest first); a missing one shows the forest gradient.
+ *  `framing` zooms and moves a single photo (day one vs. now ignores it). */
+export async function renderJourneyCard(o: { kind: CardKind; size: CardSize; photos: (string | null | undefined)[]; text: CardText; framing?: Framing }): Promise<Blob> {
   const { w: W, h: H } = CARD_SIZES[o.size];
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -168,7 +181,7 @@ export async function renderJourneyCard(o: { kind: CardKind; size: CardSize; pho
   const titleLines = wrap(ctx, o.text.title, W - P * 2, o.kind === "compare" ? 2 : 3);
   const layout = layoutJourneyCard({ kind: o.kind, size: o.size, titleLines: titleLines.length, hasDate: !!o.text.date, hasMember: !!o.text.member });
   const bitmaps = await Promise.all(layout.photos.map((_, i) => loadBitmap(o.photos[i])));
-  layout.photos.forEach((r, i) => drawPhoto(ctx, bitmaps[i], r));
+  layout.photos.forEach((r, i) => drawPhoto(ctx, bitmaps[i], r, o.kind !== "compare" && i === 0 ? o.framing : undefined));
 
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";

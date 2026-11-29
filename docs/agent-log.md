@@ -20,6 +20,14 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-29 EST · Share card customization PR 2: adjust framing
+- **Built:** an "Adjust framing" row under the picture row, opening a screen (mockup screen 3) to drag and zoom the card's picture inside its photo frame (pinch or a Zoom slider, 1× to 4×).
+  - Post and Story each keep their own framing. Reset restores the original crop exactly, and a new picture starts from the default.
+  - No database or server change. Copy is provisional; English only.
+- **PR:** [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617) (built on #616)
+- **Outcome:** Held for Brittany's review. Brittany tests Community features in production, so clips get no preview check; the CI real-clip check is enough (Brittany, Nov 29).
+- **Problems:** pinch can't be simulated in the desktop test browser. It's covered by the math tests, and needs a check on her iPhone.
+
 ### 2026-11-29 EST · Share card customization PR 1: change the picture
 - **Built:** the share card's "Change" link and its "Choose a photo or clip" sheet.
   - **What it lists:** the bird's photos and clips, newest first: profile, moments and gotcha/hatch-day photos, journal photos and image attachments, care plan clips, and journey clips. Plus "Choose from your camera roll".
