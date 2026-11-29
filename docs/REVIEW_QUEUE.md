@@ -2490,17 +2490,7 @@ Format:
   - **Android:** no Google enrollment and a "Finish on the website" note with no link, everywhere (recommended), or enroll in the US.
   - **The 7-day grace (1.23):** for founders too (h16 says no grace today)? After a gift or rescue membership ends too? A Feed banner as well as the Membership card?
   - **Apple's billing grace for failed renewals:** 3, 16 or 28 days. Apple has no 7-day option.
-- **New copy (not merged):** every line, before and after, is in `docs/flock/specs/app-billing-copy.md`. That includes the card-free 14-day trial, the Feed banners and the app states without a mockup, and it ends with four word choices to confirm. The main lines:
-  - "Opens our checkout in Safari. Prefer to pay with Apple? You can from [free season end], when your free time ends."
-  - "Start with your Apple ID. Apple charges your first payment today."
-  - "Continue with Apple"
-  - "Paid with your Apple ID · Restore purchases · Terms of Use · Privacy Policy"
-  - "Finish on the website" with "Memberships are set up on the Kya & Co. website. Sign in at app.thekyaproject.com with this account, then come back here."
-  - "Your free time ends in 7 days"
-  - "Your free time ended" with "You're still in the Flock until [7 days later]. Add a card by then to keep your place. Nothing you've shared is lost."
-  - "Your membership is paused", "Everything is saved"
-  - gift and rescue: "Add a card now to stay in the Flock after your gift. You won't pay anything until [your free months end]."
-  - English only; Dutch comes with the spec.
+- **New copy (not merged), round 2:** rewritten as complete sentences at your request (Nov 29). Every line is in `docs/flock/specs/app-billing-copy.md`, including the card-free 14-day trial ("Try it free for 14 days. No card needed."), the Feed banners and the app states without a mockup. It ends with four word choices to confirm. The mockups match it. English only; Dutch comes after you approve.
 ### [#602](https://github.com/the-kya-project/perch-perfect-plan/pull/602) · CR8 Save a post to the bird's moments
 - **Needs:** your OK to merge. It adds one nullable column, `moments.flock_post_id` (plus a unique index on it), to the care table `moments`; merging applies that to production. Nothing existing changes: no policy, grant or data, and every current moment keeps the column empty. The backlog also asks for a look at the Moments page as a free account: it reads only the columns it always did, so it should look the same; the Free-user regression covers sign-in, Home and the bird flows but doesn't open Moments, so that look is yours. Every check passed, but "Supabase Preview" skipped this PR, so the migration was validated only by the Database checks job (fresh database, new check passing).
 - **New copy (not merged yet):** "Save to {{bird}}'s moments too" (the checkbox), "Saved to {{bird}}'s moments" (a line under your own post on its page, linking to the bird's Moments), "Your post is up. We couldn't save it to {{bird}}'s moments." (if the save fails). English only; Dutch is CR14.

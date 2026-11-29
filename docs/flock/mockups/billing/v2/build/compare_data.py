@@ -30,7 +30,7 @@ APPLE_DATES = """
 <p><strong>Apple can't charge on a date we choose.</strong> Apple's free trials have fixed lengths (3 days, 1 or 2 weeks, 1, 2, 3 or 6 months, or a year) that start on the day someone buys. Apple has no equivalent of Stripe's "first charge on [date]". So "$0 until [date]" isn't possible with Apple. The honest closest wording:</p>
 <ul>
 <li>Before free time ends: no Apple button. The reminder says <em>"You can start your membership with your Apple ID that day"</em> and shows a greyed-out "Start with Apple on [end date]".</li>
-<li>From [end date], through the 7 days of grace: <em>"Start with your Apple ID. Apple charges your first payment today."</em> The button reads "Continue with Apple" (not "Add my card · $0 today"), and the footer reads "Paid with your Apple ID · Restore purchases · Terms of Use · Privacy Policy" (not "Secure checkout with Stripe").</li>
+<li>From [end date], through the 7 days of grace: <em>"Start with your Apple ID. Apple charges your first payment today."</em> The button reads "Continue with Apple" (not "Add my card · $0 today"), and the footer reads "You'll pay with your Apple ID." above the Restore purchases, Terms of Use and Privacy Policy links (not "Secure checkout with Stripe").</li>
 <li>The other option is a one-month Apple trial offered a month ahead. Each person's trial starts when they buy, so most first charges would land a few days before or after [end date], and the screen would have to show Apple's date, not ours. It also uses up each person's one Apple introductory offer. Not recommended.</li>
 </ul>"""
 
@@ -41,16 +41,16 @@ SECTIONS = [
          rows=[
              dict(title="Card step, gift holder", notes=["Header, timeline and first-charge date use their own end date; the middle step says the free season comes first, then the gift."],
                   frames=[F("CardStepSeasonMember", "Approved: card step, free season", "approved"), F("Gift-CardStep", "Gift holder", "changed")]),
-             dict(title="Card step, rescue adopter", notes=["\"Your six free months, for adopting a rescue parrot, cover everything in the Flock.\""],
+             dict(title="Card step, rescue adopter", notes=["\"Your six free months for adopting a rescue parrot cover everything in the Flock.\""],
                   frames=[F("CardStepSeasonMember", "Approved: card step, free season", "approved"), F("Rescue-CardStep", "Rescue adopter", "changed")]),
              dict(title="Checkout", frames=[F("BillingCheckout", "Approved: checkout", "approved"), F("Gift-Checkout", "Gift holder or rescue adopter", "changed")]),
              dict(title="You're all set", frames=[F("BillingWelcome", "Approved: you're all set", "approved"), F("Gift-Welcome", "Gift holder or rescue adopter", "changed")]),
-             dict(title="Membership and billing", notes=["Not on your list, but it showed the same date, so it changes too. \"Rescue membership\" for a rescue adopter."],
+             dict(title="Membership and billing", notes=["Not on your list, but it showed the same date, so it changes too. A rescue adopter sees \"Your six free months cover you until [your free months end].\""],
                   frames=[F("BillingMembership", "Approved: membership and billing", "approved"), F("Gift-Membership", "Gift holder or rescue adopter", "changed")]),
          ]),
     dict(id="apple", short="Apple's payment sheet", title="2. Where Apple's payment sheet takes over", body=APPLE_DATES,
          rows=[
-             dict(title="Card step, iPhone outside the US", notes=["Prices come from Apple in the local currency. Euros are samples.", "The yearly tile shows €299.99/yr first and \"About €25 a month\" second, because Apple wants the amount billed to be the biggest price. The web keeps $25/mo first.", "How it works: Today (Apple charges today), After that (renews automatically), Cancel anytime (iPhone Settings)."],
+             dict(title="Card step, iPhone outside the US", notes=["Prices come from Apple in the local currency. Euros are samples.", "The yearly tile shows €299.99/yr first and \"That's about €25 a month.\" second, because Apple wants the amount billed to be the biggest price. The web keeps $25/mo first.", "How it works: Today (Apple charges today), After that (renews automatically), Cancel anytime (iPhone Settings)."],
                   frames=[F("Original-CrewCardStep", "Approved: card step with Kya's Crew", "approved"), F("iPhoneNL-CardStep", "iPhone, outside the US", "changed")]),
              dict(title="Apple's sheet replaces our checkout", notes=["iOS draws this sheet, not us. It's shown here for reference only, and Apple's real wording may differ."],
                   frames=[F("BillingCheckout", "Approved: checkout (Stripe)", "approved"), F("iPhoneNL-AppleSheet", "Apple's sheet", "changed")]),
@@ -61,7 +61,7 @@ SECTIONS = [
     dict(id="links", short="Links out", title="Where the button opens the web",
          body="<p>US iPhone (while the court order stands). After \"Add my card\" in Safari, the member comes back to the approved \"Confirming your card\" screen, unchanged.</p>",
          rows=[
-             dict(title="Card step, iPhone in the US", notes=["Same as the web, with one line under the button: \"Opens our checkout in Safari. Prefer to pay with Apple? You can from [free season end], when your free time ends.\""],
+             dict(title="Card step, iPhone in the US", notes=["Same as the web, with one line under the button: \"This opens our secure checkout in Safari. If you'd rather pay with Apple, you can start on [free season end], when your free time ends.\""],
                   frames=[F("Original-CrewCardStep", "Approved", "approved"), F("iPhoneUS-CardStep", "iPhone, US", "changed"), F("BillingConfirming", "Back in the app (unchanged)", "same")]),
              dict(title="Android, every country", notes=["No button and no link. Google allows describing where to buy, as long as nothing in the app is a link or button that leads to payment."],
                   frames=[F("Original-CrewCardStep", "Approved", "approved"), F("Android-CardStep", "Android app", "changed")]),

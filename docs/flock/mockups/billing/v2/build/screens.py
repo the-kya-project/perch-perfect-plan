@@ -12,10 +12,10 @@ GIFT_RESCUE = [
         title="Card step, gift holder",
         swap=[
             ("Add a card now to stay in the Flock after the free season. You won't pay anything until [free season end].",
-             f"Add a card now to stay in the Flock after your gift. You won't pay anything until {FREE}."),
+             f"Add a card now so you can stay in the Flock after your gift ends. You won't pay anything until {FREE}."),
             ("Until [free season end]</span>", f"Until {FREE}</span>"),
             ("Everything in the Flock stays free, just like now.",
-             "Everything in the Flock stays free: the free season, then your gift."),
+             "Everything in the Flock stays free through the free season, and then your gift covers you."),
             (">[free season end]</span><span", f">{FREE}</span><span"),
         ],
     ),
@@ -24,10 +24,10 @@ GIFT_RESCUE = [
         title="Card step, rescue adopter",
         swap=[
             ("Add a card now to stay in the Flock after the free season. You won't pay anything until [free season end].",
-             f"Add a card now to stay in the Flock after your six free months. You won't pay anything until {FREE}."),
+             f"Add a card now so you can stay in the Flock after your six free months. You won't pay anything until {FREE}."),
             ("Until [free season end]</span>", f"Until {FREE}</span>"),
             ("Everything in the Flock stays free, just like now.",
-             "Your six free months, for adopting a rescue parrot, cover everything in the Flock."),
+             "Your six free months for adopting a rescue parrot cover everything in the Flock."),
             (">[free season end]</span><span", f">{FREE}</span><span"),
         ],
     ),
@@ -35,8 +35,8 @@ GIFT_RESCUE = [
         name="Gift-Checkout", base="BillingCheckout", orig="BillingCheckout",
         title="Checkout, gift holder or rescue adopter",
         swap=[
-            ("Free until [free season end]", f"Free until {FREE}"),
-            ("You won't be charged until [free season end].", f"You won't be charged until {FREE}."),
+            ("Free until [free season end]", f"You're free until {FREE}"),
+            ("You won't be charged until [free season end]. Cancel anytime before then from Membership and billing.", f"You won't be charged until {FREE}. You can cancel anytime before then from the Membership and billing screen."),
         ],
     ),
     dict(
@@ -44,7 +44,7 @@ GIFT_RESCUE = [
         title="You're all set, gift holder or rescue adopter",
         swap=[
             ("Your place in the Flock is saved for after the free season. Nothing changes until then.",
-             "Your place in the Flock is saved for after your free months. Nothing changes until then."),
+             f"Welcome to the Flock. You won't be charged until {FREE}."),
             (">[free season end]</span>", f">{FREE}</span>"),
         ],
     ),
@@ -52,7 +52,7 @@ GIFT_RESCUE = [
         name="Gift-Membership", base="BillingMembership", orig="BillingMembership",
         title="Membership and billing, gift holder or rescue adopter",
         swap=[
-            ("Free season · you're all set for after", "Gift membership · you're all set for after"),
+            ("Free season · you're all set for after", f"Your gift covers you until {FREE}."),
             (">[free season end]</span>", f">{FREE}</span>"),
         ],
     ),
@@ -63,10 +63,8 @@ END = "[end date]"
 GRACE_END = "[7 days later]"
 
 SAVED = """    <section style="background: #ffffff; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
-      <h2 style="margin: 0 0 2px; font-family: 'Newsreader', Georgia, serif; font-size: 22px; font-weight: 700; color: #1a3d2e">Everything is saved</h2>
-      <div class="perk"><span class="tick">✓</span><span>Your posts, comments and photos</span></div>
-      <div class="perk"><span class="tick">✓</span><span>Your journeys and clips</span></div>
-      <div class="perk"><span class="tick">✓</span><span>Your profile, chapter and badges</span></div>
+      <h2 style="margin: 0 0 2px; font-family: 'Newsreader', Georgia, serif; font-size: 22px; font-weight: 700; color: #1a3d2e">Everything you've shared is saved</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #3d4f45">Your posts, comments, photos, journeys, clips, profile, chapter and badges are all still here, waiting for you.</p>
       <p style="margin: 0; font-size: 14px; line-height: 1.45; color: #5f5e5a">Your birds' care plans, weights and health checks aren't part of the Flock. They stay free in the app, as always.</p>
     </section>"""
 PERK_CSS = ('.sum{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid #e3ebe2;font-size:15px}',
@@ -80,7 +78,7 @@ def reminder(name, button, note, **kw):
         name=name, base="membership-alerts", orig=None, title="Reminder, 7 days before free time ends",
         blocks=[
             dict(type="alert", kind="soon", title="Your free time ends in 7 days",
-                 body=kw.get("body", f"On {END}, your free time in the Flock ends. Add a card to stay. You won't pay anything until then."),
+                 body=kw.get("body", f"Your free time in the Flock ends on {END}. Add a card now to stay, and you won't pay anything until then."),
                  button=button, note=note, disabled=kw.get("disabled", False), second=kw.get("second")),
             dict(type="summary", rows=[("Free until", END), ("Card", "None yet")]),
         ],
@@ -91,7 +89,7 @@ def grace(name, button, note, **kw):
     return dict(
         name=name, base="membership-alerts", orig="BillingPastDue", title="Grace period reminder",
         blocks=[
-            dict(type="alert", kind="grace", title="Your free time ended",
+            dict(type="alert", kind="grace", title="Your free time has ended",
                  body=kw.get("body", f"You're still in the Flock until {GRACE_END}. Add a card by then to keep your place. Nothing you've shared is lost."),
                  button=button, note=note, second=kw.get("second")),
             dict(type="summary", rows=[("Free time ended", END), ("Access until", GRACE_END), ("Card", "None yet")]),
@@ -143,13 +141,13 @@ def bottom_note(title, text):
 
 
 SITE = "app.thekyaproject.com"
-ANDROID_NOTE = f"Memberships are set up on the Kya &amp; Co. website. Sign in at {SITE} with this account, then come back here."
+ANDROID_NOTE = f"You can set up your membership on the Kya &amp; Co. website. Sign in at {SITE} with this account, then come back to the app."
 ANDROID = [
     dict(name="Android-CardStep", base="crew", orig="Original-CrewCardStep", title="Card step, Android app",
-         bottom=bottom_note("Finish on the website", ANDROID_NOTE)),
-    reminder("Android-Reminder7", None, f"Add a card on the Kya &amp; Co. website: {SITE}"),
-    grace("Android-Grace7", None, f"Add a card on the Kya &amp; Co. website: {SITE}"),
-    paused("Android-Paused", None, f"Add a card on the Kya &amp; Co. website: {SITE}"),
+         bottom=bottom_note("Finish joining on our website", ANDROID_NOTE)),
+    reminder("Android-Reminder7", None, f"You can add a card on the Kya &amp; Co. website at {SITE}."),
+    grace("Android-Grace7", None, f"You can add a card on the Kya &amp; Co. website at {SITE}."),
+    paused("Android-Paused", None, f"You can add a card on the Kya &amp; Co. website at {SITE}."),
 ]
 
 
@@ -158,13 +156,13 @@ MO = '<span style="font-family: \'DM Sans\', sans-serif; font-size: 14px; font-w
 YR = '<span style="font-family: \'DM Sans\', sans-serif; font-size: 14px; font-weight: 500">/yr</span>'
 # Apple: the billed amount must be the most prominent price; per month is secondary.
 APPLE_TILES = [
-    ("$25" + MO, "€299.99" + YR), ("$300 once a year", "About €25 a month"),
+    ("$25" + MO, "€299.99" + YR), ("$300 once a year", "That's about €25 a month."),
     ("$30" + MO, "€29.99" + MO),
-    ("$37" + MO, "€449.99" + YR), ("$444 once a year", "About €37.50 a month"),
+    ("$37" + MO, "€449.99" + YR), ("$444 once a year", "That's about €37.50 a month."),
     ("$45" + MO, "€44.99" + MO),
     (">Save $96<", ">Save €90<"),
 ]
-APPLE_NOTE = ('Paid with your Apple ID · <a href="#">Restore purchases</a><br>'
+APPLE_NOTE = ('You\'ll pay with your Apple ID.<br><a href="#">Restore purchases</a> · '
               '<a href="#">Terms of Use</a> · <a href="#">Privacy Policy</a>')
 
 IPHONE = [
@@ -173,7 +171,7 @@ IPHONE = [
          title="Card step, iPhone app, US",
          bottom=bottom_button("Add my card · $0 today",
                               LOCK + "Secure checkout with Stripe · Cancel anytime",
-                              sub=f"Opens our checkout in Safari. Prefer to pay with Apple? You can from {SEASON}, when your free time ends.")),
+                              sub=f"This opens our secure checkout in Safari. If you'd rather pay with Apple, you can start on {SEASON}, when your free time ends.")),
     # ---- outside the US (the Netherlands): the same screen, ending with Apple's sheet
     dict(name="iPhoneNL-CardStep", base="crew", orig="Original-CrewCardStep",
          title="Card step, iPhone app, outside the US",
@@ -186,17 +184,17 @@ IPHONE = [
              ("Everything in the Flock stays free, just like now.", "Your membership renews automatically at the same price until you cancel."),
              (">[free season end]</span><span", ">Cancel anytime</span><span"),
              ("Your first charge of $300, then once a year. Cancel before this date and you won't be charged.",
-              "In your iPhone's Settings, under your name, then Subscriptions. Cancel at least a day before it renews."),
+              "You can cancel anytime in your iPhone's Settings. Tap your name, then Subscriptions, at least a day before it renews."),
          ],
          bottom=bottom_button("Continue with Apple", APPLE_NOTE,
-                              sub="€299.99 a year, renews automatically")),
+                              sub="You'll pay €299.99 a year, and it renews automatically until you cancel.")),
     dict(name="iPhoneNL-AppleSheet", base="file", file="apple-sheet.html", orig="BillingCheckout",
          title="Apple's payment sheet"),
     dict(name="iPhoneNL-Welcome", base="BillingWelcome", orig="BillingWelcome",
          title="You're all set, paid with Apple",
          swap=[
              ("Your place in the Flock is saved for after the free season. Nothing changes until then.",
-              "You're a member of the Flock. Apple will renew it on [renewal date]."),
+              "Welcome to the Flock. Apple will renew your membership on [renewal date]."),
              ('<span style="color: #5f5e5a">Free until</span><span style="font-weight: 700">[free season end]</span>',
               '<span style="color: #5f5e5a">Renews</span><span style="font-weight: 700">[renewal date]</span>'),
              ('<span style="color: #5f5e5a">Card</span><span style="font-weight: 700">Ending in [1234]</span>',
@@ -205,7 +203,7 @@ IPHONE = [
     dict(name="iPhoneNL-Membership", base="BillingMembership", orig="BillingMembership",
          title="Membership and billing, paid with Apple",
          swap=[
-             ("Free season · you're all set for after", "Paid through Apple"),
+             ("Free season · you're all set for after", "You pay through Apple."),
              (">Card on file<", ">Active<"),
              ('<span style="color: #5f5e5a">First charge</span><span style="font-weight: 700">[free season end]</span>',
               '<span style="color: #5f5e5a">Renews</span><span style="font-weight: 700">[renewal date]</span>'),
@@ -213,19 +211,19 @@ IPHONE = [
               '<span style="color: #5f5e5a">Paid with</span><span style="font-weight: 700">Apple ID</span>'),
              (">Manage billing<", ">Manage in Settings<"),
              ("Change your card or plan, or cancel, any time.",
-              "Apple handles your payment. Change your plan or cancel in your iPhone's Settings."),
+              "Apple handles your payment, so you can change your plan or cancel in your iPhone's Settings."),
          ]),
     # ---- reminders, grace and paused in the app
-    reminder("iPhoneUS-Reminder7", "Add my card", f"Opens our checkout in Safari. You can also pay with Apple from {END}."),
+    reminder("iPhoneUS-Reminder7", "Add my card", f"This opens our secure checkout in Safari. You can also pay with Apple starting {END}."),
     reminder("iPhoneNL-Reminder7", f"Start with Apple on {END}",
-             "Apple charges on the day you start, so this opens when your free time ends. You'll then have 7 days.",
-             body=f"On {END}, your free time in the Flock ends. You can start your membership with your Apple ID that day.",
+             "Apple charges you on the day you start, so this button opens when your free time ends. You'll have 7 days after that to start.",
+             body=f"Your free time in the Flock ends on {END}. You can start your membership with your Apple ID that day.",
              disabled=True),
-    grace("iPhoneUS-Grace7", "Add my card", "Opens our checkout in Safari.", second="Pay with Apple"),
-    grace("iPhoneNL-Grace7", "Pick a plan", "Paid with your Apple ID. Apple charges on the day you start.",
+    grace("iPhoneUS-Grace7", "Add my card", "This opens our secure checkout in Safari.", second="Pay with Apple"),
+    grace("iPhoneNL-Grace7", "Pick a plan", "You'll pay with your Apple ID, and Apple charges you on the day you start.",
           body=f"You're still in the Flock until {GRACE_END}. Pick a plan by then to keep your place. Nothing you've shared is lost."),
-    paused("iPhoneUS-Paused", "Add a card", "Opens our checkout in Safari. You can also pay with Apple."),
-    paused("iPhoneNL-Paused", "Pick a plan", "Paid with your Apple ID.",
+    paused("iPhoneUS-Paused", "Add a card", "This opens our secure checkout in Safari. You can also pay with Apple."),
+    paused("iPhoneNL-Paused", "Pick a plan", "You'll pay with your Apple ID.",
            body="Pick a plan to turn it back on. You'll pick up right where you left off."),
 ]
 
