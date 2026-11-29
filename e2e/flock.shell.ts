@@ -3717,6 +3717,48 @@ test.describe("share cards (admin, phone)", () => {
     await context.close();
   });
 
+  // Share card customization, PR 4: edit the card's words.
+  test("edit the card's words: up to 60 characters, an empty field shows the card's own title, Reset", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074ab";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    await mockCardMedia(context, mediaItems, []);
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    const preview = page.getByTestId("card-preview");
+    const input = page.getByTestId("card-title-input");
+    // The field starts with the card's own words, and there's nothing to reset.
+    await expect(page.getByTestId("card-words")).toContainText("Card title");
+    await expect(input).toHaveValue("A big moment for Echo!");
+    await expect(preview).toHaveAttribute("alt", "A big moment for Echo!");
+    await expect(page.getByTestId("card-title-reset")).toHaveCount(0);
+    await expect(page.getByTestId("card-title-count")).toHaveText("22 of 60");
+    // Their own words go on the card.
+    const first = await preview.getAttribute("src");
+    await input.fill("Echo finally stepped up for Dad!");
+    await expect(preview).toHaveAttribute("alt", "Echo finally stepped up for Dad!");
+    await expect.poll(() => preview.getAttribute("src")).not.toBe(first);
+    await expect(page.getByTestId("card-title-count")).toHaveText("32 of 60");
+    // The bird's-name switch changes only the card's own title, never theirs.
+    await page.getByTestId("card-show-bird").getByRole("switch").click();
+    await expect(input).toHaveValue("Echo finally stepped up for Dad!");
+    await page.getByTestId("card-show-bird").getByRole("switch").click();
+    // 60 at most, and one very long word still draws.
+    await input.fill("x".repeat(75));
+    await expect(input).toHaveValue("x".repeat(60));
+    await expect(page.getByTestId("card-title-count")).toHaveText("60 of 60");
+    await expect(preview).toHaveAttribute("alt", "x".repeat(60));
+    // Cleared: the card shows its own title again; Reset fills the field back in.
+    await input.fill("");
+    await expect(preview).toHaveAttribute("alt", "A big moment for Echo!");
+    await page.getByTestId("card-title-reset").click();
+    await expect(input).toHaveValue("A big moment for Echo!");
+    await expect(page.getByTestId("card-title-reset")).toHaveCount(0);
+    // Story size keeps the same words.
+    await input.fill("Step up day");
+    await page.getByTestId("card-size-story").click();
+    await expect(preview).toHaveAttribute("alt", "Step up day");
+    await context.close();
+  });
+
   test("save as a video @video: a camera-roll clip and a clip from the record make MP4s with the card around them", async ({ browser, baseURL }) => {
     const id = "00000000-0000-4000-8000-0000000074a9";
     const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
