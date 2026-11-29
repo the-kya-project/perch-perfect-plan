@@ -115,7 +115,7 @@ Added in [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615).
 No new screens either way.
 
 #### 1.21a App billing screens: mockups and spec
-- **Status:** copy approved by Brittany (Nov 29, 2026, round 2: every line in [`docs/flock/specs/app-billing-copy.md`](flock/specs/app-billing-copy.md), word choices as written), and the mockups match it. Dutch still to draft. Draft mockups in [`docs/flock/mockups/billing/v2/`](flock/mockups/billing/v2/), each shown next to its approved original on [`compare-1.21a.html`](flock/mockups/billing/compare-1.21a.html). Every changed screen is a copy of the approved one with only wording or the pay button swapped. Held for Brittany's OK.
+- **Status:** copy approved by Brittany (Nov 29, 2026, round 2: every line in [`docs/flock/specs/app-billing-copy.md`](flock/specs/app-billing-copy.md), word choices as written), and the mockups match it. The Dutch is drafted in the same file and waits for a native speaker's read. Draft mockups in [`docs/flock/mockups/billing/v2/`](flock/mockups/billing/v2/), each shown next to its approved original on [`compare-1.21a.html`](flock/mockups/billing/compare-1.21a.html). Every changed screen is a copy of the approved one with only wording or the pay button swapped. Held for Brittany's OK.
 - **What's in them:**
   - **iPhone US:** the approved card step, with "Opens our checkout in Safari" under the button. Back in the app, the approved "Confirming your card" screen, unchanged.
   - **iPhone outside the US:**

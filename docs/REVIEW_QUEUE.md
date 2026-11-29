@@ -1674,7 +1674,8 @@ No new strings: every line reuses existing wording, in new places (admins only).
 ### [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615) · 1.21–1.23 Copy approved (Nov 29)
 - **Recorded:** Brittany approved round 2 of the billing copy, including the four word choices as written: "free time", "Pick a plan", "Paused" and "Continue with Apple". The copy deck is marked approved.
 - **Recorded:** Brittany said the card-free 14-day trial "structure works". 6f in the payments plan and the App Store setup in 1.21 now say: no Stripe or Apple trial; 14 days of access on our side with no card, then the reminder, grace week and pause.
-- **Still open:** the mockups' own OK, the Dutch, and the 1.21–1.23 decisions in "Held for Brittany".
+- **Dutch drafted:** it's at the end of `docs/flock/specs/app-billing-copy.md` and follows the app's existing Dutch. It needs a native speaker's read, and three wording questions are listed there.
+- **Still open:** the mockups' own OK, the Dutch read, and the 1.21–1.23 decisions in "Held for Brittany".
 
 ### [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615) · 1.21–1.23 Billing in the apps (update Nov 29)
 - **Decision:** every changed screen is a copy of its approved original with only the wording or the pay button swapped. A script in the PR builds them, so nothing else in the design moved. The originals are untouched; the drafts are in `docs/flock/mockups/billing/v2/`.

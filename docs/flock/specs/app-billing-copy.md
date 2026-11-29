@@ -1,6 +1,6 @@
 # Billing in the apps: copy for approval (1.21–1.23)
 
-Every new or changed line, by screen, written as complete sentences. Lines from the approved screens that don't change aren't listed. English only; Dutch comes after the English is approved. Placeholders in brackets are filled in by the app. Status: **approved by Brittany (round 2, Nov 29, 2026)**, including the four word choices in section 10 as written. Dutch still to come (PR #615). Mockups: `docs/flock/mockups/billing/compare-1.21a.html`.
+Every new or changed line, by screen, written as complete sentences. Lines from the approved screens that don't change aren't listed. English only; Dutch comes after the English is approved. Placeholders in brackets are filled in by the app. Status: **approved by Brittany (round 2, Nov 29, 2026)**, including the four word choices in section 10 as written. The Dutch draft is at the end of this file, waiting for a native speaker's read (PR #615). Mockups: `docs/flock/mockups/billing/compare-1.21a.html`.
 
 Short labels stay as labels: buttons ("Add my card"), price tiles ("€29.99/mo"), timeline step names ("Today", "Until [date]") and summary rows ("Renews", "Card"), as on the approved screens.
 
