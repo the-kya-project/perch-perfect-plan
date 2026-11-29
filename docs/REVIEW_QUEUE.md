@@ -1671,7 +1671,6 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
-<<<<<<< HEAD
 ### [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608) · CR10 Share a moment with the community (care side)
 - **Decision:** The switch sits at the end of the sheet's fields, under the photo, so it's right above Save (the sheet's footer), as Final-09 places it. Its box uses `K.mist` with the `--sage-100` border, the closest tokens to the mockup's `#f4f8f1` / `#dfe9d6`; the switch is forest with a lime knob when on and light gray with a white knob when off (the mockup draws only "on").
 - **Decision:** The line under it says "with [bird]'s photo" only when the moment has a photo; without one it reads "Posts to the community Feed", since the mockup's line would otherwise promise a photo that isn't there.
