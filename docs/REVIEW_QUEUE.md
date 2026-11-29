@@ -13,6 +13,9 @@ Every new or changed line of wording that merged, so it can be read after the fa
 Format:
 
 ```
+### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Save to Photos (merged Nov 29, approved by Brittany)
+- "Save to Photos" (new), "Save image" (new, desktop and Android browsers), "Tap Save Image in the menu that opens to add the card to your Photos." (new, iPhone), "Saved to your Photos." (new, native builds), "Kya & Co. can't add photos yet" and the two Settings lines (new, native builds). Dutch to match. The old line under the button, "The card is in your downloads, ready to post.", is now a toast with the same words.
+
 ### <PR link> · <item ID> <item title>
 - **Where:** <screen, email or file the line appears in>
   - Before: "<old wording>" (or "new")

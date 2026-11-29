@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-29 EST · Share cards: #606 merged (Brittany's word)
+- **Built:** nothing new. Brittany said to merge #606 and test it in production. Every required check had passed (iPhone hydration, Free-user regression, Database checks, Clip playback, No Google Fonts, Vercel), so it was squash-merged. #609 (the native build) was moved onto `main` and stays held.
+- **PR:** [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) (merged), [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) (held)
+- **Outcome:** Merged.
+- **Problems:** none. #606's copy is in the "Held for Brittany" items in the review queue, which Brittany clears.
+
 ### 2026-11-29 EST · Share cards: native Save to Photos built (asked for by Brittany)
 - **Built:** the approved native plan, on its own branch on top of #606. The iPhone app saves cards straight to Photos with "Add Photos Only" access (`@capacitor-community/media`). The Android app (10 and later) saves into "Kya & Co." folders in the shared Pictures and Movies folders, kept after an uninstall, and Share opens Android's share menu (`@capgo/capacitor-file-sharer`). Android 7–9 get the share menu with no storage prompt. Older app versions, Safari and desktop work exactly as before. Versions set to iOS 1.3.0 (build 14) and Android version code 5 / "1.3.0". Two new tests, `test:share-file` and `test:native-media`, run in CI. Nothing archived, uploaded or submitted.
 - **PR:** [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609)
