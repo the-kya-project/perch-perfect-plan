@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { K, KyaCard } from "@/components/kya";
 import { FlockSubPage } from "@/components/flock/FlockSubPage";
 import { FlockEmpty } from "@/components/flock/FlockChips";
-import { BirdThumb } from "@/components/flock/FlockPeople";
 import { useBirdPhotoUrls, useMemberProfile, useVisibleBirds } from "@/lib/flockData";
+import { BirdAvatar } from "@/components/BirdAvatar";
 
 // A bird's public profile: photo, name, species, and whose bird it is. Nothing
 // else (no care record exists on this side). Only shown birds are found.
@@ -32,7 +32,7 @@ function FlockBird() {
   return (
     <FlockSubPage title={bird?.name ?? " "} line={bird?.species ?? undefined} fallback="/flock">
       <KyaCard className="flex flex-col items-center p-6 text-center">
-        <BirdThumb name={bird?.name ?? ""} photo={photos?.[birdId]} size={160} />
+        <BirdAvatar name={bird?.name ?? ""} photo={photos?.[birdId]} size={160} />
         {owner && (
           <p className="m-0 mt-4 text-[15px]" style={{ color: K.ink }} data-testid="bird-owner">
             {t("flock.bird.whose", "{{name}}'s bird", { name: owner.display_name })} ·{" "}

@@ -1,44 +1,10 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
+import { BirdAvatar, RoundPhoto } from "@/components/BirdAvatar";
 import { Check, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { K, KyaHeading, KyaSheet } from "@/components/kya";
 import type { FlockPhotoSrc, OwnBird, Region } from "@/lib/flockData";
 import { chapterLine } from "@/lib/flockNav";
-
-/** A round photo over the person's or bird's initial on forest. The initial
- *  shows until the photo has loaded, and stays if the photo can't load (after
- *  trying the original), so a slow or failed photo never leaves an empty gap. */
-function RoundPhoto({ name, photo, size, ring, testId }: { name: string; photo: FlockPhotoSrc; size: number; ring?: string; testId?: string }) {
-  const initial = (name.trim()[0] ?? "").toUpperCase();
-  const src = typeof photo === "string" ? { url: photo, original: null } : photo ?? null;
-  const [failed, setFailed] = useState<string[]>([]);
-  const [loaded, setLoaded] = useState<string | null>(null);
-  const candidates = src ? [src.url, src.original].filter((u, i, a): u is string => !!u && a.indexOf(u) === i) : [];
-  const current = candidates.find((u) => !failed.includes(u)) ?? null;
-  const showing = !!current && loaded === current;
-  return (
-    <span
-      className="relative grid shrink-0 place-items-center overflow-hidden rounded-full font-[700] text-white"
-      data-photo={showing ? "loaded" : current ? "loading" : "initial"}
-      data-testid={testId}
-      style={{ width: size, height: size, background: K.forest, fontSize: Math.round(size * 0.42), boxShadow: ring ? `0 0 0 2px ${ring}` : undefined }}
-    >
-      <span aria-hidden="true">{initial}</span>
-      {current && (
-        <img
-          key={current}
-          src={current}
-          alt=""
-          decoding="async"
-          onLoad={() => setLoaded(current)}
-          onError={() => setFailed((f) => [...f, current])}
-          className="absolute inset-0 size-full object-cover"
-          style={{ opacity: showing ? 1 : 0 }}
-        />
-      )}
-    </span>
-  );
-}
 
 /** A member's photo, or their initial on forest. */
 export function FlockAvatar({ name, url, size = 44, ring }: { name: string; url?: FlockPhotoSrc; size?: number; ring?: string }) {
@@ -54,11 +20,6 @@ export function FounderBadge() {
       {t("flock.people.founder", "Founding member")}
     </span>
   );
-}
-
-/** A bird's photo, or the bird's initial on forest. */
-export function BirdThumb({ name, photo, size = 40 }: { name: string; photo?: FlockPhotoSrc; size?: number }) {
-  return <RoundPhoto name={name} photo={photo} size={size} testId="bird-thumb" />;
 }
 
 const CHIP_ON_BG = "#cdeab0";
@@ -94,7 +55,7 @@ export function BirdChips({ birds, photos, selected, onToggle }: {
               ? { background: CHIP_ON_BG, color: K.forest, border: `2px solid ${K.forest}`, fontWeight: 700 }
               : { background: "#fff", color: K.forest, border: `1px solid ${CHIP_OFF_BORDER}`, fontWeight: 400, padding: "5px 15px 5px 5px" }}
           >
-            <BirdThumb name={b.name} photo={photos?.[b.id]} size={36} />
+            <BirdAvatar name={b.name} photo={photos?.[b.id]} position={b.photo_position} size={36} />
             {b.name}
             {on && <Check className="size-4" strokeWidth={2.75} aria-hidden="true" />}
           </button>

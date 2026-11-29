@@ -14,6 +14,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { wholeImageAtWidth } from "@/lib/imageTransform";
 
 export type FlockPhoto = { url: string; original: string };
 
@@ -41,7 +42,7 @@ export const getFlockBirdPhotos = createServerFn({ method: "POST" })
       const isPath = !!b.photo_url && !b.photo_url.startsWith("data:") && !b.photo_url.startsWith("http");
       if (data.width && isPath) {
         const { data: sized } = await (supabaseAdmin as any).storage.from("bird-photos")
-          .createSignedUrl(b.photo_url, 3600, { transform: { width: data.width, quality: 70 } });
+          .createSignedUrl(b.photo_url, 3600, { transform: wholeImageAtWidth(data.width, 70) });
         if (sized?.signedUrl) url = sized.signedUrl;
       }
       out[b.id] = { url, original };

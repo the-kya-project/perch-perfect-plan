@@ -4,7 +4,7 @@ import { Camera, Check, Feather, Lock, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { K, KyaHeading, KyaSheet, SERIF } from "@/components/kya";
-import { BirdThumb, FlockAvatar } from "@/components/flock/FlockPeople";
+import { FlockAvatar } from "@/components/flock/FlockPeople";
 import { postSpaceLabel, VetNudgeCard } from "@/components/flock/PostParts";
 import { AvatarError } from "@/lib/flockAvatar";
 import { useAvatarUrls, useMyProfile, useOwnBirdPhotoUrls, useOwnBirds, useRegions, useShownChoices, type OwnBird } from "@/lib/flockData";
@@ -19,6 +19,7 @@ import { offersSaveToMoments } from "@/lib/flockPostMoments";
 import { saveFlockPostToMoments } from "@/lib/flockPostMoments.functions";
 import { localDateISO } from "@/lib/localDay";
 import { noteServerFnError } from "@/lib/saveErrors";
+import { BirdAvatar } from "@/components/BirdAvatar";
 
 export function rateMessage(t: TFunction, kind: RateKind): string {
   switch (kind) {
@@ -258,7 +259,7 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
           {!editing && bird && (
             <div className="flex flex-col gap-2.5 rounded-[14px] p-3" style={{ background: K.mist, border: "1px solid var(--sage-100)" }} data-testid="attach-bird">
               <div className="flex items-center gap-2.5">
-                <BirdThumb name={bird.name} photo={birdPhotos[bird.id]} size={32} />
+                <BirdAvatar name={bird.name} photo={birdPhotos[bird.id]} position={bird.photo_position} size={32} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <b className="truncate text-[15px]">{bird.name}</b>
                   <span className="text-[12.5px]" style={{ color: K.quiet }}>{t("flock.posts.birdNamePhoto", "name and photo only")}</span>
@@ -311,7 +312,7 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
               <button key={b.id} type="button" data-bird={b.id} aria-pressed={bird?.id === b.id} onClick={() => { setBird(b); setPickingBird(false); }}
                 className="flex min-h-[56px] items-center gap-3 rounded-[14px] px-3 text-left text-[16px] font-[700]"
                 style={bird?.id === b.id ? { background: K.limeLight, border: `2px solid ${K.forest}` } : { background: K.mist }}>
-                <BirdThumb name={b.name} photo={birdPhotos[b.id]} size={40} />{b.name}
+                <BirdAvatar name={b.name} photo={birdPhotos[b.id]} position={b.photo_position} size={40} />{b.name}
               </button>
             ))}
             {bird && (

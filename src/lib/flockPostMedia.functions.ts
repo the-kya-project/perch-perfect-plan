@@ -14,6 +14,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { wholeImageAtWidth } from "@/lib/imageTransform";
 
 /** A signed photo, with its width and height when known, so the frame has the
  *  photo's shape before it loads (src/lib/flockPhotos.ts). */
@@ -67,7 +68,7 @@ export const getFlockPostPhotos = createServerFn({ method: "POST" })
       if (!full?.signedUrl) return;
       let url = full.signedUrl as string;
       if (data.width) {
-        const { data: sized } = await bucket.createSignedUrl(r.path, 3600, { transform: { width: data.width, quality: 75 } });
+        const { data: sized } = await bucket.createSignedUrl(r.path, 3600, { transform: wholeImageAtWidth(data.width, 75) });
         if (sized?.signedUrl) url = sized.signedUrl;
       }
       const key = `${r.subject_type}:${r.subject_id}`;
@@ -127,7 +128,7 @@ export const getFlockIdeaPhotos = createServerFn({ method: "POST" })
       if (!full?.signedUrl) return null;
       let url = full.signedUrl as string;
       if (data.width) {
-        const { data: sized } = await bucket.createSignedUrl(r.path, 3600, { transform: { width: data.width, quality: 75 } });
+        const { data: sized } = await bucket.createSignedUrl(r.path, 3600, { transform: wholeImageAtWidth(data.width, 75) });
         if (sized?.signedUrl) url = sized.signedUrl;
       }
       return { url, original: full.signedUrl, kind: r.kind, id: r.ref_id, bird_name: r.bird_name, outcome: r.outcome };
@@ -145,6 +146,6 @@ export const getFlockEventPhoto = createServerFn({ method: "POST" })
     if (error || typeof path !== "string" || !PATH.test(path)) return null;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const bucket = (supabaseAdmin as any).storage.from("flock-posts");
-    const { data: signed } = await bucket.createSignedUrl(path, 3600, data.width ? { transform: { width: data.width, quality: 75 } } : undefined);
+    const { data: signed } = await bucket.createSignedUrl(path, 3600, data.width ? { transform: wholeImageAtWidth(data.width, 75) } : undefined);
     return (signed?.signedUrl as string | undefined) ?? null;
   });

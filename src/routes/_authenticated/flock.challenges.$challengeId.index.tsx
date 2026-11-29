@@ -2,10 +2,10 @@ import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Flag } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { BirdAvatar } from "@/components/BirdAvatar";
 import { K, KyaBackRow, KyaBody, KyaGroupLabel, KyaHeader, KyaHeading, KyaSwitch, KyaTitle } from "@/components/kya";
 import { FlockSubPage } from "@/components/flock/FlockSubPage";
 import { FlockEmpty } from "@/components/flock/FlockChips";
-import { BirdThumb } from "@/components/flock/FlockPeople";
 import { BadgeCircle } from "@/components/flock/BadgeParts";
 import { ChallengeFaces, challengeProgress, challengeSummary, PromptChecklist } from "@/components/flock/ChallengeParts";
 import { LoadMore, PostList } from "@/components/flock/PostFeed";
@@ -196,7 +196,7 @@ function JoinCard({ c }: { c: Challenge }) {
                 <button key={b.id} type="button" aria-pressed={on} data-bird={b.id} onClick={() => setBird(b.id)}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3.5 text-[14px] font-[700]"
                   style={{ border: on ? `2px solid ${K.forest}` : "1px solid #c9d3c8" }}>
-                  <BirdThumb name={b.name} photo={photos[b.id]} size={32} />{b.name}
+                  <BirdAvatar name={b.name} photo={photos[b.id]} size={32} />{b.name}
                 </button>
               );
             })}

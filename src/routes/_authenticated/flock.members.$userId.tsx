@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { K, KyaCard, KyaHeading } from "@/components/kya";
 import { FlockSubPage } from "@/components/flock/FlockSubPage";
 import { FlockEmpty } from "@/components/flock/FlockChips";
-import { BirdThumb, FlockAvatar, FounderBadge } from "@/components/flock/FlockPeople";
+import { FlockAvatar, FounderBadge } from "@/components/flock/FlockPeople";
 import { chapterName, chapterLine } from "@/lib/flockNav";
 import { useAvatarUrls, useBirdPhotoUrls, useIsAdmin, useMemberProfile, useMyId, useVisibleBirds } from "@/lib/flockData";
 import { setChapterLead, useChapterLeadOf, useInvalidateMembers } from "@/lib/flockMembers";
@@ -16,6 +16,7 @@ import { useMemberBadges } from "@/lib/flockBadges";
 import { BadgePills } from "@/components/flock/BadgeParts";
 import { LoadMore, PostList } from "@/components/flock/PostFeed";
 import { useMemberPosts } from "@/lib/flockPostData";
+import { BirdAvatar } from "@/components/BirdAvatar";
 
 // A member (you too, from the side menu's "Your profile and posts"): photo or
 // initial, name, region, bio, founding badge, the birds they chose to show,
@@ -82,7 +83,7 @@ function FlockMember() {
             {(birds ?? []).map((b) => (
               <li key={b.bird_id}>
                 <Link to="/flock/birds/$birdId" params={{ birdId: b.bird_id }} className="flex min-h-[56px] items-center gap-3 rounded-[16px] px-3 py-2 active:scale-[0.99]" style={{ background: K.mist, color: K.forest }}>
-                  <BirdThumb name={b.name} photo={photos?.[b.bird_id]} size={44} />
+                  <BirdAvatar name={b.name} photo={photos?.[b.bird_id]} size={44} />
                   <span className="min-w-0">
                     <span className="block text-[15px] font-[700]">{b.name}</span>
                     {b.species && <span className="block text-[13px]" style={{ color: K.quiet }}>{b.species}</span>}

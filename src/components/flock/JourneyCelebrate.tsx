@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { K } from "@/components/kya";
-import { BirdThumb } from "@/components/flock/FlockPeople";
 import type { FlockPhotoSrc } from "@/lib/flockData";
+import { BirdAvatar } from "@/components/BirdAvatar";
 
 /** The bird's photo inside a progress ring (Batch 4, screen 3). */
 export function ProgressRing({ name, photo, done, total, size = 168 }: { name: string; photo: FlockPhotoSrc; done: number; total: number; size?: number }) {
@@ -16,7 +16,7 @@ export function ProgressRing({ name, photo, done, total, size = 168 }: { name: s
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={K.lime} strokeWidth={stroke} strokeLinecap="round"
           strokeDasharray={`${c * pct} ${c}`} />
       </svg>
-      <BirdThumb name={name} photo={photo} size={size - stroke * 2 - 12} />
+      <BirdAvatar name={name} photo={photo} size={size - stroke * 2 - 12} />
     </span>
   );
 }
