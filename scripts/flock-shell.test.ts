@@ -26,7 +26,7 @@ import {
   episodeFromText, groupLibraryResults, LIBRARY_VIDEO_MAX_BYTES, LIBRARY_VIDEO_MAX_SECONDS, nextEpisode, normalizeUrl, publishProblems, seriesKey,
   speciesFromText, videoFileProblem,
   clockTime, firstPicture, groupLibraryList, LIBRARY_THUMB_DEFAULT_SECONDS, moveInOrder, nextInSeries, nextSortOrder, readingOrder, seriesSections,
-  thumbnailAt, thumbSeconds,
+  thumbnailAt, thumbSeconds, focusPosition, pic, firstPic, focusFromPoint, nudgeFocus, centredPosition,
 } from "@/lib/flockLibraryRules";
 import { birdsLine, filterRoster, speciesGroup, topGroups } from "@/lib/flockMembers";
 import { TALLEST, WIDEST, jpegSize, photoFrame } from "@/lib/flockPhotos";
@@ -369,6 +369,44 @@ check("library series: a series with chapters needs one before an episode publis
   assert.match(sql, /select s\.id, 'Fearful bird', 1/);
   assert.match(sql, /lower\(r\.title\) = lower\('Kya''s fear of the dark'\)/);
   assert.doesNotMatch(sql, /status = 'draft'|set status/);
+});
+check("library cover focus: tap to a point, kept in view in every crop", () => {
+  assert.equal(focusPosition(null, null), "50% 50%");
+  assert.equal(focusPosition(30, undefined), "30% 50%");
+  assert.equal(focusPosition(120, -5), "100% 0%");
+  assert.deepEqual(pic("u.jpg", 25, 10), { url: "u.jpg", position: "25% 10%", x: 25, y: 10 });
+  assert.deepEqual(pic("u.jpg"), { url: "u.jpg", position: "50% 50%", x: 50, y: 50 });
+  assert.equal(pic(undefined, 25, 10), undefined);
+  // The fallbacks carry their own focus point.
+  assert.deepEqual(firstPic(undefined, pic(""), pic("chapter.jpg", 40, 20), pic("episode.jpg")), { url: "chapter.jpg", position: "40% 20%", x: 40, y: 20 });
+  // Centred, not just lined up: a square photo in the Library's 165×96 tile is
+  // 165 tall, 69 spare. A point 40% down (66) sits at the frame's middle (48)
+  // when the photo moves up 18, i.e. 26.1% of the spare; plain "40%" would
+  // leave it at 38 of 96.
+  assert.equal(centredPosition(50, 40, 336, 336, 165, 96), "50% 26.1%");
+  // Near an edge it stops at the photo's edge instead of showing past it.
+  assert.equal(centredPosition(50, 10, 336, 336, 165, 96), "50% 0%");
+  assert.equal(centredPosition(50, 95, 336, 336, 165, 96), "50% 100%");
+  // No spare room on an axis (the width here): that axis stays put.
+  assert.equal(centredPosition(10, 50, 336, 336, 165, 96).split(" ")[0], "50%");
+  // The middle is the middle; unknown sizes fall back to the plain position.
+  assert.equal(centredPosition(null, null, 400, 300, 100, 100), "50% 50%");
+  assert.equal(centredPosition(30, 70, 0, 0, 100, 100), "30% 70%");
+  // A tap at the photo's top-left quarter; outside the photo clamps to its edge.
+  const rect = { left: 100, top: 50, width: 200, height: 400 };
+  assert.deepEqual(focusFromPoint(rect, 150, 150), { x: 25, y: 25 });
+  assert.deepEqual(focusFromPoint(rect, 400, 0), { x: 100, y: 0 });
+  assert.deepEqual(focusFromPoint({ left: 0, top: 0, width: 0, height: 0 }, 5, 5), { x: 50, y: 50 });
+  assert.equal(nudgeFocus(null, 5), 55);
+  assert.equal(nudgeFocus(98, 5), 100);
+  assert.equal(nudgeFocus(2, -5), 0);
+  // The database keeps the same 0–100 range, and every member read returns the points.
+  const sql = readFileSync("supabase/migrations/20261129160000_flock_library_cover_focus.sql", "utf8");
+  assert.equal((sql.match(/check \(cover_focus_[xy] between 0 and 100\)/g) ?? []).length, 6);
+  for (const fn of ["flock_library_search(", "flock_library_search_many(", "flock_library_resource(", "flock_library_series_detail("]) {
+    const body = sql.slice(sql.indexOf(`create or replace function public.${fn}`));
+    assert.match(body.slice(0, body.indexOf("$$;", body.indexOf("$$") + 2)), /cover_focus_x/, fn);
+  }
 });
 check("library search text: trimmed to 100 characters, blank is none", () => {
   assert.equal(pickQuery("pellets"), "pellets");

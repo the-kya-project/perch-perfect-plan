@@ -166,7 +166,7 @@ Why this split:
   - after the end, "your free season ended" (regular) or "your founding spot was released" (founder).
   - The app's part is the lists: `/admin/members` and `/admin/founding` export, as CSV, who has a card on file and who doesn't (founders and everyone else separately), with first names and emails, so she can upload a list to Brevo and send. The card step's own screen shows "card on file, first charge on {date}" instead of a confirmation email.
   - **Stripe's own customer emails are turned off** (Stripe Dashboard → Settings → Customer emails), so Stripe doesn't email members either. Apple and Google send their own purchase receipts for app-store subscriptions; those can't be turned off.
-- **End of the free season:** a database job runs once, just after `free_season_ends_at`. For every founder without a subscription, it sets `released_at`. **It sends no email**; the "founding spot released" list appears in `/admin/founding` for Brittany to email. Free-season rows end on their own date. The job never releases a founder who has a subscription, even a `past_due` one.
+- **End of the free season:** a database job runs once, just after `free_season_ends_at` plus the 7 days' grace (backlog 1.21, Nov 29, 2026). For every founder without a subscription, it sets `released_at`. **It sends no email**; the "founding spot released" list appears in `/admin/founding` for Brittany to email. Free-season rows end on their own date. The job never releases a founder who has a subscription, even a `past_due` one.
 - **Founders who add a card and then cancel before the season ends:** the subscription ends at the trial end, and the price is forfeited then.
 - **Cancelling:** through the Stripe Customer Portal. **Turning off auto-renew is reversible until the period ends; the founding price is forfeited only when the subscription actually ends.**
 
@@ -315,7 +315,7 @@ Every PR follows the Flock safety rules: database changes are additive only (any
 | 13 | Giving share | **20% of every membership and gift, 25% for Kya's Crew, 40% of gifts on double-giving days.** |
 | 14 | Android | **Web-only payment for now.** Confirm Google Play's current US billing rules before anything paid appears in the Android app. |
 | 15 | App premium | **Removed (PR #482).** |
-| 16 | Missed card deadline (founders) | **No automatic grace;** you can restore a released founder by hand within 14 days of the free season's end. |
+| 16 | Missed card deadline (founders) | **7 days' grace with full access, then released** (changed Nov 29, 2026, backlog 1.21; it was no automatic grace). You can still restore a released founder by hand within 14 days of the free season's end, so 7 days remain after grace. |
 | 17 | Opening day | **Chosen by Brittany when the waitlist is full and the build list is done** (Nov 21). |
 | 18 | Founders' card flow | **No card before or at opening;** add a card in the month before the free season ends, or the spot is released. No closing date for claims. |
 | 19 | Yearly plan | **$25 a month billed annually ($300 a year) from opening day, alongside $30 month to month;** both billed from the free season's end. |

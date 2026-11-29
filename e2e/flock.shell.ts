@@ -3657,6 +3657,38 @@ test.describe("share cards (admin, phone)", () => {
     await context.close();
   });
 
+  test("in the iOS app before 1.3.0 (no photo permission, so no Save Image), only Share shows; 1.3.0 shows both", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a5";
+    for (const hasMedia of [false, true]) {
+      const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+      await context.addInitScript((media: boolean) => {
+        const w = window as unknown as { __shared: unknown[]; Capacitor?: unknown };
+        w.__shared = [];
+        Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KyaApp" });
+        Object.defineProperty(navigator, "canShare", { value: (d: ShareData) => !!d.files?.length });
+        Object.defineProperty(navigator, "share", { value: async (d: ShareData) => { w.__shared.push(Object.keys(d)); } });
+        // Only what the share card reads: platform and which plugins this build has.
+        // @capacitor/core fills these in on window.Capacitor when it loads, so the stub ignores writes to them.
+        const fixed: Record<string, unknown> = { isNativePlatform: () => true, getPlatform: () => "ios", isPluginAvailable: (n: string) => media && n === "Media" };
+        const cap = {};
+        for (const [k, v] of Object.entries(fixed)) Object.defineProperty(cap, k, { get: () => v, set: () => {}, enumerable: true });
+        Object.defineProperty(window, "Capacitor", { get: () => cap, set: () => {}, configurable: true });
+      }, hasMedia);
+      await page.goto(`/flock/journeys/${id}/card?kind=moment&u=00000000-0000-4000-8000-000000009001`);
+      await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+      await expect(page.getByTestId("card-share")).toHaveText("Share");
+      if (!hasMedia) {
+        await expect(page.getByTestId("card-save")).toHaveCount(0);
+        await expect(page.getByTestId("card-hint")).toHaveCount(0);
+        await page.getByTestId("card-share").click();
+        await expect.poll(() => page.evaluate(() => (window as unknown as { __shared: string[][] }).__shared)).toEqual([["files"]]);
+      } else {
+        await expect(page.getByTestId("card-save")).toHaveText("Save to Photos");
+      }
+      await context.close();
+    }
+  });
+
   test("a finished journey: the card from the journey page", async ({ browser, baseURL }) => {
     const id = "00000000-0000-4000-8000-0000000074a2";
     const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Willow", slug: "spin", done: 5, status: "finished" }] } });
@@ -3753,6 +3785,9 @@ async function mockLibrary(context: BrowserContext, rows: Record<string, any>[] 
       series_title: se?.title ?? null, series_cover_path: se?.cover_path ?? null, series_sort_order: se?.sort_order ?? null,
       series_first_chapter_cover_path: firstChapter?.cover_path ?? null, series_first_episode_id: eps[0]?.id ?? null,
       series_first_episode_cover_path: eps[0]?.cover_path ?? null, series_first_episode_has_video: !!eps[0]?.video_ref,
+      series_cover_focus_x: se?.cover_focus_x ?? null, series_cover_focus_y: se?.cover_focus_y ?? null,
+      series_first_chapter_cover_focus_x: firstChapter?.cover_focus_x ?? null, series_first_chapter_cover_focus_y: firstChapter?.cover_focus_y ?? null,
+      series_first_episode_cover_focus_x: eps[0]?.cover_focus_x ?? null, series_first_episode_cover_focus_y: eps[0]?.cover_focus_y ?? null,
       chapter_title: chapterRows.find((c) => c.id === r.chapter_id)?.title ?? null,
     };
   };
@@ -4166,6 +4201,59 @@ test.describe("the library (admin, phone)", () => {
     // Back to the default: saved as "no choice".
     await frame.getByTestId("video-frame-reset").click();
     await expect(frame.getByTestId("video-frame-time")).toHaveText("At 0:03");
+    await context.close();
+  });
+
+  /** Where a cover's focus point lands in its frame, as fractions of the
+   *  frame's width and height (0.5, 0.5 = the middle), from the photo's real
+   *  size, the frame's size and the object-position the page applied. */
+  const focusLanding = (img: ReturnType<Page["locator"]>) => img.evaluate((el: HTMLImageElement) => {
+    const [fx, fy] = (el.dataset.focus ?? "50,50").split(",").map(Number);
+    const r = el.getBoundingClientRect();
+    const scale = Math.max(r.width / el.naturalWidth, r.height / el.naturalHeight);
+    const sw = el.naturalWidth * scale, sh = el.naturalHeight * scale;
+    const [px, py] = getComputedStyle(el).objectPosition.split(" ").map((v) => parseFloat(v) / 100);
+    return { x: (px * (r.width - sw) + (fx / 100) * sw) / r.width, y: (py * (r.height - sh) + (fy / 100) * sh) / r.height };
+  });
+
+  test("cover focus: tap the photo to choose what stays in view; members see it in every crop", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true });
+    const SERIES = "00000000-0000-4000-8000-0000000099b1";
+    const lib = await mockLibrary(context, [
+      { id: "00000000-0000-4000-8000-0000000099a1", title: "Kya's fear of the dark", summary: "Night light.", resource_type: "guide", topics: ["training"],
+        series_id: SERIES, episode_number: 1, status: "published", published_at: "2026-11-22T12:00:00Z" },
+    ], { series: [{ id: SERIES, title: "Kya's journey", sort_order: 1, cover_path: "covers/00000000-0000-4000-8000-00000000c0f1.jpg", cover_focus_x: 50, cover_focus_y: 40 }] });
+    // Members: the chosen spot sits in the middle of the Library's short, wide
+    // tile (plain CSS would leave it at 40% of the frame), and of the series header.
+    await page.goto("/flock/library");
+    const tile = page.getByTestId("series-picture");
+    await expect(tile).toHaveAttribute("data-focus", "50,40");
+    // The photo fills its frame exactly (it used to render at its own height
+    // and be clipped in the middle, so no focus point could move it).
+    const fit = await tile.evaluate((el) => ({ img: el.getBoundingClientRect().height, frame: el.parentElement!.getBoundingClientRect().height }));
+    expect(Math.abs(fit.img - fit.frame)).toBeLessThan(1);
+    await expect.poll(async () => Math.round((await focusLanding(tile)).y * 100)).toBe(50);
+    await page.locator("[data-series]").click();
+    await expect.poll(async () => Math.round((await focusLanding(page.getByTestId("series-hero"))).y * 100)).toBe(50);
+    // Admin: the picker shows the saved point; a tap moves it, and the previews follow.
+    await page.goto(`/admin/library/series/${SERIES}`);
+    const focus = page.getByTestId("series-focus");
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "50,40");
+    await focus.getByTestId("series-focus-photo").scrollIntoViewIfNeeded();
+    const box = (await focus.getByTestId("series-focus-photo").boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.75);
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "25,75");
+    // Low in the photo: the preview tile shows as low as it can go, never past the photo's edge.
+    await expect(focus.getByTestId("series-focus-preview")).toHaveCSS("object-position", "50% 100%");
+    // Arrow keys nudge it too.
+    await focus.getByTestId("series-focus-photo").focus();
+    await page.keyboard.press("ArrowUp");
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "25,70");
+    await page.getByRole("button", { name: "Save series" }).click();
+    await expect.poll(() => lib.writes.find((w) => w.url.includes("library_series") && w.method === "PATCH")?.body).toMatchObject({ cover_focus_x: 25, cover_focus_y: 70 });
+    // Back to the middle clears it.
+    await focus.getByTestId("series-focus-reset").click();
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "50,50");
     await context.close();
   });
 
