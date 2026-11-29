@@ -1671,6 +1671,12 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Save to Photos
+- **Decision:** on a computer or Android browser the main button reads "Save image", not "Save to Photos", because it downloads the picture and there's no Photos app to save to.
+- **Decision:** after the iPhone share sheet closes, the app shows no "Saved" message: it can't tell whether Save Image or another option was picked. A line under the buttons says to tap Save Image instead. "Saved to your Photos." shows only when the app saved it itself (a native build, later) or for a download.
+- **Decision:** the confirmation messages are toasts now; the old line under the button ("The card is in your downloads, ready to post.") is the same words in a toast.
+- **Decision:** no native plugin was added (Brittany asked to be told first). The web code has an off seam (`nativePhotoSaveAvailable`) for it.
+
 ### [#603](https://github.com/the-kya-project/perch-perfect-plan/pull/603) · CR9 Library search and filters
 - **Decision:** "Show N resources" is forest with white text, as Final-07 draws it; the spec's §7 says gold. The spec says the mockup wins on looks, and gold isn't in the spec's own list of gold buttons.
 - **Decision:** Within Type, a resource matches any type picked; within Subject, any subject picked; with both, it has to match both (Guides + Videos with Diet = guides or videos about diet).
@@ -2439,6 +2445,9 @@ PRs waiting on Brittany, and exactly what each one needs.
 Format:
 
 ```
+### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Save to Photos
+- **Needs:** your review and OK to merge (the Moments page's share changes for everyone: on iPhone the sheet now shows the card as a photo with Save Image). A read of the new copy (English and Dutch, in the PR's table): "Save to Photos", "Save image", "Save to Photos opens the share sheet. Tap Save Image to add the card to your Photos.", and, for a later native build, "Saved to your Photos." and the "can't add photos yet" Settings steps. A yes or no on the native step (a photo-library plugin, new App Store and Play Store builds): `docs/share-card-save-to-photos.md`.
+
 ### <PR link> · <item ID> <item title>
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
