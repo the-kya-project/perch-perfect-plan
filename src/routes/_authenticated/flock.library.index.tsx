@@ -6,9 +6,9 @@ import type { TFunction } from "i18next";
 import { K } from "@/components/kya";
 import { FlockBody, FlockHeader } from "@/components/FlockShell";
 import { FlockChips, FlockEmpty } from "@/components/flock/FlockChips";
-import { ResourceCard, subjectLabel } from "@/components/flock/LibraryParts";
+import { cardPicture, ResourceCard, SeriesCard, subjectLabel } from "@/components/flock/LibraryParts";
 import { useIsAdmin } from "@/lib/flockData";
-import { useLibraryFileUrls, useLibrarySearch } from "@/lib/flockLibrary";
+import { groupLibraryResults, useLibraryFileUrls, useLibrarySearch, useLibraryVideos } from "@/lib/flockLibrary";
 import {
   LIBRARY_SUBJECTS, LIBRARY_TYPES, pickOptional, pickQuery, resourceTypeFor,
   type LibrarySubject, type LibraryType,
@@ -17,7 +17,9 @@ import {
 // Library: guides, checklists, videos and links (20261118120000_flock_library).
 // A search, then type and subject chips (a second tap on a subject clears it).
 // All three live in the URL so a filtered view can be shared or reloaded, and
-// each one is a query against the published resources.
+// each one is a query against the published resources. Resources that share a
+// series name fold into one series card (where its newest episode would be),
+// which opens the episode list.
 export const Route = createFileRoute("/_authenticated/flock/library/")({
   validateSearch: (s: Record<string, unknown>): { type?: LibraryType; subject?: LibrarySubject; q?: string } => ({
     type: pickOptional(s.type, LIBRARY_TYPES),
@@ -57,8 +59,11 @@ function FlockLibrary() {
   const { data: isAdmin } = useIsAdmin();
   const { data: results, isLoading, isError, refetch } = useLibrarySearch({ q: search.q, type: resourceTypeFor(type), topic: search.subject });
   const { data: urls } = useLibraryFileUrls((results ?? []).map((r) => r.cover_path));
+  // Video thumbnails stand in for a missing cover photo.
+  const { data: videos } = useLibraryVideos((results ?? []).filter((r) => r.has_video && !r.cover_path).map((r) => r.id));
   const filtered = !!search.q || !!search.subject || type !== "all";
   const list = results ?? [];
+  const items = groupLibraryResults(list);
 
   return (
     <>
@@ -114,7 +119,10 @@ function FlockLibrary() {
             : list.length > 0
               ? (
                 <ul className="m-0 flex list-none flex-col gap-2.5 p-0" data-testid="library-results" aria-label={t("flock.library.results", "Library resources")}>
-                  {list.map((r) => <ResourceCard key={r.id} r={r} coverUrl={r.cover_path ? urls?.[r.cover_path] : undefined} />)}
+                  {items.map((it) => it.kind === "series"
+                    ? <SeriesCard key={`series-${it.key}`} name={it.name} count={it.count}
+                        coverUrl={it.episodes.map((e) => cardPicture(e, urls, videos)).find(Boolean)} />
+                    : <ResourceCard key={it.resource.id} r={it.resource} coverUrl={cardPicture(it.resource, urls, videos)} />)}
                 </ul>
               )
               : filtered

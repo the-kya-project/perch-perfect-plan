@@ -10,7 +10,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AvatarError, reencodeJpeg } from "@/lib/flockAvatar";
 import { LIBRARY_RESOURCE_TYPES, LIBRARY_SUBJECTS, type LibraryResourceType, type LibrarySubject } from "@/lib/flockNav";
-export { normalizeUrl, publishProblems, speciesFromText, type PublishProblem } from "@/lib/flockLibraryRules";
+import { getLibraryUploadStatus, getLibraryVideos, type LibraryVideo } from "@/lib/libraryVideo.functions";
+export {
+  normalizeUrl, publishProblems, speciesFromText, episodeFromText, videoFileProblem, groupLibraryResults, nextEpisode, sortEpisodes,
+  LIBRARY_VIDEO_MAX_BYTES, LIBRARY_VIDEO_MAX_SECONDS, type PublishProblem, type VideoFileProblem, type LibraryListItem,
+} from "@/lib/flockLibraryRules";
+export type { LibraryVideo } from "@/lib/libraryVideo.functions";
 
 const sb = supabase as any;
 const BUCKET = "flock-library";
@@ -27,6 +32,10 @@ export type LibraryCard = {
   id: string; title: string; summary: string; resource_type: LibraryResourceType;
   topics: LibrarySubject[]; species: string[]; cover_path: string | null;
   has_attachment: boolean; vet_reviewed: boolean; published_at: string | null;
+  /** An uploaded video (20261129003000_flock_library_videos). */
+  has_video: boolean; series_name: string | null; episode_number: number | null;
+  /** Published episodes in its series (search results only). */
+  series_count?: number | null;
 };
 
 /** A whole resource, as the detail page shows it. */
@@ -35,11 +44,14 @@ export type LibraryResource = {
   topics: LibrarySubject[]; species: string[]; cover_path: string | null; external_url: string | null;
   attachment_path: string | null; vet_reviewed: boolean; vet_reviewer: string | null; vet_reviewed_on: string | null;
   published_at: string | null; updated_at: string | null;
+  has_video: boolean; series_name: string | null; episode_number: number | null;
 };
 
 /** What the admin editor holds; also previewed with the member view. */
-export type ResourceDraft = Omit<LibraryResource, "id" | "published_at" | "updated_at"> & {
+export type ResourceDraft = Omit<LibraryResource, "id" | "published_at" | "updated_at" | "has_video"> & {
   id: string | null; status: LibraryStatus; published_at: string | null; updated_at: string | null;
+  /** "cfstream:<uid>" of an uploaded video, admins only. */
+  video_ref: string | null;
 };
 
 export const libraryKeys = {
@@ -47,12 +59,21 @@ export const libraryKeys = {
   search: (q: string, type: string, topic: string) => ["flock", "library", "search", q, type, topic] as const,
   resource: (id: string) => ["flock", "library", "resource", id] as const,
   files: (paths: string[]) => ["flock", "library", "files", ...paths] as const,
+  series: (name: string) => ["flock", "library", "series", name.toLowerCase()] as const,
+  videos: (ids: string[]) => ["flock", "library", "videos", ...ids] as const,
+  upload: (uid: string) => ["flock", "library", "upload", uid] as const,
   admin: ["flock", "library", "admin"] as const,
   adminOne: (id: string) => ["flock", "library", "admin", id] as const,
 };
 
 const cleanTopics = (v: unknown): LibrarySubject[] => asArray<string>(v).filter((t): t is LibrarySubject => (LIBRARY_SUBJECTS as string[]).includes(t));
 const cleanType = (v: unknown): LibraryResourceType => ((LIBRARY_RESOURCE_TYPES as unknown[]).includes(v) ? (v as LibraryResourceType) : "guide");
+const cleanCard = (r: any): LibraryCard => ({
+  ...r, resource_type: cleanType(r.resource_type), topics: cleanTopics(r.topics), species: asArray<string>(r.species),
+  has_video: r.has_video === true, series_name: typeof r.series_name === "string" && r.series_name.trim() ? r.series_name : null,
+  episode_number: Number.isInteger(r.episode_number) ? r.episode_number : null,
+  series_count: Number.isInteger(r.series_count) ? r.series_count : null,
+});
 
 // ---- Members ----------------------------------------------------------------
 
@@ -64,7 +85,48 @@ export function useLibrarySearch(input: { q?: string; type: LibraryResourceType 
     placeholderData: (prev) => prev,
     queryFn: async (): Promise<LibraryCard[]> => asArray<LibraryCard>(must(await sb.rpc("flock_library_search", {
       p_q: q || null, p_type: input.type, p_topic: input.topic ?? null, p_limit: 200,
-    }))).map((r) => ({ ...r, resource_type: cleanType(r.resource_type), topics: cleanTopics(r.topics), species: asArray<string>(r.species) })),
+    }))).map(cleanCard),
+  });
+}
+
+/** The published episodes of one series, in order (flock_library_series). */
+export function useLibrarySeries(name: string | null | undefined) {
+  const n = (name ?? "").trim();
+  return useQuery({
+    queryKey: libraryKeys.series(n),
+    enabled: n.length > 0,
+    staleTime: 60_000,
+    queryFn: async (): Promise<LibraryCard[]> => asArray<any>(must(await sb.rpc("flock_library_series", { p_name: n }))).map(cleanCard),
+  });
+}
+
+const hasProcessing = (v: LibraryVideo[] | undefined) => (v ?? []).some((x) => x.status === "processing");
+
+/** Signed playback for resources' uploaded videos, keyed by resource id. The
+ *  server reads the resources as the caller, so a resource they may not read
+ *  has no entry. Asked again every 10 s while one is still processing. */
+export function useLibraryVideos(ids: (string | null | undefined)[]) {
+  const list = [...new Set(ids.filter((p): p is string => !!p))].sort();
+  return useQuery({
+    queryKey: libraryKeys.videos(list),
+    enabled: list.length > 0,
+    staleTime: 50 * 60_000,
+    refetchInterval: (q) => (hasProcessing(q.state.data as LibraryVideo[] | undefined) ? 10_000 : false),
+    queryFn: async (): Promise<LibraryVideo[]> => getLibraryVideos({ data: { ids: list } }),
+    select: (rows): Record<string, LibraryVideo> => Object.fromEntries(rows.map((v) => [v.id, v])),
+  });
+}
+
+/** The editor's own upload, saved or not, by uid. Asked again every 5 s while
+ *  Cloudflare is preparing it. */
+export function useLibraryUploadStatus(videoRef: string | null) {
+  const uid = videoRef?.startsWith("cfstream:") ? videoRef.slice("cfstream:".length) : null;
+  return useQuery({
+    queryKey: libraryKeys.upload(uid ?? ""),
+    enabled: !!uid,
+    staleTime: 50 * 60_000,
+    refetchInterval: (q) => ((q.state.data as LibraryVideo | undefined)?.status === "processing" ? 5_000 : false),
+    queryFn: async (): Promise<LibraryVideo> => getLibraryUploadStatus({ data: { uid: uid! } }),
   });
 }
 
@@ -74,7 +136,9 @@ export function useLibraryResource(id: string) {
     staleTime: 60_000,
     queryFn: async (): Promise<LibraryResource | null> => {
       const row = asArray<LibraryResource>(must(await sb.rpc("flock_library_resource", { p_id: id })))[0];
-      return row ? { ...row, resource_type: cleanType(row.resource_type), topics: cleanTopics(row.topics), species: asArray<string>(row.species) } : null;
+      if (!row) return null;
+      const { has_video, series_name, episode_number, resource_type, topics, species } = cleanCard(row);
+      return { ...row, body: row.body ?? "", has_video, series_name, episode_number, resource_type, topics, species };
     },
   });
 }
@@ -109,17 +173,19 @@ export function saveTicks(id: string, ticks: number[]): void {
 
 // ---- Admin --------------------------------------------------------------------------
 
-const ADMIN_COLUMNS = "id, title, summary, body, resource_type, topics, species, cover_path, external_url, attachment_path, status, vet_reviewed, vet_reviewer, vet_reviewed_on, published_at, updated_at";
+const ADMIN_COLUMNS = "id, title, summary, body, resource_type, topics, species, cover_path, external_url, attachment_path, status, vet_reviewed, vet_reviewer, vet_reviewed_on, published_at, updated_at, video_ref, series_name, episode_number";
 
 const toDraft = (r: any): ResourceDraft => ({
   ...r, summary: r.summary ?? "", body: r.body ?? "", resource_type: cleanType(r.resource_type),
   topics: cleanTopics(r.topics), species: asArray<string>(r.species), status: r.status === "published" ? "published" : "draft",
+  video_ref: r.video_ref ?? null, series_name: r.series_name ?? null, episode_number: Number.isInteger(r.episode_number) ? r.episode_number : null,
 });
 
 export function emptyDraft(): ResourceDraft {
   return {
     id: null, title: "", summary: "", body: "", resource_type: "guide", topics: [], species: [], cover_path: null, external_url: null,
     attachment_path: null, status: "draft", vet_reviewed: false, vet_reviewer: null, vet_reviewed_on: null, published_at: null, updated_at: null,
+    video_ref: null, series_name: null, episode_number: null,
   };
 }
 
@@ -154,6 +220,7 @@ export async function saveResource(d: ResourceDraft): Promise<string> {
     title: d.title.trim(), summary: d.summary.trim(), body: d.body, resource_type: d.resource_type, topics: d.topics, species: d.species,
     cover_path: d.cover_path, external_url: d.external_url?.trim() || null, attachment_path: d.attachment_path, status: d.status,
     vet_reviewed: d.vet_reviewed, vet_reviewer: d.vet_reviewer?.trim() || null, vet_reviewed_on: d.vet_reviewed_on || null,
+    video_ref: d.video_ref, series_name: d.series_name?.trim() || null, episode_number: d.series_name?.trim() ? d.episode_number : null,
   };
   if (d.id) {
     must(await sb.from("library_resources").update(row).eq("id", d.id));
@@ -164,10 +231,20 @@ export async function saveResource(d: ResourceDraft): Promise<string> {
   return created.id;
 }
 
-export async function deleteResource(d: Pick<ResourceDraft, "id" | "cover_path" | "attachment_path">): Promise<void> {
+export async function deleteResource(d: Pick<ResourceDraft, "id" | "cover_path" | "attachment_path" | "video_ref">): Promise<void> {
   if (!d.id) return;
   must(await sb.from("library_resources").delete().eq("id", d.id));
   await removeLibraryFiles([d.cover_path, d.attachment_path]);
+  await removeLibraryVideos([d.video_ref]);
+}
+
+/** Videos no resource points at any more. Best effort: the server leaves
+ *  alone any video a resource still uses. */
+export async function removeLibraryVideos(refs: (string | null | undefined)[]): Promise<void> {
+  const { deleteLibraryVideo } = await import("@/lib/libraryVideo.functions");
+  await Promise.all(refs
+    .filter((r): r is string => !!r && r.startsWith("cfstream:"))
+    .map((r) => deleteLibraryVideo({ data: { uid: r.slice("cfstream:".length) } }).catch(() => undefined)));
 }
 
 /** Files no resource points at any more (replaced or deleted). Best effort. */
@@ -199,4 +276,64 @@ export async function uploadPdf(file: File): Promise<string> {
   const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: "application/pdf", upsert: false });
   if (error) throw new LibraryFileError("We couldn't save that PDF. Try again.");
   return path;
+}
+
+// ---- Video upload (admins) --------------------------------------------------------------
+
+export class UploadCancelled extends Error {
+  constructor() { super("cancelled"); }
+}
+
+/** Best-effort read of a video file's length in seconds; null if unreadable. */
+export function readVideoSeconds(file: File): Promise<number | null> {
+  return new Promise((resolve) => {
+    try {
+      const url = URL.createObjectURL(file);
+      const v = document.createElement("video");
+      v.preload = "metadata";
+      const done = (n: number | null) => { URL.revokeObjectURL(url); resolve(n); };
+      v.onloadedmetadata = () => done(Number.isFinite(v.duration) ? v.duration : null);
+      v.onerror = () => done(null);
+      window.setTimeout(() => done(null), 8000);
+      v.src = url;
+    } catch { resolve(null); }
+  });
+}
+
+/** Upload a library video to Cloudflare Stream through a resumable (tus)
+ *  direct upload, as journal clips do, with the library's own limits. Returns
+ *  "cfstream:<uid>". `onStart` hands back a cancel. */
+export async function uploadLibraryVideo(
+  file: File,
+  onProgress: (ratio: number) => void,
+  onStart?: (cancel: () => void) => void,
+): Promise<string> {
+  const { createLibraryVideoUpload } = await import("@/lib/libraryVideo.functions");
+  const { uploadURL, uid } = await createLibraryVideoUpload({ data: { uploadLength: file.size } });
+  // tus loads only when an upload starts.
+  const tus = await import("tus-js-client");
+  await new Promise<void>((resolve, reject) => {
+    const upload = new tus.Upload(file, {
+      uploadUrl: uploadURL,
+      endpoint: uploadURL,
+      // A multiple of 256 KiB (Cloudflare's rule); bigger than clips' 16 MB
+      // because library videos run to 2 GB.
+      chunkSize: 32 * 1024 * 1024,
+      retryDelays: [0, 1000, 3000, 5000, 10000, 20000, 30000],
+      removeFingerprintOnSuccess: true,
+      onError: (err) => reject(err instanceof Error ? err : new Error(String(err))),
+      onProgress: (sent, total) => { if (total > 0) onProgress(sent / total); },
+      onSuccess: () => resolve(),
+    });
+    upload.start();
+    onStart?.(() => {
+      void upload.abort(true).catch(() => {});
+      reject(new UploadCancelled());
+    });
+  }).catch(async (e) => {
+    // Nothing points at a cancelled or failed upload: remove it.
+    await removeLibraryVideos([`cfstream:${uid}`]);
+    throw e;
+  });
+  return `cfstream:${uid}`;
 }
