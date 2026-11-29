@@ -53,10 +53,6 @@ export function useMenuCounts() {
   });
 }
 
-/** A screen that mounts twice as it opens marks its area once. */
-const REMARK_AFTER_MS = 5_000;
-const lastMarked = new Map<MenuArea, number>();
-
 /** Marks an area seen when its screen opens (a space on the Feed, Journeys,
  *  the story viewer, your chapter), and clears its badge at once. A failure
  *  only leaves the badge until next time. */
@@ -64,13 +60,12 @@ export function useMarkFlockSeen(area: MenuArea | null | undefined) {
   const qc = useQueryClient();
   useEffect(() => {
     if (!area) return;
-    const now = Date.now();
-    if (now - (lastMarked.get(area) ?? 0) < REMARK_AFTER_MS) return;
-    lastMarked.set(area, now);
+    let live = true;
     qc.setQueryData<MenuCounts>(MENU_COUNTS_QUERY, (old) => (old ? { ...old, [area]: 0 } : old));
     void (async () => {
       const r = await sb.rpc("flock_mark_seen", { p_area: area });
-      if (!r.error) void qc.invalidateQueries({ queryKey: MENU_COUNTS_QUERY });
+      if (!r.error && live) void qc.invalidateQueries({ queryKey: MENU_COUNTS_QUERY });
     })();
+    return () => { live = false; };
   }, [area, qc]);
 }
