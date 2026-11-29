@@ -17000,6 +17000,27 @@
     },
     "weightTrend.notEnough": {
       "stamp": "90f20266b85001ee"
+    },
+    "flock.journeys.shareCard.photosDeniedAndroid": {
+      "stamp": "443047f937f1be9d"
+    },
+    "flock.journeys.shareCard.photosDeniedIos": {
+      "stamp": "b44dfe7a71962247"
+    },
+    "flock.journeys.shareCard.photosDeniedTitle": {
+      "stamp": "dcce2fd65d3cf037"
+    },
+    "flock.journeys.shareCard.savedPhotos": {
+      "stamp": "367d62d8d124016b"
+    },
+    "flock.journeys.shareCard.saveHintIos": {
+      "stamp": "b419f2b43b5346e1"
+    },
+    "flock.journeys.shareCard.saveImage": {
+      "stamp": "cace042e0d82e551"
+    },
+    "flock.journeys.shareCard.saveToPhotos": {
+      "stamp": "89b2910349ab3822"
     }
   }
 }

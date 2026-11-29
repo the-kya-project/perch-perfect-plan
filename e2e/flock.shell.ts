@@ -3519,10 +3519,15 @@ test.describe("share cards (admin, phone)", () => {
     await expect.poll(() => size(page)).toBe("1080x1920");
     await expect(page.getByRole("switch", { name: "Show Echo's name" })).toHaveAttribute("aria-checked", "true");
     await expect(page.getByText("On the web, this downloads the image so you can post it.")).toBeVisible();
+    // Without a share sheet for files, Save is "Save image" and downloads the PNG.
+    await expect(page.getByTestId("card-save")).toHaveText("Save image");
     let download = page.waitForEvent("download");
+    await page.getByTestId("card-save").click();
+    expect((await download).suggestedFilename()).toBe("echo-step-up-story.png");
+    await expect(page.getByText("The card is in your downloads, ready to post.")).toBeVisible();
+    download = page.waitForEvent("download");
     await page.getByTestId("card-share").click();
     expect((await download).suggestedFilename()).toBe("echo-step-up-story.png");
-    await expect(page.getByTestId("card-note")).toHaveText("The card is in your downloads, ready to post.");
     // The bird's name off: the card and the file name leave it out.
     await page.getByRole("switch", { name: "Show Echo's name" }).click();
     await expect(page.getByTestId("card-preview")).toHaveAttribute("alt", "A big moment!");
@@ -3532,6 +3537,38 @@ test.describe("share cards (admin, phone)", () => {
     // An update that isn't a big moment has no card.
     await page.goto(`/flock/journeys/${id}/card?kind=moment&u=00000000-0000-4000-8000-000000009000`);
     await expect(page.getByTestId("card-unavailable")).toBeVisible();
+    await context.close();
+  });
+
+  test("on an iPhone, Save to Photos and Share hand the share sheet the PNG alone, so Save Image shows", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a4";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    await context.addInitScript(() => {
+      const w = window as unknown as { __shared: unknown[] };
+      w.__shared = [];
+      Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" });
+      Object.defineProperty(navigator, "canShare", { value: (d: ShareData) => !!d.files?.length });
+      Object.defineProperty(navigator, "share", {
+        value: async (d: ShareData) => {
+          w.__shared.push({ keys: Object.keys(d).sort(), files: (d.files ?? []).map((f) => ({ name: f.name, type: f.type, size: f.size })) });
+        },
+      });
+    });
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=00000000-0000-4000-8000-000000009001`);
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    await expect(page.getByTestId("card-save")).toHaveText("Save to Photos");
+    await expect(page.getByTestId("card-hint")).toHaveText("Save to Photos opens the share sheet. Tap Save Image to add the card to your Photos.");
+    await page.getByTestId("card-save").click();
+    await page.getByTestId("card-share").click();
+    const shared = await page.evaluate(() => (window as unknown as { __shared: { keys: string[]; files: { name: string; type: string; size: number }[] }[] }).__shared);
+    expect(shared).toHaveLength(2);
+    for (const s of shared) {
+      // No title, text or url alongside the file: those make iOS treat it as a document.
+      expect(s.keys).toEqual(["files"]);
+      expect(s.files).toHaveLength(1);
+      expect(s.files[0]).toMatchObject({ name: "echo-step-up-post.png", type: "image/png" });
+      expect(s.files[0].size).toBeGreaterThan(0);
+    }
     await context.close();
   });
 
