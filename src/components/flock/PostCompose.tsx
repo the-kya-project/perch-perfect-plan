@@ -11,9 +11,14 @@ import { useAvatarUrls, useMyProfile, useOwnBirdPhotoUrls, useOwnBirds, useRegio
 import { createPost, discardPostPhotos, editPost, uploadPostPhoto, useInvalidatePosts, useVetSigns, type FlockPost } from "@/lib/flockPostData";
 import { createPodPost, podKeys } from "@/lib/flockPods";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { vetNudgeTier, MAX_BODY, MAX_PHOTOS, MAX_TITLE, POST_SPACES, rateLimitKind, type PostRowSpace, type PostSpace, type RateKind, type VetTier } from "@/lib/flockPosts";
 import { challengeError, createChallengeEntry, useInvalidateChallenges, type Challenge, type ChallengePrompt } from "@/lib/flockChallenges";
 import { useFormInProgress } from "@/lib/formsInProgress";
+import { offersSaveToMoments } from "@/lib/flockPostMoments";
+import { saveFlockPostToMoments } from "@/lib/flockPostMoments.functions";
+import { localDateISO } from "@/lib/localDay";
+import { noteServerFnError } from "@/lib/saveErrors";
 
 export function rateMessage(t: TFunction, kind: RateKind): string {
   switch (kind) {
@@ -29,7 +34,9 @@ type Photo = { key: string; preview: string; path: string | null; failed?: boole
  *  Final-04-Post and Final-05-PostFilled), or edit your own (title and text).
  *  With `pod`, a check-in for a buddy pod: no "Post to" choice, and it posts
  *  only to that pod. With `challenge`, it writes a challenge entry instead
- *  (1.10): no space or title, the prompt it answers on top. */
+ *  (1.10): no space or title, the prompt it answers on top. A new post with
+ *  one of your birds attached can also be saved to that bird's moments
+ *  (backlog CR8, src/lib/flockPostMoments.ts). */
 export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: {
   initialSpace?: PostSpace;
   editing?: FlockPost;
@@ -57,7 +64,10 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
   const [title, setTitle] = useState(editing?.title ?? "");
   const [body, setBody] = useState(editing?.body ?? "");
   const [photos, setPhotos] = useState<Photo[]>([]);
-  const [bird, setBird] = useState<OwnBird | null>(null);
+  const [bird, setBirdState] = useState<OwnBird | null>(null);
+  // "Save to [bird]'s moments too": on by default, and on again for each bird picked.
+  const [saveToMoments, setSaveToMoments] = useState(true);
+  const setBird = (b: OwnBird | null) => { setBirdState(b); setSaveToMoments(true); };
   const [pickingBird, setPickingBird] = useState(false);
   const [nudge, setNudge] = useState<VetTier | null>(null);
   const [busy, setBusy] = useState(false);
@@ -65,6 +75,10 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
   const fileRef = useRef<HTMLInputElement>(null);
   const dirty = !!(body.trim() || title.trim() || photos.length);
   useFormInProgress(dirty && !busy);
+
+  const offerMoments = offersSaveToMoments({
+    editing: !!editing, pod: !!pod, challenge: !!challenge, birdId: bird?.id ?? null, ownedBirdIds: (ownBirds ?? []).map((b) => b.id),
+  });
 
   const uploading = photos.some((p) => !p.path && !p.failed);
   const canPost = body.trim().length > 0 && !busy && !uploading;
@@ -116,6 +130,15 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
         onDone({ space: "challenge", postId: r.postId, finished: r.finished });
       } else {
         const r = await createPost({ space, title, body, photoPaths: photos.flatMap((p) => (p.path ? [p.path] : [])), birdId: bird?.id ?? null, vetNudged });
+        if (offerMoments && saveToMoments && bird) {
+          // The post is up whatever happens here (spec §6, "Saving to moments").
+          try {
+            await saveFlockPostToMoments({ data: { postId: r.post_id, day: localDateISO() } });
+          } catch (e) {
+            noteServerFnError(e, "flock_post_moment");
+            toast.error(t("flock.posts.momentSaveError", "Your post is up. We couldn't save it to {{bird}}'s moments.", { bird: bird.name }));
+          }
+        }
         await invalidate();
         onDone({ space, postId: r.post_id });
       }
@@ -233,15 +256,24 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
             </div>
           )}
           {!editing && bird && (
-            <div className="flex items-center gap-2.5 rounded-[14px] p-3" style={{ background: K.mist, border: "1px solid var(--sage-100)" }} data-testid="attach-bird">
-              <BirdThumb name={bird.name} photo={birdPhotos[bird.id]} size={32} />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <b className="truncate text-[15px]">{bird.name}</b>
-                <span className="text-[12.5px]" style={{ color: K.quiet }}>{t("flock.posts.birdNamePhoto", "name and photo only")}</span>
-              </span>
-              <button type="button" onClick={() => setBird(null)} className="min-h-[40px] px-1 text-[14px] font-[600]" style={{ color: K.moss }} data-testid="attach-bird-remove">
-                {t("flock.posts.removeBird", "Remove")}
-              </button>
+            <div className="flex flex-col gap-2.5 rounded-[14px] p-3" style={{ background: K.mist, border: "1px solid var(--sage-100)" }} data-testid="attach-bird">
+              <div className="flex items-center gap-2.5">
+                <BirdThumb name={bird.name} photo={birdPhotos[bird.id]} size={32} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <b className="truncate text-[15px]">{bird.name}</b>
+                  <span className="text-[12.5px]" style={{ color: K.quiet }}>{t("flock.posts.birdNamePhoto", "name and photo only")}</span>
+                </span>
+                <button type="button" onClick={() => setBird(null)} className="min-h-[40px] px-1 text-[14px] font-[600]" style={{ color: K.moss }} data-testid="attach-bird-remove">
+                  {t("flock.posts.removeBird", "Remove")}
+                </button>
+              </div>
+              {offerMoments && (
+                <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 text-[15px]" data-testid="save-to-moments">
+                  <input type="checkbox" checked={saveToMoments} onChange={(e) => setSaveToMoments(e.target.checked)}
+                    className="size-6 shrink-0" style={{ accentColor: K.forest }} data-testid="save-to-moments-input" />
+                  {t("flock.posts.saveToMoments", "Save to {{bird}}'s moments too", { bird: bird.name })}
+                </label>
+              )}
             </div>
           )}
           {nudge && <VetNudgeCard tier={nudge} busy={busy} onPostAnyway={() => void submit(true)} />}

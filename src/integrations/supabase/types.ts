@@ -1082,6 +1082,7 @@ export type Database = {
           auto_generated: boolean
           bird_id: string
           created_at: string
+          flock_post_id: string | null
           id: string
           kind: string
           on_date: string | null
@@ -1093,6 +1094,7 @@ export type Database = {
           auto_generated?: boolean
           bird_id: string
           created_at?: string
+          flock_post_id?: string | null
           id?: string
           kind: string
           on_date?: string | null
@@ -1104,6 +1106,7 @@ export type Database = {
           auto_generated?: boolean
           bird_id?: string
           created_at?: string
+          flock_post_id?: string | null
           id?: string
           kind?: string
           on_date?: string | null

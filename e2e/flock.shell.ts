@@ -2146,10 +2146,44 @@ test.describe("posts, comments and reactions (admin, phone)", () => {
     await expect(card.getByTestId("attach-bird")).toHaveCount(0);
     await card.getByTestId("attach-bird-open").click();
     await page.locator(`[data-bird='${BIRD}']`).click();
+    // "Save to [bird]'s moments too" (CR8): your own bird, checked by default.
+    const saves: string[] = [];
+    let failSave = false;
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!(body.includes("postId") && !body.includes("postIds") && body.includes("day"))) return route.continue();
+      saves.push(body);
+      if (failSave) return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "nope" }) });
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { momentId: "m1", already: false } }) });
+    });
+    await expect(card.getByTestId("save-to-moments")).toHaveText("Save to Buzz's moments too");
+    await expect(card.getByTestId("save-to-moments-input")).toBeChecked();
     await page.getByTestId("post-body-input").fill("He walked right on the scale by himself this morning.");
     await page.getByTestId("composer-post").click();
     await expect(page).toHaveURL(/\/flock\?space=learn$/);
     expect(created(state, "flock_post_create")[0].args).toMatchObject({ p_space: "learn", p_bird_id: BIRD });
+    expect(saves).toHaveLength(1);
+
+    // Unchecked: the post goes up and nothing is saved to moments.
+    await page.goto("/flock/post/new");
+    await card.getByTestId("attach-bird-open").click();
+    await page.locator(`[data-bird='${BIRD}']`).click();
+    await card.getByTestId("save-to-moments-input").uncheck();
+    await page.getByTestId("post-body-input").fill("Second weigh-in of the week.");
+    await page.getByTestId("composer-post").click();
+    await expect(page).toHaveURL(/\/flock\?space=learn$/);
+    expect(saves).toHaveLength(1);
+
+    // A failed save leaves the post up and says so.
+    failSave = true;
+    await page.goto("/flock/post/new");
+    await card.getByTestId("attach-bird-open").click();
+    await page.locator(`[data-bird='${BIRD}']`).click();
+    await page.getByTestId("post-body-input").fill("Third weigh-in of the week.");
+    await page.getByTestId("composer-post").click();
+    await expect(page).toHaveURL(/\/flock\?space=learn$/);
+    await expect(page.getByText("Your post is up. We couldn't save it to Buzz's moments.")).toBeVisible();
+    expect(created(state, "flock_post_create")).toHaveLength(3);
     await context.close();
   });
 

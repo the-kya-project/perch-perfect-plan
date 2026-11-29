@@ -92,6 +92,21 @@ export function useFlockPost(id: string) {
   });
 }
 
+/** Whether your post was saved to its bird's moments (backlog CR8): the moment
+ *  linked by `moments.flock_post_id`, read through the care app's own moments
+ *  policy. Asked only for your own post with a bird attached. */
+export function usePostSavedToMoments(post: Pick<FlockPost, "post_id" | "bird_id" | "is_mine"> | null | undefined) {
+  return useQuery({
+    queryKey: [...postKeys.post(post?.post_id ?? ""), "moment"] as const,
+    enabled: !!post?.is_mine && !!post.bird_id,
+    staleTime: STALE,
+    queryFn: async (): Promise<boolean> => {
+      const rows = must(await sb.from("moments").select("id").eq("flock_post_id", post!.post_id).limit(1)) as { id: string }[];
+      return rows.length > 0;
+    },
+  });
+}
+
 export function useComments(type: CommentSubject, id: string) {
   return useQuery({
     queryKey: postKeys.comments(type, id),
