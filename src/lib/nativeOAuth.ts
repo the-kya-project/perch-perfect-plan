@@ -24,6 +24,7 @@ import i18next from "i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { isNativeApp, nativePlatform, nativePluginAvailable } from "./nativeApp";
 import { appReturnRedirect } from "./oauthAppReturn";
+import { rememberOAuthMode } from "./oauthMode";
 import { ABANDON_AFTER_MS, canUseWebFallback, nativeErrorOutcome, providerRoute, raceWatchdog, startWatchdog, type ProviderRoute, type SignInEnv, type SignInMode, type Watchdog } from "./nativeOAuthFlow";
 import { loadNativeBuildTags, trackNativeOAuth, type NativeOAuthEvent, type NativeOAuthProps } from "./nativeOAuthTrack";
 
@@ -501,6 +502,9 @@ function goTo(redirectTo: string): void {
 
 async function runSignIn(a: Attempt, redirectTo: string): Promise<void> {
   const { provider } = a;
+  // For owner_signup's `mode` if this turns out to be a new account: the
+  // event is sent after the round trip, from the signed-in layout.
+  rememberOAuthMode(a.mode, provider);
   if (!isNativeApp()) {
     const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } });
     if (error) {

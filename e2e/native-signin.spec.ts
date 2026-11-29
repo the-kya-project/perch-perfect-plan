@@ -85,6 +85,9 @@ for (const mode of ["signin", "signup"] as const) {
       // Not an error card: the note is the whole message, and Google still works.
       await expect(page.getByText(wording(locale_, "auth.appleSignInDidNotWork"))).toHaveCount(0);
       await expect(google(page, locale_)).toBeEnabled();
+      // The tap remembered which form it came from, for owner_signup's `mode`.
+      const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("kya:oauth_mode") ?? "null"));
+      expect(stored).toMatchObject({ mode, provider: "apple" });
       expectClean(problems, `unavailable on tap ${mode} (${locale_})`);
     });
   });

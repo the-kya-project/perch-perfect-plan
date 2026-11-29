@@ -122,4 +122,29 @@ await check("a token stops the clock: a slow exchange after it is not abandoned"
   assert.equal(wd.didFire, false);
 });
 
+console.log("owner_signup's mode, kept across the round trip");
+const M = await import("@/lib/oauthMode");
+const NOW = 1_800_000_000_000;
+const stored = (mode: unknown, at: unknown) => JSON.stringify({ mode, provider: "apple", at });
+await check("a fresh signin or signup comes back as stored", () => {
+  assert.equal(M.parseOAuthMode(stored("signin", NOW - 1000), NOW), "signin");
+  assert.equal(M.parseOAuthMode(stored("signup", NOW - 29 * 60_000), NOW), "signup");
+});
+await check("older than 30 minutes, from the future, or malformed: nothing", () => {
+  assert.equal(M.parseOAuthMode(stored("signup", NOW - 31 * 60_000), NOW), null);
+  assert.equal(M.parseOAuthMode(stored("signup", NOW + 60_000), NOW), null);
+  assert.equal(M.parseOAuthMode(stored("login", NOW), NOW), null);
+  assert.equal(M.parseOAuthMode(stored("signup", "yesterday"), NOW), null);
+  assert.equal(M.parseOAuthMode("not json", NOW), null);
+  assert.equal(M.parseOAuthMode(null, NOW), null);
+});
+await check("the 30 minutes match applyOAuthAttribution's fresh sign-up window", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync("src/lib/attribution.ts", "utf8");
+  assert.ok(src.includes("const FRESH_SIGNUP_WINDOW_MS = 30 * 60 * 1000"), "attribution's window changed: change OAUTH_MODE_MAX_AGE_MS too");
+  assert.equal(M.OAUTH_MODE_MAX_AGE_MS, 30 * 60 * 1000);
+  assert.ok(/const mode = takeOAuthMode\(\);[\s\S]{0,400}track\("owner_signup"/.test(src), "owner_signup reads the mode");
+  assert.ok(readFileSync("src/lib/nativeOAuth.ts", "utf8").includes("rememberOAuthMode(a.mode, provider)"), "sign-in remembers the mode");
+});
+
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);
