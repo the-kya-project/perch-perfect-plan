@@ -50,9 +50,9 @@ export async function newContext(browser: Browser, opts: BrowserContextOptions =
 // The community's own chunks: Flock*-* components (except FlockHealthDuo,
 // the care app's all-birds health view), SpacesSheet-*, and every flock.*
 // route chunk (flock-*, flock.you.edit-*, flock.members.$userId-*, ...).
-const FLOCK_CHUNK = /\/assets\/(?!FlockHealthDuo)(Flock\w+|SpacesSheet|LibraryParts|AdminOnly|admin\.library\w*(\.[\w$-]+)*|flock\w*(\.[\w$-]+)*)-[\w-]+\.js(\?|$)/;
+const FLOCK_CHUNK = /\/assets\/(?!FlockHealthDuo)(Flock\w+|SpacesSheet|Library(?:Parts|Filters)|AdminOnly|admin\.library\w*(\.[\w$-]+)*|flock\w*(\.[\w$-]+)*)-[\w-]+\.js(\?|$)/;
 // Flock-only RPCs. flock_enabled is the gate itself and is allowed.
-const FLOCK_RPC = /\/rest\/v1\/rpc\/(founding_status|admin_founding_claims|is_flock_member|admin_grant_entitlement|admin_revoke_entitlement|admin_set_flock_ui|admin_set_flock_opens_at|flock_visible_birds|flock_member_profile|flock_chapter|flock_chapter_members|flock_my_setup|flock_library_search|flock_library_resource|flock_library_series|flock_my_access|flock_agree|flock_join|admin_set_flock_members_open)\b/;
+const FLOCK_RPC = /\/rest\/v1\/rpc\/(founding_status|admin_founding_claims|is_flock_member|admin_grant_entitlement|admin_revoke_entitlement|admin_set_flock_ui|admin_set_flock_opens_at|flock_visible_birds|flock_member_profile|flock_chapter|flock_chapter_members|flock_my_setup|flock_library_search|flock_library_search_many|flock_library_resource|flock_library_series|flock_my_access|flock_agree|flock_join|admin_set_flock_members_open)\b/;
 const FLOCK_TABLE = /\/rest\/v1\/(flock_settings|flock_profiles|flock_shown_birds|member_profiles|regions|entitlements|user_roles|founding_claims|library_resources|library_videos|flock_agreements)\b|\/storage\/v1\/object\/(?:sign\/|authenticated\/|public\/)?flock-library\//;
 
 export type FlockLeak = { url: string; why: string };
@@ -180,6 +180,8 @@ export async function readLibraryDirectly(supabaseUrl: string, apikey: string, t
     call("table: every row", "/rest/v1/library_resources?select=id,title,status"),
     call("table: the fixture", `/rest/v1/library_resources?select=id&id=eq.${LIBRARY_FIXTURE.id}`),
     call("search", "/rest/v1/rpc/flock_library_search", { method: "POST", body: "{}" }),
+    // Several types and subjects (20261129073000_flock_library_search_many).
+    call("search, several filters", "/rest/v1/rpc/flock_library_search_many", { method: "POST", body: JSON.stringify({ p_types: ["guide", "checklist", "video", "link"], p_sort: "newest" }) }),
     call("one resource", "/rest/v1/rpc/flock_library_resource", { method: "POST", body: JSON.stringify({ p_id: LIBRARY_FIXTURE.id }) }),
     // Library videos (20261129003000_flock_library_videos): a series, and the
     // uploads table, which no app user can read at all.

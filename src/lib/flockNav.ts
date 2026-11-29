@@ -89,6 +89,27 @@ export function resourceTypeFor(type: LibraryType): LibraryResourceType | null {
 }
 export type LibrarySubject = "foraging" | "diet" | "training" | "hormones" | "conservation";
 export const LIBRARY_SUBJECTS: LibrarySubject[] = ["foraging", "diet", "training", "hormones", "conservation"];
+/** The Filters sheet's types (backlog CR9): every type chip but "all". */
+export type LibraryFilterType = Exclude<LibraryType, "all">;
+export const LIBRARY_FILTER_TYPES: LibraryFilterType[] = ["guides", "checklists", "videos", "links"];
+/** The Library's sorts (flock_library_search_many's p_sort). */
+export type LibrarySort = "newest" | "oldest" | "az";
+export const LIBRARY_SORTS: LibrarySort[] = ["newest", "oldest", "az"];
+
+/** Several allowed values from one URL param ("guides,videos"), in the list's
+ *  own order with repeats and unknown values dropped. An old single value
+ *  ("?type=videos") reads as a list of one; nothing allowed is undefined. */
+export function pickList<T extends string>(value: unknown, allowed: readonly T[]): T[] | undefined {
+  const parts = Array.isArray(value) ? value : typeof value === "string" ? value.split(",") : [];
+  const have = new Set(parts.filter((p): p is string => typeof p === "string").map((p) => p.trim()));
+  const out = allowed.filter((a) => have.has(a));
+  return out.length > 0 ? out : undefined;
+}
+
+/** A list back into one URL param, or nothing when it's empty. */
+export function listParam<T extends string>(values: readonly T[] | undefined): string | undefined {
+  return values && values.length > 0 ? values.join(",") : undefined;
+}
 
 /** One allowed value from a URL search param, else the default (bad or old
  *  links never break a screen). */
