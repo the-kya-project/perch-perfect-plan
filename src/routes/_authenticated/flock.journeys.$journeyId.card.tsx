@@ -11,6 +11,8 @@ import { getShareCardMedia, getShareCardStill } from "@/lib/shareCardMedia.funct
 import { pickStartingItem, type ShareCardItem } from "@/lib/shareCardMedia";
 import { ShareCardImageRow, ShareCardImageSheet } from "@/components/flock/ShareCardImagePicker";
 import { stillFromVideoFile, type CardPicture } from "@/lib/shareCardPicture";
+import { ShareCardFraming } from "@/components/flock/ShareCardFraming";
+import { DEFAULT_FRAMING, isDefaultFraming, type Framing } from "@/lib/cardFraming";
 import { possessive, skillInSentence } from "@/lib/journeys";
 import { CARD_SIZES, canMakeJourneyCard, cardFileName, renderJourneyCard, type CardKind, type CardSize, type CardText } from "@/lib/journeyCard";
 import { toast } from "sonner";
@@ -77,6 +79,11 @@ function ShareCard() {
     queryFn: () => getShareCardMedia({ data: { shareCardBirdId: birdId! } }),
   });
   const [picture, setPicture] = useState<CardPicture | null>(null);
+  // Framing (PR 2): one per size, back to the default whenever the picture changes.
+  const [framings, setFramings] = useState<Record<CardSize, Framing>>({ post: DEFAULT_FRAMING, story: DEFAULT_FRAMING });
+  const [framingOpen, setFramingOpen] = useState(false);
+  const pictureId = picture ? (picture.from === "record" ? picture.item.key : picture.url) : null;
+  useEffect(() => { setFramings({ post: DEFAULT_FRAMING, story: DEFAULT_FRAMING }); }, [pictureId]);
   const [picking, setPicking] = useState(false);
   const [rollFailed, setRollFailed] = useState(false);
   useEffect(() => {
@@ -178,14 +185,15 @@ function ShareCard() {
       };
     }
   }
-  const key = card ? JSON.stringify([size, card.text, card.photos.map((p) => (p ? `${p.length}:${p.slice(-80)}` : null))]) : "";
+  const framing = framings[size];
+  const key = card ? JSON.stringify([size, card.text, card.photos.map((p) => (p ? `${p.length}:${p.slice(-80)}` : null)), compare || isDefaultFraming(framing) ? null : framing]) : "";
 
   useEffect(() => {
     if (!card || !pictureSettled) return;
     let gone = false;
     let url: string | null = null;
     setFailed(false);
-    renderJourneyCard({ kind, size, photos: card.photos, text: card.text })
+    renderJourneyCard({ kind, size, photos: card.photos, text: card.text, framing: compare ? undefined : framing })
       .then((made) => {
         if (gone) return;
         url = URL.createObjectURL(made);
@@ -258,7 +266,8 @@ function ShareCard() {
               : failed && <p role="alert" className="m-0 p-4 text-[14px] text-white">{t("flock.journeys.shareCard.failed", "We couldn't make the card. Try again in a moment.")}</p>}
           </div>
           {pickable && (
-            <ShareCardImageRow picture={picture} birdName={birdName} onChange={() => setPicking(true)} />
+            <ShareCardImageRow picture={picture} birdName={birdName} onChange={() => setPicking(true)}
+              onAdjust={card?.photos[0] ? () => setFramingOpen(true) : undefined} />
           )}
           {rollFailed && (
             <p role="alert" className="m-0 text-[14px]" style={{ color: K.ink }} data-testid="card-image-failed">
@@ -295,6 +304,11 @@ function ShareCard() {
             </p>
           )}
         </div>
+      )}
+      {pickable && card && (
+        <ShareCardFraming open={framingOpen} kind={kind} text={card.text} size={size} onSize={setSize}
+          pictureUrl={card.photos[0] ?? null} framings={framings}
+          onFraming={(s, f) => setFramings((old) => ({ ...old, [s]: f }))} onClose={() => setFramingOpen(false)} />
       )}
       {pickable && (
         <ShareCardImageSheet open={picking} items={media ?? []} loading={mediaLoading} birdName={birdName}
