@@ -1,4 +1,4 @@
-import { nativePlatform } from "@/lib/nativeApp";
+import { isNativeApp, nativePlatform, nativePluginAvailable } from "@/lib/nativeApp";
 
 // Saving and sharing a file the app made (a share card today; a video card
 // later). Everything here takes a generic file: a blob, its name and its type,
@@ -81,6 +81,17 @@ export function nativePhotoSaveAvailable(): boolean {
 async function nativeSaveToPhotos(f: ShareableFile): Promise<SaveOutcome> {
   void f;
   throw new Error("No photo-library plugin in this build.");
+}
+
+/** True in the iOS app builds that can't save to Photos: everything before
+ *  1.3.0. Those builds have no photo permission text
+ *  (NSPhotoLibraryAddUsageDescription), and without it iOS leaves Save Image
+ *  out of the share sheet (it shows Print instead; checked in the iOS
+ *  Simulator, Nov 2026). Builds from 1.3.0 carry the text and the media
+ *  plugin, so the plugin's presence tells them apart. Safari and the PWA have
+ *  their own permission, so this is false there. Read after mount. */
+export function saveUnavailableHere(): boolean {
+  return isNativeApp() && nativePlatform() === "ios" && !nativePluginAvailable("Media");
 }
 
 /** How "Save to Photos" works here: straight to Photos in a native build that

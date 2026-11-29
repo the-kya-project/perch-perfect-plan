@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-29 EST · Share cards: Share only in today's iOS app (asked for by Brittany)
+- **Built:** in the iOS app before 1.3.0, the share card screen now shows one Share button and no "Save to Photos" or "Tap Save Image…" line, because those builds can't offer Save Image (no photo permission text; see `docs/share-card-save-to-photos.md`). Builds from 1.3.0 carry the media plugin, and that's how the page tells them apart; they show both buttons again. Safari, the PWA, desktop and Android are unchanged. No new copy.
+- **PR:** [#610](https://github.com/the-kya-project/perch-perfect-plan/pull/610)
+- **Outcome:** Held for Brittany's word to merge (a change current users see in the app).
+- **Problems:** none. #609 changes the same helper file and will need a small merge after this lands.
+
 ### 2026-11-29 EST · Share cards: Android saves that survive an uninstall (plan update, asked for by Brittany)
 - **Built:** I updated the native plan in `docs/share-card-save-to-photos.md` after Brittany said Android cards must not be deleted when the app is uninstalled. I found a maintained plugin, `@capgo/capacitor-file-sharer` (Capgo, the same people as our sign-in plugin). It saves images to the shared Pictures folder and videos to Movies, through Android's standard MediaStore, in a "Kya & Co." folder, with no permission on Android 10 and later. It also does Android's share menu, so `@capacitor/share` is no longer needed. iPhone stays on `@capacitor-community/media` (add-only access). On Android 9 and below the plan opens the share menu instead and removes the storage permission, so nobody is ever prompted. PostHog shows all 24 Android app users in the last 90 days on Android 11 or later. The plan adds two tests: web routing, and a native guard that fails if a plugin update changes where cards go or adds a photo-reading permission. Nothing was installed and no native file was changed.
 - **PR:** [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) (same PR)
