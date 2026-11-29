@@ -8,7 +8,8 @@
 //   Filters: every chip row and Chapter's sub-tabs change the selection and the
 //   URL; the Library search reaches the URL.
 //   Header and Add something: the menu tile, wordmark and Updates bell (its dot
-//   follows unread notifications); the sheet's focus, Escape and Close.
+//   follows unread notifications); the sheet's focus, Escape and Close, and
+//   its three rows (CR6: Weigh & check, Post to the community, journey update).
 //   Duo / wide: the five Community items sit in the side column, no care tabs.
 //   Non-admins: every /flock URL sends them Home, and no Community code loads.
 import { test, expect, type Browser, type BrowserContext, type Page, type Route } from "@playwright/test";
@@ -1879,6 +1880,63 @@ test.describe("journeys: pages, the Journeys tab, following and Today (admin, ph
     await page.getByTestId("your-journey").click();
     await expect(page).toHaveURL(/\/flock\/journeys\/start/);
     await context.close();
+  });
+
+  test("Add something (CR6): Weigh & check goes to care's /check, Post carries the Feed's space, and the journey row follows your open journeys", async ({ browser, baseURL }) => {
+    const spin = { id: "00000000-0000-4000-8000-0000000074a2", birdName: "Willow", slug: "spin", done: 0 };
+    // One open journey: straight to its update; the Feed's space goes to New post.
+    let o = await open(browser, baseURL!, { admin: true, journeys: { seed: [mine, { ...mango, following: true }] } });
+    await o.page.goto("/flock?space=good");
+    await o.page.getByRole("button", { name: "Add something" }).click();
+    let sheet = o.page.getByRole("dialog", { name: "Add something" });
+    await expect(sheet.getByRole("link")).toHaveCount(3);
+    await expect(sheet.getByTestId("add-check")).toContainText("Weigh & check your flock");
+    await expect(sheet.getByTestId("add-check")).toContainText("Opens your daily check for all your birds");
+    await expect(sheet.getByTestId("add-check")).toHaveAttribute("href", "/check");
+    await expect(sheet.getByTestId("add-post")).toContainText("Post to the community");
+    await expect(sheet.getByTestId("add-post")).toContainText("Share a win, ask a question, or say hello");
+    await expect(sheet.getByTestId("add-post")).toHaveAttribute("href", "/flock/post/new?space=good");
+    const journey = sheet.getByTestId("add-journey");
+    await expect(journey).toContainText("Post a journey update");
+    // Only your own open journeys (Mango is someone else's).
+    await expect(journey.getByTestId("add-row-line")).toHaveText("Echo · Step up");
+    await expect(journey).toHaveAttribute("href", `/flock/journeys/${mine.id}/post`);
+    // Weigh & check leaves the Community and stays in care.
+    await sheet.getByTestId("add-check").click();
+    await expect(o.page).toHaveURL(/\/check(\?|$)/);
+    expect(await o.page.evaluate(() => localStorage.getItem("kya_mode"))).toBe("care");
+    // On the whole Feed (no space), New post opens with nothing preselected.
+    await o.page.goto("/flock");
+    await o.page.getByRole("button", { name: "Add something" }).click();
+    await expect(o.page.getByRole("dialog", { name: "Add something" }).getByTestId("add-post")).toHaveAttribute("href", "/flock/post/new");
+    await o.context.close();
+
+    // Several: the row opens one choice per journey, each to its update.
+    o = await open(browser, baseURL!, { admin: true, journeys: { seed: [mine, spin] } });
+    await o.page.goto("/flock/library");
+    await o.page.getByRole("button", { name: "Add something" }).click();
+    sheet = o.page.getByRole("dialog", { name: "Add something" });
+    const row = sheet.getByTestId("add-journey");
+    await expect(row.getByTestId("add-row-line")).toContainText("Echo · Step up");
+    await expect(row.getByTestId("add-row-line")).toContainText("Willow · Spin");
+    await expect(row).toHaveAttribute("aria-expanded", "false");
+    await row.click();
+    await expect(row).toHaveAttribute("aria-expanded", "true");
+    const choices = sheet.getByTestId("add-journey-choices").locator("[data-journey]");
+    await expect(choices).toHaveCount(2);
+    await sheet.locator(`[data-journey='${spin.id}']`).click();
+    await expect(o.page).toHaveURL(new RegExp(`/flock/journeys/${spin.id}/post`));
+    await o.context.close();
+
+    // None open: "Start a journey".
+    o = await open(browser, baseURL!, { admin: true, journeys: { seed: [mango] } });
+    await o.page.goto("/flock/journeys");
+    await o.page.getByRole("button", { name: "Add something" }).click();
+    sheet = o.page.getByRole("dialog", { name: "Add something" });
+    await expect(sheet.getByTestId("add-journey")).toHaveText("Start a journey");
+    await sheet.getByTestId("add-journey").click();
+    await expect(o.page).toHaveURL(/\/flock\/journeys\/start/);
+    await o.context.close();
   });
 
   test("comments on a big-moment card: the journey in the header, the comment saved on the update", async ({ browser, baseURL }) => {
