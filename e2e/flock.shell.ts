@@ -3572,6 +3572,38 @@ test.describe("share cards (admin, phone)", () => {
     await context.close();
   });
 
+  test("in the iOS app before 1.3.0 (no photo permission, so no Save Image), only Share shows; 1.3.0 shows both", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a5";
+    for (const hasMedia of [false, true]) {
+      const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+      await context.addInitScript((media: boolean) => {
+        const w = window as unknown as { __shared: unknown[]; Capacitor?: unknown };
+        w.__shared = [];
+        Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KyaApp" });
+        Object.defineProperty(navigator, "canShare", { value: (d: ShareData) => !!d.files?.length });
+        Object.defineProperty(navigator, "share", { value: async (d: ShareData) => { w.__shared.push(Object.keys(d)); } });
+        // Only what the share card reads: platform and which plugins this build has.
+        // @capacitor/core fills these in on window.Capacitor when it loads, so the stub ignores writes to them.
+        const fixed: Record<string, unknown> = { isNativePlatform: () => true, getPlatform: () => "ios", isPluginAvailable: (n: string) => media && n === "Media" };
+        const cap = {};
+        for (const [k, v] of Object.entries(fixed)) Object.defineProperty(cap, k, { get: () => v, set: () => {}, enumerable: true });
+        Object.defineProperty(window, "Capacitor", { get: () => cap, set: () => {}, configurable: true });
+      }, hasMedia);
+      await page.goto(`/flock/journeys/${id}/card?kind=moment&u=00000000-0000-4000-8000-000000009001`);
+      await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+      await expect(page.getByTestId("card-share")).toHaveText("Share");
+      if (!hasMedia) {
+        await expect(page.getByTestId("card-save")).toHaveCount(0);
+        await expect(page.getByTestId("card-hint")).toHaveCount(0);
+        await page.getByTestId("card-share").click();
+        await expect.poll(() => page.evaluate(() => (window as unknown as { __shared: string[][] }).__shared)).toEqual([["files"]]);
+      } else {
+        await expect(page.getByTestId("card-save")).toHaveText("Save to Photos");
+      }
+      await context.close();
+    }
+  });
+
   test("a finished journey: the card from the journey page", async ({ browser, baseURL }) => {
     const id = "00000000-0000-4000-8000-0000000074a2";
     const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Willow", slug: "spin", done: 5, status: "finished" }] } });
