@@ -31,75 +31,127 @@ Nothing below is installed or changed yet. This needs a new App Store build and 
 ### What it does
 
 1. **Save to Photos saves straight to the photo library** in the iOS and Android apps, for images (PNG now) and videos (MP4, for the video share cards). There's no share sheet, and the app shows "Saved to your Photos."
-2. **iOS asks only for "Add Photos Only" access** (write-only). It never asks to see the person's library.
-3. **Share works in the Android app.** It opens Android's own share menu with the card (image or video) attached. Today it does nothing.
-4. **Older app versions keep working.** People who haven't updated get exactly what #606 gives them. On iOS that's the share sheet with Save Image. On Android, nothing changes, because the old builds can't be fixed from the web.
-5. **If someone says no to photo access,** the app explains where to allow it in Settings, with the approved copy, rather than failing silently.
+2. **On Android, saved cards stay when the app is uninstalled,** like any other picture. Images go to a "Kya & Co." album in the shared Pictures folder, and videos go to "Kya & Co." in the shared Movies folder.
+3. **iOS asks only for "Add Photos Only" access** (write-only). It never asks to see the person's library.
+4. **Share works in the Android app.** It opens Android's own share menu with the card (image or video) attached. Today it does nothing.
+5. **The app never asks to read photos,** on either platform.
+6. **Older app versions keep working.** People who haven't updated get exactly what #606 gives them. On iOS that's the share sheet with Save Image. On Android, nothing changes, because the old builds can't be fixed from the web.
+7. **If someone says no to photo access** (iOS), the app explains where to allow it in Settings, with the approved copy, rather than failing silently.
 
 ### Recommended plugins
 
 | Job | Plugin | Why |
 |---|---|---|
-| Save an image or video to Photos (iOS and Android) | **`@capacitor-community/media`** (9.1.0) | One plugin for both photos (`savePhoto`) and videos (`saveVideo`) on both platforms, so video cards need nothing new. It supports Capacitor 8 (we're on 8.5.3). It ships a `Package.swift`, which our iOS project needs (it uses Swift Package Manager, `ios/App/CapApp-SPM`). On iOS, saving without an album asks for **add-only** access when `Info.plist` has only `NSPhotoLibraryAddUsageDescription`. It's maintained by the Capacitor community and was updated Nov 23, 2026. |
-| Share a file in the Android app | **`@capacitor/share`** (8.0.3, official) | Ionic's own plugin. It opens Android's share menu with real files attached, and it also ships a `Package.swift`. |
-| Hand the file from the web page to the native side | **`@capacitor/filesystem`** (8.1.6, official) | Writes the card to the app's cache folder, so the save and share plugins get a file path instead of one huge text string. This matters for videos (see "Risks"). |
+| **iPhone:** save an image or video to Photos | **`@capacitor-community/media`** (9.1.0) | Saves photos (`savePhoto`) and videos (`saveVideo`). With no album named and only `NSPhotoLibraryAddUsageDescription` in `Info.plist`, iOS asks for **add-only** access. It supports Capacitor 8 (we're on 8.5.3) and ships a `Package.swift`, which our iOS project needs (it uses Swift Package Manager, `ios/App/CapApp-SPM`). Maintained by the Capacitor community. |
+| **Android:** save an image or video to Photos, and share it | **`@capgo/capacitor-file-sharer`** (8.1.18) | Its `save()` uses Android's standard MediaStore approach: images go into the shared Pictures collection and videos into Movies, in a folder we name (`android.relativePath`), so they survive an uninstall. On Android 10 and later it needs **no permission at all**. Its `share()` opens Android's share menu with a real file attached, so it covers Share too, and we don't need `@capacitor/share`. It works with Capacitor 8 and ships a `Package.swift`. It's from Capgo, who also make the sign-in plugin we already use (`@capgo/capacitor-social-login`), and it was last published Nov 12, 2026. License MPL-2.0, which is fine for using it as it is. |
+| Hand the file from the web page to the native side | **`@capacitor/filesystem`** (8.1.6, official) | Writes the card to the app's cache folder, so the plugins get a file path instead of one huge text string. This matters for videos (see "Risks"). |
 
-**Not recommended:** writing our own native code (as we did for the Duo bridge). It would give the best Android result (see the first risk below), but it's code we'd have to maintain ourselves, with no engineer.
+**How the two save plugins compare on Android:**
 
-**On iOS, Share stays as it is** (the web share sheet with the file alone, from #606). It already works, including for videos, and it works on old builds too. Only Android gets native sharing.
+| | `@capacitor-community/media` | `@capgo/capacitor-file-sharer` |
+|---|---|---|
+| Where Android saves | The app's own media folder (`Android/media/<app>/…`) | The shared Pictures and Movies folders, through MediaStore |
+| Kept after uninstall | **No**, Android deletes the folder | **Yes** |
+| Permission on Android 10+ | None | None |
+| Album / folder name | Yes (`createAlbum`) | Yes (`android.relativePath`, e.g. `Pictures/Kya & Co.`) |
+| Images and MP4 | Yes | Yes (picked from the file's type) |
+| Share menu | No | Yes |
+| Android 9 and below | Saves without a permission (app folder) | Writes to the public folder, but doesn't ask for the storage permission it needs, doesn't use our folder name, and doesn't tell the gallery about the file. See below |
+
+So on Android, file-sharer does what you want and the media plugin doesn't. On iPhone, file-sharer's `save()` only opens the share sheet, so it can't save to Photos itself. **iPhone stays on `@capacitor-community/media`,** and Android uses file-sharer.
+
+**Plugins I ruled out:**
+- `@capgo/capacitor-photo-library` asks to read the photo library (`READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO`), which Google restricts.
+- `@odion-cloud/capacitor-mediastore` supports only Capacitor 6, was last updated June 2025 and has no `Package.swift`.
+- `@agorapulse/capacitor-mediastore` and `@cotecna/capacitor-mediastore` haven't been updated since 2023 and 2024.
+
+**Our own Android code isn't needed,** because a maintained plugin covers it. If file-sharer were ever abandoned, the fallback is one small Kotlin file doing the same MediaStore save (about 60 lines), with a test. We'd only write that then.
+
+### Android 9 and below (the storage permission)
+
+- **Who it affects:** nobody today. In PostHog, the Android app was used by 24 people in the last 90 days (Nov 2026), all on Android 11 or later (11, 12, 13, 15, 16, 17). No one used it on Android 9 or below. The app supports Android 7 and up (`minSdkVersion 24`). Two people opened the website in a browser on Android 7 and 9, but this change is only for the app.
+- **What Android 9 and below would need:** saving to the shared Pictures folder there needs the "storage" permission (`WRITE_EXTERNAL_STORAGE`), with a system prompt. **Android writes that prompt and we can't change it.** It reads roughly "Allow Kya & Co. to access photos, media, and files on your device?" with Deny and Allow. It sounds broader than what we do, which is a reason to avoid it.
+- **Recommendation: no prompt.** On Android 9 and below, Save to Photos opens the share menu instead. Most phones list Google Photos or Gallery there ("Upload to Photos"). We also remove the plugin's `WRITE_EXTERNAL_STORAGE` line from the final app (`tools:node="remove"` in our `AndroidManifest.xml`). Then the Play listing shows no storage permission and nobody is ever asked. If old phones ever matter, we can revisit.
+- **Copy:** this needs no new wording. The approved "Saved to your Photos." shows on Android 10 and later, and on 9 and below the share menu opens. Android shows no permission prompt and has no permission text for us to write.
+
+### The app never asks to read photos
+
+- **iOS:** only `NSPhotoLibraryAddUsageDescription` (add-only). Never `NSPhotoLibraryUsageDescription`, and never `getAlbums()`, which would ask for full access.
+- **Android:** no `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `READ_MEDIA_VISUAL_USER_SELECTED` or `READ_EXTERNAL_STORAGE`. The packages ask for none of them. I checked the published Android manifests: media 9.1.0 adds nothing, and file-sharer 8.1.18 adds only `WRITE_EXTERNAL_STORAGE` for Android 9 and below, which we remove. The guard test below fails the build if any of them appears.
 
 ### How the web code changes
 
 In `src/lib/shareFile.ts` (the off placeholder from #606):
 
-- `nativePhotoSaveAvailable()` becomes `isNativeApp() && nativePluginAvailable("Media")`.
+- **Writing the file:** first, write the blob to the app's cache folder with Filesystem, in chunks (`writeFile`, then `appendFile` about 1 MB at a time). That way a long video never has to exist as one giant string. Delete it afterwards.
+- `nativePhotoSaveAvailable()` is true when:
+  - **iOS:** `nativePluginAvailable("Media")`.
+  - **Android 10+:** `nativePluginAvailable("FileSharer")`. Check the registered name in `capacitor.config.json` when building.
 - `nativeSaveToPhotos(file)`:
-  1. Writes the blob to the cache folder with Filesystem, in chunks (`writeFile`, then `appendFile` about 1 MB at a time), so a long video never has to exist as one giant string.
-  2. Calls `Media.savePhoto({ path })` for images or `Media.saveVideo({ path })` for videos, picked from the file's type.
-     - **iOS:** no `albumIdentifier`. That's what keeps the access add-only. Never call `getAlbums()` on iOS, because that would ask for full library access.
-     - **Android:** the plugin needs an album. On first use, create one called "Kya & Co." (`createAlbum`), then find its identifier with `getAlbums()`.
-  3. Deletes the cache file and returns `"saved_photos"`.
-  4. Returns `"denied"` when the plugin reports that the person refused access. The screen then shows "Kya & Co. can't add photos yet" with the Settings steps. Any other error falls back to the share sheet (iOS) or the download, as today.
-- New `nativeShareAvailable()` = Android app with `nativePluginAvailable("Share")`. When it's true, `shareFile()` writes the file to the cache folder and calls `Share.share({ files: [uri] })`, with no title or text. The Android app's Save button then reads "Save to Photos" instead of "Save image".
-- Every call stays behind those `nativePluginAvailable` checks. Web code reaches every installed build at once, and calling a plugin a build doesn't have fails with "not implemented".
-- Tests: the unit and e2e tests stub the plugins (present, missing, denied) and check that each route is picked for each case, including MP4.
+  - **iOS:** `Media.savePhoto({ path })` for images, `Media.saveVideo({ path })` for videos, with no `albumIdentifier` (that keeps it add-only). If the person said no, it returns `"denied"`, and the screen shows "Kya & Co. can't add photos yet" with the Settings steps.
+  - **Android 10+:** `FileSharer.save({ path, filename, contentType, android: { relativePath: "Pictures/Kya & Co." } })`, or `"Movies/Kya & Co."` for video.
+  - Either way it returns `"saved_photos"`, so the screen says "Saved to your Photos." Any other error falls back to the share route below.
+- **Share in the Android app** (any Android version, plugin present): `FileSharer.share({ path, filename, contentType })`, with no title or text. On Android 9 and below this is also what Save to Photos does.
+- **iPhone Share** stays the web share sheet with the file alone (#606). It already works, including for videos, and on old builds too.
+- **Labels:** the Android app's Save button reads "Save to Photos" (not "Save image") once file-sharer is present.
+- **Guards:** every call stays behind those `nativePluginAvailable` checks. Web code reaches every installed build at once, and calling a plugin a build doesn't have fails with "not implemented".
 
 The web part can merge before the store builds are approved. Until people update, the checks are false and nothing changes for them.
 
+### Tests, so a future agent can tell if it breaks
+
+- **Web routing** (`scripts/share-file.test.ts`, `npm run test:share-file`, run in the iPhone hydration job): with the plugins stubbed as present, missing or refusing, on iOS, Android 9 and Android 10+, for PNG and MP4, it checks:
+  - which route is picked;
+  - that iOS never passes an album;
+  - that Android passes `Pictures/Kya & Co.` or `Movies/Kya & Co.`;
+  - that the share sheet never gets a title or text.
+- **Native guard** (`scripts/native-media.test.ts`, `npm run test:native-media`, also in CI). It reads the installed packages and our native files, and fails with a plain message when:
+  - a plugin version isn't the exact one we tested (the versions are pinned, not `^`);
+  - file-sharer's Android save stops using MediaStore with `RELATIVE_PATH` and `IS_PENDING` (an update could quietly change where cards go);
+  - any plugin's Android manifest adds a `READ_MEDIA_*` or `READ_EXTERNAL_STORAGE` permission;
+  - our `AndroidManifest.xml` loses the `tools:node="remove"` line for `WRITE_EXTERNAL_STORAGE`;
+  - `Info.plist` gains `NSPhotoLibraryUsageDescription` or loses `NSPhotoLibraryAddUsageDescription`.
+- **After building** (part of the steps below, since CI doesn't build the app): check that the merged Android manifest has no `READ_MEDIA`, `EXTERNAL_STORAGE`, `AD_ID` or `ADSERVICES` entries.
+- **On a phone:** checking that the card really lands in the gallery has to be done on a device (the steps below).
+
 ### Native file changes
 
-- `package.json`: add `@capacitor-community/media`, `@capacitor/share` and `@capacitor/filesystem`.
-- `ios/App/App/Info.plist`: add `NSPhotoLibraryAddUsageDescription` = "Kya & Co. saves the cards you make to your Photos." (approved). Do **not** add `NSPhotoLibraryUsageDescription`, which is full access.
-- `ios/App/CapApp-SPM/Package.swift` and `ios/App/App/capacitor.config.json`: rewritten by `npx cap sync ios`. Never edit them by hand.
-- Android: **no new permission and no permission prompt.** The plugin saves to the app's own media folder, which needs no permission on any Android version we support (7 and up). That means no Android permission wording is needed. If testing shows otherwise, the wording uses the same meaning as iOS. `android/app/src/main/res/xml/file_paths.xml` already shares the cache folder, which `@capacitor/share` needs. No change there.
-- Version numbers:
+- **`package.json`:** add `@capacitor-community/media`, `@capgo/capacitor-file-sharer` and `@capacitor/filesystem`, pinned to exact versions.
+- **iOS:**
+  - `ios/App/App/Info.plist`: add `NSPhotoLibraryAddUsageDescription` = "Kya & Co. saves the cards you make to your Photos." (approved). Do **not** add `NSPhotoLibraryUsageDescription`, which is full access.
+  - `ios/App/CapApp-SPM/Package.swift` and `ios/App/App/capacitor.config.json`: rewritten by `npx cap sync ios`. Never edit them by hand.
+- **Android:**
+  - `android/app/src/main/AndroidManifest.xml`: add `xmlns:tools` and `<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />`.
+  - No permission is added. Android has no permission text, so the iOS meaning doesn't need an Android version.
+- **Version numbers:**
   - iOS: `MARKETING_VERSION` 1.2.0 → **1.3.0**, `CURRENT_PROJECT_VERSION` 13 → **14** (or one above the highest build in TestFlight).
   - Android: `versionCode` 4 → **5** (or one above the highest in Play Console), and `versionName` "1.0" → **"1.3.0"**, to match iOS.
 
 ### Risks with our setup
 
-1. **Android: saved cards live in the app's own media folder.** The plugin saves to `Android/media/com.…/Kya & Co.`. Google Photos and gallery apps show the folder. But Android deletes it if the person uninstalls Kya & Co., and their saved cards go with it. That's how this plugin avoids asking for a permission. The alternative is our own small piece of Android code that saves to the shared Pictures and Movies folders, which survive an uninstall. That's more to build and maintain. **Decision for Brittany:** accept this, or ask for the custom Android code.
-2. **Remote-URL mode.** The apps load app.thekyaproject.com, so the new web code reaches old builds right away. Every plugin call must sit behind `nativePluginAvailable(...)`, as the plan does. Before archiving, check that `ios/App/App/capacitor.config.json` lists `MediaPlugin` and `SharePlugin` (and `FilesystemPlugin`) in `packageClassList`, because Capacitor only registers plugins on that list (CLAUDE.md, Nov 5, 2026 sign-in bug). Also diff each plugin's JavaScript against the native versions already in the store (CLAUDE.md rule for plugin upgrades).
-3. **The Facebook SDK hook.** Installing packages wipes the setting that keeps Facebook's SDK and its ad permissions out of the app. After `npm install`, `npx cap sync android` and `npx cap sync ios` must run before building, every time. Then check the Android bundle:
+1. **Remote-URL mode.** The apps load app.thekyaproject.com, so the new web code reaches old builds right away. Every plugin call must sit behind `nativePluginAvailable(...)`, as the plan does. Before archiving, check that `ios/App/App/capacitor.config.json` lists the new plugins in `packageClassList`, because Capacitor only registers plugins on that list (CLAUDE.md, Nov 5, 2026 sign-in bug). Also diff each plugin's JavaScript against the native versions already in the store (CLAUDE.md rule for plugin upgrades).
+2. **The Facebook SDK hook.** Installing packages wipes the setting that keeps Facebook's SDK and its ad permissions out of the app. After `npm install`, `npx cap sync android` and `npx cap sync ios` must run before building, every time. Then check the Android bundle:
    - `unzip -l app-release.aab | grep -ci facebook` must print `0`.
    - The merged manifest must have no `AD_ID` and no `ADSERVICES` entries.
-4. **R8 stays off** (`minifyEnabled false` in `android/app/build.gradle`). Nothing to do: with R8 off, no code shrinking can break the plugins. If R8 is ever turned on, the plugins need Capacitor's keep rules first.
-5. **Large videos.** Both platforms accept a `data:` URL, but on Android the plugin decodes the whole thing in memory. A 30 MB video becomes about a 40 MB string crossing the bridge, which can crash older phones. That's why the plan writes the file in chunks first and passes only its path.
-6. **Play Store photo policy.** Google restricts apps that ask for `READ_MEDIA_IMAGES` or `READ_MEDIA_VIDEO`. This plan asks for neither, and the plugin's Android manifest adds no permissions (checked in 9.1.0). After building, check the merged manifest for any `READ_MEDIA_*` or `*_EXTERNAL_STORAGE` permission. If one appears, remove it before uploading.
-7. **App Review.** Apple reads the photo permission text. Ours says exactly what the app does, and we never ask for full access, so this should be routine. The App Privacy answers don't change: nothing is collected.
+3. **R8 stays off** (`minifyEnabled false` in `android/app/build.gradle`). Nothing to do: with R8 off, no code shrinking can break the plugins. If R8 is ever turned on, the plugins need Capacitor's keep rules first.
+4. **Plugin updates could change where cards go.** That's why the versions are pinned and the native guard test reads file-sharer's save code. Updating a plugin is a deliberate step, with the guard and a phone test.
+5. **Two file providers on Android.** file-sharer brings its own (`${applicationId}.filesharer.fileprovider`), next to ours (`${applicationId}.fileprovider`). The names differ, so they don't clash. Check that the build doesn't complain about a duplicate provider.
+6. **Large videos.** Both plugins accept a `data:` URL, but on Android that means one huge string crossing the bridge, which can crash older phones. That's why the plan writes the file in chunks first and passes only its path.
+7. **Android 9 and below.** Covered above: the share menu instead of a save, with no prompt. Nobody uses the app on those versions today.
+8. **App Review and Play policy.** Apple reads the photo permission text. Ours says exactly what the app does, and we never ask for full access. Google restricts reading photos, and we don't read them. The App Privacy and Data safety answers don't change: nothing is collected.
 
 ### Steps for Brittany (I'll walk you through each one)
 
 **Before anything native:**
-1. Approve this plan, and decide on Android risk 1.
+1. Approve this plan.
 2. I build the web part on a new branch and open a PR. It changes nothing for today's builds. You review and merge it.
 
 **Make the native builds** (on your Mac, with me in this chat):
 
 3. I make the native changes on a branch:
-   - install the three packages, then run `npx cap sync ios` and `npx cap sync android`;
-   - add the `Info.plist` line and bump the version numbers;
-   - run the Facebook and permission checks.
+   - install the three packages (pinned), then run `npx cap sync ios` and `npx cap sync android`;
+   - add the `Info.plist` line and the Android `tools:node="remove"` line, and bump the version numbers;
+   - add the two tests and run the Facebook and permission checks.
 
    You merge that PR.
 4. In Terminal, in `~/perch-perfect-plan` on the latest `main`, run these one at a time:
@@ -134,10 +186,11 @@ The web part can merge before the store builds are approved. Until people update
 13. **Build → Generate Signed App Bundle → Android App Bundle**, with your upload key. That's the same key file and passwords as last time; Android Studio may remember them.
 14. Before uploading, we run the two checks together:
     - the Facebook count is `0`;
-    - there are no `AD_ID`, `ADSERVICES`, `READ_MEDIA` or `EXTERNAL_STORAGE` permissions.
+    - there are no `AD_ID`, `ADSERVICES`, `READ_MEDIA` or `EXTERNAL_STORAGE` permissions (I'll show you the one command for this).
 15. Play Console → **Testing → Internal testing → Create new release**: upload the `.aab`, add release notes, then **Save → Review release → Start rollout**. Install it on an Android phone from the internal testing link.
 16. Test on Android:
-    - Save to Photos puts the card in Google Photos, under a "Kya & Co." folder.
+    - Save to Photos puts the card in Google Photos, under a "Kya & Co." folder. There's no permission question.
+    - Uninstall Kya & Co., reinstall it, and check the card is still in Google Photos.
     - Share opens Android's share menu with the card attached.
     - Do this for Post and Story.
 17. When it works: in Play Console, **promote the release to Production**, or create a production release with the same bundle. Then send it for review.

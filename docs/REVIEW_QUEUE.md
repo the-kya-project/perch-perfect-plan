@@ -1671,6 +1671,11 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Android save plugin
+- **Decision:** the plan recommends `@capgo/capacitor-file-sharer` for Android (MediaStore into `Pictures/Kya & Co.` and `Movies/Kya & Co.`, kept after uninstall, no permission on Android 10+, plus the share menu) over `@capacitor-community/media`, whose Android saves are deleted on uninstall, and over writing our own code. Others ruled out: `@capgo/capacitor-photo-library` (asks to read photos), `@odion-cloud/capacitor-mediastore` (Capacitor 6 only, no Swift package), and the agorapulse and cotecna MediaStore plugins (not updated since 2023 and 2024).
+- **Decision:** on Android 9 and below, Save to Photos opens the share menu instead of asking for the storage permission (Android's prompt can't be reworded and sounds broader than what we do), and the plugin's `WRITE_EXTERNAL_STORAGE` line is removed from the app. Nobody used the app on those versions in the last 90 days.
+- **Decision:** plugin versions are pinned exactly, and a guard test reads the installed file-sharer code, so an update can't quietly change where cards go.
+
 ### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: native Save to Photos plan
 - **Decision:** the plan recommends `@capacitor-community/media` for saving on both platforms over writing our own native code, because there's no engineer to maintain custom code. The Android trade-off is listed for Brittany to decide.
 - **Decision:** on iOS, Share stays the web share sheet (already fixed, works on old builds and for video). Only Android gets native sharing, through `@capacitor/share`.
@@ -2451,6 +2456,9 @@ PRs waiting on Brittany, and exactly what each one needs.
 Format:
 
 ```
+### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Save to Photos (update 2, Nov 29)
+- **Needs:** Brittany's iPhone test of the preview, then her word to merge (unchanged). Separately, her approval of the updated native plan in `docs/share-card-save-to-photos.md`: Android saves through `@capgo/capacitor-file-sharer` into the shared Pictures and Movies folders, so cards survive an uninstall; iPhone stays on `@capacitor-community/media`. The Android uninstall decision from the earlier update is settled: Brittany chose to keep cards.
+
 ### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Save to Photos (update, Nov 29)
 - **Copy:** approved by Brittany, with the helper line changed to "Tap Save Image in the menu that opens to add the card to your Photos." (done, Dutch to match). The iOS photo permission text is approved for the native build.
 - **Needs:** Brittany's iPhone test of the Vercel preview, then her word to merge. Separately, her approval of the native plan in `docs/share-card-save-to-photos.md`, including one decision: the recommended plugin saves Android cards in the app's own media folder, which Android deletes if the app is uninstalled. The other option is our own Android code, which means more to maintain.
