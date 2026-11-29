@@ -12,7 +12,9 @@
  *   1. the video is ready to stream;
  *   2. the unsigned link is refused (so signing really is required);
  *   3. the signed HLS manifest, thumbnail and player page load, and the share
- *      card's stills (clipStillUrl, 360 and 1080 tall) come back as JPEGs;
+ *      card's stills (clipStillUrl, 360 and 1080 tall) come back as JPEGs, and
+ *      the clip's MP4 download (for the card's video export) answers byte
+ *      ranges with CORS for app.thekyaproject.com;
  *   4. the signed stream downloads and parses: the manifest, a variant
  *      playlist and its first video segment, which must be MPEG-TS or fMP4
  *      carrying H.264 or HEVC video;
@@ -27,7 +29,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { getVideoStatus, signPlaybackToken, signedClipUrls } from "@/lib/cloudflareStream.server";
+import { ensureMp4Download, getVideoStatus, signPlaybackToken, signedClipUrls, signedMp4Url } from "@/lib/cloudflareStream.server";
 import { clipStillUrl } from "@/lib/shareCardMedia";
 
 const NAME = "kya-playback-check";
@@ -215,6 +217,20 @@ async function main() {
     const still = await fetch(clipStillUrl(await signPlaybackToken(uid, 600), height));
     const bytes = new Uint8Array(await still.arrayBuffer());
     check(`the share card still (${height} tall) is a JPEG`, still.ok && bytes[0] === 0xff && bytes[1] === 0xd8, `HTTP ${still.status}, ${bytes.length} bytes`);
+  }
+
+  // 3c. The share card's video export reads the clip from Cloudflare's MP4
+  // download, in the browser: it needs the MP4 (made on request), CORS for our
+  // site, and byte ranges (the export reads sound and video side by side).
+  let dl = await ensureMp4Download(uid);
+  for (let i = 0; dl.status === "inprogress" && i < 24; i++) { await new Promise((r) => setTimeout(r, 5_000)); dl = await ensureMp4Download(uid); }
+  check("the clip's MP4 download is ready", dl.status === "ready", `${dl.status} ${dl.percent}%`);
+  if (dl.status === "ready") {
+    const mp4 = await fetch(signedMp4Url(await signPlaybackToken(uid, 600)), { headers: { Origin: "https://app.thekyaproject.com", Range: "bytes=0-1023" } });
+    const head = new Uint8Array(await mp4.arrayBuffer());
+    check("the signed MP4 answers a byte range (206)", mp4.status === 206, `HTTP ${mp4.status}`);
+    check("the signed MP4 allows our site (CORS)", ["*", "https://app.thekyaproject.com"].includes(mp4.headers.get("access-control-allow-origin") ?? ""), `access-control-allow-origin: ${mp4.headers.get("access-control-allow-origin")}`);
+    check("the signed MP4 is an MP4", new TextDecoder().decode(head.slice(4, 8)) === "ftyp", `${head.length} bytes`);
   }
 
   // 4. The stream itself, downloaded and parsed (no browser needed).

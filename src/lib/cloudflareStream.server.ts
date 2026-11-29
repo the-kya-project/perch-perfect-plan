@@ -175,6 +175,28 @@ export async function getVideoStatus(uid: string): Promise<StreamStatus> {
   };
 }
 
+/** The MP4 download of a video (Cloudflare makes one on request, once; it
+ *  takes a little while for a new one). The share card's video export reads
+ *  the clip from it (share card customization, PR 3). Asks for it if it
+ *  doesn't exist yet, and reports how far along it is. */
+export type Mp4Download = { status: "ready" | "inprogress" | "error"; percent: number };
+export async function ensureMp4Download(uid: string): Promise<Mp4Download> {
+  const read = (r: any): Mp4Download | null => {
+    const d = r?.default;
+    if (!d?.status) return null;
+    const status = d.status === "ready" ? "ready" : d.status === "error" ? "error" : "inprogress";
+    return { status, percent: Math.round(Number(d.percentComplete) || (status === "ready" ? 100 : 0)) };
+  };
+  const existing = read(await cf(`/stream/${uid}/downloads`, { method: "GET" }).catch(() => null));
+  if (existing) return existing;
+  return read(await cf(`/stream/${uid}/downloads`, { method: "POST" })) ?? { status: "inprogress", percent: 0 };
+}
+
+/** The signed address of a video's MP4 download. */
+export function signedMp4Url(token: string): string {
+  return `https://videodelivery.net/${token}/downloads/default.mp4`;
+}
+
 /** Short-lived signed token for private playback of one video. */
 export async function signPlaybackToken(uid: string, ttlSeconds = 3600): Promise<string> {
   const r = await cf(`/stream/${uid}/token`, {
