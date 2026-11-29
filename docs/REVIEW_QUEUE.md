@@ -19,6 +19,27 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#601](https://github.com/the-kya-project/perch-perfect-plan/pull/601) · CR7 New post screen
+English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then). From the mockup (Final-04-Post) and spec §6.
+- **Where:** New post, the Start here tile's line
+  - Before: new
+  - After: "Say hi and ask first questions"
+- **Where:** New post, the Do good tile's line
+  - Before: new
+  - After: "Rescue needs and causes"
+- **Where:** New post, your chapter tile's line
+  - Before: new
+  - After: "Members near you"
+- **Where:** New post, the Flock talk tile's line (the existing `flock.space.learnLine`, now also on this screen)
+  - Before: new here
+  - After: "Questions, wins, and everyday life with your bird"
+- **Where:** New post, the attached bird's box
+  - Before: "Change" (the box showed the bird with Change)
+  - After: "Remove" (to pick a different bird, tap Attach a bird again)
+- **Where:** New post, the "Post to" label
+  - Before: "Post to" (sentence case)
+  - After: "POST TO" (same string, shown in capitals by the eyebrow style, as in the mockup)
+
 ### [#600](https://github.com/the-kya-project/perch-perfect-plan/pull/600) · CR6 Add something sheet
 English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then). All from the mockup and spec §5.
 - **Where:** the Add something sheet, first row
@@ -1631,6 +1652,15 @@ No new strings: every line reuses existing wording, in new places (admins only).
 ---
 
 ## Decisions agents made
+
+### [#601](https://github.com/the-kya-project/perch-perfect-plan/pull/601) · CR7 New post screen
+- **Decision:** The "Save to [bird]'s moments too" checkbox in Final-05 isn't built here: it's CR8 (the backlog's CR7 line says "everything but saving to moments"). The attached-bird box is built without it.
+- **Decision:** The attached bird's box keeps the small line "name and photo only" under the bird's name (it was there before; the mockup shows only the name). It's a privacy reassurance I didn't want to drop quietly. Easy to remove if you'd rather match the mockup exactly.
+- **Decision:** The box has only Remove, as in the mockup (the old box had Change). To switch birds, tap "Attach a bird" again; the picker now marks the attached bird.
+- **Decision:** With no bird shown in the Flock, "Attach a bird" stays hidden as before (it can't do anything), and Add photos fills the row alone.
+- **Decision:** The page behind the card is mist (`K.mist`), as in the mockup; it was white. Editing, pod check-ins and challenge entries use the same header and writing card; editing still has no photos, bird, buttons or location note (it never did), and challenge entries still have no title or Post to tiles.
+- **Decision:** The chapter tile's dot is a new token, `K.chapterDot` (`#7fa36a`), as the spec suggests for the first item that needs it. The mockup's paler border for unselected tiles (`#dfe6dd`) uses `--sage-100`, and its muted text (`#5b6b61`) uses `K.quiet`. Placeholder greys for the title and body are the mockup's own (`#9aa69e`, `#8a958d`), set only on those two fields.
+- **Decision:** The vet nudge card now appears inside the writing card, above the photo buttons, so it sits next to the words it's about.
 
 ### [#600](https://github.com/the-kya-project/perch-perfect-plan/pull/600) · CR6 Add something sheet
 - **Decision:** "Your open journeys" are the same ones "Your journey" on the Feed offers: active journeys on any bird you can reach (yours and your household's), never paused or finished ones, and never a bird that has passed. Newest first, as there.

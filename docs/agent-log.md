@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-29 04:04 EST · CR7 New post screen
+- **Built:** the Community's New post screen, redrawn from the approved mockups. A forest header with Cancel, "New post" and a gold Post button; "POST TO" as four tiles in a 2×2 grid (Flock talk, Start here, Do good and your chapter), each with its colored dot, a one-line description and a check mark on the one chosen; then one white card holding your name and photo, the title, the text, photo thumbnails, the attached bird with Remove, and Add photos and Attach a bird side by side; the "Photos lose their location data" note with a lock under it. Everything it did before still works: editing, Do good review, the vet nudge, hourly limits, buddy pod check-ins and challenge entries. Saving the post to the bird's moments is the next item (CR8). Admins only, behind the Flock gate.
+- **PR:** [#601](https://github.com/the-kya-project/perch-perfect-plan/pull/601)
+- **Outcome:** Merged once every check passed (the iPhone hydration job ran the updated and new composer tests): hidden behind `flock_enabled()` (members switch off and no opening day in production, checked read-only), no database change, and the screen follows the approved mockup (small calls listed in the review queue).
+- **Problems:** no screenshots next to the mockup, since the browsers can't start in the job's sandbox, so the e2e tests (one updated, one new) run only in CI. `npm run i18n:extract` isn't allowed, so `en.jsonc` was edited by hand (`i18n:check` passes). `npx tsc` reports the two errors in `e2e/helpers.ts` already on `main`. No open PRs to update, no drafts abandoned, no PRs closed, and `~/.kya-agent/pending-log.md` was empty.
+
 ### 2026-11-29 02:35 EST · CR6 Add something sheet
 - **Built:** the Community's gold plus now opens a sheet with three choices, from the approved mockup. "Weigh & check your flock" opens the care app's daily check for all your birds and stays in the care app afterwards. "Post to the community" opens New post, already set to the space you're looking at on the Feed. "Post a journey update" lists your open journeys: with one, it goes straight to posting an update for it; with several, it opens a choice for each; with none, it reads "Start a journey". The sheet also closes with a swipe down. Admins only, behind the Flock gate.
 - **PR:** [#600](https://github.com/the-kya-project/perch-perfect-plan/pull/600)
