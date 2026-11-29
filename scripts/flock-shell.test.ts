@@ -65,6 +65,7 @@ import {
   nextMilestone, possessive, skillInSentence, vetCheckLine, visibilityChoices, wantsTip,
   type JourneyTemplate,
 } from "@/lib/journeys";
+import { MOMENT_POST_SPACES, MOMENT_TITLE_FROM_BODY, momentTitleFor, offersSaveToMoments } from "@/lib/flockPostMoments";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -1475,6 +1476,39 @@ check("chapter names: every stored chapter has a translation, unknown names pass
   assert.equal(chapterName(t, "Rocky Mountains"), "Rocky Mountains", "a new region shows as stored");
   assert.equal(chapterName(t, null), "");
   assert.equal(chapterLine("Great Lakes", ["IL", "IN"], t), "<Great Lakes> · IL · IN", "state codes stay as they are");
+});
+
+check("save a post to moments (CR8): the title, and when the box shows", () => {
+  assert.equal(momentTitleFor("  Buzz stepped on the scale!  ", "Day 22"), "Buzz stepped on the scale!", "the post's title first");
+  assert.equal(momentTitleFor(null, "Day 22 of scale training\nand he walked right on by himself this morning."),
+    "Day 22 of scale training and he walked right on by himself", "else the body's first 60 characters, one line, whole words");
+  assert.equal(momentTitleFor(null, "a".repeat(80)), "a".repeat(60), "one long word is cut at 60");
+  assert.equal(MOMENT_TITLE_FROM_BODY, 60);
+  assert.equal(momentTitleFor("", "🦜".repeat(70)), "🦜".repeat(60), "an emoji is never cut in half");
+  assert.equal(momentTitleFor("   ", "short"), "short", "a blank title counts as none");
+  const base = { editing: false, pod: false, challenge: false, birdId: "b1", ownedBirdIds: ["b1", "b2"] };
+  assert.equal(offersSaveToMoments(base), true, "a new post with your own bird");
+  assert.equal(offersSaveToMoments({ ...base, birdId: null }), false, "no bird attached");
+  assert.equal(offersSaveToMoments({ ...base, birdId: "co-cared" }), false, "a bird you don't own");
+  assert.equal(offersSaveToMoments({ ...base, editing: true }), false, "not on edit");
+  assert.equal(offersSaveToMoments({ ...base, pod: true }), false, "not on pod posts");
+  assert.equal(offersSaveToMoments({ ...base, challenge: true }), false, "not on challenge entries");
+  assert.deepEqual([...MOMENT_POST_SPACES].sort(), ["chapter", "good", "learn", "start"], "never pod or challenge");
+});
+
+check("save a post to moments (CR8): additive column, owner-only insert as the caller", () => {
+  const sql = readFileSync("supabase/migrations/20261129060000_moments_flock_post.sql", "utf8").replace(/--.*$/gm, "");
+  assert.match(sql, /add column if not exists flock_post_id uuid;/);
+  assert.match(sql, /create unique index if not exists moments_flock_post_idx/);
+  assert.doesNotMatch(sql, /\b(drop|policy|grant|revoke|update|delete|references)\b/i, "a plain column: no policy, grant, data change or foreign key");
+  const fn = readFileSync("src/lib/flockPostMoments.functions.ts", "utf8");
+  assert.match(fn, /post\.author_id !== userId/, "only the post's author");
+  assert.match(fn, /caller\.from\("moments"\)\.insert/, "the moment is written as the caller, so the owner-only policy decides");
+  assert.doesNotMatch(fn, /admin\.from\("moments"\)/, "never written with the service role");
+  assert.match(fn, /storage\.from\("journal-photos"\)/, "the photo is copied into the bird's moment storage");
+  const composer = readFileSync("src/components/flock/PostCompose.tsx", "utf8");
+  assert.match(composer, /useState\(true\)/, "the box starts checked");
+  assert.match(composer, /noteServerFnError\(e, "flock_post_moment"\)/, "a failure records a save_errors row");
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

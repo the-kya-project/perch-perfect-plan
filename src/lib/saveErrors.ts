@@ -164,6 +164,20 @@ export function noteSaveError(err: unknown): void {
   }
 }
 
+/** A server function that failed after the main save went through (saving a
+ *  Flock post to the bird's moments, backlog CR8). Its errors are messages our
+ *  own code wrote, which noteSaveError ignores, so this records "server" for
+ *  them; a request that never got an answer is still "network". */
+export function noteServerFnError(err: unknown, target: "flock_post_moment"): void {
+  try {
+    if (!recorder) return;
+    const shape = classifySaveError(err);
+    recorder(shape?.category === "network" ? { ...shape, target, operation: "server_fn" } : { category: "server", sqlstate: null, target, operation: "server_fn" });
+  } catch {
+    /* recording must never break the screen that failed */
+  }
+}
+
 /** A clip or photo that couldn't be shown (the player failed, signing failed,
  *  Cloudflare couldn't process it). Recorded like a failed save, so the alerts
  *  reach Brittany; never content, only "server" and what kind of media. */

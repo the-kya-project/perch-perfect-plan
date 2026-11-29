@@ -1653,6 +1653,14 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#602](https://github.com/the-kya-project/perch-perfect-plan/pull/602) · CR8 Save a post to the bird's moments
+- **Decision:** With no title, the moment's title is the body's first 60 characters on one line (line breaks become spaces), and a word cut in the middle is dropped back to the last space, so "…by himself this morning." becomes "…by himself", not "…by himself t". No "…" is added.
+- **Decision:** `flock_post_id` is a plain column, not a foreign key to `flock_posts`, so deleting the post (or the 180-day purge) leaves the owner's moment exactly as it is. The spec asks for "a plain column", and a keepsake shouldn't vanish with a post.
+- **Decision:** The server function inserts the moment as the signed-in person, not with the service role, so the care app's own owner-only "moments insert" policy is what refuses anyone else. The service role only reads the post (checking you wrote it) and copies the photo into the bird's `journal-photos` folder, where moment photos already live (so account deletion and the orphan check already cover it).
+- **Decision:** A Do good post waiting for review is still saved to moments when you post it: the moment is your own keepsake and shows nowhere in the Flock.
+- **Decision:** The failure message is a toast (the app's usual error pop-up), because the composer closes and returns to the Feed the moment the post is up. The checkbox goes back to checked each time you pick a bird.
+- **Decision:** In this composer every bird you can attach is one you own (Attach a bird lists only your own shown birds), so the co-carer case in the spec ("the box shows without it") can't come up today; the check is there anyway (`offersSaveToMoments`), and the server refuses a bird you don't own.
+
 ### [#601](https://github.com/the-kya-project/perch-perfect-plan/pull/601) · CR7 New post screen
 - **Decision:** The "Save to [bird]'s moments too" checkbox in Final-05 isn't built here: it's CR8 (the backlog's CR7 line says "everything but saving to moments"). The attached-bird box is built without it.
 - **Decision:** The attached bird's box keeps the small line "name and photo only" under the bird's name (it was there before; the mockup shows only the name). It's a privacy reassurance I didn't want to drop quietly. Easy to remove if you'd rather match the mockup exactly.
@@ -2406,6 +2414,10 @@ Format:
 ### <PR link> · <item ID> <item title>
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
+
+### [#602](https://github.com/the-kya-project/perch-perfect-plan/pull/602) · CR8 Save a post to the bird's moments
+- **Needs:** your OK to merge. It adds one nullable column, `moments.flock_post_id` (plus a unique index on it), to the care table `moments`; merging applies that to production. Nothing existing changes: no policy, grant or data, and every current moment keeps the column empty. The backlog also asks for a look at the Moments page as a free account: it reads only the columns it always did, so it should look the same; the Free-user regression covers sign-in, Home and the bird flows but doesn't open Moments, so that look is yours. Every check passed, but "Supabase Preview" skipped this PR, so the migration was validated only by the Database checks job (fresh database, new check passing).
+- **New copy (not merged yet):** "Save to {{bird}}'s moments too" (the checkbox), "Saved to {{bird}}'s moments" (a line under your own post on its page, linking to the bird's Moments), "Your post is up. We couldn't save it to {{bird}}'s moments." (if the save fails). English only; Dutch is CR14.
 
 ### Reminder · the hourly runs' GitHub token expires Feb 20, 2027
 - **Needs:** a new token before **Feb 20, 2027**. That's 90 days from Nov 22, 2026; GitHub → Settings → Developer settings → Fine-grained tokens shows the exact date. When it expires, runs can still build and test but can't push or open PRs, and each run's note in `~/.kya-agent/job.log` says so.
