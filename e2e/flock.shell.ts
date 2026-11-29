@@ -842,7 +842,7 @@ const FLOCK_CHUNK = /\/assets\/(?!FlockHealthDuo)(Flock\w+|SpacesSheet|SideMenu|
 const tabs = (page: Page) => page.locator("nav[aria-label='Community']:visible [data-flock-tab]");
 
 test.describe("as an admin, on a phone", () => {
-  test("Feed: header, the bar in order, chips change the filter", async ({ browser, baseURL }) => {
+  test("Feed: header, the bar in order, a space is the title (CR5)", async ({ browser, baseURL }) => {
     const { context, page } = await open(browser, baseURL!, { admin: true });
     await page.goto("/flock");
     await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
@@ -863,19 +863,21 @@ test.describe("as an admin, on a phone", () => {
     await expect(tabs(page).first()).toHaveAttribute("aria-current", "page");
     await expect(tabs(page).last()).toHaveAttribute("href", "/dashboard");
 
-    const chips = page.getByRole("group", { name: "Filter Today" }).getByRole("button");
-    await expect(chips).toHaveText(["Everything", "Flock talk", "Do good", "Start here"]);
-    await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
+    // CR5: no space chips and no compose prompt; posting is the center plus.
+    await expect(page.getByRole("group", { name: "Filter Today" })).toHaveCount(0);
+    await expect(page.getByTestId("compose-prompt")).toHaveCount(0);
+    await expect(page.getByTestId("feed-clear")).toHaveCount(0);
     await expect(page.getByTestId("flock-empty")).toContainText("This is where the Flock's days come together.");
 
-    await chips.filter({ hasText: "Do good" }).click();
-    await expect(page).toHaveURL(/\/flock\?space=good$/);
-    await expect(chips.filter({ hasText: "Do good" })).toHaveAttribute("aria-pressed", "true");
-    await expect(chips.first()).toHaveAttribute("aria-pressed", "false");
+    // A space (from the menu, or a link): its name is the title, and "Feed ×" goes back.
+    await page.goto("/flock?space=good");
+    await expect(page.getByRole("heading", { level: 1, name: "Do good" })).toBeVisible();
     await expect(page.getByTestId("flock-empty")).toContainText("Rescue stories");
-
-    await chips.first().click();
+    await expect(page.getByTestId("feed-clear")).toHaveAccessibleName("Show the whole Feed");
+    await expect(tabs(page).first()).toHaveAttribute("aria-current", "page");
+    await page.getByTestId("feed-clear").click();
     await expect(page).toHaveURL(/\/flock$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
     await context.close();
   });
 
@@ -956,6 +958,7 @@ test.describe("as an admin, on a phone", () => {
     await menu.locator("[data-menu-space='learn']").click();
     await expect(page).toHaveURL(/\/flock\?space=learn$/);
     await expect(menu).toBeHidden();
+    await expect(page.getByRole("heading", { level: 1, name: "Flock talk" })).toBeVisible();
     await menuButton.click();
     await expect(menu.locator("[data-menu-space='learn']")).toHaveAttribute("aria-current", "page");
     await expect(menu.locator("[data-menu='feed']")).not.toHaveAttribute("aria-current", /.*/);
@@ -1097,7 +1100,8 @@ test.describe("as an admin, on a phone", () => {
     await expect(page).toHaveURL(/\/flock\/library$/);
     await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
     await page.goto("/flock?space=nonsense");
-    await expect(page.getByRole("group", { name: "Filter Today" }).getByRole("button", { name: "Everything" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
+    await expect(page.getByTestId("feed-clear")).toHaveCount(0);
     await page.goto("/flock/chapter?tab=nope");
     await expect(page.getByRole("tab", { name: "Posts" })).toHaveAttribute("aria-selected", "true");
     await context.close();
@@ -2038,8 +2042,7 @@ test.describe("posts, comments and reactions (admin, phone)", () => {
 
   test("write a post: Post to chips, title, text, the GPS note; Do good waits for review", async ({ browser, baseURL }) => {
     const { context, page, state } = await open(browser, baseURL!, { admin: true });
-    await page.goto("/flock");
-    await page.getByTestId("compose-prompt").click();
+    await page.goto("/flock/post/new");
     await expect(page).toHaveURL(/\/flock\/post\/new$/);
     await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
     const chips = page.getByTestId("post-to").getByRole("button");
@@ -2063,6 +2066,29 @@ test.describe("posts, comments and reactions (admin, phone)", () => {
     await expect(page.locator("[data-post]").first().getByTestId("post-status")).toHaveText("Waiting for review");
     // Nothing to react to or comment on until it's live.
     await expect(page.locator("[data-post]").first().getByTestId("react-button")).toHaveCount(0);
+    await context.close();
+  });
+
+  test("From the spaces (CR5): compact cards with the space and time, 3 lines, Great job and Comment; a tap opens the post", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: true });
+    seed(state);
+    await page.goto("/flock");
+    await expect(page.getByRole("heading", { level: 2, name: "From the spaces" })).toBeVisible();
+    const post = page.locator(`[data-post='${POST}']`);
+    await expect(post).toHaveAttribute("data-compact", "true");
+    await expect(post.getByTestId("post-meta")).toHaveText("Flock talk · 3h");
+    await expect(post.getByRole("heading", { level: 3 })).toHaveText("Recall treats");
+    await expect(post.getByTestId("post-body").locator("p")).toHaveClass(/line-clamp-3/);
+    await expect(post.getByTestId("react-button")).toHaveText("Great job");
+    await expect(post.getByTestId("comment-button")).toHaveText("Comment");
+    await expect(post.getByTestId("post-thumb")).toHaveCount(0);
+    // A space has its name as the title instead of the heading.
+    await page.goto("/flock?space=learn");
+    await expect(page.locator(`[data-post='${POST}']`)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "From the spaces" })).toHaveCount(0);
+    await page.locator(`[data-post='${POST}']`).getByTestId("post-body").click();
+    await expect(page).toHaveURL(new RegExp(`/flock/post/${POST}$`));
+    await expect(page.locator(`[data-post='${POST}']`)).not.toHaveAttribute("data-compact");
     await context.close();
   });
 
@@ -2453,7 +2479,7 @@ test.describe("today's idea and We tried it (admin, phone)", () => {
     await expect(card.getByTestId("tried-it")).toHaveText("Tried it");
     // A space shows only its posts: no Journeys row, no Try today.
     await page.goto("/flock?space=learn");
-    await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Flock talk" })).toBeVisible();
     await expect(page.getByTestId("try-today")).toHaveCount(0);
     await expect(page.getByTestId("feed-journeys")).toHaveCount(0);
     await page.goto("/flock");
@@ -2484,7 +2510,7 @@ test.describe("today's idea and We tried it (admin, phone)", () => {
     const { context, page } = await open(browser, baseURL!, { admin: true });
     await page.goto("/flock");
     await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
-    await expect(page.getByTestId("compose-prompt")).toBeVisible();
+    await expect(page.getByTestId("flock-empty")).toBeVisible();
     await expect(page.getByTestId("try-today")).toHaveCount(0);
     await context.close();
   });
@@ -2889,7 +2915,7 @@ test.describe("badges (admin, phone)", () => {
     await expect(dialog).toHaveCount(0);
     expect(state.calls.filter((c) => c.fn === "flock_badges_seen").at(-1)!.args).toEqual({ p_badges: ["first_steps", "journey_finisher", "voice_of_the_flock"] });
     await page.reload();
-    await expect(page.getByTestId("today-chips")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
     await expect(page.getByTestId("badges-launch")).toHaveCount(0);
     await context.close();
   });
@@ -3262,13 +3288,21 @@ test.describe("photos and clips at their own shape, never the player's error (ad
         { url: svgPhoto(900, 1200), original: svgPhoto(900, 1200), width: 900, height: 1200 },
       ],
     }) });
+    // The Feed's compact cards show the first photo as a square with "+N" (CR5).
     await page.goto("/flock?space=learn");
+    await expect(page.locator(`[data-post="${MANY}"]`).getByTestId("post-thumb").locator("img")).toHaveAttribute("src", /^data:image\/svg/);
+    await expect(page.locator(`[data-post="${MANY}"]`).getByTestId("post-thumb-more")).toHaveText("+1");
+    await expect(page.locator(`[data-post="${TALL}"]`).getByTestId("post-thumb-more")).toHaveCount(0);
+    await expect(page.getByTestId("post-photo")).toHaveCount(0);
+    // At their own shape on the post's page.
+    await page.goto(`/flock/post/${TALL}`);
     const tall = page.locator(`[data-post="${TALL}"]`).getByTestId("post-photo");
     await expect(tall).toHaveAttribute("data-ratio", "0.800");
     await expect(tall).toHaveAttribute("data-cropped", "true");
     await expect(tall.locator("img")).toHaveCSS("object-position", "50% 20%");
     const box = await tall.boundingBox();
     expect(box && Math.abs(box.width / box.height - 0.8) < 0.02).toBeTruthy();
+    await page.goto(`/flock/post/${MANY}`);
     const many = page.locator(`[data-post="${MANY}"]`);
     await expect(many.getByTestId("post-photo").first()).toHaveAttribute("data-ratio", "1.333");
     await expect(many.getByTestId("photo-count")).toHaveText("1 of 2");
@@ -4353,7 +4387,7 @@ test.describe("challenges (admin, phone)", () => {
       title: null, body: "Mango loved the basket.", photo_count: 0, bird_id: null, bird_name: null, bird_has_photo: false, status: "live", review_note: null,
       created_at: new Date().toISOString(), edited_at: null, is_mine: false, comment_count: 0, great_job: 0, been_there: 0, rooting_for_you: 0, love_this: 0, mine: [], prompt: 3 }];
     await page.goto("/flock");
-    await expect(page.getByTestId("today-chips")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
     await expect(page.getByTestId("challenge-card")).toHaveCount(0);
     await page.goto(`/flock/challenges/${FORAGING}`);
     await expect(page.getByTestId("challenge-closed")).toHaveText("This challenge has closed. Its entries stay here to read.");

@@ -6325,10 +6325,6 @@
   "flock.today.empty.start": "Kennismakingen en eerste vragen komen hier terecht. Het is de makkelijkste plek om te beginnen zodra de Flock opengaat.",
   // Say hello soon
   "flock.today.empty.startTitle": "Zeg straks hallo",
-  // Everything
-  "flock.today.everything": "Alles",
-  // Filter Today
-  "flock.today.filterAria": "Filter Vandaag",
   // Journeys you follow
   "flock.today.following": "Trajecten die je volgt",
   // {{name}} learned {{skill}}!

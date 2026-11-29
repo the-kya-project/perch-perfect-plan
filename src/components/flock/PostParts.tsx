@@ -334,6 +334,111 @@ export function PostCard({ post, avatar, photos, birdPhoto, full = false, onMenu
   );
 }
 
+/** "Great job" (tap, the other three on press and hold) and Comment as moss
+ *  text actions, for the Feed's compact cards (CR5). */
+function CompactActions({ counts, onToggle, onComment }: {
+  counts: Counts; onToggle: (k: ReactionKind, on: boolean) => void; onComment: () => void;
+}) {
+  const { t } = useTranslation();
+  const [picking, setPicking] = useState(false);
+  const hold = useLongPress(() => setPicking(true));
+  const current = REACTIONS.find((k) => counts.mine.includes(k));
+  return (
+    <>
+      <button type="button" {...hold} data-testid="react-button" aria-pressed={!!current}
+        aria-label={current ? reactionLabel(t, current) : t("flock.journeys.react.greatJob", "Great job")}
+        aria-description={t("flock.posts.holdForMore", "Press and hold for more reactions")}
+        onClick={() => (current ? onToggle(current, false) : onToggle("great_job", true))}
+        className="inline-flex min-h-[36px] select-none items-center gap-1.5 text-[13px] font-[600] [-webkit-touch-callout:none]" style={{ color: K.moss }}>
+        {current && <ReactionIcon kind={current} size={18} />}
+        {current ? reactionLabel(t, current) : t("flock.journeys.react.greatJob", "Great job")}
+      </button>
+      <button type="button" onClick={onComment} data-testid="comment-button" className="inline-flex min-h-[36px] items-center text-[13px] font-[600]" style={{ color: K.moss }}>
+        {t("flock.posts.comment", "Comment")}
+      </button>
+      {picking && (
+        <ReactionPicker mine={counts.mine} onClose={() => setPicking(false)}
+          onPick={(k) => { setPicking(false); const on = !counts.mine.includes(k); if (on && current && current !== k) onToggle(current, false); onToggle(k, on); }} />
+      )}
+    </>
+  );
+}
+
+/** A post on the Feed's "From the spaces" (CR5, Final-01-Feed): "[Space] ·
+ *  [time]", the body clamped to 3 lines, the first photo as a 92px square
+ *  with "+N" for the rest, and Great job and Comment. Tapping it opens the
+ *  post, where `PostCard` shows it in full. */
+export function PostCardCompact({ post, avatar, photos, birdPhoto, onMenu }: {
+  post: FlockPost; avatar: FlockPhotoSrc; photos: PostPhoto[] | undefined; birdPhoto: FlockPhotoSrc; onMenu: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const { counts, toggle } = useReactionState("post", post.post_id, post);
+  const hold = useLongPress(onMenu);
+  const live = post.status === "live";
+  const open = (focus: boolean) => void navigate({ to: "/flock/post/$postId", params: { postId: post.post_id }, search: focus ? { focus: 1 } : {} });
+  const name = post.author_name ?? t("flock.posts.member", "A member");
+  const thumb = photos?.[0]?.url ?? null;
+  const more = Math.max(0, post.photo_count - 1);
+  return (
+    <article className="flex flex-col gap-2 rounded-[18px] border bg-white px-3.5 py-3" data-post={post.post_id} data-compact
+      style={{ color: K.forest, borderColor: "var(--sage-100)" }}>
+      <div className="flex items-center gap-2.5" {...hold}>
+        <FlockAvatar name={name} url={avatar} size={32} />
+        <span className="min-w-0 flex-1 text-[12px] leading-[1.35]" style={{ color: K.quiet }}>
+          <b className="block truncate text-[14px]" style={{ color: K.forest }}>{name}{post.is_mine ? ` ${t("flock.posts.you", "(you)")}` : ""}</b>
+          <span data-testid="post-meta">
+            {[postSpaceLabel(t, post.space, post.region_name), timeAgo(t, post.created_at, i18n.language), post.edited_at ? t("flock.posts.edited", "edited") : null].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+        <button type="button" onClick={onMenu} aria-label={t("flock.posts.more", "More options")} data-testid="post-more"
+          className="grid size-9 shrink-0 place-items-center rounded-full" style={{ color: K.quiet }}>
+          <MoreHorizontal className="size-5" aria-hidden="true" />
+        </button>
+      </div>
+      <StatusPill post={post} />
+      {post.is_mine && post.review_note && post.status !== "live" && (
+        <p className="m-0 rounded-[12px] p-3 text-[14px] leading-[1.45]" style={{ background: K.mist, color: K.ink }} data-testid="review-note">{post.review_note}</p>
+      )}
+      <div {...hold} onClick={() => open(false)} className="flex cursor-pointer gap-3" data-testid="post-body">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          {post.title && <h3 className="m-0 text-[15px] font-[700] leading-[1.3]">{post.title}</h3>}
+          <p className="m-0 line-clamp-3 whitespace-pre-wrap text-[14px] leading-[1.35]" style={{ color: K.ink }}>{post.body}</p>
+        </div>
+        {post.photo_count > 0 && (
+          <div className="relative size-[92px] shrink-0 overflow-hidden rounded-[14px]" style={{ background: K.mist }} data-testid="post-thumb">
+            {thumb && <img src={thumb} alt={t("flock.posts.photoAlt", "Photo from {{name}}", { name })} className="size-full object-cover" loading="lazy" />}
+            {more > 0 && (
+              <span className="absolute bottom-1.5 right-1.5 rounded-[8px] px-[7px] py-px text-[12px] font-[700] text-white" style={{ background: "rgba(15,30,24,.75)" }}
+                data-testid="post-thumb-more">
+                {t("flock.posts.morePhotos", "+{{count}}", { count: more })}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+      {post.bird_name && (
+        <span className="inline-flex items-center gap-2 self-start rounded-full py-0.5 pl-0.5 pr-3 text-[12.5px] font-[700]" style={{ background: K.mist }} data-testid="post-bird">
+          <BirdThumb name={post.bird_name} photo={birdPhoto} size={24} />{post.bird_name}
+        </span>
+      )}
+      {live && (
+        <div className="flex items-center gap-4">
+          <CompactActions counts={counts} onToggle={(k, on) => void toggle(k, on)} onComment={() => open(true)} />
+          <span className="ml-auto flex items-center gap-3">
+            <ReactionSummary counts={counts} type="post" id={post.post_id} />
+            {post.comment_count > 0 && (
+              <button type="button" onClick={() => open(false)} className="min-h-[36px] text-[13px]" style={{ color: K.quiet }} data-testid="comment-count">
+                {t("flock.posts.commentCount", "{{count}} comments", { count: post.comment_count })}
+              </button>
+            )}
+          </span>
+        </div>
+      )}
+    </article>
+  );
+}
+
 export function EmptyLine({ children }: { children: ReactNode }) {
   return <p className="m-0 py-6 text-center text-[14px]" style={{ color: K.quiet }}>{children}</p>;
 }
