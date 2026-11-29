@@ -20,6 +20,15 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-29 EST · #619 merged; #609 brought up to date with main
+- **Built:**
+  - **#619 merged** on Brittany's word ("Merge when checks pass"), every check passing; live as build `b18ef65`. All four share card PRs are in.
+  - **#609 updated from `main`** (Brittany: resolve its conflict once all four are merged). Conflicts were in `src/lib/shareFile.ts` (kept #609's native routes and added back `saveUnavailableHere`, which today's App Store app still needs until 1.3.0 is installed), `package.json` (both sides' test scripts) and the three record files (both sides kept).
+  - Checked on the merged branch: `test:share-file` (24), `test:native-media` (20), the four share card unit tests, `test:flock-shell`, and the 13 share card e2e tests, including the real video export.
+- **PR:** [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) (still held)
+- **Outcome:** #609 held for the 1.3.0 store steps, which happen only with Brittany.
+- **Problems:** none.
+
 ### 2026-11-29 EST · Share card customization: #618 merged; PR 4, edit the card's words
 - **Built:**
   - **#618 merged** on Brittany's word ("Merge when green"), every check passing. The real-video e2e ran on CI's Linux WebKit too (it didn't need to skip). Live in production as build `75d924c`, admins only.
@@ -95,6 +104,24 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 - **PR:** [#610](https://github.com/the-kya-project/perch-perfect-plan/pull/610)
 - **Outcome:** Held for Brittany's word to merge (a change current users see in the app).
 - **Problems:** none. #609 changes the same helper file and will need a small merge after this lands.
+
+### 2026-11-29 EST · Share cards: the real reason Save Image is missing in the app
+- **Built:** a diagnosis, no code. Brittany tested #606 in production: the app still opened the share sheet without Save Image. In the iOS Simulator, a test page shared the same 1.7 MB PNG. Safari offered Save Image with and without a title. Inside the app's web view, it offered Save Image only when the app has the photo permission text (`NSPhotoLibraryAddUsageDescription`); without it, iOS shows Print instead. Today's App Store app has no such text. So the first diagnosis (the title) was wrong, and the fix is the 1.3.0 store build in #609, which adds it. `docs/share-card-save-to-photos.md` is corrected.
+- **PR:** [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) (this note); #606 already merged
+- **Outcome:** Held: waiting on Brittany's choice for what today's app shows until 1.3.0 is out, and on the store build.
+- **Problems:** #606's "Save to Photos" button and its "Tap Save Image…" line promise something today's iOS app can't offer. The simulator was cleaned up afterwards (test app removed, test server stopped).
+
+### 2026-11-29 EST · Share cards: #606 merged (Brittany's word)
+- **Built:** nothing new. Brittany said to merge #606 and test it in production. Every required check had passed (iPhone hydration, Free-user regression, Database checks, Clip playback, No Google Fonts, Vercel), so it was squash-merged. #609 (the native build) was moved onto `main` and stays held.
+- **PR:** [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) (merged), [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) (held)
+- **Outcome:** Merged.
+- **Problems:** none. #606's copy is in the "Held for Brittany" items in the review queue, which Brittany clears.
+
+### 2026-11-29 EST · Share cards: native Save to Photos built (asked for by Brittany)
+- **Built:** the approved native plan, on its own branch on top of #606. The iPhone app saves cards straight to Photos with "Add Photos Only" access (`@capacitor-community/media`). The Android app (10 and later) saves into "Kya & Co." folders in the shared Pictures and Movies folders, kept after an uninstall, and Share opens Android's share menu (`@capgo/capacitor-file-sharer`). Android 7–9 get the share menu with no storage prompt. Older app versions, Safari and desktop work exactly as before. Versions set to iOS 1.3.0 (build 14) and Android version code 5 / "1.3.0". Two new tests, `test:share-file` and `test:native-media`, run in CI. Nothing archived, uploaded or submitted.
+- **PR:** [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609)
+- **Outcome:** Held: Brittany reviews and merges after #606. Once released it reaches current users through the stores. The store steps are done together with her.
+- **Problems:** Android added `READ_EXTERNAL_STORAGE` on its own because file-sharer asks for WRITE on old Android; both are now removed, and the merged permissions match the current release exactly (no Facebook, ad, storage or photo-reading permissions; 0 Facebook entries in the AAB). Nothing else in the app needed the storage permission. file-sharer's share on Android 7–9 is confirmed from its code only (no old-Android emulator here), and it falls back to today's behavior if it fails. The media plugin adds SDWebImage to the iOS build. `package-lock.json` also lost some `"dev": true` markers (npm version noise).
 
 ### 2026-11-29 EST · Share cards: Android saves that survive an uninstall (plan update, asked for by Brittany)
 - **Built:** I updated the native plan in `docs/share-card-save-to-photos.md` after Brittany said Android cards must not be deleted when the app is uninstalled. I found a maintained plugin, `@capgo/capacitor-file-sharer` (Capgo, the same people as our sign-in plugin). It saves images to the shared Pictures folder and videos to Movies, through Android's standard MediaStore, in a "Kya & Co." folder, with no permission on Android 10 and later. It also does Android's share menu, so `@capacitor/share` is no longer needed. iPhone stays on `@capacitor-community/media` (add-only access). On Android 9 and below the plan opens the share menu instead and removes the storage permission, so nobody is ever prompted. PostHog shows all 24 Android app users in the last 90 days on Android 11 or later. The plan adds two tests: web routing, and a native guard that fails if a plugin update changes where cards go or adds a photo-reading permission. Nothing was installed and no native file was changed.

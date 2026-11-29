@@ -13,6 +13,9 @@ Every new or changed line of wording that merged, so it can be read after the fa
 Format:
 
 ```
+### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Save to Photos (merged Nov 29, approved by Brittany)
+- "Save to Photos" (new), "Save image" (new, desktop and Android browsers), "Tap Save Image in the menu that opens to add the card to your Photos." (new, iPhone), "Saved to your Photos." (new, native builds), "Kya & Co. can't add photos yet" and the two Settings lines (new, native builds). Dutch to match. The old line under the button, "The card is in your downloads, ready to post.", is now a toast with the same words.
+
 ### <PR link> · <item ID> <item title>
 - **Where:** <screen, email or file the line appears in>
   - Before: "<old wording>" (or "new")
@@ -1740,6 +1743,16 @@ No new strings: every line reuses existing wording, in new places (admins only).
 ### [#610](https://github.com/the-kya-project/perch-perfect-plan/pull/610) · Share only in today's iOS app
 - **Decision:** "today's iOS app" means the native iOS app without the media plugin (`saveUnavailableHere()`); every build from 1.3.0 has it, so they get Save to Photos back with no web change. In Share-only mode, Share becomes the full-width dark green button.
 
+### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) / [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) · Correction: why Save Image is missing in the app
+- **Decision:** the diagnosis behind #606 was wrong. Save Image is missing in the app because the app has no `NSPhotoLibraryAddUsageDescription`, not because of the title (tested in the iOS Simulator; table in `docs/share-card-save-to-photos.md`). #606's change stays (harmless), and the fix is the 1.3.0 build in #609.
+
+### [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) · Native Save to Photos
+- **Decision:** `READ_EXTERNAL_STORAGE` is removed from the Android build too (`tools:node="remove"`). Android's manifest merger added it by itself because file-sharer asks for WRITE on Android 9 and below. Nothing in the app reads storage.
+- **Decision:** on Android, an unreadable Android version counts as old (the share menu, not a save), so nobody can hit the storage path by accident.
+- **Decision:** a native save that fails for any reason but a "no" falls back: Android tries its share menu, then today's route; iOS falls back to the share sheet. A failed Android share falls back to today's route.
+- **Decision:** the Moments page's share stays on the web route in every app version. Moving it onto the native routes would be a separate change.
+- **Decision:** the PR is based on #606's branch so its diff shows only the native work. It needs moving onto `main` after #606 merges.
+
 ### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Android save plugin
 - **Decision:** the plan recommends `@capgo/capacitor-file-sharer` for Android (MediaStore into `Pictures/Kya & Co.` and `Movies/Kya & Co.`, kept after uninstall, no permission on Android 10+, plus the share menu) over `@capacitor-community/media`, whose Android saves are deleted on uninstall, and over writing our own code. Others ruled out: `@capgo/capacitor-photo-library` (asks to read photos), `@odion-cloud/capacitor-mediastore` (Capacitor 6 only, no Swift package), and the agorapulse and cotecna MediaStore plugins (not updated since 2023 and 2024).
 - **Decision:** on Android 9 and below, Save to Photos opens the share menu instead of asking for the storage permission (Android's prompt can't be reworded and sounds broader than what we do), and the plugin's `WRITE_EXTERNAL_STORAGE` line is removed from the app. Nobody used the app on those versions in the last 90 days.
@@ -2539,6 +2552,9 @@ Format:
 ### [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616) · Share card customization PR 1: change the picture
 - **Needs:** Brittany's review and test (Safari preview, photos only; see the next point). The provisional copy, listed in the PR: "Change", "{{name}}'s clip" / "{{name}}'s photo", "{{skill}} · {{date}}", "{{label}} · {{date}}", "Journal", "Moment", "Care plan", "Profile", "Camera roll", "Choose a photo or clip", "{{name}}'s photos and clips, newest first", "Choose from your camera roll", "Show more", "No photos or clips for {{name}} yet. Choose one from your camera roll.".
 - **Decision for Brittany:** clips can't be tested on a Vercel preview, because Preview has no Cloudflare Stream token. Either add a separate **test** Stream token to Preview, or rely on the "Clip playback" workflow plus a check after merge (admins only).
+
+### [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) · Native Save to Photos (iOS 1.3.0 build 14, Android 5 / 1.3.0)
+- **Needs:** Brittany's review and merge, after #606 (I'll move it onto `main` once #606 merges). A read of the new Dutch iOS permission text: "Kya & Co. bewaart de kaarten die je maakt in je Foto's." Then the store steps together: Xcode archive, TestFlight, App Store submission, the Android bundle, internal testing and production. Nothing has been archived, uploaded or submitted.
 
 ### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Save to Photos (update 2, Nov 29)
 - **Needs:** Brittany's iPhone test of the preview, then her word to merge (unchanged). Separately, her approval of the updated native plan in `docs/share-card-save-to-photos.md`: Android saves through `@capgo/capacitor-file-sharer` into the shared Pictures and Movies folders, so cards survive an uninstall; iPhone stays on `@capacitor-community/media`. The Android uninstall decision from the earlier update is settled: Brittany chose to keep cards.

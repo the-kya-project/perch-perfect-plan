@@ -59,6 +59,11 @@
 	<string>Kya uses the camera so you can record short care clips and take bird photos.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Kya uses the microphone when you record short care clips.</string>
+	<!-- Add-only photo access (Save to Photos on share cards). Never add
+	     NSPhotoLibraryUsageDescription: the app doesn't read the library.
+	     Pinned by scripts/native-media.test.ts. -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Kya &amp; Co. saves the cards you make to your Photos.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<!-- Scene-based lifecycle (required when building with the iOS 27 SDK).
