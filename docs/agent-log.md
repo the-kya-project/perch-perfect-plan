@@ -20,6 +20,33 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-29 EST · 1.21 and 1.22 Billing in the apps: new direction and mockups (asked for by Brittany)
+- **Built:** following Brittany's new direction, app members see the web billing screens she approved instead of a separate paywall.
+  - I rewrote 1.22 in the backlog and added 1.21 (gift holders and rescue adopters billed from their own end date) and 1.21 (the reminder, grace period and paused screens).
+  - I re-checked Apple's and Google's rules country by country:
+    - the US web link on iPhone is allowed, but Apple still expects its own purchase alongside it;
+    - the Netherlands gets Apple's sheet;
+    - Android everywhere gets a "Finish on the website" note with no link, and enrolling with Google isn't worth it yet;
+    - there's a fallback in case Apple wins its appeal.
+  - I made 23 draft screens from copies of the approved ones and a comparison page that shows each next to its original.
+- **PR:** [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615)
+- **Outcome:** Held for Brittany's OK.
+- **Problems:** none. Screens were checked by screenshot at phone width. The comparison page doesn't scroll sideways at 390 px or 1280 px.
+
+### 2026-11-29 EST · 1.22 In-app payments (backlog entry, asked for by Brittany)
+- **Built:** a new backlog item, 1.22, under "Before billing opens". It covers the iPhone paywall's spec and mockups (1.22a), the RevenueCat build, switched off and sandbox only (1.22b), and the Android check and recommendation (1.22c). Every part is marked as needing Brittany, and it lists everything she sets up herself in App Store Connect and RevenueCat, including offer codes. I checked Apple's and Google's current rules and wrote down what I found. Apple's still match the plan, and the US link-out is in front of the Supreme Court. Google no longer requires its billing for US users, but the settlement terms are still pending. My recommendation is that Android waits. Docs only.
+- **PR:** [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615)
+- **Outcome:** Held for Brittany's read and word to merge.
+- **Problems:** none. Done in a separate worktree (`~/kya-wt-iap-backlog`), so the main folder wasn't touched.
+
+### 2026-11-29 EST · Share card customization PR 2: adjust framing
+- **Built:** an "Adjust framing" row under the picture row, opening a screen (mockup screen 3) to drag and zoom the card's picture inside its photo frame (pinch or a Zoom slider, 1× to 4×).
+  - Post and Story each keep their own framing. Reset restores the original crop exactly, and a new picture starts from the default.
+  - No database or server change. Copy is provisional; English only.
+- **PR:** [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617) (built on #616)
+- **Outcome:** Held for Brittany's review. Brittany tests Community features in production, so clips get no preview check; the CI real-clip check is enough (Brittany, Nov 29).
+- **Problems:** pinch can't be simulated in the desktop test browser. It's covered by the math tests, and needs a check on her iPhone.
+
 ### 2026-11-29 EST · Share card customization PR 1: change the picture
 - **Built:** the share card's "Change" link and its "Choose a photo or clip" sheet.
   - **What it lists:** the bird's photos and clips, newest first: profile, moments and gotcha/hatch-day photos, journal photos and image attachments, care plan clips, and journey clips. Plus "Choose from your camera roll".

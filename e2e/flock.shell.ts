@@ -3744,6 +3744,64 @@ test.describe("share cards (admin, phone)", () => {
     await context.close();
   });
 
+  test("adjust framing: drag and zoom, Post and Story each keep their own, Reset, and a new picture starts fresh", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a8";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    const stills: string[] = [];
+    // A 1200x800 still, so there's room to move it.
+    const wide = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="100%" height="100%" fill="#5a8c7a"/><circle cx="300" cy="400" r="120" fill="#f2c94c"/></svg>')}`;
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!body.includes("shareCardBirdId")) return route.fallback();
+      if (body.includes("shareCardItem")) { stills.push("x"); return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { url: wide } }) }); }
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: mediaItems() }) });
+    });
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    const preview = page.getByTestId("card-preview");
+    await expect(preview).toHaveAttribute("src", /^blob:/);
+    const first = await preview.getAttribute("src");
+    await expect(page.getByTestId("card-framing-open")).toContainText("Move and zoom so Echo isn't cut off");
+    await page.getByTestId("card-framing-open").click();
+    const screen = page.getByTestId("card-framing");
+    await expect(screen).toContainText("Adjust framing");
+    await expect(screen).toContainText("Drag to move, pinch to zoom");
+    const frameEl = page.getByTestId("framing-frame");
+    await expect(frameEl).toHaveAttribute("data-zoom", "1.00");
+    // Zoom with the slider, then drag left: the picture moves right of centre's view.
+    await page.getByTestId("framing-zoom").fill("2");
+    await expect(frameEl).toHaveAttribute("data-zoom", "2.00");
+    const box = (await frameEl.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2, { steps: 6 });
+    await page.mouse.up();
+    const x = Number(await frameEl.getAttribute("data-x"));
+    expect(x).toBeGreaterThan(0);
+    // Story has its own framing, untouched.
+    await page.getByTestId("framing-size-story").click();
+    await expect(frameEl).toHaveAttribute("data-zoom", "1.00");
+    await page.getByTestId("framing-size-post").click();
+    await expect(frameEl).toHaveAttribute("data-zoom", "2.00");
+    // Done: back to the card, redrawn with the new framing.
+    await page.getByTestId("framing-done").click();
+    await expect(screen).toHaveCount(0);
+    await expect(page.getByTestId("share-card")).toHaveAttribute("data-size", "post");
+    await expect.poll(() => preview.getAttribute("src")).not.toBe(first);
+    // Reset puts the default back.
+    await page.getByTestId("card-framing-open").click();
+    await page.getByTestId("framing-reset").click();
+    await expect(frameEl).toHaveAttribute("data-zoom", "1.00");
+    await expect(frameEl).toHaveAttribute("data-y", "-0.30");
+    await page.getByTestId("framing-zoom").fill("3");
+    await page.getByTestId("framing-done").click();
+    // A different picture starts with the default framing again.
+    await page.getByTestId("card-image-change").click();
+    await page.locator('[data-key="profile:photo"]').click();
+    await page.getByTestId("card-framing-open").click();
+    await expect(frameEl).toHaveAttribute("data-zoom", "1.00");
+    await context.close();
+  });
+
   test("change the picture: a bird with nothing yet keeps the profile photo and offers the camera roll", async ({ browser, baseURL }) => {
     const id = "00000000-0000-4000-8000-0000000074a7";
     const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "spin", done: 5, status: "finished" }] } });
