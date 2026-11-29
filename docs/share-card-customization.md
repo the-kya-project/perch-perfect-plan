@@ -1,6 +1,6 @@
 # Share card customization: plan
 
-**Status:** plan only, waiting for Brittany's approval (Nov 29, 2026). No code has been written. PR #609 (the 1.3.0 native build) stays held until every share card change is done, so one store build covers all of it.
+**Status:** approved by Brittany, Nov 29, 2026, with the decisions below. Next is the spike (section 3); nothing else gets built until its results are in. PR #609 (the 1.3.0 native build) stays held until every share card change is done, so one store build covers all of it.
 
 **Mockup:** [`docs/flock/mockups/share-card-customization/mockup.png`](flock/mockups/share-card-customization/mockup.png) (source: `index.html` next to it). It's built on a screenshot of the real current screen ([`current.png`](flock/mockups/share-card-customization/current.png)), so the header, Post/Story chips, card, switches and buttons are the app's own. New parts are outlined in dashed orange.
 
@@ -19,6 +19,11 @@
 
 "The bird's record" means everything the household already has for that bird, read through the care app's own access rules (owner or household). Nothing new is shared and nobody else's media appears.
 
+**Decisions (Brittany, Nov 29):**
+1. **The starting image:** a big moment card starts with that moment's own clip or photo. If the moment has neither, it starts with the bird's newest item, never the profile photo just because it's the profile photo. Finished and day-one-vs-now cards start with the newest item (day one vs. now keeps its two clip stills).
+2. **Extras:** build "Edit the card's words" (section 6, idea 1). Card color and journey day are skipped for now.
+3. **Copy:** section 7 is on hold while Brittany reviews it. No Dutch until she sends approved English.
+
 | Source | Kind | Where it lives |
 |---|---|---|
 | Profile photo | photo | `birds.photo_url` (`bird-photos`) |
@@ -30,7 +35,7 @@
 
 **Left out on purpose:** health check and droppings photos (`photo_logs`, `care_plans.baseline_droppings_path`), and journal PDFs. A droppings photo should never turn up on a share card.
 
-**The default:** the newest photo or clip across all those sources. **Question for Brittany:** for a "big moment" card, should it start with that moment's own clip instead of the newest item? (I'd suggest yes. Today the card always uses the profile photo.)
+**The default:** see decision 1 above. Big moment: that moment's clip or photo, otherwise the newest item. Every other card: the newest photo or clip across all those sources.
 
 Each item in the sheet carries a small label ("Journal", "Moment", "Care plan", "Profile"), and clips show their length. The sheet shows 12 at a time, with "Show more".
 
@@ -115,13 +120,13 @@ It uses `src/lib/shareFile.ts` unchanged in shape. The video is just another `Sh
 - **Android 1.2.0:** everything up to the finished card, but Share and Save do nothing in today's Android app. That needs 1.3.0, as before.
 - **Safari and desktop:** everything. Save to Photos goes through the share sheet (iPhone) or a download (desktop).
 
-## 6. Other customizations to consider (not building any until you pick)
+## 6. Other customizations (Brittany picked idea 1)
 
-1. **Edit the card's words:** change the title line, up to 60 characters, with "Reset". *Why:* people want to say it their way ("Echo finally stepped up for Dad!"). Today the words are fixed.
-2. **Card color:** forest (today), light sage or cream. *Why:* a light card suits light photos and some people's feeds, and it keeps the brand while giving a choice.
-3. **Show the journey day:** a "Day 14" line under the title. *Why:* progress is what people love to share, and the journey already knows the day count.
+1. **Edit the card's words (approved, will be built):** change the title line, up to 60 characters, with "Reset". *Why:* people want to say it their way ("Echo finally stepped up for Dad!"). Today the words are fixed.
+2. **Card color (skipped for now):** forest (today), light sage or cream. *Why:* a light card suits light photos and some people's feeds, and it keeps the brand while giving a choice.
+3. **Show the journey day (skipped for now):** a "Day 14" line under the title. *Why:* progress is what people love to share, and the journey already knows the day count.
 
-## 7. New copy (for Brittany's review)
+## 7. New copy (on hold: Brittany is reviewing the English; no Dutch until it's approved)
 
 | Where | Copy |
 |---|---|
@@ -148,7 +153,12 @@ Dutch follows once the English is approved.
 
 - **The share card screen** (`/flock/journeys/<id>/card`) is a Flock route, admins only while the Flock is closed. Every web part lands behind that gate, so current users see nothing until the Flock opens. These PRs could merge under the usual rules, but **I'll hold them for your review** since they change a screen you're actively testing.
 - **The Moments page share card** (care app, everyone) is not changed by this plan. Bringing these options to Moments would be a separate decision, and that one would touch current users.
-- **Reading the bird's record for the sheet:** read-only, through existing access rules. A new read function lists a bird's photos and clips for the household. Its migration only adds a function, and merging it applies it to production.
+- **Reading the bird's record for the sheet:** read-only, through existing access rules. A new read function lists a bird's photos and clips for the household. Merging it applies it to production.
+- **The database change is additive only.** The migration only **adds** one new read function (`share_card_media(bird)`, `SECURITY INVOKER`, so the existing row-level security decides what it returns).
+  - It doesn't change, rename or remove any existing table, column, policy, trigger, function or data.
+  - It adds no table, column or bucket, and writes nothing.
+  - A `supabase/checks/` block pins this: the function returns only the caller's household birds' media and never `photo_logs` or droppings photos, and the free-user regression still passes.
+  - Every PR with the migration says so in its description, under "Free-user impact".
 - **Cloudflare:** enabling MP4 downloads on a clip when it's used for a video. Videos stay private, with signed links. (Check during the spike: Stream's pricing for downloads.)
 - **1.3.0 (#609):** reaches everyone through the stores. Nothing new is planned for it beyond what's there, but it stays held until this is done, as you asked.
 
