@@ -1671,7 +1671,7 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
-### Share card · Share only in today's iOS app
+### [#610](https://github.com/the-kya-project/perch-perfect-plan/pull/610) · Share only in today's iOS app
 - **Decision:** "today's iOS app" means the native iOS app without the media plugin (`saveUnavailableHere()`); every build from 1.3.0 has it, so they get Save to Photos back with no web change. In Share-only mode, Share becomes the full-width dark green button.
 
 ### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Android save plugin

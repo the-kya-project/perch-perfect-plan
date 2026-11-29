@@ -22,7 +22,7 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ### 2026-11-29 EST · Share cards: Share only in today's iOS app (asked for by Brittany)
 - **Built:** in the iOS app before 1.3.0, the share card screen now shows one Share button and no "Save to Photos" or "Tap Save Image…" line, because those builds can't offer Save Image (no photo permission text; see `docs/share-card-save-to-photos.md`). Builds from 1.3.0 carry the media plugin, and that's how the page tells them apart; they show both buttons again. Safari, the PWA, desktop and Android are unchanged. No new copy.
-- **PR:** see the PR for this branch (`fix/share-card-ios-app-share-only`)
+- **PR:** [#610](https://github.com/the-kya-project/perch-perfect-plan/pull/610)
 - **Outcome:** Held for Brittany's word to merge (a change current users see in the app).
 - **Problems:** none. #609 changes the same helper file and will need a small merge after this lands.
 
