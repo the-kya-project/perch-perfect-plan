@@ -20,6 +20,19 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-29 EST · Share cards: #610 merged, plan decisions, video spike
+- **Built:** three things.
+  - **#610 merged** on Brittany's word, with every check passing, and it's live: production build 0b39b68 includes it. In today's iOS app the share card shows only Share.
+  - **The plan** (`docs/share-card-customization.md`) now records her decisions: big moment cards start with the moment's own clip or photo, else the newest item; "Edit the card's words" will be built; card color and journey day are skipped; the section 7 copy is on hold. It also states that the database change is additive only (one new read function, nothing existing changed or removed).
+  - **The spike:** a test page made card videos with sound in iPhone Safari and the iOS app (Simulator, iOS 26.5) and in Android Chrome and the Android app (fresh Android 15 emulator). The iPhone works fully at 1080×1920, with sound and HEVC clips, and the video saved to Photos (in the app after the add-only prompt with the approved wording). The Android emulator encodes up to 720×1280, with sound. The plan now uses a 1080 → 720 → 540 size ladder and drops the MediaRecorder fallback. A real Android phone, Brittany's iPhone and real Cloudflare clips get checked on the first build PR's preview.
+- **PR:** [#610](https://github.com/the-kya-project/perch-perfect-plan/pull/610) (merged); [#612](https://github.com/the-kya-project/perch-perfect-plan/pull/612) (plan and spike results, held); #609 held
+- **Outcome:** #610 merged. The plan and spike results are held for Brittany. Nothing else is built.
+- **Problems:**
+  - The existing `kya_pixel` emulator has a screen lock PIN, so it wasn't used. A throwaway emulator (`kya_spike_tmp`) was made from the Android 15 image already on the Mac, then deleted. The test app was installed under a separate name (`com.thekyaproject.app.spike`) and removed, so the Kya app already on `kya_pixel` was never touched.
+  - The repo's Android files were changed only for the test builds and put back each time (git shows no changes).
+  - The Android emulator's Chrome and WebView are version 124 (the image's own). Chrome on the first emulator was a stub that needs a Play Store sign-in.
+  - #609 now conflicts with `main` in `src/lib/shareFile.ts` (from #610). It stays held, and it'll be updated from `main` when the share card work is done.
+
 ### 2026-11-29 EST · Share card customization: plan (asked for by Brittany)
 - **Built:** a plan, no code: `docs/share-card-customization.md`, with a mockup built on a screenshot of the real share card screen (`docs/flock/mockups/share-card-customization/`). It covers changing the card's photo or clip (the bird's record, newest first, or the camera roll; never health check or droppings photos), adjusting the framing, saving as an MP4 with the card around the clip (clip sound on, with a switch; up to 30 seconds, with the reasons), and three optional ideas (edit the words, card color, journey day). It recommends making the video on the phone (WebCodecs through Mediabunny) after a short spike, over an ffmpeg server, which would ride in the site's single Vercel function and needs storage and cleanup. It finds nothing new needed in the 1.3.0 build beyond #609, and lists what works in today's 1.2.0 app and the new copy. #609 stays held until every share card change is done (Brittany, Nov 29).
 - **PR:** [#612](https://github.com/the-kya-project/perch-perfect-plan/pull/612)

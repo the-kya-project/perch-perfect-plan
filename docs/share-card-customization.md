@@ -1,6 +1,6 @@
 # Share card customization: plan
 
-**Status:** approved by Brittany, Nov 29, 2026, with the decisions below. Next is the spike (section 3); nothing else gets built until its results are in. PR #609 (the 1.3.0 native build) stays held until every share card change is done, so one store build covers all of it.
+**Status:** approved by Brittany, Nov 29, 2026, with the decisions below. The spike is done (section 3, "Spike results"): video works on iPhone, and on Android at 720p on the emulator. A real Android phone still needs checking. Nothing else gets built until Brittany has seen the results. PR #609 (the 1.3.0 native build) stays held until every share card change is done, so one store build covers all of it.
 
 **Mockup:** [`docs/flock/mockups/share-card-customization/mockup.png`](flock/mockups/share-card-customization/mockup.png) (source: `index.html` next to it). It's built on a screenshot of the real current screen ([`current.png`](flock/mockups/share-card-customization/current.png)), so the header, Post/Story chips, card, switches and buttons are the app's own. New parts are outlined in dashed orange.
 
@@ -65,6 +65,38 @@ On the iOS Simulator (iOS 26) and Safari, the Android emulator (Android 15) and 
 4. **Check the result** saves to Photos (1.3.0 build) and plays in Instagram and Messages.
 
 **Pass:** H.264 + AAC MP4 on all four. If audio fails on one, that platform gets a silent video with a note, or we switch to B. That's Brittany's call.
+
+### Spike results (Nov 29, 2026)
+
+**Method:** a standalone test page using Mediabunny 1.66.5. It made a 10 s card video with sound, decoded an iPhone-style HEVC `.mov` and composed the card around it, tried the `MediaRecorder` fallback, then shared or saved the result. Run on the iOS Simulator (iOS 26.5) and a fresh Android 15 emulator. Raw results: 53 runs, kept with the session notes.
+
+| | iPhone Safari (Simulator) | iOS app web view (Simulator) | Android Chrome (emulator, Chrome 124) | Android app web view (emulator, WebView 124) |
+|---|---|---|---|---|
+| H.264 encode at 1080×1920 | ✅ | ✅ | ❌ not on the emulator | ❌ not on the emulator |
+| H.264 encode at 720×1280 | ✅ | ✅ | ✅ | ✅ |
+| AAC sound in the MP4 | ✅ | ✅ | ✅ | ✅ |
+| Read an iPhone HEVC clip | ✅ | ✅ | ✅ (slow: software decoding) | ✅ (slow) |
+| Card composed around a clip, as MP4 | ✅ 1080×1920 | ✅ 1080×1920 | ✅ 720×1280 | ✅ 720×1280 |
+| 10 s card video, time to make | ~5 s | ~9 s | ~8.5 s (720p) | ~6 s (720p) |
+| `MediaRecorder` fallback | ❌ hangs | ✅ MP4 | ❌ (WebM only) | ✅ WebM only |
+| Share sheet offers Save Video | ✅ (saved to Photos) | ✅ with the 1.3.0 permission text, saved after the "add to your Photos" prompt with the approved wording | n/a | n/a (no web share sheet; file-sharer in #609) |
+
+**What this means:**
+1. **iPhone works end to end** in Safari and in the app, at full 1080×1920 with sound, faster than real time, including iPhone HEVC clips. Saving a video to Photos works in the app once it has the 1.3.0 permission text (the same as pictures; today's 1.2.0 app can't, as before).
+2. **Android works at 720×1280 on the emulator, with sound.** The emulator has no hardware video encoder, and its software encoder stops at 720p. Real Android phones encode in hardware and usually go to 1080p or higher, but **that isn't confirmed on a real phone yet.**
+3. **The fallback recorder isn't reliable** (it hangs in Safari, and Chrome makes WebM, which Instagram and Photos handle poorly). **Drop it:** WebCodecs is the only path.
+4. **Not tested yet:**
+   - fetching a real Cloudflare clip's MP4 download into the page (needs the Stream credentials, which only exist in Vercel and CI);
+   - a real Android phone;
+   - Brittany's real iPhone.
+
+   All three get checked on the first build PR's Vercel preview, behind the Flock gate.
+
+**Changes to the plan from the spike:**
+- **Size ladder:** encode at 1080 wide (Story 1080×1920, Post 1080×1350). If the phone can't, use 720 wide (720×1280, 720×900), then 540. The phone picks the first size its encoder accepts (`VideoEncoder.isConfigSupported`), so slower phones still get a video. Instagram and WhatsApp accept 720p.
+- **No `MediaRecorder` fallback.** If no H.264 encoder is available at all, Video is unavailable and the card saves as a picture.
+- **Read frames in order** (Mediabunny's `canvases()` iterator), not by seeking per frame. The spike seeked per frame, which made the 10 s clip-to-card pass take ~30 s on iOS.
+- **The recommendation stands: A, in the app.** The server option isn't needed.
 
 ### What the phone does (A)
 

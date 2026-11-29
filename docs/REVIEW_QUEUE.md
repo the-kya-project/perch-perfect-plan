@@ -1671,6 +1671,11 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#612](https://github.com/the-kya-project/perch-perfect-plan/pull/612) · Video spike
+- **Decision:** drop the `MediaRecorder` fallback: it hung in Safari and makes WebM on Android. WebCodecs is the only path; with no H.264 encoder, the card saves as a picture.
+- **Decision:** a size ladder (1080 → 720 → 540 wide), picked by what the phone's encoder accepts, because the Android emulator's encoder stops at 720×1280.
+- **Decision:** for the spike, a throwaway emulator was made rather than unlocking `kya_pixel`, which has a screen lock PIN.
+
 ### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Android save plugin
 - **Decision:** the plan recommends `@capgo/capacitor-file-sharer` for Android (MediaStore into `Pictures/Kya & Co.` and `Movies/Kya & Co.`, kept after uninstall, no permission on Android 10+, plus the share menu) over `@capacitor-community/media`, whose Android saves are deleted on uninstall, and over writing our own code. Others ruled out: `@capgo/capacitor-photo-library` (asks to read photos), `@odion-cloud/capacitor-mediastore` (Capacitor 6 only, no Swift package), and the agorapulse and cotecna MediaStore plugins (not updated since 2023 and 2024).
 - **Decision:** on Android 9 and below, Save to Photos opens the share menu instead of asking for the storage permission (Android's prompt can't be reworded and sounds broader than what we do), and the plugin's `WRITE_EXTERNAL_STORAGE` line is removed from the app. Nobody used the app on those versions in the last 90 days.
@@ -2456,6 +2461,9 @@ PRs waiting on Brittany, and exactly what each one needs.
 Format:
 
 ```
+### [#612](https://github.com/the-kya-project/perch-perfect-plan/pull/612) · Share card customization: spike results
+- **Needs:** Brittany's look at the spike results (section 3 of `docs/share-card-customization.md`) before anything else is built. The iPhone works at full size with sound. The Android emulator only goes to 720p, so the plan now uses a 1080 → 720 → 540 size ladder; a real Android phone still needs a check, on the first build PR's preview. Also still open: the section 7 copy (Brittany is reviewing it).
+
 ### Share card customization plan (`docs/share-card-customization.md`)
 - **Needs:** Brittany's approval of the plan before any code. Her answers on: whether a big moment card should start with that moment's clip (suggested) rather than the newest item; which of the three ideas to build (edit the words, card color, journey day), if any; and the new copy in section 7. Also: #609 stays held until all share card work is done, so one 1.3.0 store build covers it.
 
