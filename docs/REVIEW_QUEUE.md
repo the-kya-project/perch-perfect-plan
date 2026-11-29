@@ -1671,6 +1671,14 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608) · CR10 Share a moment with the community (care side)
+- **Decision:** The switch sits at the end of the sheet's fields, under the photo, so it's right above Save (the sheet's footer), as Final-09 places it. Its box uses `K.mist` with the `--sage-100` border, the closest tokens to the mockup's `#f4f8f1` / `#dfe9d6`; the switch is forest with a lime knob when on and light gray with a white knob when off (the mockup draws only "on").
+- **Decision:** The line under it says "with [bird]'s photo" only when the moment has a photo; without one it reads "Posts to the community Feed", since the mockup's line would otherwise promise a photo that isn't there.
+- **Decision:** The vet nudge runs before anything saves, on the moment's title and the post's text, with the same phrases and tiers as every post. If they match, the vet card appears under the switch and nothing is saved yet; "Post anyway, after I've called" saves the moment and posts it with `vet_nudged`. Turning the switch off clears the card, and Save then saves the moment alone.
+- **Decision:** "Who can use the Flock" is `flock_my_access()`: an admin, or a member whose membership has started. Agreeing to the guidelines isn't checked before showing the switch; if posting is refused for any reason (guidelines, no Community profile, hourly limit), the moment stays saved, the "couldn't share" message shows and a `save_errors` row is recorded (target `flock_moment_share`).
+- **Decision:** The photo is copied on the server from the bird's moment folder into the owner's own `flock-posts` folder with its metadata segments (EXIF, GPS, XMP, comments) taken out rather than redrawn, because the server has no image library; the moment photo was already redrawn by the browser when it was added. Its width and height are stored with it as post photos are.
+- **Decision:** No new analytics event: the post records the usual `flock_post_created` (space `learn`, `has_bird` true).
+
 ### [#603](https://github.com/the-kya-project/perch-perfect-plan/pull/603) · CR9 Library search and filters
 - **Decision:** "Show N resources" is forest with white text, as Final-07 draws it; the spec's §7 says gold. The spec says the mockup wins on looks, and gold isn't in the spec's own list of gold buttons.
 - **Decision:** Within Type, a resource matches any type picked; within Subject, any subject picked; with both, it has to match both (Guides + Videos with Diet = guides or videos about diet).
@@ -2442,6 +2450,10 @@ Format:
 ### <PR link> · <item ID> <item title>
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
+
+### [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608) · CR10 Share a moment with the community (care side)
+- **Needs:** your OK to merge, since it touches the care app's Moments page (the backlog asks for this). For free accounts the Add a milestone sheet should look and work exactly as before: the page reads the Community gate from the cache only and loads the switch's code only when the gate says yes (CI's new e2e test checks no Community code or call for a non-admin). The spec asks for before/after screenshots of the sheet as the free staging account; browsers can't start in the hourly job's sandbox, so that look is yours (the Free-user regression doesn't open Moments). No database change.
+- **New copy (not merged yet):** "Also share with the community" (the switch), "Posts to the community Feed with {{bird}} photo" (its line when the moment has a photo, `{{bird}}` = "Echo's") or "Posts to the community Feed" (no photo), "Shared with the community." (after it posts), "Your moment is saved. We couldn't share it with the community." (if posting fails). The post itself: the moment's title as its title and "[Bird]'s [title]" as its text, as the spec says. English only; Dutch is CR14.
 
 ### [#602](https://github.com/the-kya-project/perch-perfect-plan/pull/602) · CR8 Save a post to the bird's moments
 - **Needs:** your OK to merge. It adds one nullable column, `moments.flock_post_id` (plus a unique index on it), to the care table `moments`; merging applies that to production. Nothing existing changes: no policy, grant or data, and every current moment keeps the column empty. The backlog also asks for a look at the Moments page as a free account: it reads only the columns it always did, so it should look the same; the Free-user regression covers sign-in, Home and the bird flows but doesn't open Moments, so that look is yours. Every check passed, but "Supabase Preview" skipped this PR, so the migration was validated only by the Database checks job (fresh database, new check passing).
