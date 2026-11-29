@@ -186,6 +186,7 @@ Dutch follows once the English is approved.
 - **The share card screen** (`/flock/journeys/<id>/card`) is a Flock route, admins only while the Flock is closed. Every web part lands behind that gate, so current users see nothing until the Flock opens. These PRs could merge under the usual rules, but **I'll hold them for your review** since they change a screen you're actively testing.
 - **The Moments page share card** (care app, everyone) is not changed by this plan. Bringing these options to Moments would be a separate decision, and that one would touch current users.
 - **Reading the bird's record for the sheet:** read-only, through existing access rules. A new read function lists a bird's photos and clips for the household. Merging it applies it to production.
+- **Update (PR 1, #616): no database change at all.** The read function below turned out unnecessary: the server reads the lists as the signed-in person (row-level security decides) and signs only files in the bird's or owner's folder, and clips bound in `clip_assets`. The note below stays as the rule for any later share card migration.
 - **The database change is additive only.** The migration only **adds** one new read function (`share_card_media(bird)`, `SECURITY INVOKER`, so the existing row-level security decides what it returns).
   - It doesn't change, rename or remove any existing table, column, policy, trigger, function or data.
   - It adds no table, column or bucket, and writes nothing.
