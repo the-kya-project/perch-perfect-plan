@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-29 02:35 EST · CR6 Add something sheet
+- **Built:** the Community's gold plus now opens a sheet with three choices, from the approved mockup. "Weigh & check your flock" opens the care app's daily check for all your birds and stays in the care app afterwards. "Post to the community" opens New post, already set to the space you're looking at on the Feed. "Post a journey update" lists your open journeys: with one, it goes straight to posting an update for it; with several, it opens a choice for each; with none, it reads "Start a journey". The sheet also closes with a swipe down. Admins only, behind the Flock gate.
+- **PR:** [#600](https://github.com/the-kya-project/perch-perfect-plan/pull/600)
+- **Outcome:** Merged once every check passed: hidden behind `flock_enabled()` (members switch off and no opening day in production, checked read-only), no database change, and the sheet follows the approved mockup (small calls listed in the review queue).
+- **Problems:** no screenshots next to the mockup, since the browsers can't start in the job's sandbox, so the new e2e test runs only in CI. `npm run i18n:extract` isn't allowed, so `en.jsonc` was edited by hand (`i18n:check` passes). `npx tsc` reports the two errors in `e2e/helpers.ts` already on `main`. No open PRs to update, no drafts abandoned, no PRs closed, and `~/.kya-agent/pending-log.md` was empty.
+
 ### 2026-11-29 00:30 EST · CR5 Feed: From the spaces
 - **Built:** the bottom half of the Community Feed, from the approved mockup. The row of space chips and the "Share something with the Flock" box are gone (posting is the gold plus). Picking a space from the side menu now makes its name the page title, with a small "Feed ×" chip to go back to everything, and shows only that space's posts. On the whole Feed, after the Journeys row, Try today and the other cards, a "From the spaces" heading leads into new compact post cards: the space and time, a bold title, three lines of text, the first photo as a small square with "+2" when there are more, and Great job and Comment. Tapping a card opens the full post. Admins only, behind the Flock gate.
 - **PR:** [#599](https://github.com/the-kya-project/perch-perfect-plan/pull/599)

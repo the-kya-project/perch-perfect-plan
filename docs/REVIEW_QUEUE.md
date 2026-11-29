@@ -19,6 +19,16 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#600](https://github.com/the-kya-project/perch-perfect-plan/pull/600) · CR6 Add something sheet
+English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then). All from the mockup and spec §5.
+- **Where:** the Add something sheet, first row
+  - New: "Weigh & check your flock" / "Opens your daily check for all your birds"
+- **Where:** the Add something sheet, second row
+  - New: "Post to the community" / "Share a win, ask a question, or say hello"
+- **Where:** the Add something sheet, third row
+  - New: "Post a journey update", with your open journeys under it ("[Bird] · [skill]", joined with "or": "Echo · Step up or Willow · Spin"; three or more read "A, B, or C")
+  - New: "Start a journey" (the same row when no journey is open)
+
 ### [#599](https://github.com/the-kya-project/perch-perfect-plan/pull/599) · CR5 Feed: From the spaces
 English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then).
 - **Where:** the Feed, the heading above the posts
@@ -1621,6 +1631,13 @@ No new strings: every line reuses existing wording, in new places (admins only).
 ---
 
 ## Decisions agents made
+
+### [#600](https://github.com/the-kya-project/perch-perfect-plan/pull/600) · CR6 Add something sheet
+- **Decision:** "Your open journeys" are the same ones "Your journey" on the Feed offers: active journeys on any bird you can reach (yours and your household's), never paused or finished ones, and never a bird that has passed. Newest first, as there.
+- **Decision:** With no open journey, the row reads "Start a journey" with no second line (the spec gives none, and I didn't want to invent one). With several, tapping the row opens the choices inside the same card, each a white row "[Bird] · [skill]" with an arrow; tapping it again folds them away.
+- **Decision:** Post to the community brings the space along only when the Feed itself has one chosen (Start here, Flock talk or Do good), as the spec says. From a chapter page it opens New post with nothing preselected (Flock talk), as before.
+- **Decision:** The sheet now closes with a swipe down too (spec §5), and Tab moves through its rows and wraps, like the side menu. While your journeys are still loading the third row shows "Post a journey update", greyed for a moment.
+- **Decision:** Icons are the closest in the app's icon set to the mockup's: a scale, a speech bubble, and the Journeys tab's route icon.
 
 ### [#599](https://github.com/the-kya-project/perch-perfect-plan/pull/599) · CR5 Feed: From the spaces
 - **Decision:** Journey moment cards (big moments and "learned it" finishes) used to be mixed into the posts by time. Spec §4 puts them between Try today and "From the spaces", so they're now a block above the heading, after the weigh reminder. `journey_moment_cards` returns up to 20, so a busy Feed could push the posts well down; if that happens, a smaller limit for the Feed is a one-line change.
