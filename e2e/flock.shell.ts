@@ -3802,6 +3802,150 @@ test.describe("share cards (admin, phone)", () => {
     await context.close();
   });
 
+  // Share card customization, PR 4: edit the card's words.
+  test("edit the card's words: up to 60 characters, an empty field shows the card's own title, Reset", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074ab";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    await mockCardMedia(context, mediaItems, []);
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    const preview = page.getByTestId("card-preview");
+    const input = page.getByTestId("card-title-input");
+    // The field starts with the card's own words, and there's nothing to reset.
+    await expect(page.getByTestId("card-words")).toContainText("Card title");
+    await expect(input).toHaveValue("A big moment for Echo!");
+    await expect(preview).toHaveAttribute("alt", "A big moment for Echo!");
+    await expect(page.getByTestId("card-title-reset")).toHaveCount(0);
+    await expect(page.getByTestId("card-title-count")).toHaveText("22 of 60");
+    // Their own words go on the card.
+    const first = await preview.getAttribute("src");
+    await input.fill("Echo finally stepped up for Dad!");
+    await expect(preview).toHaveAttribute("alt", "Echo finally stepped up for Dad!");
+    await expect.poll(() => preview.getAttribute("src")).not.toBe(first);
+    await expect(page.getByTestId("card-title-count")).toHaveText("32 of 60");
+    // The bird's-name switch changes only the card's own title, never theirs.
+    await page.getByTestId("card-show-bird").getByRole("switch").click();
+    await expect(input).toHaveValue("Echo finally stepped up for Dad!");
+    await page.getByTestId("card-show-bird").getByRole("switch").click();
+    // 60 at most, and one very long word still draws.
+    await input.fill("x".repeat(75));
+    await expect(input).toHaveValue("x".repeat(60));
+    await expect(page.getByTestId("card-title-count")).toHaveText("60 of 60");
+    await expect(preview).toHaveAttribute("alt", "x".repeat(60));
+    // Cleared: the card shows its own title again; Reset fills the field back in.
+    await input.fill("");
+    await expect(preview).toHaveAttribute("alt", "A big moment for Echo!");
+    await page.getByTestId("card-title-reset").click();
+    await expect(input).toHaveValue("A big moment for Echo!");
+    await expect(page.getByTestId("card-title-reset")).toHaveCount(0);
+    // Story size keeps the same words.
+    await input.fill("Step up day");
+    await page.getByTestId("card-size-story").click();
+    await expect(preview).toHaveAttribute("alt", "Step up day");
+    await context.close();
+  });
+
+  test("save as a video @video: a camera-roll clip and a clip from the record make MP4s with the card around them", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a9";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    const clipBytes = readFileSync("e2e/fixtures/card-clip.mp4");
+    let clipAsks = 0;
+    // Like Cloudflare: answers byte ranges (206), with CORS.
+    await context.route("https://videodelivery.net/test-token/downloads/default.mp4", (route) => {
+      const cors = { "access-control-allow-origin": "*", "access-control-expose-headers": "content-range, content-length, accept-ranges", "accept-ranges": "bytes" };
+      const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers()["range"] ?? "");
+      if (!range) return route.fulfill({ status: 200, contentType: "video/mp4", body: clipBytes, headers: cors });
+      const start = Number(range[1]);
+      const end = range[2] ? Math.min(Number(range[2]), clipBytes.length - 1) : clipBytes.length - 1;
+      return route.fulfill({ status: 206, contentType: "video/mp4", body: clipBytes.subarray(start, end + 1),
+        headers: { ...cors, "content-range": `bytes ${start}-${end}/${clipBytes.length}` } });
+    });
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!body.includes("shareCardBirdId")) return route.fallback();
+      if (body.includes("shareCardClip")) {
+        clipAsks++;
+        const result = clipAsks === 1 ? { status: "preparing", percent: 40 } : { status: "ready", url: "https://videodelivery.net/test-token/downloads/default.mp4" };
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result }) });
+      }
+      if (body.includes("shareCardItem")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { url: PNG } }) });
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: mediaItems() }) });
+    });
+    // Catch what goes to the share sheet (WebKit here acts like an iPhone, so Save opens it).
+    await context.addInitScript(() => {
+      const w = window as unknown as { __shared: { name: string; type: string; size: number; head: string }[] };
+      w.__shared = [];
+      Object.defineProperty(navigator, "canShare", { value: (d: ShareData) => !!d.files?.length });
+      Object.defineProperty(navigator, "share", {
+        value: async (d: ShareData) => {
+          for (const f of d.files ?? []) {
+            const head = new TextDecoder().decode(new Uint8Array(await f.slice(4, 8).arrayBuffer()));
+            w.__shared.push({ name: f.name, type: f.type, size: f.size, head });
+          }
+        },
+      });
+    });
+    const shared = () => page.evaluate(() => (window as unknown as { __shared: { name: string; type: string; size: number; head: string }[] }).__shared);
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    const canEncode = await page.evaluate(async () => typeof VideoEncoder !== "undefined"
+      && (await VideoEncoder.isConfigSupported({ codec: "avc1.42001f", width: 540, height: 960, bitrate: 1e6, framerate: 30 })).supported === true);
+    test.skip(!canEncode, "This browser can't encode H.264 (WebCodecs), so a phone like it would save the card as a picture.");
+
+    // The moment's own clip: Video is on, Cloudflare's MP4 is "preparing" first, then ready.
+    await expect(page.getByTestId("card-format")).toBeVisible();
+    await expect(page.getByTestId("card-format-video")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("card-video-limit")).toHaveText("Videos use up to 30 seconds of the clip.", { timeout: 15_000 });
+    expect(clipAsks).toBeGreaterThanOrEqual(2);
+    await expect(page.getByTestId("card-video-badge")).toContainText("▶ 0:03");
+    await page.getByTestId("card-save").click();
+    await expect(page.getByTestId("card-video-making")).toBeVisible();
+    await expect.poll(shared, { timeout: 60_000 }).toHaveLength(1);
+    const [mp4] = await shared();
+    expect(mp4).toMatchObject({ name: "echo-step-up-post.mp4", type: "video/mp4", head: "ftyp" });
+    expect(mp4.size).toBeGreaterThan(20_000);
+    await expect(page.getByTestId("card-video-ready")).toHaveText("Your video is ready.");
+    // A second tap hands over the same video at once (no new export).
+    await page.getByTestId("card-share").click();
+    await expect.poll(shared).toHaveLength(2);
+    await expect(page.getByTestId("card-video-making")).toHaveCount(0);
+
+    // Picture still works for a clip.
+    await page.getByTestId("card-format-picture").click();
+    await page.getByTestId("card-save").click();
+    await expect.poll(shared).toHaveLength(3);
+    expect((await shared())[2]).toMatchObject({ name: "echo-step-up-post.png", type: "image/png" });
+
+    // A camera-roll clip, Story size, sound switch off.
+    await page.getByTestId("card-image-change").click();
+    await page.getByTestId("card-image-file").setInputFiles("e2e/fixtures/card-clip.mp4");
+    await expect(page.getByTestId("card-image-row")).toContainText("Camera roll");
+    await page.getByTestId("card-size-story").click();
+    await expect(page.getByTestId("card-format-video")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("card-video-limit")).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId("card-share").click();
+    await expect.poll(shared, { timeout: 60_000 }).toHaveLength(4);
+    expect((await shared())[3]).toMatchObject({ name: "echo-step-up-story.mp4", type: "video/mp4", head: "ftyp" });
+    await context.close();
+  });
+
+  test("save as a video: a phone that can't make video shows no Video option and saves a picture", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074aa";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    await context.addInitScript(() => {
+      const VE = (window as unknown as { VideoEncoder?: { isConfigSupported: unknown } }).VideoEncoder;
+      if (VE) VE.isConfigSupported = async () => ({ supported: false });
+    });
+    await mockCardMedia(context, mediaItems, []);
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    await expect(page.getByTestId("card-image-row")).toContainText("Echo's clip");
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    await expect(page.getByTestId("card-format")).toHaveCount(0);
+    const download = page.waitForEvent("download");
+    await page.getByTestId("card-save").click();
+    expect((await download).suggestedFilename()).toBe("echo-step-up-post.png");
+    await context.close();
+  });
+
   test("change the picture: a bird with nothing yet keeps the profile photo and offers the camera roll", async ({ browser, baseURL }) => {
     const id = "00000000-0000-4000-8000-0000000074a7";
     const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "spin", done: 5, status: "finished" }] } });

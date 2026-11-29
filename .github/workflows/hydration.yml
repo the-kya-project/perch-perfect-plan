@@ -146,6 +146,8 @@ jobs:
         run: |
           npm run test:share-card-media
           npm run test:card-framing
+          npm run test:card-video
+          npm run test:card-words
           npm run test:flock-shell
           npm run test:flock-analytics
           npx playwright test -c e2e/flock.config.ts

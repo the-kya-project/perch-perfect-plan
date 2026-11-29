@@ -29,10 +29,10 @@ export function canMakeJourneyCard(o: { kind: CardKind; isMine: boolean; compare
 }
 
 /** "echo-step-up-post.png": the bird (when shown) and the journey, letters and digits only. */
-export function cardFileName(parts: (string | null | undefined)[], size: CardSize): string {
+export function cardFileName(parts: (string | null | undefined)[], size: CardSize, ext: "png" | "mp4" = "png"): string {
   const slug = parts.filter(Boolean).join(" ").normalize("NFKD").replace(/[̀-ͯ]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
-  return `${slug || "journey"}-${size}.png`;
+  return `${slug || "journey"}-${size}.${ext}`;
 }
 
 export type CardText = {
@@ -55,6 +55,9 @@ const TITLE_LH = 96;
 const SMALL = 38;
 const SMALL_LH = 48;
 const RADIUS = 44;
+// Room between the title and the date under it: enough that letters hanging
+// below the title line (g, y, p) never touch the date.
+const DATE_GAP = 24;
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type CardLayout = {
@@ -89,11 +92,11 @@ export function layoutJourneyCard(o: { kind: CardKind; size: CardSize; titleLine
     };
   }
   // One photo on top, then eyebrow, title and date, then the mark.
-  const textH = EYEBROW + GAP + titleH + (o.hasDate ? SMALL_LH + 6 : 0);
+  const textH = EYEBROW + GAP + titleH + (o.hasDate ? SMALL_LH + DATE_GAP : 0);
   const photoH = bottomTop - GAP * 2 - textH - P;
   const eyebrowY = P + photoH + GAP + EYEBROW;
   const titleY = eyebrowY + GAP + TITLE;
-  const dateY = o.hasDate ? titleY + (titleH - TITLE_LH) + SMALL_LH + 6 : null;
+  const dateY = o.hasDate ? titleY + (titleH - TITLE_LH) + SMALL_LH + DATE_GAP : null;
   return { photos: [{ x: P, y: P, w: W - P * 2, h: photoH }], eyebrowY, titleY, dateY, photoDatesY: null, memberY, markY };
 }
 
@@ -117,19 +120,28 @@ function roundedRect(ctx: CanvasRenderingContext2D, r: Rect, radius: number) {
  *  (centred, tall ones keep a bit more of the top: DEFAULT_FRAMING); the
  *  Adjust framing screen can zoom and move it (cardFraming.ts). */
 function drawPhoto(ctx: CanvasRenderingContext2D, img: ImageBitmap | null, r: Rect, framing: Framing = DEFAULT_FRAMING) {
+  if (img) { drawCardPhoto(ctx, img, img.width, img.height, r, framing); return; }
   ctx.save();
   roundedRect(ctx, r, RADIUS);
   ctx.clip();
-  if (img) {
-    const placed = placePicture(img.width, img.height, r, framing);
-    ctx.drawImage(img, placed.x, placed.y, placed.w, placed.h);
-  } else {
+  {
     const g = ctx.createLinearGradient(r.x, r.y, r.x + r.w, r.y + r.h);
     g.addColorStop(0, "#3b5d4c");
     g.addColorStop(1, "#12291f");
     ctx.fillStyle = g;
     ctx.fillRect(r.x, r.y, r.w, r.h);
   }
+  ctx.restore();
+}
+
+/** Draw any picture (a photo, or a video frame for the card's video export)
+ *  into a photo frame: rounded corners, filled with this framing. */
+export function drawCardPhoto(ctx: CanvasRenderingContext2D, src: CanvasImageSource, srcW: number, srcH: number, r: Rect, framing: Framing = DEFAULT_FRAMING) {
+  ctx.save();
+  roundedRect(ctx, r, RADIUS);
+  ctx.clip();
+  const placed = placePicture(srcW, srcH, r, framing);
+  ctx.drawImage(src, placed.x, placed.y, placed.w, placed.h);
   ctx.restore();
 }
 
@@ -148,6 +160,33 @@ function letterSpacing(ctx: CanvasRenderingContext2D, v: string) {
   try { (ctx as any).letterSpacing = v; } catch { /* not supported: fine */ }
 }
 
+/** Title lines on every card: a member's own title (PR 4) can be 60
+ *  characters, which needs three lines at this size. */
+const TITLE_LINES = 3;
+
+/** The title in lines that fit: words wrap; a word too wide for a line on its
+ *  own is broken by letters; and when the lines run out the last one ends in
+ *  "…", so no words go missing without a sign. */
+export function wrapTitle(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
+  const fits = (s: string) => ctx.measureText(s).width <= maxWidth;
+  const pieces: string[] = [];
+  for (const word of text.split(" ").filter(Boolean)) {
+    if (fits(word)) { pieces.push(word); continue; }
+    let part = "";
+    for (const ch of word) {
+      if (part && !fits(part + ch)) { pieces.push(part); part = ch; } else part += ch;
+    }
+    if (part) pieces.push(part);
+  }
+  const lines = wrap(ctx, pieces.join(" "), maxWidth, Infinity);
+  if (lines.length <= maxLines) return lines;
+  const kept = lines.slice(0, maxLines);
+  let last = kept[maxLines - 1];
+  while (last && !fits(`${last}…`)) last = [...last].slice(0, -1).join("").trimEnd();
+  kept[maxLines - 1] = `${last}…`;
+  return kept;
+}
+
 /** Where the card's photo frame(s) fall for this text, measured with the same
  *  fonts the card uses. The Adjust framing screen uses it for the frame's shape. */
 export async function measureJourneyCard(o: { kind: CardKind; size: CardSize; text: CardText }): Promise<CardLayout> {
@@ -156,7 +195,7 @@ export async function measureJourneyCard(o: { kind: CardKind; size: CardSize; te
   if (!ctx) throw new Error("Canvas not available.");
   try { await document.fonts?.load(`700 ${TITLE}px Newsreader`); } catch { /* the fallbacks are fine */ }
   ctx.font = `700 ${TITLE}px ${SERIF_FONT}`;
-  const titleLines = wrap(ctx, o.text.title, W - P * 2, o.kind === "compare" ? 2 : 3);
+  const titleLines = wrapTitle(ctx, o.text.title, W - P * 2, TITLE_LINES);
   return layoutJourneyCard({ kind: o.kind, size: o.size, titleLines: titleLines.length, hasDate: !!o.text.date, hasMember: !!o.text.member });
 }
 
@@ -164,6 +203,15 @@ export async function measureJourneyCard(o: { kind: CardKind; size: CardSize; te
  *  (day one vs. now, oldest first); a missing one shows the forest gradient.
  *  `framing` zooms and moves a single photo (day one vs. now ignores it). */
 export async function renderJourneyCard(o: { kind: CardKind; size: CardSize; photos: (string | null | undefined)[]; text: CardText; framing?: Framing }): Promise<Blob> {
+  const { canvas } = await drawJourneyCard(o);
+  return await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(i18next.t("momentCardImage.renderFailed", "Couldn't render the card.")))), "image/png"),
+  );
+}
+
+/** The card drawn on a canvas, with where its photo frames are. The video
+ *  export draws it once (no photo) and puts each clip frame in the frame. */
+export async function drawJourneyCard(o: { kind: CardKind; size: CardSize; photos: (string | null | undefined)[]; text: CardText; framing?: Framing }): Promise<{ canvas: HTMLCanvasElement; layout: CardLayout }> {
   const { w: W, h: H } = CARD_SIZES[o.size];
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -178,7 +226,7 @@ export async function renderJourneyCard(o: { kind: CardKind; size: CardSize; pho
   ctx.fillRect(0, 0, W, H);
 
   ctx.font = `700 ${TITLE}px ${SERIF_FONT}`;
-  const titleLines = wrap(ctx, o.text.title, W - P * 2, o.kind === "compare" ? 2 : 3);
+  const titleLines = wrapTitle(ctx, o.text.title, W - P * 2, TITLE_LINES);
   const layout = layoutJourneyCard({ kind: o.kind, size: o.size, titleLines: titleLines.length, hasDate: !!o.text.date, hasMember: !!o.text.member });
   const bitmaps = await Promise.all(layout.photos.map((_, i) => loadBitmap(o.photos[i])));
   layout.photos.forEach((r, i) => drawPhoto(ctx, bitmaps[i], r, o.kind !== "compare" && i === 0 ? o.framing : undefined));
@@ -212,8 +260,5 @@ export async function renderJourneyCard(o: { kind: CardKind; size: CardSize; pho
   ctx.fillStyle = LIME;
   ctx.font = `400 ${SMALL}px ${SANS}`;
   ctx.fillText(CARD_MARK, P, layout.markY);
-
-  return await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(i18next.t("momentCardImage.renderFailed", "Couldn't render the card.")))), "image/png"),
-  );
+  return { canvas, layout };
 }
