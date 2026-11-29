@@ -156,6 +156,9 @@ export type StreamStatus = {
   errorReason: string | undefined;
   thumbnail: string | undefined;
   duration: number | undefined;
+  /** The uploaded video's own size, once Cloudflare has read it. */
+  width: number | undefined;
+  height: number | undefined;
 };
 
 export async function getVideoStatus(uid: string): Promise<StreamStatus> {
@@ -167,6 +170,8 @@ export async function getVideoStatus(uid: string): Promise<StreamStatus> {
     errorReason: r.status?.errReasonText,
     thumbnail: r.thumbnail,
     duration: r.duration,
+    width: Number(r.input?.width) > 0 ? Number(r.input.width) : undefined,
+    height: Number(r.input?.height) > 0 ? Number(r.input.height) : undefined,
   };
 }
 

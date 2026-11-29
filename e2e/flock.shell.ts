@@ -3383,7 +3383,13 @@ async function mockLibrary(context: BrowserContext, rows: Record<string, any>[] 
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
   const full = (r: any) => ({
     summary: "", body: "", topics: [], species: [], cover_path: null, external_url: null, attachment_path: null, status: "draft",
-    vet_reviewed: false, vet_reviewer: null, vet_reviewed_on: null, published_at: null, updated_at: new Date().toISOString(), resource_type: "guide", ...r,
+    vet_reviewed: false, vet_reviewer: null, vet_reviewed_on: null, published_at: null, updated_at: new Date().toISOString(), resource_type: "guide",
+    video_ref: null, series_name: null, episode_number: null, ...r,
+  });
+  const key = (n: unknown) => String(n ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+  const card = (r: any, live: any[]) => ({
+    ...r, has_attachment: !!r.attachment_path, has_video: !!r.video_ref,
+    series_count: r.series_name ? live.filter((x) => key(x.series_name) === key(r.series_name)).length : null,
   });
   await context.route(`${MOCK}/rest/v1/rpc/flock_library_*`, async (route) => {
     const fn = new URL(route.request().url()).pathname.split("/").pop();
@@ -3397,9 +3403,14 @@ async function mockLibrary(context: BrowserContext, rows: Record<string, any>[] 
         .filter((r) => !a.p_topic || r.topics.includes(a.p_topic))
         .filter((r) => words.every((w) => [r.title, r.summary, r.body, ...r.species].join(" ").toLowerCase().includes(w)))
         .sort((x, y) => String(y.published_at).localeCompare(String(x.published_at)))
-        .map((r) => ({ ...r, has_attachment: !!r.attachment_path })));
+        .map((r) => card(r, live)));
     }
-    if (fn === "flock_library_resource") return json(route, live.filter((r) => r.id === a.p_id));
+    if (fn === "flock_library_resource") return json(route, live.filter((r) => r.id === a.p_id).map((r) => card(r, live)));
+    if (fn === "flock_library_series") {
+      return json(route, live.filter((r) => r.series_name && key(r.series_name) === key(a.p_name))
+        .sort((x, y) => (x.episode_number ?? 1e9) - (y.episode_number ?? 1e9) || String(x.published_at).localeCompare(String(y.published_at)))
+        .map((r) => card(r, live)));
+    }
     return json(route, null);
   });
   await context.route(`${MOCK}/rest/v1/library_resources**`, async (route) => {
@@ -3539,6 +3550,46 @@ test.describe("the library (admin, phone)", () => {
     await context.close();
   });
 
+  test("a series: one card in the list, episodes in order, each links to the next", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true });
+    const ep = (n: number, title: string, at: string, extra: Record<string, unknown> = {}) => ({
+      id: `00000000-0000-4000-8000-0000000095a${n}`, title, summary: `Episode ${n}.`, resource_type: "video", topics: ["training"], species: [],
+      external_url: `https://example.com/kya-${n}`, series_name: n === 2 ? "kya's  story" : "Kya's story", episode_number: n, status: "published", published_at: at, ...extra,
+    });
+    await mockLibrary(context, [
+      ...LIBRARY_ROWS(),
+      ep(1, "Meet Kya", "2026-11-20T12:00:00Z"),
+      ep(2, "Kya's fear of the dark", "2026-11-22T12:00:00Z"),
+      ep(3, "Kya's first flight", "2026-11-21T12:00:00Z"),
+      ep(4, "Not ready yet", "2026-11-23T12:00:00Z", { status: "draft" }),
+    ]);
+    await page.goto("/flock/library");
+    const results = page.getByTestId("library-results");
+    // Three episodes fold into one series card, placed where the newest episode would be.
+    await expect(results.locator("[data-series]")).toHaveCount(1);
+    await expect(results.locator("> li").first().locator("[data-series]")).toBeVisible();
+    await expect(results.locator("[data-series]")).toContainText("Kya's story");
+    await expect(results.getByTestId("series-count")).toHaveText("3 episodes");
+    await expect(results.locator("[data-resource]")).toHaveCount(3);
+    await results.locator("[data-series]").click();
+    await expect(page).toHaveURL(/\/flock\/library\/series\?name=/);
+    const list = page.getByTestId("library-series");
+    await expect(list.locator("[data-resource]")).toHaveCount(3);
+    await expect(list.getByTestId("card-episode")).toHaveText(["Episode 1", "Episode 2", "Episode 3"]);
+    await expect(list).not.toContainText("Not ready yet");
+    await list.locator("[data-resource]").nth(1).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Kya's fear of the dark" })).toBeVisible();
+    await expect(page.getByTestId("resource-series")).toHaveText("Kya's story · Episode 2");
+    await expect(page.getByTestId("next-episode")).toContainText("Episode 3");
+    await expect(page.getByTestId("next-episode")).toContainText("Kya's first flight");
+    await page.getByTestId("next-episode").click();
+    await expect(page.getByRole("heading", { level: 2, name: "Kya's first flight" })).toBeVisible();
+    // The last episode has no next one.
+    await expect(page.getByTestId("resource-series")).toBeVisible();
+    await expect(page.getByTestId("next-episode")).toHaveCount(0);
+    await context.close();
+  });
+
   test("admin: write a resource, preview it, publish, edit it live, unpublish, delete", async ({ browser, baseURL }) => {
     const { context, page } = await open(browser, baseURL!, { admin: true });
     const lib = await mockLibrary(context, []);
@@ -3624,7 +3675,7 @@ test.describe("the library (admin, phone)", () => {
     await context.close();
   });
 
-  test("a video or link can't be published without its web link", async ({ browser, baseURL }) => {
+  test("a video can't be published without an upload or a web link", async ({ browser, baseURL }) => {
     const { context, page } = await open(browser, baseURL!, { admin: true });
     const lib = await mockLibrary(context, []);
     await page.goto("/admin/library/new");
@@ -3632,7 +3683,7 @@ test.describe("the library (admin, phone)", () => {
     await page.locator("[data-choice='type-video']").click();
     await page.getByTestId("resource-summary").fill("Five minutes a day.");
     await page.locator("[data-choice='topic-training']").click();
-    await expect(page.getByTestId("publish-needs")).toContainText("the web link");
+    await expect(page.getByTestId("publish-needs")).toContainText("a video upload or a web link");
     await expect(page.getByRole("button", { name: "Publish" })).toBeDisabled();
     // A draft saves without it.
     await page.getByRole("button", { name: "Save draft" }).click();

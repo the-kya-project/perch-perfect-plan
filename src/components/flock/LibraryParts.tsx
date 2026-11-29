@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { BadgeCheck, BookOpen, ExternalLink, FileText, ListChecks, PlayCircle, Link2 } from "lucide-react";
+import { AlertTriangle, BadgeCheck, BookOpen, ExternalLink, FileText, Layers, ListChecks, Loader2, PlayCircle, Link2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { K, KyaHeading } from "@/components/kya";
-import type { LibraryCard, LibraryResource } from "@/lib/flockLibrary";
+import { ReadyClip } from "@/components/flock/JourneyClipView";
+import type { LibraryCard, LibraryResource, LibraryVideo } from "@/lib/flockLibrary";
 import { loadTicks, saveTicks } from "@/lib/flockLibrary";
 import type { LibraryResourceType, LibrarySubject } from "@/lib/flockNav";
 import { parseBody, type Inline } from "@/lib/libraryMarkdown";
@@ -57,17 +58,37 @@ function Tag({ children }: { children: ReactNode }) {
   return <span className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-[12.5px] font-[700]" style={{ color: K.forest, border: `1px solid ${K.line}` }}>{children}</span>;
 }
 
-/** One resource in the Library list: cover (if any), type, title, summary. */
-export function ResourceCard({ r, coverUrl }: { r: LibraryCard; coverUrl?: string }) {
+/** The picture for a card: its cover photo, else its video's thumbnail. */
+export function cardPicture(r: Pick<LibraryCard, "id" | "cover_path">, urls: Record<string, string> | undefined, videos: Record<string, LibraryVideo> | undefined): string | undefined {
+  const cover = r.cover_path ? urls?.[r.cover_path] : undefined;
+  if (cover) return cover;
+  const v = videos?.[r.id];
+  return v?.status === "ready" ? v.thumbnail : undefined;
+}
+
+/** "Episode 2", for a resource in a numbered series. */
+export function episodeLabel(t: TFunction, n: number | null): string | null {
+  return n == null ? null : t("flock.library.episode", "Episode {{n}}", { n });
+}
+
+/** One resource in the Library list: cover or video thumbnail (if any), type,
+ *  title, summary. In a series list it shows its episode number. */
+export function ResourceCard({ r, coverUrl, showEpisode = false }: { r: LibraryCard; coverUrl?: string; showEpisode?: boolean }) {
   const { t } = useTranslation();
+  const episode = showEpisode ? episodeLabel(t, r.episode_number) : null;
   return (
     <li>
       <Link to="/flock/library/$resourceId" params={{ resourceId: r.id }} data-resource={r.id}
         className="flex gap-3 rounded-[20px] bg-white p-3 active:scale-[0.99]" style={{ border: `1px solid ${K.line}`, color: K.forest }}>
-        <span className="grid size-[76px] shrink-0 place-items-center overflow-hidden rounded-[14px]" style={{ background: K.mist }}>
-          {r.cover_path && coverUrl
+        <span className="relative grid size-[76px] shrink-0 place-items-center overflow-hidden rounded-[14px]" style={{ background: K.mist }}>
+          {coverUrl
             ? <img src={coverUrl} alt="" className="size-full object-cover" loading="lazy" />
             : <ResourceTypeIcon type={r.resource_type} className="size-7" />}
+          {coverUrl && r.has_video && (
+            <span className="absolute inset-0 grid place-items-center" style={{ background: "rgba(18,41,31,.25)" }}>
+              <PlayCircle className="size-7 text-white" aria-hidden="true" />
+            </span>
+          )}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex items-center gap-1.5 text-[12.5px] font-[700] uppercase tracking-[0.04em]" style={{ color: K.moss }}>
@@ -79,11 +100,74 @@ export function ResourceCard({ r, coverUrl }: { r: LibraryCard; coverUrl?: strin
               </span>
             )}
           </span>
+          {episode && <span className="text-[13px] font-[700]" style={{ color: K.quiet }} data-testid="card-episode">{episode}</span>}
           <span className="text-[16px] font-[700] leading-[1.3]">{r.title}</span>
           {r.summary && <span className="line-clamp-2 text-[14px] leading-[1.45]" style={{ color: K.ink }}>{r.summary}</span>}
         </span>
       </Link>
     </li>
+  );
+}
+
+/** A series in the Library list: one card for all its episodes, opening the
+ *  episode list. */
+export function SeriesCard({ name, count, coverUrl }: { name: string; count: number; coverUrl?: string }) {
+  const { t } = useTranslation();
+  return (
+    <li>
+      <Link to="/flock/library/series" search={{ name }} data-series={name}
+        className="flex gap-3 rounded-[20px] bg-white p-3 active:scale-[0.99]" style={{ border: `1px solid ${K.line}`, color: K.forest }}>
+        <span className="relative grid size-[76px] shrink-0 place-items-center overflow-hidden rounded-[14px]" style={{ background: K.mist }}>
+          {coverUrl ? <img src={coverUrl} alt="" className="size-full object-cover" loading="lazy" /> : <Layers className="size-7" aria-hidden="true" />}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="flex items-center gap-1.5 text-[12.5px] font-[700] uppercase tracking-[0.04em]" style={{ color: K.moss }}>
+            <Layers className="size-3.5" aria-hidden="true" />{t("flock.library.series", "Series")}
+          </span>
+          <span className="text-[16px] font-[700] leading-[1.3]">{name}</span>
+          <span className="text-[14px]" style={{ color: K.ink }} data-testid="series-count">
+            {t("flock.library.episodeCount", "{{count}} episodes", { count, defaultValue_one: "{{count}} episode" })}
+          </span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/** A library video at its own shape (16:9 until Cloudflare says otherwise),
+ *  never taller than most of the screen. Never the player's own error: a
+ *  message while it's being prepared, and one if it can't play. */
+export function LibraryVideoPlayer({ video, loading, title, onRetry }: { video: LibraryVideo | undefined; loading: boolean; title: string; onRetry?: () => void }) {
+  const { t } = useTranslation();
+  const [failed, setFailed] = useState(false);
+  const key = video?.status === "ready" ? video.hls : video?.status;
+  useEffect(() => { setFailed(false); }, [key]);
+  const ratio = video?.status === "ready" && video.width && video.height ? Math.min(Math.max(video.width / video.height, 9 / 16), 21 / 9) : 16 / 9;
+  const phase = failed ? "failed" : video ? video.status : loading ? "loading" : "failed";
+  const text = phase === "loading" ? t("flock.library.videoLoading", "Loading the video…")
+    : phase === "processing" ? t("flock.library.videoProcessing", "This video is still being prepared. Check back in a few minutes.")
+    : t("flock.library.videoFailed", "We couldn't play this video. Try again in a moment.");
+  return (
+    <div className="relative mx-auto overflow-hidden rounded-[20px] bg-black" data-testid="library-video" data-phase={phase}
+      style={{ aspectRatio: String(ratio), width: `min(100%, 70vh * ${ratio.toFixed(4)})` }}>
+      {video?.status === "ready" && !failed
+        ? <ReadyClip clip={{ updateId: video.id, ...video }} title={title} muted={false} onFail={() => setFailed(true)} />
+        : (
+          <div className="absolute inset-0 grid place-items-center p-4 text-center text-white" style={{ background: "linear-gradient(180deg,#3b5d4c,#1d3328)" }}
+            role={phase === "failed" ? "alert" : "status"}>
+            <div className="flex max-w-[92%] flex-col items-center gap-2">
+              {phase === "failed" ? <AlertTriangle className="size-6" style={{ color: K.sunflower }} aria-hidden="true" /> : <Loader2 className="size-6 animate-spin" style={{ color: K.lime }} aria-hidden="true" />}
+              <p className="m-0 text-[15px] font-[700] leading-[1.4]">{text}</p>
+              {phase !== "loading" && onRetry && (
+                <button type="button" onClick={() => { setFailed(false); onRetry(); }} data-testid="video-retry"
+                  className="min-h-[44px] rounded-full px-5 text-[14px] font-[700]" style={{ background: K.sunflower, color: K.forest }}>
+                  {t("flock.journeys.clip.retry", "Try again")}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+    </div>
   );
 }
 
@@ -157,19 +241,25 @@ export function ResourceBody({ body, tickKey }: { body: string; tickKey?: string
 
 /** A whole resource: cover, type, title, summary, vet badge, tags, the link
  *  or PDF, then the body. The member page and the admin preview share it. */
-export function ResourceView({ r, urls, tickKey }: {
+export function ResourceView({ r, urls, tickKey, video, above }: {
   r: Pick<LibraryResource, "title" | "summary" | "body" | "resource_type" | "topics" | "species" | "cover_path" | "external_url" | "attachment_path" | "vet_reviewed" | "vet_reviewer" | "vet_reviewed_on">;
   urls: Record<string, string> | undefined;
   tickKey?: string;
+  /** An uploaded video, shown at the top in place of the cover photo. */
+  video?: { video: LibraryVideo | undefined; loading: boolean; onRetry?: () => void };
+  /** Shown above the title (the series line on an episode page). */
+  above?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const cover = r.cover_path ? urls?.[r.cover_path] : undefined;
+  const cover = !video && r.cover_path ? urls?.[r.cover_path] : undefined;
   const pdf = r.attachment_path ? urls?.[r.attachment_path] : undefined;
   const linkLabel = r.resource_type === "video" ? t("flock.library.watch", "Watch the video") : t("flock.library.open", "Open the link");
   return (
     <article className="flex flex-col gap-4" data-testid="resource-view">
+      {video && <LibraryVideoPlayer video={video.video} loading={video.loading} title={r.title} onRetry={video.onRetry} />}
       {cover && <img src={cover} alt="" className="max-h-[300px] w-full rounded-[20px] object-cover" data-testid="resource-cover" />}
       <div className="flex flex-col gap-2.5">
+        {above}
         <span className="flex items-center gap-1.5 text-[13px] font-[700] uppercase tracking-[0.04em]" style={{ color: K.moss }} data-testid="resource-type">
           <ResourceTypeIcon type={r.resource_type} />{resourceTypeLabel(t, r.resource_type)}
         </span>
