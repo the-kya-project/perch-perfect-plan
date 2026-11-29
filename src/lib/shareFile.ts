@@ -1,4 +1,4 @@
-import { nativePlatform } from "@/lib/nativeApp";
+import { isNativeApp, nativePlatform, nativePluginAvailable } from "@/lib/nativeApp";
 
 // Saving and sharing a file the app made (a share card today; a video card
 // later). Everything here takes a generic file: a blob, its name and its type,
@@ -18,16 +18,16 @@ export type ShareableFile = {
 };
 
 /** What happened, so the screen can say the right thing.
- *  - saved_photos: saved straight to the photo library (native app, once it has the plugin)
+ *  - saved_photos: saved straight to the photo library (an app build with the plugins)
  *  - downloaded: the browser downloaded it
- *  - shared: the share sheet finished (we can't tell which option was picked)
+ *  - shared: the share sheet finished, or Android's share menu opened (we can't tell which option was picked)
  *  - cancelled: the person closed the share sheet
  *  - denied: the person said no to photo access */
 export type SaveOutcome = "saved_photos" | "downloaded" | "shared" | "cancelled" | "denied";
 
 /** How "Save to Photos" will work on this device. Read after mount only (it
  *  looks at the browser), so the first render matches the server. */
-export type SaveRoute = "native_photos" | "share_sheet" | "download";
+export type SaveRoute = "native_photos" | "native_share" | "share_sheet" | "download";
 
 const EXT_TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", mp4: "video/mp4", mov: "video/quicktime" };
 
@@ -67,30 +67,81 @@ export function isIOSDevice(): boolean {
   return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints ?? 0) > 1);
 }
 
-// ---- Native photo library ---------------------------------------------------------------------
-// The app's native builds don't have a photo-library plugin yet, so this is
-// always false and "Save to Photos" uses the share sheet (iOS) or a download.
-// When a build with @capacitor-community/media ships, fill in nativeSaveToPhotos
-// and the button saves straight to Photos on builds that have it, with no web
-// change for the others. Steps: docs/share-card-save-to-photos.md.
-export function nativePhotoSaveAvailable(): boolean {
-  // Becomes: isNativeApp() && nativePluginAvailable("Media")
-  return false;
+// ---- The app's native plugins ------------------------------------------------------------------
+// Builds from 1.3.0 have @capacitor-community/media (iOS: save to Photos with
+// "Add Photos Only" access) and @capgo/capacitor-file-sharer (Android: save to
+// the shared Pictures/Movies folders, kept after an uninstall, and Android's
+// share menu). Older builds don't, and the web code reaches them too, so every
+// native call is behind a check that the build has the plugin. Without it,
+// everything works as it did before: the share sheet on iOS, a download
+// elsewhere. The native calls themselves are in shareFileNative.ts, loaded
+// only inside the app. Plan and steps: docs/share-card-save-to-photos.md.
+
+/** What decides the route. Read from the device by deviceFacts(); tests pass their own. */
+export type DeviceFacts = {
+  platform: string; // "ios" | "android" | "web"
+  nativeApp: boolean;
+  /** Android's major version from the web view's user agent, or null when it can't be read. */
+  androidMajor: number | null;
+  hasMedia: boolean; // @capacitor-community/media in this build
+  hasFileSharer: boolean; // @capgo/capacitor-file-sharer in this build
+  iosDevice: boolean;
+  canShareWeb: boolean; // navigator.share can take this file
+};
+
+/** Android's major version from a user agent ("… Android 12; …" → 12). */
+export function androidMajorFrom(ua: string): number | null {
+  const m = /Android (\d+)/.exec(ua);
+  return m ? Number(m[1]) : null;
 }
 
-async function nativeSaveToPhotos(f: ShareableFile): Promise<SaveOutcome> {
-  void f;
-  throw new Error("No photo-library plugin in this build.");
+export function deviceFacts(mimeType = "image/png", fileName = "card.png"): DeviceFacts {
+  const ua = typeof navigator === "undefined" ? "" : navigator.userAgent || "";
+  return {
+    platform: nativePlatform(),
+    nativeApp: isNativeApp(),
+    androidMajor: androidMajorFrom(ua),
+    hasMedia: nativePluginAvailable("Media"),
+    hasFileSharer: nativePluginAvailable("FileSharer"),
+    iosDevice: isIOSDevice(),
+    canShareWeb: canShareFile(mimeType, fileName),
+  };
 }
 
-/** How "Save to Photos" works here: straight to Photos in a native build that
- *  can, the share sheet on iOS (Save Image is the only way into Photos from a
- *  web page), and a download everywhere else (desktop, Android). */
-export function saveRoute(mimeType = "image/png"): SaveRoute {
-  if (nativePhotoSaveAvailable()) return "native_photos";
-  if (isIOSDevice() && canShareFile(mimeType)) return "share_sheet";
+/** Android 10 is where saving to the shared folders needs no permission. Below
+ *  it, the plugin would need the storage permission (which we remove), so
+ *  those phones get the share menu instead. An unreadable version counts as old. */
+const ANDROID_SHARED_SAVE_MIN = 10;
+
+/** How "Save to Photos" works on this device:
+ *  - iOS app with the media plugin: straight to Photos
+ *  - Android app (10+) with file-sharer: straight to Pictures/Movies
+ *  - Android app (9 and below) with file-sharer: Android's share menu
+ *  - iOS without the plugin (old app, Safari, PWA): the share sheet, where the person taps Save Image
+ *  - everywhere else: a download */
+export function pickSaveRoute(d: DeviceFacts): SaveRoute {
+  if (d.nativeApp && d.platform === "ios" && d.hasMedia) return "native_photos";
+  if (d.nativeApp && d.platform === "android" && d.hasFileSharer) {
+    return (d.androidMajor ?? 0) >= ANDROID_SHARED_SAVE_MIN ? "native_photos" : "native_share";
+  }
+  if (d.iosDevice && d.canShareWeb) return "share_sheet";
   return "download";
 }
+
+/** How "Share" works: Android's share menu in an Android app with file-sharer,
+ *  otherwise the web share sheet where it can take the file, otherwise a download. */
+export function pickShareRoute(d: DeviceFacts): SaveRoute {
+  if (d.nativeApp && d.platform === "android" && d.hasFileSharer) return "native_share";
+  if (d.canShareWeb) return "share_sheet";
+  return "download";
+}
+
+/** How "Save to Photos" works here (see pickSaveRoute). Read after mount. */
+export function saveRoute(mimeType = "image/png"): SaveRoute {
+  return pickSaveRoute(deviceFacts(mimeType));
+}
+
+const loadNative = () => import("@/lib/shareFileNative");
 
 /** Start a browser download of the file. */
 export function downloadFile(f: ShareableFile): SaveOutcome {
@@ -117,22 +168,37 @@ export async function openShareSheet(f: ShareableFile): Promise<SaveOutcome> {
   }
 }
 
-/** "Share": the share sheet where the browser can share this file, a download where it can't. */
-export async function shareFile(f: ShareableFile): Promise<SaveOutcome> {
+/** The web routes, exactly as before the native plugins: the share sheet where
+ *  the browser can share this file, a download where it can't. */
+async function webShare(f: ShareableFile): Promise<SaveOutcome> {
   if (canShareFile(fileMimeType(f), f.fileName)) return openShareSheet(f);
   return downloadFile(f);
 }
 
-/** "Save to Photos": see saveRoute. A native save that fails for any reason
- *  but a "no" falls back to the share sheet or a download. */
+/** "Share": see pickShareRoute. If Android's share menu fails, it falls back
+ *  to the web route, which is what Share did before the plugin. */
+export async function shareFile(f: ShareableFile): Promise<SaveOutcome> {
+  if (pickShareRoute(deviceFacts(fileMimeType(f), f.fileName)) === "native_share") {
+    try { return await (await loadNative()).nativeShare(f); }
+    catch { /* fall back to the web route below */ }
+  }
+  return webShare(f);
+}
+
+/** "Save to Photos": see pickSaveRoute. A native save that fails for any
+ *  reason but a "no" falls back: Android to its share menu, then to the web
+ *  routes; iOS to the share sheet. */
 export async function saveFile(f: ShareableFile): Promise<SaveOutcome> {
-  const route = saveRoute(fileMimeType(f));
+  const d = deviceFacts(fileMimeType(f), f.fileName);
+  const route = pickSaveRoute(d);
   if (route === "native_photos") {
-    try { return await nativeSaveToPhotos(f); }
-    catch { /* fall through to the web routes */ }
-    if (isIOSDevice() && canShareFile(fileMimeType(f), f.fileName)) return openShareSheet(f);
+    try { return await (await loadNative()).nativeSaveToPhotos(f, d.platform); }
+    catch { /* fall through */ }
+    if (d.platform === "android") return shareFile(f);
+    if (d.canShareWeb) return openShareSheet(f);
     return downloadFile(f);
   }
+  if (route === "native_share") return shareFile(f);
   if (route === "share_sheet") return openShareSheet(f);
   return downloadFile(f);
 }
