@@ -2490,7 +2490,7 @@ Format:
   - **Android:** no Google enrollment and a "Finish on the website" note with no link, everywhere (recommended), or enroll in the US.
   - **The 7-day grace (1.23):** for founders too (h16 says no grace today)? After a gift or rescue membership ends too? A Feed banner as well as the Membership card?
   - **Apple's billing grace for failed renewals:** 3, 16 or 28 days. Apple has no 7-day option.
-- **New copy (not merged):** listed on the comparison page under each screen. The main lines:
+- **New copy (not merged):** every line, before and after, is in `docs/flock/specs/app-billing-copy.md`. That includes the card-free 14-day trial, the Feed banners and the app states without a mockup, and it ends with four word choices to confirm. The main lines:
   - "Opens our checkout in Safari. Prefer to pay with Apple? You can from [free season end], when your free time ends."
   - "Start with your Apple ID. Apple charges your first payment today."
   - "Continue with Apple"
