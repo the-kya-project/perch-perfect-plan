@@ -3590,20 +3590,40 @@ type LibraryState = {
 /** The library the way the database answers: flock_library_search and
  *  flock_library_resource return published rows only; the admin reads and
  *  writes library_resources; files in flock-library are signed and uploaded. */
-async function mockLibrary(context: BrowserContext, rows: Record<string, any>[] = []): Promise<LibraryState> {
+async function mockLibrary(context: BrowserContext, rows: Record<string, any>[] = [],
+  records: { series?: Record<string, any>[]; chapters?: Record<string, any>[] } = {}): Promise<LibraryState> {
   const state: LibraryState = { rows, searches: [], writes: [], uploads: [], removed: [] };
+  const seriesRows = records.series ?? [];
+  const chapterRows = records.chapters ?? [];
+  const seriesOf = (id: unknown) => seriesRows.find((x) => x.id === id);
+  const chaptersOf = (id: unknown) => chapterRows.filter((c) => c.series_id === id).sort((a, b) => a.sort_order - b.sort_order);
   const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
   const full = (r: any) => ({
     summary: "", body: "", topics: [], species: [], cover_path: null, external_url: null, attachment_path: null, status: "draft",
     vet_reviewed: false, vet_reviewer: null, vet_reviewed_on: null, published_at: null, updated_at: new Date().toISOString(), resource_type: "guide",
-    video_ref: null, series_name: null, episode_number: null, ...r,
+    video_ref: null, series_name: null, episode_number: null, series_id: null, chapter_id: null, video_thumb_seconds: null, ...r,
+    ...(r.series_id ? { series_name: seriesOf(r.series_id)?.title ?? null } : {}),
   });
   const key = (n: unknown) => String(n ?? "").trim().replace(/\s+/g, " ").toLowerCase();
-  const card = (r: any, live: any[]) => ({
-    ...r, has_attachment: !!r.attachment_path, has_video: !!r.video_ref,
-    series_count: r.series_name ? live.filter((x) => key(x.series_name) === key(r.series_name)).length : null,
+  // Reading order: chapters in order, then episodes by number (as the database sorts).
+  const order = (eps: any[]) => [...eps].sort((x, y) => {
+    const cx = chapterRows.find((c) => c.id === x.chapter_id)?.sort_order ?? 1e9, cy = chapterRows.find((c) => c.id === y.chapter_id)?.sort_order ?? 1e9;
+    return cx - cy || (x.episode_number ?? 1e9) - (y.episode_number ?? 1e9) || String(x.published_at).localeCompare(String(y.published_at));
   });
+  const card = (r: any, live: any[]) => {
+    const se = r.series_id ? seriesOf(r.series_id) : null;
+    const eps = se ? order(live.filter((x) => x.series_id === se.id)) : [];
+    const firstChapter = se ? chaptersOf(se.id).find((c) => eps.some((e) => e.chapter_id === c.id)) : null;
+    return {
+      ...r, has_attachment: !!r.attachment_path, has_video: !!r.video_ref,
+      series_count: se ? eps.length : r.series_name ? live.filter((x) => !x.series_id && key(x.series_name) === key(r.series_name)).length : null,
+      series_title: se?.title ?? null, series_cover_path: se?.cover_path ?? null, series_sort_order: se?.sort_order ?? null,
+      series_first_chapter_cover_path: firstChapter?.cover_path ?? null, series_first_episode_id: eps[0]?.id ?? null,
+      series_first_episode_cover_path: eps[0]?.cover_path ?? null, series_first_episode_has_video: !!eps[0]?.video_ref,
+      chapter_title: chapterRows.find((c) => c.id === r.chapter_id)?.title ?? null,
+    };
+  };
   await context.route(`${MOCK}/rest/v1/rpc/flock_library_*`, async (route) => {
     const fn = new URL(route.request().url()).pathname.split("/").pop();
     const a = (route.request().postDataJSON() ?? {}) as Record<string, any>;
@@ -3619,12 +3639,37 @@ async function mockLibrary(context: BrowserContext, rows: Record<string, any>[] 
         .map((r) => card(r, live)));
     }
     if (fn === "flock_library_resource") return json(route, live.filter((r) => r.id === a.p_id).map((r) => card(r, live)));
+    if (fn === "flock_library_series_detail") {
+      const se = seriesOf(a.p_id);
+      const eps = se ? live.filter((r) => r.series_id === se.id) : [];
+      if (!se || eps.length === 0) return json(route, null);
+      return json(route, { summary: "", description: "", cover_path: null, ...se,
+        chapters: chaptersOf(se.id).filter((c) => eps.some((e) => e.chapter_id === c.id)).map((c) => ({ summary: "", cover_path: null, ...c })),
+        episodes: eps.map((r) => card(r, live)) });
+    }
+    if (fn === "flock_library_series_id") return json(route, seriesRows.find((x) => key(x.title) === key(a.p_name))?.id ?? null);
     if (fn === "flock_library_series") {
       return json(route, live.filter((r) => r.series_name && key(r.series_name) === key(a.p_name))
         .sort((x, y) => (x.episode_number ?? 1e9) - (y.episode_number ?? 1e9) || String(x.published_at).localeCompare(String(y.published_at)))
         .map((r) => card(r, live)));
     }
     return json(route, null);
+  });
+  await context.route(`${MOCK}/rest/v1/library_series**`, async (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    if (req.method() === "GET") {
+      return json(route, [...seriesRows].sort((a, b) => a.sort_order - b.sort_order).map((x) => ({ summary: "", description: "", cover_path: null, ...x,
+        library_chapters: chapterRows.filter((c) => c.series_id === x.id).map((c) => ({ summary: "", cover_path: null, created_at: "2026-11-01", ...c })) })));
+    }
+    state.writes.push({ method: req.method(), body: req.postDataJSON(), url: req.url() });
+    return json(route, [{ id: "00000000-0000-4000-8000-0000000099e1" }], req.method() === "POST" ? 201 : 200);
+  });
+  await context.route(`${MOCK}/rest/v1/library_chapters**`, async (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    state.writes.push({ method: req.method(), body: req.postDataJSON(), url: req.url() });
+    return json(route, [{ id: "00000000-0000-4000-8000-0000000099c1" }], req.method() === "POST" ? 201 : 200);
   });
   await context.route(`${MOCK}/rest/v1/library_resources**`, async (route) => {
     const req = route.request();
@@ -3763,43 +3808,159 @@ test.describe("the library (admin, phone)", () => {
     await context.close();
   });
 
-  test("a series: one card in the list, episodes in order, each links to the next", async ({ browser, baseURL }) => {
+  test("a series with chapters: one card, chapters in order, next episode crosses chapters", async ({ browser, baseURL }) => {
     const { context, page } = await open(browser, baseURL!, { admin: true });
-    const ep = (n: number, title: string, at: string, extra: Record<string, unknown> = {}) => ({
-      id: `00000000-0000-4000-8000-0000000095a${n}`, title, summary: `Episode ${n}.`, resource_type: "video", topics: ["training"], species: [],
-      external_url: `https://example.com/kya-${n}`, series_name: n === 2 ? "kya's  story" : "Kya's story", episode_number: n, status: "published", published_at: at, ...extra,
+    const SERIES = "00000000-0000-4000-8000-0000000095b1";
+    const FEAR = "00000000-0000-4000-8000-0000000095c1";
+    const TARGET = "00000000-0000-4000-8000-0000000095c2";
+    const ep = (n: string, title: string, chapter: string, num: number, at: string, extra: Record<string, unknown> = {}) => ({
+      id: `00000000-0000-4000-8000-0000000095a${n}`, title, summary: `About ${title}.`, resource_type: "video", topics: ["training"], species: [],
+      external_url: `https://example.com/kya-${n}`, series_id: SERIES, chapter_id: chapter, episode_number: num, status: "published", published_at: at, ...extra,
     });
     await mockLibrary(context, [
       ...LIBRARY_ROWS(),
-      ep(1, "Meet Kya", "2026-11-20T12:00:00Z"),
-      ep(2, "Kya's fear of the dark", "2026-11-22T12:00:00Z"),
-      ep(3, "Kya's first flight", "2026-11-21T12:00:00Z"),
-      ep(4, "Not ready yet", "2026-11-23T12:00:00Z", { status: "draft" }),
-    ]);
+      ep("1", "Meet Kya", FEAR, 1, "2026-11-20T12:00:00Z"),
+      ep("2", "Kya's fear of the dark", FEAR, 2, "2026-11-22T12:00:00Z"),
+      ep("3", "A first target", TARGET, 1, "2026-11-21T12:00:00Z", { cover_path: "covers/00000000-0000-4000-8000-00000000c0b3.jpg" }),
+      ep("4", "Not ready yet", TARGET, 2, "2026-11-23T12:00:00Z", { status: "draft" }),
+    ], {
+      series: [{ id: SERIES, title: "Kya's journey", summary: "From a fearful bird to a confident one.", description: "Kya came home scared of almost everything.", sort_order: 1 }],
+      // Out of order on purpose: the page sorts them.
+      chapters: [
+        { id: TARGET, series_id: SERIES, title: "Targeting", sort_order: 2, cover_path: "covers/00000000-0000-4000-8000-00000000c0c2.jpg" },
+        { id: FEAR, series_id: SERIES, title: "Fearful bird", summary: "Where it started.", sort_order: 1 },
+      ],
+    });
     await page.goto("/flock/library");
     const results = page.getByTestId("library-results");
-    // Three episodes fold into one series card, placed where the newest episode would be.
+    // Three published episodes fold into one series card, ahead of the single resources, with a picture.
     await expect(results.locator("[data-series]")).toHaveCount(1);
     await expect(results.locator("> li").first().locator("[data-series]")).toBeVisible();
-    await expect(results.locator("[data-series]")).toContainText("Kya's story");
+    await expect(results.locator("[data-series]")).toContainText("Kya's journey");
     await expect(results.getByTestId("series-count")).toHaveText("3 episodes");
+    await expect(results.getByTestId("series-picture")).toBeVisible();
     await expect(results.locator("[data-resource]")).toHaveCount(3);
     await results.locator("[data-series]").click();
-    await expect(page).toHaveURL(/\/flock\/library\/series\?name=/);
+    await expect(page).toHaveURL(/\/flock\/library\/series\?id=/);
     const list = page.getByTestId("library-series");
+    await expect(page.getByTestId("series-title")).toHaveText("Kya's journey");
+    await expect(list).toContainText("Kya came home scared of almost everything.");
+    await expect(list.getByTestId("chapter-title")).toHaveText(["Fearful bird", "Targeting"]);
+    await expect(list.getByTestId("chapter-header").nth(0)).toContainText("Chapter 1");
+    // Targeting has its own cover.
+    await expect(list.getByTestId("chapter-header").nth(1).getByTestId("chapter-picture")).toBeVisible();
     await expect(list.locator("[data-resource]")).toHaveCount(3);
-    await expect(list.getByTestId("card-episode")).toHaveText(["Episode 1", "Episode 2", "Episode 3"]);
+    await expect(list.getByTestId("card-episode")).toHaveText(["Episode 1", "Episode 2", "Episode 1"]);
     await expect(list).not.toContainText("Not ready yet");
     await list.locator("[data-resource]").nth(1).click();
     await expect(page.getByRole("heading", { level: 2, name: "Kya's fear of the dark" })).toBeVisible();
-    await expect(page.getByTestId("resource-series")).toHaveText("Kya's story · Episode 2");
-    await expect(page.getByTestId("next-episode")).toContainText("Episode 3");
-    await expect(page.getByTestId("next-episode")).toContainText("Kya's first flight");
+    await expect(page.getByTestId("resource-series")).toHaveText("Kya's journey · Fearful bird · Episode 2");
+    // The last episode of a chapter leads to the first of the next.
+    await expect(page.getByTestId("next-episode")).toContainText("Targeting");
+    await expect(page.getByTestId("next-episode")).toContainText("A first target");
     await page.getByTestId("next-episode").click();
-    await expect(page.getByRole("heading", { level: 2, name: "Kya's first flight" })).toBeVisible();
-    // The last episode has no next one.
+    await expect(page.getByRole("heading", { level: 2, name: "A first target" })).toBeVisible();
+    // The last published episode has no next one.
     await expect(page.getByTestId("resource-series")).toBeVisible();
     await expect(page.getByTestId("next-episode")).toHaveCount(0);
+    // An old series link (by name) finds the series.
+    await page.goto(`/flock/library/series?name=${encodeURIComponent("kya's journey")}`);
+    await expect(page).toHaveURL(/\/flock\/library\/series\?id=/);
+    await expect(page.getByTestId("series-title")).toHaveText("Kya's journey");
+    await context.close();
+  });
+
+  test("a series without chapters lists its episodes directly", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true });
+    const SERIES = "00000000-0000-4000-8000-0000000096b1";
+    const ep = (n: number, title: string) => ({
+      id: `00000000-0000-4000-8000-0000000096a${n}`, title, summary: `Part ${n}.`, resource_type: "guide", topics: ["diet"], species: [],
+      series_id: SERIES, episode_number: n, status: "published", published_at: `2026-11-2${n}T12:00:00Z`,
+    });
+    await mockLibrary(context, [ep(2, "Part two"), ep(1, "Part one"), ep(3, "Part three")], { series: [{ id: SERIES, title: "Pellet switch", sort_order: 1 }] });
+    await page.goto(`/flock/library/series?id=${SERIES}`);
+    const list = page.getByTestId("library-series");
+    await expect(list.getByTestId("chapter-header")).toHaveCount(0);
+    await expect(list.getByTestId("card-episode")).toHaveText(["Episode 1", "Episode 2", "Episode 3"]);
+    await list.locator("[data-resource]").first().click();
+    await expect(page.getByTestId("resource-series")).toHaveText("Pellet switch · Episode 1");
+    await expect(page.getByTestId("next-episode")).toContainText("Part two");
+    await context.close();
+  });
+
+  test("admin: series list, a series with its chapters, and picking a series and chapter on a resource", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true });
+    const SERIES = "00000000-0000-4000-8000-0000000097b1";
+    const PLAIN = "00000000-0000-4000-8000-0000000097b2";
+    const FEAR = "00000000-0000-4000-8000-0000000097c1";
+    const EP = "00000000-0000-4000-8000-0000000097a1";
+    const lib = await mockLibrary(context, [
+      { id: EP, title: "Kya's fear of the dark", summary: "Night light.", resource_type: "guide", topics: ["training"], series_id: SERIES, chapter_id: FEAR, episode_number: 2, status: "published", published_at: "2026-11-22T12:00:00Z" },
+    ], {
+      series: [{ id: SERIES, title: "Kya's journey", sort_order: 1 }, { id: PLAIN, title: "Pellet switch", sort_order: 2 }],
+      chapters: [{ id: FEAR, series_id: SERIES, title: "Fearful bird", sort_order: 1 }],
+    });
+    await page.goto("/admin/library");
+    await page.getByTestId("manage-series").click();
+    await expect(page).toHaveURL(/\/admin\/library\/series$/);
+    await expect(page.getByTestId("admin-series-title")).toHaveText(["Kya's journey", "Pellet switch"]);
+    await expect(page.getByTestId("admin-series-list").locator("li").first()).toContainText("1 chapter · 1 of 1 episodes published");
+    // The first can't move up; moving the second up renumbers both.
+    await expect(page.getByTestId("move-up").first()).toBeDisabled();
+    await page.getByTestId("move-up").nth(1).click();
+    await expect.poll(() => lib.writes.filter((w) => w.url.includes("library_series") && w.method === "PATCH").map((w) => w.body.sort_order)).toEqual([1, 2]);
+    await page.getByTestId("admin-series-title").first().click();
+    await expect(page.getByTestId("series-title-input")).toHaveValue("Kya's journey");
+    await expect(page.getByTestId("chapter-row-title")).toHaveText(["Fearful bird"]);
+    await expect(page.getByTestId("series-episodes")).toContainText("Fearful bird · Episode 2 · Published");
+    // A series with episodes can't be removed from here.
+    await expect(page.getByTestId("series-delete")).toHaveCount(0);
+    await page.getByTestId("add-chapter").click();
+    await page.getByTestId("chapter-title-input").fill("Targeting");
+    await page.getByTestId("chapter-save").click();
+    await expect.poll(() => lib.writes.find((w) => w.url.includes("library_chapters") && w.method === "POST")?.body).toMatchObject({ series_id: SERIES, title: "Targeting", sort_order: 2 });
+    // The resource form picks the series and chapter from lists.
+    await page.goto(`/admin/library/${EP}`);
+    await expect(page.getByTestId("resource-series-select")).toHaveValue(SERIES);
+    await expect(page.getByTestId("resource-chapter-select")).toHaveValue(FEAR);
+    await expect(page.getByTestId("resource-episode")).toHaveValue("2");
+    // A series without chapters asks for no chapter.
+    await page.getByTestId("resource-series-select").selectOption(PLAIN);
+    await expect(page.getByTestId("resource-chapter-select")).toHaveCount(0);
+    await page.getByTestId("resource-series-select").selectOption(SERIES);
+    await expect(page.getByTestId("resource-chapter-select")).toHaveValue("");
+    await expect(page.getByTestId("publish-needs")).toHaveCount(0); // it's live; the button is what's blocked
+    await context.close();
+  });
+
+  test("admin: an uploaded video's picture comes from 3 s in, or the moment picked on the slider", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true });
+    const VID = "00000000-0000-4000-8000-0000000098a1";
+    const lib = await mockLibrary(context, [
+      { id: VID, title: "Kya's fear of the dark", summary: "Night light.", resource_type: "video", topics: ["training"], video_ref: "cfstream:abcdef0123456789", status: "draft" },
+    ]);
+    const thumb = "https://videodelivery.net/TOKEN/thumbnails/thumbnail.jpg?time=3s&height=720";
+    await context.route("https://videodelivery.net/**", (route) => route.fulfill({ status: 200, contentType: "image/jpeg", body: readFileSync("public/brand/email/juno.jpg") }));
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!body.includes("abcdef0123456789")) return route.continue();
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: {
+        id: "abcdef0123456789", status: "ready", player: "https://iframe.videodelivery.net/TOKEN", thumbnail: thumb,
+        hls: "https://videodelivery.net/TOKEN/manifest/video.m3u8", width: 1280, height: 720, seconds: 95 } }) });
+    });
+    await page.goto(`/admin/library/${VID}`);
+    const frame = page.getByTestId("video-frame");
+    await expect(frame.getByTestId("video-frame-time")).toHaveText("At 0:03");
+    await expect(frame.getByTestId("video-frame-preview")).toHaveAttribute("src", /time=3s/);
+    await expect(frame.getByTestId("video-frame-reset")).toHaveCount(0);
+    await frame.getByTestId("video-frame-slider").fill("12");
+    await expect(frame.getByTestId("video-frame-time")).toHaveText("At 0:12");
+    await expect(frame.getByTestId("video-frame-preview")).toHaveAttribute("src", /time=12s/);
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect.poll(() => lib.writes.find((w) => w.method === "PATCH")?.body?.video_thumb_seconds).toBe(12);
+    // Back to the default: saved as "no choice".
+    await frame.getByTestId("video-frame-reset").click();
+    await expect(frame.getByTestId("video-frame-time")).toHaveText("At 0:03");
     await context.close();
   });
 

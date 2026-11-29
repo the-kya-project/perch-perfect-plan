@@ -111,14 +111,14 @@ export function ResourceCard({ r, coverUrl, showEpisode = false }: { r: LibraryC
 
 /** A series in the Library list: one card for all its episodes, opening the
  *  episode list. */
-export function SeriesCard({ name, count, coverUrl }: { name: string; count: number; coverUrl?: string }) {
+export function SeriesCard({ seriesId, name, count, coverUrl }: { seriesId?: string | null; name: string; count: number; coverUrl?: string }) {
   const { t } = useTranslation();
   return (
     <li>
-      <Link to="/flock/library/series" search={{ name }} data-series={name}
+      <Link to="/flock/library/series" search={seriesId ? { id: seriesId } : { name }} data-series={name}
         className="flex gap-3 rounded-[20px] bg-white p-3 active:scale-[0.99]" style={{ border: `1px solid ${K.line}`, color: K.forest }}>
         <span className="relative grid size-[76px] shrink-0 place-items-center overflow-hidden rounded-[14px]" style={{ background: K.mist }}>
-          {coverUrl ? <img src={coverUrl} alt="" className="size-full object-cover" loading="lazy" /> : <Layers className="size-7" aria-hidden="true" />}
+          {coverUrl ? <img src={coverUrl} alt="" className="size-full object-cover" loading="lazy" data-testid="series-picture" /> : <Layers className="size-7" aria-hidden="true" />}
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex items-center gap-1.5 text-[12.5px] font-[700] uppercase tracking-[0.04em]" style={{ color: K.moss }}>
@@ -131,6 +131,33 @@ export function SeriesCard({ name, count, coverUrl }: { name: string; count: num
         </span>
       </Link>
     </li>
+  );
+}
+
+/** A chapter on a series page: its picture (its cover, else its first
+ *  episode's), "Chapter n", title and summary. A series' episodes without a
+ *  chapter sit under "More episodes" (chapter null). */
+export function ChapterHeader({ chapter, n, pictureUrl }: { chapter: { title: string; summary: string } | null; n: number; pictureUrl?: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-center gap-3 pt-2" data-testid="chapter-header">
+      {chapter && (
+        <span className="grid size-[60px] shrink-0 place-items-center overflow-hidden rounded-[14px]" style={{ background: K.mist, color: K.forest }}>
+          {pictureUrl ? <img src={pictureUrl} alt="" className="size-full object-cover" loading="lazy" data-testid="chapter-picture" /> : <Layers className="size-6" aria-hidden="true" />}
+        </span>
+      )}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        {chapter && (
+          <span className="text-[12.5px] font-[700] uppercase tracking-[0.04em]" style={{ color: K.moss }}>
+            {t("flock.library.chapterN", "Chapter {{n}}", { n })}
+          </span>
+        )}
+        <h3 className="m-0 text-[18px] font-[700] leading-[1.3]" style={{ color: K.forest }} data-testid="chapter-title">
+          {chapter ? chapter.title : t("flock.library.moreEpisodes", "More episodes")}
+        </h3>
+        {chapter?.summary && <span className="text-[14px] leading-[1.45]" style={{ color: K.ink }}>{chapter.summary}</span>}
+      </span>
+    </div>
   );
 }
 

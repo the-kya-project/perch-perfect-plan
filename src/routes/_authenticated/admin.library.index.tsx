@@ -1,5 +1,5 @@
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
-import { Loader2, Plus } from "lucide-react";
+import { ChevronRight, Layers, Loader2, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { K, KyaBackRow, KyaBody, KyaHeader, KyaPage, KyaTitle } from "@/components/kya";
 import { AdminOnly } from "@/components/flock/AdminOnly";
@@ -8,8 +8,8 @@ import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
 import { useIsAdmin } from "@/lib/flockData";
 import { useAdminLibrary } from "@/lib/flockLibrary";
 
-// The library's admin list: every resource, drafts included, newest edit
-// first, and New resource. Behind the Flock gate, then admins only (RLS on
+// The library's admin list: Series (series and their chapters), then every
+// resource, drafts included, newest edit first, and New resource. Behind the Flock gate, then admins only (RLS on
 // library_resources refuses everyone else, whatever this page shows).
 export const Route = createFileRoute("/_authenticated/admin/library/")({
   head: () => ({ meta: [{ title: "Library — Kya & Co." }, { name: "robots", content: "noindex,nofollow" }] }),
@@ -39,6 +39,15 @@ function AdminLibrary() {
         <KyaTitle title={t("flock.libraryAdmin.title", "Library")} line={t("flock.libraryAdmin.line", "Admin · drafts stay hidden until you publish")} />
       </KyaHeader>
       <KyaBody>
+        <Link to="/admin/library/series" data-testid="manage-series"
+          className="flex min-h-[60px] items-center gap-3 rounded-[16px] bg-white px-3 py-2.5" style={{ color: K.forest, border: `1.5px solid ${K.line}` }}>
+          <span className="grid size-10 shrink-0 place-items-center rounded-full" style={{ background: K.mist }}><Layers className="size-4" aria-hidden="true" /></span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-[15px] font-[700]">{t("flock.libraryAdmin.seriesTitle", "Series")}</span>
+            <span className="text-[12.5px]" style={{ color: K.quiet }}>{t("flock.libraryAdmin.seriesRowLine", "Make series and chapters, and set their order")}</span>
+          </span>
+          <ChevronRight className="size-5" aria-hidden="true" />
+        </Link>
         {isLoading
           ? <div className="grid min-h-[120px] place-items-center" role="status" aria-label="Loading"><Loader2 className="size-7 animate-spin" style={{ color: K.moss }} /></div>
           : isError
@@ -59,7 +68,7 @@ function AdminLibrary() {
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate text-[15px] font-[700]">{r.title || t("flock.library.untitled", "Untitled")}</span>
                           <span className="truncate text-[12.5px]" style={{ color: K.quiet }}>
-                            {[resourceTypeLabel(t, r.resource_type), r.series_name ? [r.series_name, episodeLabel(t, r.episode_number)].filter(Boolean).join(" ") : null,
+                            {[resourceTypeLabel(t, r.resource_type), r.series_name ? [r.series_name, episodeLabel(t, r.episode_number)].filter(Boolean).join(" · ") : null,
                               r.vet_reviewed ? t("flock.library.vetShort", "Vet reviewed") : null,
                               t("flock.libraryAdmin.edited", "Edited {{day}}", { day: day(r.updated_at) })].filter(Boolean).join(" · ")}
                           </span>
