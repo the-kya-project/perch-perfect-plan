@@ -1671,6 +1671,12 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#PRNUM](https://github.com/the-kya-project/perch-perfect-plan/pull/PRNUM) · 1.21 In-app payments (backlog entry)
+- **Decision:** numbered 1.21 (next free number), with parts a, b and c, under "Before billing opens", plus a checklist line saying iPhone in-app purchase goes live in the same release as web billing (Apple 3.1.3(b)).
+- **Decision:** read "no payment asked until their free months are up" on iPhone as: the paywall stays hidden while a gift or rescue membership is running and appears once it ends. Apple can't start billing on a chosen date, so the paywall waits instead of using a delayed first charge.
+- **Decision:** 1.21b gets its own switch, `IAP_ENABLED`, that only works with `BILLING_ENABLED` also on. The webhook refuses anything but sandbox events in code, matching Stripe's test-mode guard.
+- **Decision:** the rules check (Nov 29, 2026) is written into the backlog item. Apple's guidelines (Oct 16, 2026) still match the plan. The US link-out is allowed today, but the Supreme Court is hearing Apple's appeal (No. 25-1311), so it's marked unsettled, and whether to mention the web on the paywall is left to you. The 3.1.2 paywall checklist couldn't be confirmed word for word from the guideline text, so 1.21a re-reads Apple's subscription rules before the mockups are final.
+
 ### [#610](https://github.com/the-kya-project/perch-perfect-plan/pull/610) · Share only in today's iOS app
 - **Decision:** "today's iOS app" means the native iOS app without the media plugin (`saveUnavailableHere()`); every build from 1.3.0 has it, so they get Save to Photos back with no web change. In Share-only mode, Share becomes the full-width dark green button.
 
@@ -2472,6 +2478,10 @@ Format:
 ### <PR link> · <item ID> <item title>
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
+
+### [#PRNUM](https://github.com/the-kya-project/perch-perfect-plan/pull/PRNUM) · 1.21 In-app payments (backlog entry only)
+- **Needs:** a read of the new backlog item 1.21 (iPhone paywall spec and mockups, the RevenueCat build switched off in sandbox, and the Android recommendation) and your word to merge. Docs only. In it: your go-ahead to start 1.21a; the Android call in 1.21c (recommended: later, web-only payment for now); and the list of App Store Connect, RevenueCat and offer-code setup that's yours to do.
+- **Also flagged:** today's web card step bills gift holders and rescue adopters from the free season's end, not from when their free months run out. Matching your rule there would be a separate change to the card step.
 
 ### [#602](https://github.com/the-kya-project/perch-perfect-plan/pull/602) · CR8 Save a post to the bird's moments
 - **Needs:** your OK to merge. It adds one nullable column, `moments.flock_post_id` (plus a unique index on it), to the care table `moments`; merging applies that to production. Nothing existing changes: no policy, grant or data, and every current moment keeps the column empty. The backlog also asks for a look at the Moments page as a free account: it reads only the columns it always did, so it should look the same; the Free-user regression covers sign-in, Home and the bird flows but doesn't open Moments, so that look is yours. Every check passed, but "Supabase Preview" skipped this PR, so the migration was validated only by the Database checks job (fresh database, new check passing).
