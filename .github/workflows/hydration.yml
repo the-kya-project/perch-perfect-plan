@@ -86,6 +86,7 @@ jobs:
           npm run test:local-day
           npm run test:native-app-tags
           npm run test:no-home-screen
+          npm run test:native-oauth-flow
           npm run test:oauth-errors
           npm run test:onboarding-plan
           npm run test:onboarding-welcome

@@ -358,10 +358,12 @@ function AuthPage() {
             <OpenInAppBar variant="card" path={openInAppPath("/auth", returnTo ? `?redirect=${encodeURIComponent(returnTo)}` : "")} />
             <SocialSignInButtons
               redirectPath="/welcome"
+              mode={mode}
               beforeStart={() => stashReturnTo(returnTo)}
               disabled={loading}
               onBusyChange={setLoading}
               onError={setError}
+              onUseEmail={() => document.getElementById("auth-email")?.focus()}
             />
 
             <div className="flex items-center gap-3 py-1" style={{ color: K.quiet }}>

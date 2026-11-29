@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import i18next from "i18next";
 import { supabase } from "@/integrations/supabase/client";
-import { track } from "@/lib/analytics";
+import { trackNativeOAuth } from "@/lib/nativeOAuthTrack";
 import { isOAuthCancel } from "@/lib/oauthErrors";
 import { isNativeApp, nativePlatform, nativePluginAvailable } from "@/lib/nativeApp";
 import { appCallbackUrl, readAppReturnParams, type AppReturnParams } from "@/lib/oauthAppReturn";
@@ -66,11 +66,11 @@ function AppSignInReturn() {
       } catch { /* already closed */ }
     }
     const fail = (err: string) => {
-      track("native_oauth_failed", { provider: p.provider, platform: nativePlatform(), stage: "web_fallback", err: err.replace(/\s+/g, " ").slice(0, 80) });
+      trackNativeOAuth("native_oauth_failed", { provider: p.provider, platform: nativePlatform(), stage: "web_fallback", err: err.replace(/\s+/g, " ").slice(0, 80) });
     };
     // Closed or declined at Apple/Google: back to sign-in, no error.
     if (p.error && isOAuthCancel(p.error)) {
-      track("native_oauth_cancelled", { provider: p.provider, platform: nativePlatform(), via: "web_fallback" });
+      trackNativeOAuth("native_oauth_cancelled", { provider: p.provider, platform: nativePlatform(), via: "web_fallback" });
       void router.navigate({ to: "/auth", replace: true });
       return;
     }
@@ -86,7 +86,7 @@ function AppSignInReturn() {
         const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(p.code);
         if (exchangeError) throw exchangeError;
       }
-      track("native_oauth_exchanged", { provider: p.provider, via: "web_fallback" });
+      trackNativeOAuth("native_oauth_exchanged", { provider: p.provider, via: "web_fallback" });
       void router.navigate({ href: p.next, replace: true } as never);
     } catch (e) {
       fail(e instanceof Error ? e.message : String(e));

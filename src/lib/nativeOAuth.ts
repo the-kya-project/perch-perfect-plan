@@ -23,11 +23,18 @@
 import i18next from "i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { isNativeApp, nativePlatform, nativePluginAvailable } from "./nativeApp";
-import { track, type AnalyticsEventName } from "./analytics";
 import { appReturnRedirect } from "./oauthAppReturn";
-import { isOAuthCancel, isPluginUnimplemented } from "./oauthErrors";
+import { ABANDON_AFTER_MS, canUseWebFallback, nativeErrorOutcome, providerRoute, raceWatchdog, startWatchdog, type ProviderRoute, type SignInEnv, type SignInMode, type Watchdog } from "./nativeOAuthFlow";
+import { loadNativeBuildTags, trackNativeOAuth, type NativeOAuthEvent, type NativeOAuthProps } from "./nativeOAuthTrack";
 
 type OAuthProvider = "google" | "apple";
+export type { SignInMode } from "./nativeOAuthFlow";
+
+/**
+ * What every event of one attempt carries: provider, the /auth mode it
+ * started from, and the platform. The build tags are added by trackNativeOAuth.
+ */
+type Attempt = { provider: OAuthProvider; mode: SignInMode };
 
 // --- Diagnostics helpers (must never themselves throw and break sign-in) ---
 //
@@ -37,12 +44,13 @@ type OAuthProvider = "google" | "apple";
 // native_oauth_failed { message } carried nothing — `message` was stripped. So
 // we use `err` (not `message`), `code` (not `name`), and pre-truncate values.
 
-function safeTrack(name: AnalyticsEventName, props: Record<string, string | number | boolean | undefined>): void {
-  try {
-    track(name, props);
-  } catch {
-    /* instrumentation is best-effort; never let it break the sign-in flow */
-  }
+function safeTrack(name: NativeOAuthEvent, props: NativeOAuthProps): void {
+  trackNativeOAuth(name, props); // never throws; adds native_app_version / native_build
+}
+
+/** One attempt's event, with its provider, mode and platform. */
+function ev(a: Attempt, name: NativeOAuthEvent, props: NativeOAuthProps = {}): void {
+  safeTrack(name, { provider: a.provider, mode: a.mode, platform: nativePlatform(), ...props });
 }
 
 /** ms since page load — a stand-in for "since app boot" that needs no baseline. */
@@ -80,7 +88,7 @@ const GOOGLE_WEB_CLIENT_ID = "481724773308-plqmbh26monghfpbtnr1cgfib1v3cqjs.apps
 const GOOGLE_IOS_CLIENT_ID = "481724773308-85q8knidtnhf5f8i9g65ha3mflhg85eb.apps.googleusercontent.com";
 
 let initialized = false;
-async function ensureInitialized() {
+async function ensureInitialized(a: Attempt) {
   if (initialized) return;
   // The whole init path (dynamic import → SocialLogin.initialize) is wrapped so
   // we always emit native_oauth_init with its outcome. An init throw here is the
@@ -102,15 +110,13 @@ async function ensureInitialized() {
     if (nativePlatform() === "ios") config.apple = {};
     await SocialLogin.initialize(config);
     initialized = true;
-    safeTrack("native_oauth_init", {
+    ev(a, "native_oauth_init", {
       ok: true,
-      platform: nativePlatform(),
       ms_since_boot: msSinceBoot(),
     });
   } catch (e) {
-    safeTrack("native_oauth_init", {
+    ev(a, "native_oauth_init", {
       ok: false,
-      platform: nativePlatform(),
       ms_since_boot: msSinceBoot(),
       err: errText(e),
       code: errCode(e),
@@ -150,9 +156,9 @@ function idTokenHasNonce(idToken: string): boolean {
 }
 
 /**
- * How long to wait for an OS-native picker before treating it as failed.
- * Generous: the user may be reading Apple's consent sheet, using Face ID, or
- * picking "Hide My Email".
+ * How long to wait for the Supabase token exchange before treating it as
+ * failed. The native picker itself is covered by the 60-second abandon
+ * watchdog (ABANDON_AFTER_MS in nativeOAuthFlow.ts), not by this.
  */
 const NATIVE_LOGIN_TIMEOUT_MS = 120_000;
 
@@ -165,7 +171,10 @@ class NativeLoginTimeout extends Error {
 }
 
 /**
- * Reject if a native picker never calls back.
+ * Reject if the Supabase token exchange never answers. (The native picker is
+ * covered by the 60-second abandon watchdog in runSignIn, which resets the
+ * button instead of showing an error. This used to wrap the picker too, for
+ * the reason below.)
  *
  * @capgo/capacitor-social-login can leave its completion handler uncalled on the
  * Apple path: the ASAuthorizationController is retained only as a local (so ARC
@@ -190,7 +199,12 @@ function withNativeTimeout<T>(work: Promise<T>): Promise<T> {
   });
 }
 
-async function nativeGoogle(): Promise<void> {
+/**
+ * `onToken` runs the moment the native picker hands back an identity token:
+ * from then on the 60-second abandon watchdog no longer applies (the Supabase
+ * exchange has its own timeout).
+ */
+async function nativeGoogle(a: Attempt, onToken: () => void): Promise<void> {
   if (!GOOGLE_IOS_CLIENT_ID) throw new Error("Google sign-in isn't set up yet on this build.");
   const { SocialLogin } = await import("@capgo/capacitor-social-login");
   const { raw, digest } = await makeNonce();
@@ -200,12 +214,12 @@ async function nativeGoogle(): Promise<void> {
   // every Android Google sign-in. Omitting it costs nothing: both platforms then
   // apply their default grant of email + profile + openid — a superset of the
   // ["email","profile"] we used to ask for.
-  const res = await withNativeTimeout(
-    SocialLogin.login({
-      provider: "google",
-      options: { nonce: digest },
-    }),
-  );
+  // No timeout of its own: the abandon watchdog in runSignIn covers the picker.
+  const res = await SocialLogin.login({
+    provider: "google",
+    options: { nonce: digest },
+  });
+  onToken();
   const idToken = (res.result as { idToken?: string })?.idToken;
   if (!idToken) throw new Error("No Google identity token returned.");
   // The Google SDK can SILENTLY return a restored/cached id_token that was NOT
@@ -217,14 +231,14 @@ async function nativeGoogle(): Promise<void> {
   // verified); otherwise omit it so both sides agree it's absent. Never weakens
   // a real nonce — a present nonce is always still checked by gotrue.
   const nonce = idTokenHasNonce(idToken) ? raw : undefined;
-  safeTrack("native_oauth_token", { provider: "google", platform: nativePlatform(), ms_since_boot: msSinceBoot() });
+  ev(a, "native_oauth_token", { ms_since_boot: msSinceBoot() });
   const { error } = await withNativeTimeout(
     supabase.auth.signInWithIdToken({ provider: "google", token: idToken, nonce }),
   );
   if (error) throw new Error(error.message);
 }
 
-async function nativeApple(): Promise<void> {
+async function nativeApple(a: Attempt, onToken: () => void): Promise<void> {
   const { SocialLogin } = await import("@capgo/capacitor-social-login");
   // NOTE: do NOT pass `scopes`. The only scope values Apple defines are
   // ASAuthorizationScopeEmail ("email") and ASAuthorizationScopeFullName
@@ -236,19 +250,19 @@ async function nativeApple(): Promise<void> {
   // Omitting it takes the plugin's own default of [.fullName, .email] -- exactly
   // what we wanted to ask for. Same class of bug as the Android Google `scopes`
   // rejection fixed above.
-  const res = await withNativeTimeout(
-    SocialLogin.login({
-      provider: "apple",
-      options: {},
-    }),
-  );
+  // No timeout of its own: the abandon watchdog in runSignIn covers the sheet.
+  const res = await SocialLogin.login({
+    provider: "apple",
+    options: {},
+  });
+  onToken();
   const idToken = (res.result as { idToken?: string })?.idToken;
   if (!idToken) throw new Error("No Apple identity token returned.");
   // Breadcrumb: proves the native half finished. Without it, a hang in the
   // plugin and a hang in the Supabase exchange below look identical from
   // telemetry (started + init, then silence) -- which is exactly the ambiguity
   // that cost us a review cycle.
-  safeTrack("native_oauth_token", { provider: "apple", platform: nativePlatform(), ms_since_boot: msSinceBoot() });
+  ev(a, "native_oauth_token", { ms_since_boot: msSinceBoot() });
   const { error } = await withNativeTimeout(
     supabase.auth.signInWithIdToken({ provider: "apple", token: idToken }),
   );
@@ -274,8 +288,8 @@ async function nativeApple(): Promise<void> {
  */
 const PENDING_KEY = "kya:native_oauth_pending";
 
-function markPending(provider: OAuthProvider): void {
-  try { localStorage.setItem(PENDING_KEY, JSON.stringify({ provider, at: Date.now() })); } catch { /* storage may be unavailable */ }
+function markPending(a: Attempt): void {
+  try { localStorage.setItem(PENDING_KEY, JSON.stringify({ provider: a.provider, mode: a.mode, at: Date.now() })); } catch { /* storage may be unavailable */ }
 }
 
 function clearPending(): void {
@@ -287,11 +301,14 @@ function reportAbandonedLogin(): void {
     const raw = localStorage.getItem(PENDING_KEY);
     if (!raw) return;
     localStorage.removeItem(PENDING_KEY);
-    const { provider, at } = JSON.parse(raw) as { provider?: string; at?: number };
-    safeTrack("native_oauth_failed", {
+    const { provider, mode, at } = JSON.parse(raw) as { provider?: string; mode?: string; at?: number };
+    // An attempt that never answered is abandoned, not failed (it used to be
+    // native_oauth_failed { stage: "abandoned" }, which counted it as a failure).
+    safeTrack("native_oauth_abandoned", {
       provider,
+      mode,
       platform: nativePlatform(),
-      stage: "abandoned",
+      reason: "reload",
       age_ms: typeof at === "number" ? Date.now() - at : undefined,
     });
   } catch { /* never let diagnostics break sign-in */ }
@@ -301,6 +318,37 @@ function reportAbandonedLogin(): void {
 
 const PLUGIN = "SocialLogin";
 
+/** What this build can do, for providerRoute(). */
+function signInEnv(): SignInEnv {
+  return {
+    native: isNativeApp(),
+    platform: nativePlatform(),
+    hasSocialLogin: nativePluginAvailable(PLUGIN),
+    hasBrowser: nativePluginAvailable("Browser"),
+    hasApp: nativePluginAvailable("App"),
+  };
+}
+
+/**
+ * How a provider button signs in on this build, checked when the sign-in
+ * screen loads (SocialSignInButtons hides "unavailable" buttons up front).
+ * Browser-only callers must call it after mount: the server can't tell.
+ */
+export function providerSignInRoute(provider: OAuthProvider): ProviderRoute {
+  // Apple is offered on iOS and the web only (appleSignInAvailable).
+  if (provider === "apple" && isNativeApp() && nativePlatform() !== "ios") return "unavailable";
+  return providerRoute(signInEnv());
+}
+
+/** The button was hidden up front because this build can't sign in with it. */
+export function reportProviderUnavailable(provider: OAuthProvider, mode: SignInMode): void {
+  const env = signInEnv();
+  ev({ provider, mode }, "native_oauth_unavailable", {
+    has_plugin: env.hasSocialLogin,
+    has_browser: env.hasBrowser,
+    has_app: env.hasApp,
+  });
+}
 
 /** The installed build's version, for telling builds apart in the audit. */
 async function nativeAppInfo(): Promise<{ app_version?: string; app_build?: string }> {
@@ -334,14 +382,23 @@ function didNotWork(provider: OAuthProvider): SignInError {
     : i18next.t("auth.googleSignInDidNotWork", "Google sign-in didn't work. Please try again, or sign in with email."));
 }
 
-/** Thrown when neither the native picker nor the in-app web flow can run. */
-class SignInUnavailable extends SignInError {
+/**
+ * Thrown when neither the native picker nor the in-app web flow can run. The
+ * buttons show its message under the provider button, hide that button and
+ * move focus to the email field.
+ */
+export class SignInUnavailable extends SignInError {
   constructor(provider: OAuthProvider) {
-    super(provider === "apple"
-      ? i18next.t("auth.appleUnavailableInApp", "Apple sign-in isn't working in this version of the app. Please sign in with email for now, or update the app.")
-      : i18next.t("auth.googleUnavailableInApp", "Google sign-in isn't working in this version of the app. Please sign in with email for now, or update the app."));
+    super(unavailableMessage(provider));
     this.name = "SignInUnavailable";
   }
+}
+
+/** "Apple sign-in isn't working in this version of the app…", in the app's language. */
+export function unavailableMessage(provider: OAuthProvider): string {
+  return provider === "apple"
+    ? i18next.t("auth.appleUnavailableInApp", "Apple sign-in isn't working in this version of the app. Please sign in with email for now, or update the app.")
+    : i18next.t("auth.googleUnavailableInApp", "Google sign-in isn't working in this version of the app. Please sign in with email for now, or update the app.");
 }
 
 /** How long to keep the button busy while the browser sheet is open. */
@@ -359,12 +416,10 @@ const SHEET_TIMEOUT_MS = 10 * 60_000;
  *
  * Resolves when the sheet closes (the return page closes it on success).
  */
-async function webFallback(provider: OAuthProvider, redirectTo: string, reason: "plugin_missing" | "unimplemented"): Promise<void> {
-  const platform = nativePlatform();
-  const canReturn = platform === "ios" && nativePluginAvailable("Browser") && nativePluginAvailable("App");
-  safeTrack("native_oauth_fallback_web", {
-    provider,
-    platform,
+async function webFallback(a: Attempt, redirectTo: string, reason: "plugin_missing" | "unimplemented"): Promise<void> {
+  const { provider } = a;
+  const canReturn = canUseWebFallback(signInEnv());
+  ev(a, "native_oauth_fallback_web", {
     reason,
     can_return: canReturn,
     ms_since_boot: msSinceBoot(),
@@ -377,7 +432,7 @@ async function webFallback(provider: OAuthProvider, redirectTo: string, reason: 
     options: { redirectTo: appReturnRedirect(redirectTo, provider), skipBrowserRedirect: true },
   });
   if (error || !data?.url) {
-    safeTrack("native_oauth_failed", { provider, platform, stage: "web_fallback", err: errText(error ?? "no url"), code: errCode(error) });
+    ev(a, "native_oauth_failed", { stage: "web_fallback", err: errText(error ?? "no url"), code: errCode(error) });
     throw didNotWork(provider);
   }
 
@@ -405,23 +460,47 @@ async function webFallback(provider: OAuthProvider, redirectTo: string, reason: 
  */
 let inFlight: Promise<void> | null = null;
 
+export type SignInOptions = {
+  /** Which /auth form it started from ("signup" for invite and handoff forms). */
+  mode?: SignInMode;
+};
+
 /**
  * Sign in with a provider. On the web, redirects (call navigates away). In the
  * native shell, uses the OS-native picker and returns once signed in — call
  * sites should navigate to their destination on success. A native build
  * without the picker plugin uses webFallback() instead.
  *
- * Resolves (without signing in) when the person cancels. Rejects only for a
- * real failure, with a SignInError whose message is ready to show.
+ * Resolves (without signing in) when the person cancels, and when the native
+ * sheet hasn't answered 60 seconds after init (native_oauth_abandoned), so the
+ * button never stays busy. Rejects only for a real failure, with a SignInError
+ * whose message is ready to show (SignInUnavailable when this build can't sign
+ * in with the provider at all).
+ *
+ * Signing in and creating an account are the same call: Supabase creates the
+ * account on a first Apple / Google sign-in whichever mode it started from,
+ * and both land on /welcome (the dashboard's onboarding for new accounts).
  */
-export function signInWithProvider(provider: OAuthProvider, redirectTo: string): Promise<void> {
+export function signInWithProvider(provider: OAuthProvider, redirectTo: string, opts: SignInOptions = {}): Promise<void> {
   if (inFlight) return inFlight.then(() => undefined, () => undefined);
-  const run = runSignIn(provider, redirectTo).finally(() => { inFlight = null; });
+  const run = runSignIn({ provider, mode: opts.mode ?? "signin" }, redirectTo).finally(() => { inFlight = null; });
   inFlight = run;
   return run;
 }
 
-async function runSignIn(provider: OAuthProvider, redirectTo: string): Promise<void> {
+/** Session now exists in memory — navigate within the SPA (a full reload
+ *  would race the auth guard). The /auth onAuthStateChange listener also
+ *  catches this; belt and suspenders for invite/handoff entry points too. */
+function goTo(redirectTo: string): void {
+  try {
+    const path = new URL(redirectTo).pathname + new URL(redirectTo).search;
+    window.history.pushState({}, "", path);
+    window.dispatchEvent(new PopStateEvent("popstate", { state: {} }));
+  } catch { /* keep current location; the auth listener will navigate */ }
+}
+
+async function runSignIn(a: Attempt, redirectTo: string): Promise<void> {
+  const { provider } = a;
   if (!isNativeApp()) {
     const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo } });
     if (error) {
@@ -431,66 +510,88 @@ async function runSignIn(provider: OAuthProvider, redirectTo: string): Promise<v
     return; // browser is navigating away
   }
 
+  // Usually already read at boot; at most ~1.5 s otherwise. Every event of
+  // this attempt then carries native_app_version / native_build.
+  await loadNativeBuildTags();
+
   // `web` is the deployed commit: the shells load production remotely and a
   // service worker can serve stale chunks, so without it we cannot tell which
   // version of this file actually ran on a given device.
-  track("native_oauth_started", {
-    provider,
-    build: "idtoken-b6",
+  ev(a, "native_oauth_started", {
+    build: "idtoken-b7",
     web: typeof __WEB_BUILD__ === "string" ? __WEB_BUILD__ : "unknown",
   });
   // Guard before touching the plugin: a build without it rejects every call
   // within a few ms ("… is not implemented on ios"), so go straight to the web
   // flow instead of failing.
   if (!nativePluginAvailable(PLUGIN)) {
-    await webFallback(provider, redirectTo, "plugin_missing");
+    await webFallback(a, redirectTo, "plugin_missing");
     return;
   }
-  markPending(provider);
+  markPending(a);
+  let watchdog: Watchdog | undefined;
   try {
-    await ensureInitialized();
-    if (provider === "apple") await nativeApple();
-    else await nativeGoogle();
+    await ensureInitialized(a);
+    // From native_oauth_init: a token, a cancel or a failure within 60 s, or
+    // the attempt is abandoned and the button resets.
+    const wd = startWatchdog(ABANDON_AFTER_MS);
+    watchdog = wd;
+    const work = provider === "apple" ? nativeApple(a, wd.stop) : nativeGoogle(a, wd.stop);
+    const res = await raceWatchdog(work, wd, (late) => reportLate(a, redirectTo, late));
     clearPending();
-    track("native_oauth_exchanged", { provider });
-    // Session now exists in memory — navigate within the SPA (a full reload
-    // would race the auth guard). The /auth onAuthStateChange listener also
-    // catches this; belt and suspenders for invite/handoff entry points too.
-    try {
-      const path = new URL(redirectTo).pathname + new URL(redirectTo).search;
-      window.history.pushState({}, "", path);
-      window.dispatchEvent(new PopStateEvent("popstate", { state: {} }));
-    } catch { /* keep current location; the auth listener will navigate */ }
+    if (res.abandoned) {
+      ev(a, "native_oauth_abandoned", { reason: "timeout", wait_ms: ABANDON_AFTER_MS, ms_since_boot: msSinceBoot() });
+      return; // no error shown: the buttons reset and the person can try again
+    }
+    ev(a, "native_oauth_exchanged");
+    goTo(redirectTo);
   } catch (e) {
+    watchdog?.stop();
     clearPending();
     // `initialized` here tells us WHERE it broke: false → SocialLogin.initialize
     // threw (the lead hypothesis); true → login/exchange threw after a good init.
     const diag = {
-      provider,
-      platform: nativePlatform(),
       initialized,
       ms_since_boot: msSinceBoot(),
       err: errText(e),   // scrub-safe key + ≤80 chars (unlike the old `message`)
       code: errCode(e),
     };
-    // The person closed or declined the sheet (Apple 1001, Google -5, the
-    // plugin's USER_CANCELLED…): no error, the buttons simply reset. Checked
-    // first, so a cancel can never start the web fallback.
-    if (isOAuthCancel(e)) { safeTrack("native_oauth_cancelled", diag); return; }
-    // Reported as available but not actually there: same fallback as above.
-    // The only error that leads to it.
-    if (isPluginUnimplemented(e)) {
-      await webFallback(provider, redirectTo, "unimplemented");
+    // See nativeErrorOutcome for the rules (pinned by test:native-oauth-flow).
+    const outcome = nativeErrorOutcome(e, canUseWebFallback(signInEnv()));
+    // The person closed or declined the sheet: no error, the buttons simply reset.
+    if (outcome === "cancelled") { ev(a, "native_oauth_cancelled", diag); return; }
+    // Reported as available but not actually there (UNIMPLEMENTED): the web
+    // flow if this build can run it, else SignInUnavailable (webFallback decides
+    // and logs native_oauth_fallback_web either way).
+    if (outcome === "web_fallback" || outcome === "unavailable") {
+      await webFallback(a, redirectTo, "unimplemented");
       return;
     }
     const stage = e instanceof NativeLoginTimeout ? "timeout" : "idtoken";
-    safeTrack("native_oauth_failed", { ...diag, stage });
+    ev(a, "native_oauth_failed", { ...diag, stage });
     throw didNotWork(provider);
   }
 }
 
-export const signInWithGoogle = (redirectTo: string) => signInWithProvider("google", redirectTo);
-export const signInWithApple = (redirectTo: string) => signInWithProvider("apple", redirectTo);
+/**
+ * The sheet answered after the attempt was called abandoned. Recorded with
+ * late: true; a late success still signs the person in (the session exists, so
+ * go where the sign-in was headed). Nothing is shown for a late cancel or failure.
+ */
+function reportLate(a: Attempt, redirectTo: string, late: { ok: true } | { ok: false; error: unknown }): void {
+  if (late.ok) {
+    ev(a, "native_oauth_exchanged", { late: true });
+    goTo(redirectTo);
+    return;
+  }
+  const e = late.error;
+  const diag = { late: true, err: errText(e), code: errCode(e) };
+  if (nativeErrorOutcome(e, false) === "cancelled") ev(a, "native_oauth_cancelled", diag);
+  else ev(a, "native_oauth_failed", { ...diag, stage: e instanceof NativeLoginTimeout ? "timeout" : "idtoken" });
+}
+
+export const signInWithGoogle = (redirectTo: string, opts?: SignInOptions) => signInWithProvider("google", redirectTo, opts);
+export const signInWithApple = (redirectTo: string, opts?: SignInOptions) => signInWithProvider("apple", redirectTo, opts);
 
 // Runs when the auth screen loads this module: reports any attempt that died silently.
 reportAbandonedLogin();

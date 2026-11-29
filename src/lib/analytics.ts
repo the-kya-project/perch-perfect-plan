@@ -98,6 +98,14 @@ export type AnalyticsEventName =
   // the plugin's USER_CANCELLED). Not a failure; previously logged as
   // native_oauth_failed { stage: "cancelled" }.
   | "native_oauth_cancelled"
+  // A native attempt that never answered: no token, cancel or failure within
+  // 60 s of native_oauth_init (reason "timeout"; the button resets), or found
+  // still pending when the auth screen next loaded (reason "reload"). Not a
+  // failure; the reload case used to be native_oauth_failed { stage: "abandoned" }.
+  | "native_oauth_abandoned"
+  // A provider button hidden when the sign-in screen loaded, because this
+  // build has neither the SocialLogin plugin nor a way to run the web flow.
+  | "native_oauth_unavailable"
   // "Open in the Kya & Co. app" tapped in an iPhone browser (OpenInAppBar).
   | "open_in_app_tapped"
   // Clip-upload diagnostics: compare picked file size app vs PWA
