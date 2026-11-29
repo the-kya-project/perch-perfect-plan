@@ -86,7 +86,7 @@ Brittany's decisions: rescue adopters on Nov 28, 2026, gift holders and the foll
   - About 7 days before the free months end, both get a friendly reminder to add a card so they keep their Flock membership.
   - If no card is on file when the free months end, they get 7 days' grace with full access and a gentle reminder. After that the membership pauses. Their birds, posts, journeys and badges stay saved, and adding a card turns everything back on. The free care app works the whole time.
   - Nothing here ever charges anyone without a card they added themselves. It must work for founders, rescue codes and gifts, and never combine with a founding spot.
-  - **Follow-ups (Nov 29, 2026):** founders get the same 7-day grace. The reminder also goes out as an email. A card added after the free months end is charged right away, with no 14-day trial. Adding a card has to work in the iPhone and Android apps too, which is its own full build (1.22). `is_flock_member()` may change to count the grace days.
+  - **Follow-ups (Nov 29, 2026):** founders get the same 7-day grace. The reminder also goes out as an email. A card added after the free months end is charged right away, with no 14-day trial. Adding a card has to work in the iPhone and Android apps too, which is its own full build (1.22). `is_flock_member()` may change to count the grace days. The 14-day hand restore for founders still counts from the free season's end.
 - **Done means:**
   - The card step and "Add your card" prompts never appear for a member whose current access comes from a rescue row (`source = 'rescue'`) or a redeemed gift, until 7 days before that row ends.
   - From 7 days before the end, a reminder card shows on Membership and on the Feed, with "Add a card" and "Not now". "Not now" hides it for 2 days.
@@ -94,7 +94,7 @@ Brittany's decisions: rescue adopters on Nov 28, 2026, gift holders and the foll
   - A card added after the free months end (during grace or while paused) is charged right away. There's no 14-day trial, gift holders included.
   - With no card at the end there are 7 days' grace with full access and the grace banner. Day 8 onwards is the paused screen. Nothing is deleted or hidden from the member's own view of their data, and adding a card restores access at once. The paused member can still read their own posts and journeys and keep using the care app.
   - No code path creates a Stripe subscription, invoice or charge without a card the member added in the card step. A check proves it: a rescue or gift member with no card, run past the end and through grace, has no Stripe customer, subscription or charge.
-  - Founders get the same 7-day grace after the free season ends: full access, the founding spot held, and the grace banner. The founder release job runs when the grace ends instead of at the free season's end, and releases only founders who still have no card. A founding claim never gets rescue months (already refused by `place_rescue_grant`). A gift held by a founder never extends, replaces or re-opens the founding price.
+  - Founders get the same 7-day grace after the free season ends: full access, the founding spot held, and the grace banner. The founder release job runs when the grace ends instead of at the free season's end, and releases only founders who still have no card. Brittany can still restore a released founder by hand within 14 days of the free season's end, so 7 days remain after grace (decided Nov 29, 2026). A founding claim never gets rescue months (already refused by `place_rescue_grant`). A gift held by a founder never extends, replaces or re-opens the founding price.
   - Grace is counted by `is_flock_member()` (approved by Brittany, Nov 29, 2026): it counts a rescue row, a redeemed gift or a founding membership with no card for 7 days past its end. A `supabase/checks/*_checks.sql` block proves care flows are unchanged and nothing else about who counts as a member moves.
   - **Email:** at the same time as the reminder card, the people it goes to show up on a no-card list in `/admin/members` and `/admin/founding` (CSV with first name and email; rescue, gift and founder separately), so Brittany can send the reminder from Brevo herself. The app sends no email (see the payments plan, "Emails").
   - In the iPhone and Android apps, the reminder, grace banner and paused screen show too. Their button opens the in-app purchase from 1.22 once that build is live. Until then, phones show the same screens with the web link.
@@ -113,7 +113,6 @@ Brittany's decisions: rescue adopters on Nov 28, 2026, gift holders and the foll
 - **Overnight alone:** no (payments)
 - **Needs Brittany:**
   - Her approval of the English wording above. The founder banner, the email and the phone line are new since her answers. Dutch comes after.
-  - One thing her answers leave open: a founder released when grace ends. Does the 14-day hand restore still count from the free season's end (so 7 days remain after grace), or from the release?
   - Her OK to merge.
 
 ### 1.22 Membership in the iPhone and Android apps (full build)

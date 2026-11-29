@@ -315,7 +315,7 @@ Every PR follows the Flock safety rules: database changes are additive only (any
 | 13 | Giving share | **20% of every membership and gift, 25% for Kya's Crew, 40% of gifts on double-giving days.** |
 | 14 | Android | **Web-only payment for now.** Confirm Google Play's current US billing rules before anything paid appears in the Android app. |
 | 15 | App premium | **Removed (PR #482).** |
-| 16 | Missed card deadline (founders) | **7 days' grace with full access, then released** (changed Nov 29, 2026, backlog 1.21; it was no automatic grace). You can still restore a released founder by hand (when the 14 days count from is open in 1.21). |
+| 16 | Missed card deadline (founders) | **7 days' grace with full access, then released** (changed Nov 29, 2026, backlog 1.21; it was no automatic grace). You can still restore a released founder by hand within 14 days of the free season's end, so 7 days remain after grace. |
 | 17 | Opening day | **Chosen by Brittany when the waitlist is full and the build list is done** (Nov 21). |
 | 18 | Founders' card flow | **No card before or at opening;** add a card in the month before the free season ends, or the spot is released. No closing date for claims. |
 | 19 | Yearly plan | **$25 a month billed annually ($300 a year) from opening day, alongside $30 month to month;** both billed from the free season's end. |
