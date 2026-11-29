@@ -1,6 +1,6 @@
 # Billing in the apps: copy for approval (1.21–1.23)
 
-Every new or changed line, by screen, written as complete sentences. Lines from the approved screens that don't change aren't listed. English only; Dutch comes after the English is approved. Placeholders in brackets are filled in by the app. Status: **draft, round 2, held for Brittany's approval** (PR #615). Mockups: `docs/flock/mockups/billing/compare-1.21a.html`.
+Every new or changed line, by screen, written as complete sentences. Lines from the approved screens that don't change aren't listed. English only; Dutch comes after the English is approved. Placeholders in brackets are filled in by the app. Status: **approved by Brittany (round 2, Nov 29, 2026)**, including the four word choices in section 10 as written. Dutch still to come (PR #615). Mockups: `docs/flock/mockups/billing/compare-1.21a.html`.
 
 Short labels stay as labels: buttons ("Add my card"), price tiles ("€29.99/mo"), timeline step names ("Today", "Until [date]") and summary rows ("Renews", "Card"), as on the approved screens.
 
@@ -143,7 +143,7 @@ Opening the Flock while paused goes straight to this screen.
 
 ---
 
-## 10. Word choices to confirm
+## 10. Word choices (approved as written)
 
 - **"Free time"** as the one term for the free season, a gift, rescue months and the trial. "Free months" doesn't fit the 14-day trial.
 - **"Pick a plan"** on Apple screens, or "Pick your membership" to match the approved card step's heading.
