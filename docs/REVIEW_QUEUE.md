@@ -1671,12 +1671,15 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
-### [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615) · 1.21 In-app payments (backlog entry)
-- **Decision:** numbered 1.21 (next free number), with parts a, b and c, under "Before billing opens", plus a checklist line saying iPhone in-app purchase goes live in the same release as web billing (Apple 3.1.3(b)).
-- **Decision:** read "no payment asked until their free months are up" on iPhone as: the paywall stays hidden while a gift or rescue membership is running and appears once it ends. Apple can't start billing on a chosen date, so the paywall waits instead of using a delayed first charge.
-- **Decision:** 1.21b gets its own switch, `IAP_ENABLED`, that only works with `BILLING_ENABLED` also on. The webhook refuses anything but sandbox events in code, matching Stripe's test-mode guard.
-- **Decision:** the rules check (Nov 29, 2026) is written into the backlog item. Apple's guidelines (Oct 16, 2026) still match the plan. The US link-out is allowed today, but the Supreme Court is hearing Apple's appeal (No. 25-1311), so it's marked unsettled, and whether to mention the web on the paywall is left to you. The 3.1.2 paywall checklist couldn't be confirmed word for word from the guideline text, so 1.21a re-reads Apple's subscription rules before the mockups are final.
-
+### [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615) · 1.21–1.23 Billing in the apps (update Nov 29)
+- **Decision:** every changed screen is a copy of its approved original with only the wording or the pay button swapped. A script in the PR builds them, so nothing else in the design moved. The originals are untouched; the drafts are in `docs/flock/mockups/billing/v2/`.
+- **Decision:** on Apple screens the yearly tile shows "€299.99/yr" first and "About €25 a month" second, because Apple wants the amount billed to be the biggest price. Euro amounts are samples; the app reads Apple's local prices. Crew's "Save $96" becomes "Save €90" there.
+- **Decision:** since Apple can't charge on a chosen date, outside the US the Apple button opens on the day free time ends (greyed out before), and the reminder says so. That keeps "nobody pays before their free time is up" true for everyone.
+- **Decision:** in the US, before free time ends, only the Safari button shows, with a line saying Apple is available from the end date. From that day both buttons show at the same size, since Apple may object to a link that's bigger than its own button.
+- **Decision:** Android everywhere gets the approved screens ending in a "Finish on the website" note with the address as plain text, not a link or button. Google's Payments policy FAQ allows this for an app that sells nothing itself.
+- **Decision:** the three new screens follow the approved past-due screen's layout, and appear in Membership and billing (and as a Feed banner, if you want it). The paused screen notes that the care app stays free and is never paused.
+- **Decision:** the gift and rescue billing fix became its own item (1.22), and the reminder, grace and pause became 1.23. The "Membership and billing" screen also showed the season date, so it changes too, though it wasn't on your list.
+- **Decision:** the US web link is a per-storefront setting from the start, so if Apple wins its appeal, the fallback (Apple's sheet only in the US) is a setting change, not a rebuild.
 ### [#610](https://github.com/the-kya-project/perch-perfect-plan/pull/610) · Share only in today's iOS app
 - **Decision:** "today's iOS app" means the native iOS app without the media plugin (`saveUnavailableHere()`); every build from 1.3.0 has it, so they get Save to Photos back with no web change. In Share-only mode, Share becomes the full-width dark green button.
 
@@ -2479,10 +2482,25 @@ Format:
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
 
-### [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615) · 1.21 In-app payments (backlog entry only)
-- **Needs:** a read of the new backlog item 1.21 (iPhone paywall spec and mockups, the RevenueCat build switched off in sandbox, and the Android recommendation) and your word to merge. Docs only. In it: your go-ahead to start 1.21a; the Android call in 1.21c (recommended: later, web-only payment for now); and the list of App Store Connect, RevenueCat and offer-code setup that's yours to do.
-- **Also flagged:** today's web card step bills gift holders and rescue adopters from the free season's end, not from when their free months run out. Matching your rule there would be a separate change to the card step.
-
+### [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615) · 1.21–1.23 Billing in the apps (backlog and mockups, update Nov 29)
+- **Needs:** your read and OK. Docs and mockups only, with nothing switched on. Open `docs/flock/mockups/billing/compare-1.21a.html`: every changed or new screen sits next to the approved one. Decisions:
+  - **The mockups:** approve them.
+  - **US iPhone:** "Pay with Apple" next to the Safari button from the day free time ends (as drawn), or from the start with "Apple charges today". Apple still expects its own purchase alongside the link.
+  - **iPhone outside the US:** the Apple button opens on the end date (as drawn), or a one-month Apple trial instead.
+  - **Android:** no Google enrollment and a "Finish on the website" note with no link, everywhere (recommended), or enroll in the US.
+  - **The 7-day grace (1.23):** for founders too (h16 says no grace today)? After a gift or rescue membership ends too? A Feed banner as well as the Membership card?
+  - **Apple's billing grace for failed renewals:** 3, 16 or 28 days. Apple has no 7-day option.
+- **New copy (not merged):** listed on the comparison page under each screen. The main lines:
+  - "Opens our checkout in Safari. Prefer to pay with Apple? You can from [free season end], when your free time ends."
+  - "Start with your Apple ID. Apple charges your first payment today."
+  - "Continue with Apple"
+  - "Paid with your Apple ID · Restore purchases · Terms of Use · Privacy Policy"
+  - "Finish on the website" with "Memberships are set up on the Kya & Co. website. Sign in at app.thekyaproject.com with this account, then come back here."
+  - "Your free time ends in 7 days"
+  - "Your free time ended" with "You're still in the Flock until [7 days later]. Add a card by then to keep your place. Nothing you've shared is lost."
+  - "Your membership is paused", "Everything is saved"
+  - gift and rescue: "Add a card now to stay in the Flock after your gift. You won't pay anything until [your free months end]."
+  - English only; Dutch comes with the spec.
 ### [#602](https://github.com/the-kya-project/perch-perfect-plan/pull/602) · CR8 Save a post to the bird's moments
 - **Needs:** your OK to merge. It adds one nullable column, `moments.flock_post_id` (plus a unique index on it), to the care table `moments`; merging applies that to production. Nothing existing changes: no policy, grant or data, and every current moment keeps the column empty. The backlog also asks for a look at the Moments page as a free account: it reads only the columns it always did, so it should look the same; the Free-user regression covers sign-in, Home and the bird flows but doesn't open Moments, so that look is yours. Every check passed, but "Supabase Preview" skipped this PR, so the migration was validated only by the Database checks job (fresh database, new check passing).
 - **New copy (not merged yet):** "Save to {{bird}}'s moments too" (the checkbox), "Saved to {{bird}}'s moments" (a line under your own post on its page, linking to the bird's Moments), "Your post is up. We couldn't save it to {{bird}}'s moments." (if the save fails). English only; Dutch is CR14.

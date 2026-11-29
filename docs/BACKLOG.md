@@ -75,113 +75,175 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). Befo
 - [ ] Run two test checkouts: one normal, one in the free season's last 49 hours.
 - [ ] Have a native speaker read the Dutch.
 - [ ] Run two test checkouts during a test free season, one with a "20% off for 3 months" promotion code and one with a "once" code, to see whether Stripe counts the months from when the card is added or from the first charge (1.17, #543).
-- [ ] In-app payments on iPhone (1.21a–b below) are built, tested in sandbox and switched on in the same release as web billing. Apple's rule 3.1.3(b) lets the app honor web memberships only while the same plans are also sold in the app.
+- [ ] Billing in the apps (1.21a–b below) is built, tested in sandbox and switched on in the same release as web billing. Apple's rule 3.1.3(b) lets the iPhone app honor web memberships only while the same plans can also be bought through Apple.
+- [ ] Gift holders and rescue adopters are billed from the end of their own free months (1.22), and the reminder, grace period and pause screens are built (1.23).
 
-### 1.21 In-app payments (iPhone, then Android)
+### 1.21 Billing in the apps (iPhone and Android)
 
-Added in [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615).
+Added in [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615). From `docs/flock/payments-plan.md` (section b, the iOS part of section d, build step 7 in section f, and decisions h9, h10 and h14).
 
-From `docs/flock/payments-plan.md` (section b, the iOS part of section d, build step 7 in section f, and decisions h9, h10 and h14). Three parts, in order, and **every part needs Brittany**.
+**Direction (Brittany, Nov 29, 2026):** app members see the same billing screens she approved for the web (the 1.14a card step and checkout, and the 1.15a Kya's Crew options), not a separate paywall. Only how the screens end differs:
 
-**Rules checked Nov 29, 2026** (the plan asks for this before relying on them):
+| Where | How the screens end | Allowed? (rules checked Nov 29, 2026) |
+|---|---|---|
+| Web | Stripe Checkout, as today | Yes |
+| iPhone, US storefront | **"Add my card" opens our web checkout in Safari.** From the day the member's free time ends, "Pay with Apple" sits beside it at the same size. | The link is allowed while the court order stands, but **Apple still expects its own purchase to be offered too** (3.1.1, 3.1.3(b)). Apple made Patreon add in-app purchase next to web checkout (deadline Nov 1, 2026). Apple may also stop the link being more prominent than its own button. |
+| iPhone, every other storefront (the Netherlands) | **Apple's payment sheet** | Yes. An EU web link is also allowed (Apple's EU terms since Oct 1, 2026: 10% in the Small Business Program, Apple's disclosure sheet, a 12-month commitment, iOS 26.2+), but the mockups don't use it. |
+| Android, US | **No pay button:** a "Finish on the website" note with the address as plain text | Linking out means enrolling in Google's external content links program: 10% on every subscription and renewal, the Play Billing Library in the app, Google's information screen, and reporting each purchase and renewal to Google. **Not worth it yet.** A "consumption-only" app may say where to buy as long as nothing is a link or button (Google's Payments policy FAQ). |
+| Android, everywhere else | The same note | Yes, with no link or button. In the EEA, Google's external offers program would allow a link (10%), with the same native work. |
 
-- **Apple's App Review Guidelines** (last updated Oct 16, 2026) still match the plan:
-  - 3.1.1: memberships sold in the app use in-app purchase.
-  - 3.1.3(b): a membership bought on the web may be used in the app only while the same plans are also sold in the app. So no in-app purchase is needed during the free season, when nothing is sold anywhere, and it has to be live before anyone is charged on the web.
-  - 1.2: filtering, reporting, blocking and published contact information. All are built.
-  - The Oct 16 update changed only the external-purchase-link entitlement wording in 3.1.1(a), which this plan doesn't use.
-- **Apple's US link-out rule:**
-  - What still holds: US-storefront apps may show buttons and links to buy on the web without Apple's entitlement, and Apple charges no commission on those purchases for now.
-  - Still being decided in court: the Ninth Circuit upheld the contempt finding but sent back the question of what commission Apple may charge. The Supreme Court agreed on June 30, 2026 to hear Apple's appeal (No. 25-1311), and no decision has been made.
-  - So treat the link-out as allowed today but unsettled. The paywall's "add your card on the web instead" line is US-only, and the spec decides whether to include it at all.
-  - Outside the US, including the Netherlands, there's no link and no mention of web prices.
-- **Not confirmed from Apple's guideline text:** the paywall checklist in 3.1.2 (price, billing period, auto-renewal, how to cancel, terms and privacy links, Restore purchases). Those requirements come from Apple's subscription rules and App Store Connect metadata. Keep the full list. Part 1 re-reads Apple's subscription page and the Schedule 2 terms before the mockups are final.
-- **5.1.1(v):** account deletion must be offered in the app (it is). Part 2 adds the line telling iPhone subscribers to cancel in Apple's settings.
+**Rules checked Nov 29, 2026:**
+- **Apple:**
+  - The App Review Guidelines were updated Oct 16, 2026; 3.1.1(a), 3.1.3 and 3.1.3(b) are as above.
+  - The paywall has to show the plan's name and length, the full price billed (most prominent; a monthly breakdown smaller), what it provides, the trial terms if any, a way to restore purchases, a way to manage or cancel, and links to Terms of Use and the Privacy Policy, on our own screen. Apple's sheet alone isn't enough.
+  - Free trials come in fixed lengths from the purchase day (3 days, 1–2 weeks, 1, 2, 3 or 6 months, 1 year), once per subscription group, so Apple can't charge on a date we choose.
+  - Apple's billing grace period for failed renewals is 3, 16 or 28 days (not 7).
+- **The US court case:**
+  - The Ninth Circuit (Dec 11, 2025) upheld the contempt finding but reversed the ban on any fee for web-link sales, and sent the fee question back to the trial court.
+  - The Supreme Court took Apple's appeal on June 30, 2026 (No. 25-1311, limited to the contempt standard). Argument is Jan 11, 2027, and there's no stay.
+  - In August 2026 Apple asked the trial court for 15% on US web-link sales (10% on renewals, 5% in the Small Business Program). There's no ruling, and no fee applies until there is.
+- **Google:**
+  - Since Oct 29, 2025, Play Billing isn't required for US users. The external content links and alternative billing programs started Dec 9, 2025, with reporting and fees from Oct 1, 2026.
+  - The March 2026 Epic–Google request to change the injunction was withdrawn in July 2026. The original injunction still applies.
+  - Since June 30, 2026, in the US, UK and EEA, Play Billing costs 15% on subscriptions (10% service + 5% billing), and web links cost 10%.
+  - Outside the US and EEA, Section 4 of the Payments policy still bars links or buttons to other payment methods.
 
-#### 1.21a iPhone paywall: spec and mockups
-- **Done means:** a spec in `docs/flock/specs/iphone-paywall.md` and mockups in `docs/flock/mockups/billing/` that Brittany approves. They match the approved web billing screens (`CardStepAfterSeason`, `CardStepSeasonMember`, `CrewCardStep`, `CrewCardStepYearlySelected`, `BillingWelcome`, `BillingMembership`, `BillingPastDue`) and `K` tokens. Screens:
-  - **Pick your membership:** Flock yearly and monthly tiles, then the Kya's Crew box (yearly and monthly), as on the web.
-  - **On each tile, what Apple requires:** the price as the App Store shows it (from StoreKit, never hard-coded; $29.99 / $299.99 and Crew's equivalents if Apple doesn't offer whole dollars, decision h20) and the billing period.
-  - **Before the buy button:** that it renews automatically until cancelled, the first charge date (the purchase day; the 14-day trial only once 6f exists, and never for Crew), and how to cancel (Settings → Apple ID → Subscriptions, with a "Manage subscription" link to Apple's page).
-  - **Footer:** links to Terms of Use (EULA) and the Privacy Policy, and **Restore purchases**.
-  - **States:**
-    - Founders: no price, "Founding members: check your email". The founding price is web only, decision h7.
-    - Gift holders and rescue adopters while their free months last: no paywall, "Your membership is covered until {date}".
-    - During the free season: no paywall, decision h10.
-    - Also: subscribed through Apple; subscribed on the web (manage it on the web); past due (Apple's billing retry); restore found nothing; purchase cancelled; purchase pending (Ask to Buy).
-  - **Where it opens:** inside `/flock` (Membership) only, never the care app.
-  - **Copy:** English and Dutch lines listed for the review queue.
+**Fallback if Apple wins its appeal:** the US web link is a per-storefront setting from the start (on for the US only).
+- A fee comes back near the Small Business rate (about 5%): keep the link. It still costs less than Apple's 15%, and we report web sales to Apple as required.
+- The link is restricted again or the fee nears Apple's own cut: switch the US setting off. US iPhone members then get the Netherlands screens (Apple's sheet only). Members already paying on the web keep paying there.
+
+No new screens either way.
+
+#### 1.21a App billing screens: mockups and spec
+- **Status:** draft mockups in [`docs/flock/mockups/billing/v2/`](flock/mockups/billing/v2/), each shown next to its approved original on [`compare-1.21a.html`](flock/mockups/billing/compare-1.21a.html). Every changed screen is a copy of the approved one with only wording or the pay button swapped. Held for Brittany's OK.
+- **What's in them:**
+  - **iPhone US:** the approved card step, with "Opens our checkout in Safari" under the button. Back in the app, the approved "Confirming your card" screen, unchanged.
+  - **iPhone outside the US:**
+    - the card step with Apple's prices in the local currency, the yearly price shown first ("€299.99/yr", then "About €25 a month"), as Apple requires;
+    - How it works: "Start with your Apple ID. Apple charges your first payment today", then "After that", then "Cancel anytime" in iPhone Settings;
+    - "Continue with Apple" instead of "Add my card · $0 today";
+    - "Paid with your Apple ID · Restore purchases · Terms of Use · Privacy Policy" instead of "Secure checkout with Stripe";
+    - Apple's sheet (drawn for reference), "You're all set", and Membership with "Manage in Settings".
+  - **Android:** the same screens, ending with "Finish on the website" and the address as plain text.
+  - **Gift holders and rescue adopters (all platforms):** every "[free season end]" becomes "[your free months end]" on the card step, checkout, "You're all set" and Membership. See 1.22.
+  - **Apple and dates:** "$0 until [date]" isn't possible with Apple. So outside the US the Apple button opens on the day the member's free time ends (the reminder shows a greyed-out "Start with Apple on [end date]"), and the 7-day grace period gives them a week to start. The alternative, a one-month Apple trial offered a month ahead, charges each person on their own date and uses up their one Apple introductory offer, so it's not recommended.
+  - **New screens:** the reminder 7 days before free time ends, the 7-day grace period, and the paused membership. Each comes in versions for the web, iPhone in the US, iPhone elsewhere and Android (1.23).
+- **Done means:**
+  - Brittany approves the mockups.
+  - A short spec (`docs/flock/specs/app-billing.md`) records the per-storefront rules above, the copy in English and Dutch, and the states: founders, gift and rescue, free season, subscribed on the web, subscribed through Apple, past due, restore found nothing, purchase cancelled, Ask to Buy pending.
+  - The approved screens replace the drafts.
 - **Size:** M
-- **Depends on:** nothing
 - **Overnight alone:** no
 - **Needs Brittany:**
-  - approval of the spec and mockups;
-  - whether to show the US-only "add your card on the web" line, given the court case above;
-  - whether the paywall waits for 6f (the 14-day trial) or launches without a trial.
+  - approval of the mockups;
+  - in the US, whether "Pay with Apple" appears only once free time ends (as drawn) or from the start, with "Apple charges today";
+  - outside the US, whether the Apple button waits for the end date (as drawn) or uses the one-month Apple trial;
+  - whether to try Apple's EU web link in the Netherlands later.
 
-#### 1.21b iPhone in-app purchase with RevenueCat: switched off, sandbox only
+#### 1.21b App billing: build, switched off and sandbox only
 - **Done means:**
-  - **The plugin:** `@revenuecat/purchases-capacitor`, guarded by `nativePluginAvailable("Purchases")`. Older builds without it show "Update the app to join from your iPhone" and never fail. RevenueCat is configured only after sign-in, with `app_user_id` = the Supabase user id.
-  - **The paywall:** the 1.21a screens, as approved.
-  - **The RevenueCat webhook:** `/api/public/revenuecat/webhook`, with its own secret and a 503 while off. It re-reads the customer from RevenueCat on every event, so event order never matters, and records each event once in `billing_events`. Through a service-role function it writes the **same `entitlements` records as Stripe**:
-    - `source = 'apple'` (already allowed by `entitlements_source_check`), `external_ref` = the original transaction id;
-    - the plan from the product (`monthly` / `annual` / `crew_monthly` / `crew_annual`);
-    - `giving_rate` from `private.membership_giving_rate`;
+  - **The screens:** the approved 1.14a/1.15a screens show inside `/flock` in the iPhone and Android apps (Membership only, never the care app), with the 1.21a endings. The ending is chosen by the App Store storefront (StoreKit's storefront country, not the account's address) on iPhone, and by platform on Android.
+  - **The US web link:** opens our checkout in the system browser (never an in-app web view) with a short-lived sign-in hand-off, then returns to "Confirming your card". It's a per-storefront setting (`IAP_LINK_OUT_STOREFRONTS`, default `US`).
+  - **Apple in-app purchase through RevenueCat:** `@revenuecat/purchases-capacitor`, guarded by `nativePluginAvailable("Purchases")`. Older builds without it show "Update the app to join from your iPhone". RevenueCat is configured only after sign-in, with `app_user_id` = the Supabase user id.
+  - **The RevenueCat webhook:** `/api/public/revenuecat/webhook`, with its own secret and a 503 while off. It re-reads the customer on every event and records each event once in `billing_events`. It writes the **same `entitlements` records as Stripe**:
+    - `source = 'apple'`, `external_ref` = the original transaction id;
+    - the plan from the product;
+    - `giving_rate`;
     - `will_renew`, `cancel_at_period_end`, `current_period_end`;
-    - status follows the payments plan's events table: active, trialing, past_due through Apple's 16-day grace, canceled. A full refund ends access now.
+    - status as in the payments plan's events table.
   - **`syncMyPurchases`** after a purchase and a restore.
   - **Account deletion and settings:** the line telling iPhone subscribers to cancel in Apple's settings (5.1.1(v)).
-  - **Gift holders and rescue adopters (Brittany's decision):** no payment is asked until their free months are up. The paywall stays hidden while a `gift` or `rescue` entitlement is running and appears once it ends. Their gift or rescue rows are never read, moved or billed by this code. Apple can't start billing on a chosen date (introductory offers are fixed lengths from the purchase), so the paywall waits instead.
-  - **Founders and Crew:** founders are never sold anything in the app; Crew gets no trial.
+  - **Who sees the Apple button:**
+    - the free season, gift holders and rescue adopters: from the day their free time ends (Brittany's rule; Apple can't wait for a date);
+    - founders: never (web only, decision h7);
+    - Kya's Crew: no trial.
+  - **Android:** sells nothing and links nowhere; the "Finish on the website" note only.
 - **Off and sandbox only:**
-  - It does nothing unless `IAP_ENABLED` is exactly `true` (Vercel, server only) **and** `BILLING_ENABLED` is on.
-  - The webhook refuses any event whose environment isn't `SANDBOX`, in every deployment. Going live is a code change Brittany approves, like `getBillingStripe()`.
+  - Nothing runs unless `IAP_ENABLED` is exactly `true` **and** `BILLING_ENABLED` is on.
+  - The webhook refuses any event that isn't from the `SANDBOX` environment, in every deployment. Going live is a code change Brittany approves.
 - **Tests:**
-  - `npm run test:iap`: event fixtures, plan mapping, gift and rescue holders see no paywall, founders get nothing.
+  - `npm run test:iap`: storefront → ending (US link, others Apple, Android note); the Apple button's dates for the free season, gift and rescue; founders get nothing; event fixtures.
   - `supabase/checks/iap_checks.sql`: an Apple row and a Stripe row behave the same in `is_flock_member()`; free-season, gift and rescue rows are untouched.
   - A sandbox purchase, restore, cancel and refund on a real iPhone, recorded in the PR.
-- **Free-user impact:** none. Nothing runs outside `/flock`, and the plugin only loads there.
+- **Free-user impact:** none. Everything is inside `/flock`, and the plugin loads only there.
 - **Size:** L
-- **Depends on:** 1.21a approved; Brittany's App Store Connect and RevenueCat setup (below)
+- **Depends on:** 1.21a approved, 1.22, 1.23, and Brittany's setup (below)
 - **Overnight alone:** no
 - **Needs Brittany:**
   - the setup below;
   - a sandbox test on her own iPhone;
-  - the go-ahead to merge, since it ships in a native build;
-  - a decision on the web: today's card step bills gift holders and rescue adopters from the free season's end, not from the end of their free months. Matching her rule there is a separate change to the card step.
+  - her go-ahead to merge, since it ships in a native build;
+  - which Apple billing grace period to use for failed renewals: 3, 16 (the plan's choice) or 28 days.
 
 #### 1.21c Android: Google Play's rules and a recommendation
-- **Done means:** a short note in `docs/flock/payments-plan.md` (replacing h14's "confirm Google Play's rules") and Brittany's decision on it.
-- **What was found (Nov 29, 2026):**
-  - **US:** since Oct 29, 2025, under the Epic v. Google injunction, Google doesn't require Play Billing for US users and allows links to buy elsewhere. Its alternative billing and external content links programs need enrollment and transaction reporting, with service fees owed from Oct 1, 2026. Google and Epic settled on Mar 4, 2026 and asked the court for a revised injunction. Google's page doesn't say it has been entered, so the fee terms may still change.
-  - **Outside the US** (the Netherlands included): Play Billing is still required for digital subscriptions sold in the app, unless the developer enrolls in a country program.
-- **Recommendation: later.**
-  - For now the Android app sells nothing, shows no prices and doesn't link to the web, and members who paid on the web use the Flock in it.
-  - Before relying on that, confirm it in Google's Payments policy as part of this item. It's the plan's existing "web-only for now".
-  - Linking US users to the web would mean enrolling, reporting every purchase and paying Google's fee while the terms are still being settled. That isn't worth it at this size.
-  - Revisit once the revised injunction is entered or Android members ask to pay in the app. Then build Play Billing through the same RevenueCat project (`source = 'google'`, already allowed).
+- **Recommendation: no in-app payment and no Google enrollment for now, in any country.**
+  - The Android app shows the approved screens ending with "Finish on the website" and the address as plain text, which Google allows everywhere.
+  - Members who pay on the web use the Flock in the app.
+- **Revisit when** Android members are a real share of paying members. Then compare:
+  - Play Billing through the same RevenueCat project (15%, `source = 'google'`, already allowed);
+  - the US external content links program (10%, Play Billing Library 8.2.1+ via a native plugin, Google's information screen, reporting every purchase and renewal to Google);
+  - in the EEA, the external offers program (10%).
+- **Done means:** this recommendation, or Brittany's alternative, is written into `docs/flock/payments-plan.md`, replacing h14's "confirm Google Play's rules".
 - **Size:** S
-- **Depends on:** nothing
 - **Overnight alone:** no
-- **Needs Brittany:** the decision: later, as recommended, or now.
+- **Needs Brittany:** the decision.
 
-#### What Brittany sets up herself (for 1.21)
-- **App Store Connect agreements:** the Paid Apps agreement, banking and tax forms (1–3 business days to verify the bank). Small Business Program enrollment, for 15% instead of 30% (about 2 weeks).
+### 1.22 Gift holders and rescue adopters: no charge until their own free months end
+- **Brittany's rule:** nobody is asked to pay until their own free months are up.
+- **The gap today:** the web card step bills everyone from the free season's end (`firstCharge` in `src/lib/billing.ts`). That includes a gift holder or rescue adopter whose free months run longer.
+- **Done means:**
+  - The card step's first charge (Stripe `trial_end`) is the later of the free season's end and the end of the member's running or queued `gift` or `rescue` entitlement.
+  - The card step, checkout, "You're all set" and Membership show that date, as in the 1.21a mockups (`Gift-*`, `Rescue-CardStep`), with "Gift membership" / "Rescue membership" on Membership.
+  - The same date decides when the Apple button opens (1.21b).
+  - Gift and rescue rows are never read for billing beyond their end date, and never moved or billed.
+- **Tests:**
+  - `npm run test:billing`: a gift ending after the season; a rescue grant queued behind a gift; neither; a refunded gift, which doesn't extend anything.
+  - `supabase/checks/billing_checks.sql`.
+- **Size:** M
+- **Depends on:** 1.21a approved (the copy)
+- **Overnight alone:** no
+- **Needs Brittany:** her OK on the copy and to merge (behind `BILLING_ENABLED`, which is off).
+
+### 1.23 Reminder, grace period and paused membership
+- **What it covers:** the three new 1.21a screens, for members with no card and no Apple subscription. "Free time" means the free season, a gift or rescue months.
+  - **7 days before free time ends:** a card in Membership and billing, and a banner at the top of the Feed linking there.
+  - **The 7-day grace period:** access continues for 7 days after free time ends, with the grace card and banner.
+  - **Paused:** after the grace week the membership is paused. Everything is kept (posts, comments, photos, journeys, clips, profile, chapter, badges), and adding a card or starting with Apple turns it back on. The care app is never affected.
+- **Each in four versions:** web, iPhone in the US, iPhone elsewhere, Android.
+- **No email and no push:** Brittany sends any emails herself.
+- **This changes the payments plan.** It says a member with no card loses access when the free season ends, and decision h16 says founders get no automatic grace.
+- **Done means:**
+  - The cards, banners and the paused state, from the approved mockups, behind `BILLING_ENABLED`.
+  - The grace end (`free time end + 7 days`) is used by `is_flock_member()` (an additive change, needs Brittany's approval in that PR).
+  - The payments plan is updated to match.
+  - Tests in `npm run test:billing` and a `supabase/checks` block.
+- **Size:** M
+- **Depends on:** 1.21a approved, 1.22
+- **Overnight alone:** no
+- **Needs Brittany:**
+  - approval of the screens;
+  - whether founders get the 7 days too, or still lose their spot at the free season's end (h16);
+  - whether the grace week also applies to a gift or rescue membership ending;
+  - whether the Feed banner is wanted.
+
+### What Brittany sets up herself (for 1.21–1.23)
+- **App Store Connect agreements:** the Paid Apps agreement, banking and tax forms (1–3 business days to verify the bank). Small Business Program enrollment, for 15% (about 2 weeks). It also lowers any future US web-link fee.
 - **App Store Connect products and prices:**
   - a subscription group "The Flock" with four auto-renewing products: Flock monthly, Flock yearly, Crew monthly, Crew yearly;
-  - prices $29.99 / $299.99 (or exact $30 / $300) and Crew's matching prices;
-  - the 14-day introductory offer on the Flock products only, once 6f is decided;
-  - Billing Grace Period (16 days);
+  - US prices of $29.99 / $299.99 (or exact $30 / $300), Crew's matching prices, and Apple's local prices for the Netherlands (check the euro amounts shown);
+  - no introductory offer at first (the Apple button opens when free time ends). Add the 14-day trial only once 6f is decided;
+  - the Billing Grace Period (3, 16 or 28 days);
   - Server Notifications V2 pointed at RevenueCat;
   - an In-App Purchase key;
-  - sandbox tester accounts.
+  - sandbox tester accounts, one for the US storefront and one for the Netherlands.
 - **RevenueCat account:**
   - a project and the iOS app (bundle id, the In-App Purchase key);
   - the four products, entitlement `flock`, one offering;
-  - the webhook URL and its secret into Vercel (`REVENUECAT_WEBHOOK_SECRET`) and the public SDK key (`REVENUECAT_IOS_KEY`), Production and Preview, sandbox only until going live.
-- **Offer codes**, made in App Store Connect to mirror the Stripe codes in use (the table in the payments plan, section d): free months on all four plans, reduced monthly on the monthly plans, a reduced first year on the yearly plans. There's no founding code. Check whether Apple lets a code combine with the 14-day trial.
-- **Legal:** the Terms of Use (EULA) link (Apple's standard EULA or our own `/terms`) in App Store Connect and on the paywall, and the privacy line about payment processors (part of 1.5).
-- **Release:** submit the iOS build with the in-app purchase products attached. Allow a week for a first-subscription rejection and resubmission.
+  - the webhook URL and its secret in Vercel (`REVENUECAT_WEBHOOK_SECRET`), and the public SDK key (`REVENUECAT_IOS_KEY`), sandbox only until going live.
+- **Offer codes**, made in App Store Connect to mirror the Stripe codes in use (the table in the payments plan, section d): free months on all four plans, reduced monthly on the monthly plans, a reduced first year on the yearly plans. There's no founding code. Lengths are fixed and whole months only.
+- **Legal:** the Terms of Use (EULA) link (Apple's standard EULA or our own `/terms`) in App Store Connect and on the screens, and the privacy line about payment processors (part of 1.5).
+- **Google Play:** nothing for now. Enrolling in a program is only needed if 1.21c changes.
+- **Release:** submit the iOS build with the products attached. Allow a week for a first-subscription rejection and resubmission.
 
 ---
 

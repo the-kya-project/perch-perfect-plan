@@ -20,6 +20,19 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-29 EST · 1.21–1.23 Billing in the apps: new direction and mockups (asked for by Brittany)
+- **Built:** following Brittany's new direction, app members see the web billing screens she approved instead of a separate paywall.
+  - I rewrote 1.21 in the backlog and added 1.22 (gift holders and rescue adopters billed from their own end date) and 1.23 (the reminder, grace period and paused screens).
+  - I re-checked Apple's and Google's rules country by country:
+    - the US web link on iPhone is allowed, but Apple still expects its own purchase alongside it;
+    - the Netherlands gets Apple's sheet;
+    - Android everywhere gets a "Finish on the website" note with no link, and enrolling with Google isn't worth it yet;
+    - there's a fallback in case Apple wins its appeal.
+  - I made 23 draft screens from copies of the approved ones and a comparison page that shows each next to its original.
+- **PR:** [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615)
+- **Outcome:** Held for Brittany's OK.
+- **Problems:** none. Screens were checked by screenshot at phone width. The comparison page doesn't scroll sideways at 390 px or 1280 px.
+
 ### 2026-11-29 EST · 1.21 In-app payments (backlog entry, asked for by Brittany)
 - **Built:** a new backlog item, 1.21, under "Before billing opens". It covers the iPhone paywall's spec and mockups (1.21a), the RevenueCat build, switched off and sandbox only (1.21b), and the Android check and recommendation (1.21c). Every part is marked as needing Brittany, and it lists everything she sets up herself in App Store Connect and RevenueCat, including offer codes. I checked Apple's and Google's current rules and wrote down what I found. Apple's still match the plan, and the US link-out is in front of the Supreme Court. Google no longer requires its billing for US users, but the settlement terms are still pending. My recommendation is that Android waits. Docs only.
 - **PR:** [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615)
