@@ -5,6 +5,7 @@ import { Camera, Eye, FileText, Film, Loader2, Pencil, Trash2 } from "lucide-rea
 import { useTranslation } from "react-i18next";
 import { K, KyaBackRow, KyaBody, KyaField, KyaHeader, KyaPage, KyaPrimaryButton, KyaSecondaryButton, KyaSwitch, KyaTitle } from "@/components/kya";
 import { AdminOnly } from "@/components/flock/AdminOnly";
+import { FocusPicker } from "@/components/flock/LibraryAdminParts";
 import { ResourceView, resourceTypeLabel, subjectLabel } from "@/components/flock/LibraryParts";
 import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
 import { useIsAdmin } from "@/lib/flockData";
@@ -12,7 +13,7 @@ import {
   deleteResource, emptyDraft, episodeFromText, LibraryFileError, normalizeUrl, publishProblems, readVideoSeconds, removeLibraryFiles,
   removeLibraryVideos, saveResource, speciesFromText, uploadLibraryVideo, UploadCancelled, videoFileProblem,
   libraryKeys, uploadCover, uploadPdf, useAdminResource, useAdminSeries, useInvalidateLibrary, useLibraryFileUrls, useLibraryUploadStatus,
-  clockTime, thumbnailAt, thumbSeconds,
+  clockTime, focusPosition, thumbnailAt, thumbSeconds,
   type LibraryStatus, type LibraryVideo, type PublishProblem, type ResourceDraft, type VideoFileProblem,
 } from "@/lib/flockLibrary";
 import { LIBRARY_RESOURCE_TYPES, LIBRARY_SUBJECTS } from "@/lib/flockNav";
@@ -191,7 +192,8 @@ function Editor({ initial, onCreated }: { initial: ResourceDraft; onCreated: (d:
       // An upload that was never saved can go straight away.
       const savedPath = kind === "cover" ? saved.current.cover_path : saved.current.attachment_path;
       if (prev && prev !== savedPath) await removeLibraryFiles([prev]);
-      set(kind === "cover" ? { cover_path: path } : { attachment_path: path });
+      // A new cover starts with its middle in view.
+      set(kind === "cover" ? { cover_path: path, cover_focus_x: null, cover_focus_y: null } : { attachment_path: path });
     } catch (e) {
       setError(e instanceof LibraryFileError ? e.message : t("flock.review.error", "That didn't save. Try again."));
     } finally {
@@ -202,7 +204,7 @@ function Editor({ initial, onCreated }: { initial: ResourceDraft; onCreated: (d:
     const prev = kind === "cover" ? d.cover_path : d.attachment_path;
     const savedPath = kind === "cover" ? saved.current.cover_path : saved.current.attachment_path;
     if (prev && prev !== savedPath) await removeLibraryFiles([prev]);
-    set(kind === "cover" ? { cover_path: null } : { attachment_path: null });
+    set(kind === "cover" ? { cover_path: null, cover_focus_x: null, cover_focus_y: null } : { attachment_path: null });
   };
 
   const pickVideo = async (file: File | undefined) => {
@@ -446,7 +448,7 @@ function Editor({ initial, onCreated }: { initial: ResourceDraft; onCreated: (d:
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center gap-3 rounded-[16px] bg-white p-3">
                       <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-[12px]" style={{ background: K.mist, color: K.forest }}>
-                        {d.cover_path && urls?.[d.cover_path] ? <img src={urls[d.cover_path]} alt="" className="size-full object-cover" /> : <Camera className="size-5" aria-hidden="true" />}
+                        {d.cover_path && urls?.[d.cover_path] ? <img src={urls[d.cover_path]} alt="" className="size-full object-cover" style={{ objectPosition: focusPosition(d.cover_focus_x, d.cover_focus_y) }} /> : <Camera className="size-5" aria-hidden="true" />}
                       </span>
                       <span className="flex-1 text-[14.5px] font-[700]" style={{ color: K.forest }}>
                         {busy === "cover" ? t("flock.libraryAdmin.uploading", "Uploading…") : d.cover_path ? t("flock.libraryAdmin.coverAdded", "Cover photo added") : t("flock.libraryAdmin.noCover", "No cover photo")}
@@ -454,6 +456,11 @@ function Editor({ initial, onCreated }: { initial: ResourceDraft; onCreated: (d:
                       <MiniButton onClick={() => coverRef.current?.click()} disabled={busy !== null} testId="cover-choose">{d.cover_path ? t("flock.libraryAdmin.replace", "Replace") : t("flock.libraryAdmin.add", "Add")}</MiniButton>
                       {d.cover_path && <MiniButton onClick={() => void unattach("cover")} disabled={busy !== null} testId="cover-remove">{t("flock.libraryAdmin.remove", "Remove")}</MiniButton>}
                     </div>
+                    {d.cover_path && urls?.[d.cover_path] && (
+                      <FocusPicker url={urls[d.cover_path]} x={d.cover_focus_x} y={d.cover_focus_y}
+                        onChange={(x, y) => set({ cover_focus_x: x, cover_focus_y: y })}
+                        wideLabel={t("flock.libraryAdmin.focusTile", "In the Library")} testId="resource-focus" />
+                    )}
                     <div className="flex items-center gap-3 rounded-[16px] bg-white p-3">
                       <span className="grid size-14 shrink-0 place-items-center rounded-[12px]" style={{ background: K.mist, color: K.forest }}><FileText className="size-5" aria-hidden="true" /></span>
                       <span className="flex-1 text-[14.5px] font-[700]" style={{ color: K.forest }}>

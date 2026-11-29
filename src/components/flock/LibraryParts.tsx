@@ -7,6 +7,7 @@ import { K, KyaHeading } from "@/components/kya";
 import { ReadyClip } from "@/components/flock/JourneyClipView";
 import type { LibraryCard, LibraryResource, LibraryVideo } from "@/lib/flockLibrary";
 import { loadTicks, saveTicks } from "@/lib/flockLibrary";
+import { focusPosition, pic, type LibraryPic } from "@/lib/flockLibraryRules";
 import type { LibraryResourceType, LibrarySubject } from "@/lib/flockNav";
 import { parseBody, type Inline } from "@/lib/libraryMarkdown";
 
@@ -59,11 +60,14 @@ function Tag({ children }: { children: ReactNode }) {
 }
 
 /** The picture for a card: its cover photo, else its video's thumbnail. */
-export function cardPicture(r: Pick<LibraryCard, "id" | "cover_path">, urls: Record<string, string> | undefined, videos: Record<string, LibraryVideo> | undefined): string | undefined {
+export function cardPicture(
+  r: Pick<LibraryCard, "id" | "cover_path" | "cover_focus_x" | "cover_focus_y">,
+  urls: Record<string, string> | undefined, videos: Record<string, LibraryVideo> | undefined,
+): LibraryPic | undefined {
   const cover = r.cover_path ? urls?.[r.cover_path] : undefined;
-  if (cover) return cover;
+  if (cover) return pic(cover, r.cover_focus_x, r.cover_focus_y);
   const v = videos?.[r.id];
-  return v?.status === "ready" ? v.thumbnail : undefined;
+  return v?.status === "ready" ? pic(v.thumbnail) : undefined;
 }
 
 /** "Episode 2", for a resource in a numbered series. */
@@ -73,7 +77,7 @@ export function episodeLabel(t: TFunction, n: number | null): string | null {
 
 /** One resource in the Library list: cover or video thumbnail (if any), type,
  *  title, summary. In a series list it shows its episode number. */
-export function ResourceCard({ r, coverUrl, showEpisode = false }: { r: LibraryCard; coverUrl?: string; showEpisode?: boolean }) {
+export function ResourceCard({ r, picture, showEpisode = false }: { r: LibraryCard; picture?: LibraryPic; showEpisode?: boolean }) {
   const { t } = useTranslation();
   const episode = showEpisode ? episodeLabel(t, r.episode_number) : null;
   return (
@@ -81,10 +85,10 @@ export function ResourceCard({ r, coverUrl, showEpisode = false }: { r: LibraryC
       <Link to="/flock/library/$resourceId" params={{ resourceId: r.id }} data-resource={r.id}
         className="flex gap-3 rounded-[20px] bg-white p-3 active:scale-[0.99]" style={{ border: `1px solid ${K.line}`, color: K.forest }}>
         <span className="relative grid size-[76px] shrink-0 place-items-center overflow-hidden rounded-[14px]" style={{ background: K.mist }}>
-          {coverUrl
-            ? <img src={coverUrl} alt="" className="size-full object-cover" loading="lazy" />
+          {picture
+            ? <img src={picture.url} alt="" className="size-full object-cover" style={{ objectPosition: picture.position }} loading="lazy" />
             : <ResourceTypeIcon type={r.resource_type} className="size-7" />}
-          {coverUrl && r.has_video && (
+          {picture && r.has_video && (
             <span className="absolute inset-0 grid place-items-center" style={{ background: "rgba(18,41,31,.25)" }}>
               <PlayCircle className="size-7 text-white" aria-hidden="true" />
             </span>
@@ -122,17 +126,17 @@ const EYEBROW_CLASS = "truncate text-[11px] font-[700] uppercase tracking-[0.06e
 /** One resource in the Library's two-column grid (backlog CR9, Final-06):
  *  the cover on top (or the type's pale color with its icon), the small vet
  *  badge on it, TYPE · SUBJECT (its first subject), and the title. */
-export function ResourceTile({ r, coverUrl }: { r: LibraryCard; coverUrl?: string }) {
+export function ResourceTile({ r, picture }: { r: LibraryCard; picture?: LibraryPic }) {
   const { t } = useTranslation();
   const eyebrow = [resourceTypeLabel(t, r.resource_type), r.topics[0] ? subjectLabel(t, r.topics[0]) : null].filter(Boolean).join(" · ");
   return (
     <li>
       <Link to="/flock/library/$resourceId" params={{ resourceId: r.id }} data-resource={r.id} className={TILE_CLASS} style={TILE_STYLE}>
         <span className="relative grid h-24 shrink-0 place-items-center overflow-hidden" style={{ background: TYPE_FILL[r.resource_type] }}>
-          {coverUrl
-            ? <img src={coverUrl} alt="" className="size-full object-cover" loading="lazy" />
+          {picture
+            ? <img src={picture.url} alt="" className="size-full object-cover" style={{ objectPosition: picture.position }} loading="lazy" />
             : <ResourceTypeIcon type={r.resource_type} className="size-7" />}
-          {coverUrl && r.has_video && (
+          {picture && r.has_video && (
             <span className="absolute inset-0 grid place-items-center" style={{ background: "rgba(18,41,31,.25)" }}>
               <PlayCircle className="size-7 text-white" aria-hidden="true" />
             </span>
@@ -153,13 +157,13 @@ export function ResourceTile({ r, coverUrl }: { r: LibraryCard; coverUrl?: strin
 }
 
 /** A series in the grid: one tile for all its episodes, opening the series page. */
-export function SeriesTile({ seriesId, name, count, coverUrl }: { seriesId?: string | null; name: string; count: number; coverUrl?: string }) {
+export function SeriesTile({ seriesId, name, count, picture }: { seriesId?: string | null; name: string; count: number; picture?: LibraryPic }) {
   const { t } = useTranslation();
   return (
     <li>
       <Link to="/flock/library/series" search={seriesId ? { id: seriesId } : { name }} data-series={name} className={TILE_CLASS} style={TILE_STYLE}>
         <span className="grid h-24 shrink-0 place-items-center overflow-hidden" style={{ background: TYPE_FILL.video }}>
-          {coverUrl ? <img src={coverUrl} alt="" className="size-full object-cover" loading="lazy" data-testid="series-picture" /> : <Layers className="size-7" aria-hidden="true" />}
+          {picture ? <img src={picture.url} alt="" className="size-full object-cover" style={{ objectPosition: picture.position }} loading="lazy" data-testid="series-picture" /> : <Layers className="size-7" aria-hidden="true" />}
         </span>
         <span className="flex min-w-0 flex-col gap-1 px-3 pb-3 pt-2.5">
           <span className={EYEBROW_CLASS} style={{ color: "var(--teal-on-cream)" }}>{t("flock.library.series", "Series")}</span>
@@ -176,13 +180,13 @@ export function SeriesTile({ seriesId, name, count, coverUrl }: { seriesId?: str
 /** A chapter on a series page: its picture (its cover, else its first
  *  episode's), "Chapter n", title and summary. A series' episodes without a
  *  chapter sit under "More episodes" (chapter null). */
-export function ChapterHeader({ chapter, n, pictureUrl }: { chapter: { title: string; summary: string } | null; n: number; pictureUrl?: string }) {
+export function ChapterHeader({ chapter, n, picture }: { chapter: { title: string; summary: string } | null; n: number; picture?: LibraryPic }) {
   const { t } = useTranslation();
   return (
     <div className="flex items-center gap-3 pt-2" data-testid="chapter-header">
       {chapter && (
         <span className="grid size-[60px] shrink-0 place-items-center overflow-hidden rounded-[14px]" style={{ background: K.mist, color: K.forest }}>
-          {pictureUrl ? <img src={pictureUrl} alt="" className="size-full object-cover" loading="lazy" data-testid="chapter-picture" /> : <Layers className="size-6" aria-hidden="true" />}
+          {picture ? <img src={picture.url} alt="" className="size-full object-cover" style={{ objectPosition: picture.position }} loading="lazy" data-testid="chapter-picture" /> : <Layers className="size-6" aria-hidden="true" />}
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -308,7 +312,7 @@ export function ResourceBody({ body, tickKey }: { body: string; tickKey?: string
 /** A whole resource: cover, type, title, summary, vet badge, tags, the link
  *  or PDF, then the body. The member page and the admin preview share it. */
 export function ResourceView({ r, urls, tickKey, video, above }: {
-  r: Pick<LibraryResource, "title" | "summary" | "body" | "resource_type" | "topics" | "species" | "cover_path" | "external_url" | "attachment_path" | "vet_reviewed" | "vet_reviewer" | "vet_reviewed_on">;
+  r: Pick<LibraryResource, "title" | "summary" | "body" | "resource_type" | "topics" | "species" | "cover_path" | "external_url" | "attachment_path" | "vet_reviewed" | "vet_reviewer" | "vet_reviewed_on" | "cover_focus_x" | "cover_focus_y">;
   urls: Record<string, string> | undefined;
   tickKey?: string;
   /** An uploaded video, shown at the top in place of the cover photo. */
@@ -323,7 +327,7 @@ export function ResourceView({ r, urls, tickKey, video, above }: {
   return (
     <article className="flex flex-col gap-4" data-testid="resource-view">
       {video && <LibraryVideoPlayer video={video.video} loading={video.loading} title={r.title} onRetry={video.onRetry} />}
-      {cover && <img src={cover} alt="" className="max-h-[300px] w-full rounded-[20px] object-cover" data-testid="resource-cover" />}
+      {cover && <img src={cover} alt="" className="max-h-[300px] w-full rounded-[20px] object-cover" style={{ objectPosition: focusPosition(r.cover_focus_x, r.cover_focus_y) }} data-testid="resource-cover" />}
       <div className="flex flex-col gap-2.5">
         {above}
         <span className="flex items-center gap-1.5 text-[13px] font-[700] uppercase tracking-[0.04em]" style={{ color: K.moss }} data-testid="resource-type">
