@@ -22,7 +22,7 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ### 2026-11-29 EST · 1.21 In-app payments (backlog entry, asked for by Brittany)
 - **Built:** a new backlog item, 1.21, under "Before billing opens". It covers the iPhone paywall's spec and mockups (1.21a), the RevenueCat build, switched off and sandbox only (1.21b), and the Android check and recommendation (1.21c). Every part is marked as needing Brittany, and it lists everything she sets up herself in App Store Connect and RevenueCat, including offer codes. I checked Apple's and Google's current rules and wrote down what I found. Apple's still match the plan, and the US link-out is in front of the Supreme Court. Google no longer requires its billing for US users, but the settlement terms are still pending. My recommendation is that Android waits. Docs only.
-- **PR:** [#PRNUM](https://github.com/the-kya-project/perch-perfect-plan/pull/PRNUM)
+- **PR:** [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615)
 - **Outcome:** Held for Brittany's read and word to merge.
 - **Problems:** none. Done in a separate worktree (`~/kya-wt-iap-backlog`), so the main folder wasn't touched.
 

@@ -79,6 +79,8 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). Befo
 
 ### 1.21 In-app payments (iPhone, then Android)
 
+Added in [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615).
+
 From `docs/flock/payments-plan.md` (section b, the iOS part of section d, build step 7 in section f, and decisions h9, h10 and h14). Three parts, in order, and **every part needs Brittany**.
 
 **Rules checked Nov 29, 2026** (the plan asks for this before relying on them):

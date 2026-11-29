@@ -1671,7 +1671,7 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
-### [#PRNUM](https://github.com/the-kya-project/perch-perfect-plan/pull/PRNUM) · 1.21 In-app payments (backlog entry)
+### [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615) · 1.21 In-app payments (backlog entry)
 - **Decision:** numbered 1.21 (next free number), with parts a, b and c, under "Before billing opens", plus a checklist line saying iPhone in-app purchase goes live in the same release as web billing (Apple 3.1.3(b)).
 - **Decision:** read "no payment asked until their free months are up" on iPhone as: the paywall stays hidden while a gift or rescue membership is running and appears once it ends. Apple can't start billing on a chosen date, so the paywall waits instead of using a delayed first charge.
 - **Decision:** 1.21b gets its own switch, `IAP_ENABLED`, that only works with `BILLING_ENABLED` also on. The webhook refuses anything but sandbox events in code, matching Stripe's test-mode guard.
@@ -2479,7 +2479,7 @@ Format:
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
 
-### [#PRNUM](https://github.com/the-kya-project/perch-perfect-plan/pull/PRNUM) · 1.21 In-app payments (backlog entry only)
+### [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615) · 1.21 In-app payments (backlog entry only)
 - **Needs:** a read of the new backlog item 1.21 (iPhone paywall spec and mockups, the RevenueCat build switched off in sandbox, and the Android recommendation) and your word to merge. Docs only. In it: your go-ahead to start 1.21a; the Android call in 1.21c (recommended: later, web-only payment for now); and the list of App Store Connect, RevenueCat and offer-code setup that's yours to do.
 - **Also flagged:** today's web card step bills gift holders and rescue adopters from the free season's end, not from when their free months run out. Matching your rule there would be a separate change to the card step.
 
