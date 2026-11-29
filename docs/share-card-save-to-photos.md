@@ -4,9 +4,20 @@ How "Save to Photos" and "Share" work on the share card screen (`/flock/journeys
 
 ## Why "Save Image" was missing on iPhone
 
-The Share button called `navigator.share({ files: [card], title })`. On iOS, a title (or text, or a url) sent with an image makes the share sheet treat the whole thing as a document. It shows "PNG Image · 1.6 MB" with a file icon and leaves out Save Image. The file itself was fine (a real `File`, type `image/png`, a `.png` name). The fix, in PR #606, sends the file and nothing else.
+**Corrected Nov 29, 2026, after testing in the iOS Simulator (iOS 26.5).** The first diagnosis was wrong: a title sent with the image does **not** hide Save Image.
 
-The care app's Moments cards (`/birds/<id>/moments`) used the same share code and had the same problem. They're fixed by the same change.
+**The real cause:** iOS leaves Save Image out of the share sheet when the app has no photo permission text (`NSPhotoLibraryAddUsageDescription` in `Info.plist`), and puts Print in its place. The App Store app (1.2.0) doesn't have that text, so the app never offers Save Image, however the web page shares. Safari has its own permission text, so on the website Save Image shows either way.
+
+| Test (same 1.7 MB PNG) | Save Image shown? |
+|---|---|
+| Safari, file only | Yes |
+| Safari, file + title | Yes |
+| App web view, with `NSPhotoLibraryAddUsageDescription` | Yes |
+| App web view, without it (today's App Store app) | **No** (Print instead) |
+
+The header always reads "PNG Image · 1.7 MB" with a file icon. That's how iOS 26 shows any shared file, not a sign that something is wrong. Save Image sits in the bottom row of actions.
+
+**What fixes it:** the 1.3.0 store build, which adds that text ([#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609)). No web change can fix it in today's app. PR #606's change (the file alone, no title) does no harm and stays.
 
 ## What each button does now (PR #606, web only)
 
@@ -24,9 +35,16 @@ On iOS a web page can't put a file in Photos itself. So "Save to Photos" there o
 
 ---
 
-## Plan: the native build (not started, waiting for Brittany's approval)
+## The native build (approved Nov 29; built in [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609), not released)
 
-Nothing below is installed or changed yet. This needs a new App Store build and a new Play Store build.
+Built in [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) (held for Brittany), on top of #606. Nothing has been archived, uploaded or submitted. It needs a new App Store build and a new Play Store build.
+
+**What building it showed:**
+- Android's manifest merger adds `READ_EXTERNAL_STORAGE` by itself whenever a library asks for `WRITE_EXTERNAL_STORAGE`, so `AndroidManifest.xml` removes both.
+- The media plugin brings SDWebImage 5.21.7 into the iOS build.
+- The routes live in `src/lib/shareFile.ts`, and the plugin calls in `src/lib/shareFileNative.ts`, which only the app loads.
+- Nothing else in the app needs the storage permission. The current release has none, and Capacitor's camera and file chooser use the app's own folders.
+- file-sharer's `share()` works on Android 7–9 from its code (no version branches, private cache, FileProvider). It isn't tested on a device, and if it fails, Share and Save fall back to today's behavior.
 
 ### What it does
 
@@ -126,6 +144,8 @@ The web part can merge before the store builds are approved. Until people update
 - **Version numbers:**
   - iOS: `MARKETING_VERSION` 1.2.0 → **1.3.0**, `CURRENT_PROJECT_VERSION` 13 → **14** (or one above the highest build in TestFlight).
   - Android: `versionCode` 4 → **5** (or one above the highest in Play Console), and `versionName` "1.0" → **"1.3.0"**, to match iOS.
+- `AndroidManifest.xml` also removes `READ_EXTERNAL_STORAGE`, which Android adds on its own (see above).
+- `en.lproj` and `nl.lproj/InfoPlist.strings` carry the permission text. Dutch: "Kya & Co. bewaart de kaarten die je maakt in je Foto's."
 
 ### Risks with our setup
 

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Auto Backup is OFF deliberately. Capacitor keeps the WebView's
          localStorage in the app's private data dir, and that is where the
          Supabase session lives (persistSession: true) — so with backup on, a
@@ -99,6 +100,15 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- @capgo/capacitor-file-sharer asks for storage on Android 9 and below
+         for its old save path. We never use that path (Android 9 and below
+         get the share menu instead, see src/lib/shareFile.ts), so the
+         permission is removed and nobody is ever asked. Android also adds
+         READ_EXTERNAL_STORAGE on its own whenever WRITE is asked for, so that
+         goes too: the app never reads people's photos. Pinned by
+         scripts/native-media.test.ts. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 </manifest>
