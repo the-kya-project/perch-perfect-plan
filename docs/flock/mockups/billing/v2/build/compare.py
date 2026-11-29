@@ -1,6 +1,6 @@
-"""Builds the side-by-side comparison page for the 1.21a mockups.
+"""Builds the side-by-side comparison page for app billing mockups (backlog 1.21 and 1.22).
 Run: python3 compare.py <repo root> <artifact dir>
-Writes docs/flock/mockups/billing/compare-1.21a.html (full document) and
+Writes docs/flock/mockups/billing/compare-app-billing.html (full document) and
 <artifact dir>/index.html (body only, for the Artifact skeleton), and copies
 every framed screen into <artifact dir> at the same relative paths."""
 import html as H, pathlib, re, shutil, sys
@@ -117,7 +117,7 @@ def page():
 
 
 body = page()
-(BILL / "compare-1.21a.html").write_text(
+(BILL / "compare-app-billing.html").write_text(
     '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
     + body.replace("<div class=\"wrap\">", "</head>\n<body>\n<div class=\"wrap\">", 1) + "</body>\n</html>\n")
 ART.mkdir(parents=True, exist_ok=True)

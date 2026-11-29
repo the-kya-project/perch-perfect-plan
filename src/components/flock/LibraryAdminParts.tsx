@@ -1,7 +1,8 @@
 // Small pieces shared by the library's admin screens (Flock code only).
 import { useId, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Camera } from "lucide-react";
-import { focusFromPoint, focusPosition, nudgeFocus } from "@/lib/flockLibraryRules";
+import { FocusImg } from "@/components/flock/LibraryParts";
+import { focusFromPoint, nudgeFocus } from "@/lib/flockLibraryRules";
 import { useTranslation } from "react-i18next";
 import { K } from "@/components/kya";
 
@@ -21,8 +22,8 @@ export function OrderButtons({ first, last, disabled, onMove, name }: { first: b
 
 /** A cover photo row: the picture (or a camera), what's there, Add/Replace
  *  and Remove. The caller uploads and keeps track of the path. */
-export function CoverRow({ url, position, has, busy, disabled, onPick, onRemove, testId }: {
-  url?: string; position?: string; has: boolean; busy: boolean; disabled: boolean; onPick: (f: File) => void; onRemove: () => void; testId: string;
+export function CoverRow({ url, x, y, has, busy, disabled, onPick, onRemove, testId }: {
+  url?: string; x?: number | null; y?: number | null; has: boolean; busy: boolean; disabled: boolean; onPick: (f: File) => void; onRemove: () => void; testId: string;
 }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLInputElement>(null);
@@ -30,8 +31,8 @@ export function CoverRow({ url, position, has, busy, disabled, onPick, onRemove,
     <div className="flex items-center gap-3 rounded-[16px] bg-white p-3" style={{ border: `1px solid ${K.line}` }} data-testid={testId}>
       <input ref={ref} type="file" accept="image/*" className="hidden" data-testid={`${testId}-input`}
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onPick(f); }} />
-      <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-[12px]" style={{ background: K.mist, color: K.forest }}>
-        {url ? <img src={url} alt="" className="size-full object-cover" style={{ objectPosition: position }} /> : <Camera className="size-5" aria-hidden="true" />}
+      <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-[12px]" style={{ background: K.mist, color: K.forest }}>
+        {url ? <FocusImg url={url} x={x} y={y} className="absolute inset-0 size-full object-cover" /> : <Camera className="size-5" aria-hidden="true" />}
       </span>
       <span className="flex-1 text-[14.5px] font-[700]" style={{ color: K.forest }}>
         {busy ? t("flock.libraryAdmin.uploading", "Uploading…") : has ? t("flock.libraryAdmin.coverAdded", "Cover photo added") : t("flock.libraryAdmin.noCover", "No cover photo")}
@@ -77,7 +78,6 @@ export function FocusPicker({ url, x, y, onChange, wideLabel, testId }: {
   const box = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const hintId = useId();
-  const pos = focusPosition(x, y);
   const px = x ?? 50, py = y ?? 50;
   const place = (e: PointerEvent<HTMLDivElement>) => {
     const r = box.current?.getBoundingClientRect();
@@ -93,7 +93,7 @@ export function FocusPicker({ url, x, y, onChange, wideLabel, testId }: {
     e.preventDefault();
     onChange(nudgeFocus(x, m[0]), nudgeFocus(y, m[1]));
   };
-  const preview = "overflow-hidden rounded-[10px]";
+  const preview = "relative overflow-hidden rounded-[10px]";
   return (
     <div className="flex flex-col gap-2.5 rounded-[16px] bg-white p-3" style={{ border: `1px solid ${K.line}` }} data-testid={testId}>
       <span className="text-[14.5px] font-[700]" style={{ color: K.forest }}>{t("flock.libraryAdmin.focusLabel", "Focus point")}</span>
@@ -114,16 +114,16 @@ export function FocusPicker({ url, x, y, onChange, wideLabel, testId }: {
       </p>
       <div className="flex flex-wrap items-end gap-3" aria-label={t("flock.libraryAdmin.focusPreviews", "How it will look")}>
         <figure className="m-0 flex flex-col gap-1">
-          <div className={`${preview} h-24 w-44`}><img src={url} alt="" className="size-full object-cover" style={{ objectPosition: pos }} data-testid={`${testId}-preview`} /></div>
+          <div className={`${preview} h-24 w-44`}><FocusImg url={url} x={x} y={y} className="absolute inset-0 size-full object-cover" testId={`${testId}-preview`} /></div>
           <figcaption className="text-[12px]" style={{ color: K.quiet }}>{wideLabel}</figcaption>
         </figure>
         <figure className="m-0 flex flex-col gap-1">
-          <div className={`${preview} size-[76px]`}><img src={url} alt="" className="size-full object-cover" style={{ objectPosition: pos }} /></div>
+          <div className={`${preview} size-[76px]`}><FocusImg url={url} x={x} y={y} className="absolute inset-0 size-full object-cover" /></div>
           <figcaption className="text-[12px]" style={{ color: K.quiet }}>{t("flock.libraryAdmin.focusSquare", "In lists")}</figcaption>
         </figure>
       </div>
       <figure className="m-0 flex flex-col gap-1">
-        <div className={`${preview} h-28 w-full`}><img src={url} alt="" className="size-full object-cover" style={{ objectPosition: pos }} /></div>
+        <div className={`${preview} h-28 w-full`}><FocusImg url={url} x={x} y={y} className="absolute inset-0 size-full object-cover" /></div>
         <figcaption className="text-[12px]" style={{ color: K.quiet }}>{t("flock.libraryAdmin.focusHeader", "At the top of its page")}</figcaption>
       </figure>
       {(x != null || y != null) && (

@@ -1,6 +1,6 @@
 TITLE = "Flock billing in the apps"
 
-INTRO = """<p class="lede">The 1.21a mockups, each next to the approved screen it came from. App members see the screens approved for the web (the 1.14a card step and checkout, and the 1.15a Kya's Crew options). Only the pay button and the wording that has to change for Apple or Google differ. Held for Brittany's OK. Rules checked Nov 29, 2026. Placeholders in brackets, like [end date], are filled in by the app.</p>"""
+INTRO = """<p class="lede">The app billing mockups (backlog 1.21 and 1.22), each next to the approved screen it came from. App members see the screens approved for the web (the 1.14a card step and checkout, and the 1.15a Kya's Crew options). Only the pay button and the wording that has to change for Apple or Google differ. Held for Brittany's OK. Rules checked Nov 29, 2026. Placeholders in brackets, like [end date], are filled in by the app.</p>"""
 
 
 def F(screen, label, kind):
@@ -37,7 +37,7 @@ APPLE_DATES = """
 SECTIONS = [
     dict(id="rules", short="Rules by country", title="Where your preference is and isn't allowed", body=RULES + FALLBACK, rows=[]),
     dict(id="gift", short="Gift and rescue dates", title="1. Gift holders and rescue adopters see their own date",
-         body="<p>Your rule: nobody is charged until their own free months are up. For a gift holder or rescue adopter, every \"[free season end]\" becomes \"[your free months end]\", the end of their gift or six rescue months. On the web, Stripe's first charge moves to that date as well (1.22).</p>",
+         body="<p>Your rule: nobody is charged until their own free months are up. For a gift holder or rescue adopter, every \"[free season end]\" becomes \"[your free months end]\", the end of their gift or six rescue months. On the web, Stripe's first charge moves to that date as well (backlog 1.21).</p>",
          rows=[
              dict(title="Card step, gift holder", notes=["Header, timeline and first-charge date use their own end date; the middle step says the free season comes first, then the gift."],
                   frames=[F("CardStepSeasonMember", "Approved: card step, free season", "approved"), F("Gift-CardStep", "Gift holder", "changed")]),

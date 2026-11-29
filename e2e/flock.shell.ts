@@ -3604,6 +3604,76 @@ test.describe("share cards (admin, phone)", () => {
     }
   });
 
+  // Share card customization, PR 1: change the card's picture.
+  const MOMENT = "00000000-0000-4000-8000-000000009001";
+  const mediaItems = () => [
+    { key: "journal:j-new", kind: "photo", source: "journal", at: "2026-11-28T10:00:00Z", thumb: svgPhoto(300, 300), skill: null },
+    { key: `journey:${MOMENT}`, kind: "clip", source: "journey", at: "2026-11-27T10:00:00Z", thumb: svgPhoto(270, 480), skill: "Step up" },
+    { key: "care_plan:clip_step_up_path", kind: "clip", source: "care_plan", at: "2026-08-01T10:00:00Z", thumb: null, skill: null },
+    { key: "profile:photo", kind: "photo", source: "profile", at: "2025-01-01T10:00:00Z", thumb: svgPhoto(300, 300), skill: null },
+  ];
+  const mockCardMedia = async (context: BrowserContext, items: () => unknown[], stills: string[]) => {
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!body.includes("shareCardBirdId")) return route.fallback();
+      if (body.includes("shareCardItem")) {
+        stills.push(/(journey|journal|care_plan|profile|moment|anchor|attachment):[A-Za-z0-9_-]+/.exec(body)?.[0] ?? "?");
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { url: PNG } }) });
+      }
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: items() }) });
+    });
+  };
+
+  test("change the picture: starts with the big moment's own clip, picks from the record or the camera roll", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a6";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    const stills: string[] = [];
+    await mockCardMedia(context, mediaItems, stills);
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    const row = page.getByTestId("card-image-row");
+    // The moment's own clip, although a journal photo is newer.
+    await expect(row).toContainText("Echo's clip");
+    await expect(row).toContainText("Step up ·");
+    await expect.poll(() => stills).toEqual([`journey:${MOMENT}`]);
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    // The sheet: newest first, labels, the camera roll.
+    await page.getByTestId("card-image-change").click();
+    const sheet = page.getByTestId("card-image-sheet");
+    await expect(page.getByRole("dialog")).toContainText("Choose a photo or clip");
+    await expect(sheet).toContainText("Echo's photos and clips, newest first");
+    await expect(page.getByTestId("card-image-item")).toHaveCount(4);
+    await expect(page.getByTestId("card-image-item").first()).toHaveAttribute("data-key", "journal:j-new");
+    for (const label of ["Journal", "Care plan", "Profile"]) await expect(sheet.getByText(label, { exact: true })).toBeVisible();
+    await expect(page.getByTestId("card-image-item").nth(1)).toHaveAttribute("aria-pressed", "true");
+    await page.locator('[data-key="journal:j-new"]').click();
+    await expect(sheet).toHaveCount(0);
+    await expect(row).toContainText("Echo's photo");
+    await expect(row).toContainText("Journal ·");
+    await expect.poll(() => stills).toEqual([`journey:${MOMENT}`, "journal:j-new"]);
+    // The camera roll: the file stays on the phone (no server call for it).
+    await page.getByTestId("card-image-change").click();
+    await page.getByTestId("card-image-file").setInputFiles({ name: "kiwi.png", mimeType: "image/png", buffer: Buffer.from(PNG.split(",")[1], "base64") });
+    await expect(row).toContainText("Camera roll");
+    expect(stills).toHaveLength(2);
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    await context.close();
+  });
+
+  test("change the picture: a bird with nothing yet keeps the profile photo and offers the camera roll", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a7";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "spin", done: 5, status: "finished" }] } });
+    const stills: string[] = [];
+    await mockCardMedia(context, () => [], stills);
+    await page.goto(`/flock/journeys/${id}/card?kind=finished`);
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    await expect(page.getByTestId("card-image-row")).toContainText("Echo's photo");
+    await page.getByTestId("card-image-change").click();
+    await expect(page.getByTestId("card-image-empty")).toHaveText("No photos or clips for Echo yet. Choose one from your camera roll.");
+    await expect(page.getByTestId("card-image-roll")).toBeVisible();
+    expect(stills).toEqual([]);
+    await context.close();
+  });
+
   test("a finished journey: the card from the journey page", async ({ browser, baseURL }) => {
     const id = "00000000-0000-4000-8000-0000000074a2";
     const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Willow", slug: "spin", done: 5, status: "finished" }] } });
@@ -4119,27 +4189,47 @@ test.describe("the library (admin, phone)", () => {
     await context.close();
   });
 
+  /** Where a cover's focus point lands in its frame, as fractions of the
+   *  frame's width and height (0.5, 0.5 = the middle), from the photo's real
+   *  size, the frame's size and the object-position the page applied. */
+  const focusLanding = (img: ReturnType<Page["locator"]>) => img.evaluate((el: HTMLImageElement) => {
+    const [fx, fy] = (el.dataset.focus ?? "50,50").split(",").map(Number);
+    const r = el.getBoundingClientRect();
+    const scale = Math.max(r.width / el.naturalWidth, r.height / el.naturalHeight);
+    const sw = el.naturalWidth * scale, sh = el.naturalHeight * scale;
+    const [px, py] = getComputedStyle(el).objectPosition.split(" ").map((v) => parseFloat(v) / 100);
+    return { x: (px * (r.width - sw) + (fx / 100) * sw) / r.width, y: (py * (r.height - sh) + (fy / 100) * sh) / r.height };
+  });
+
   test("cover focus: tap the photo to choose what stays in view; members see it in every crop", async ({ browser, baseURL }) => {
     const { context, page } = await open(browser, baseURL!, { admin: true });
     const SERIES = "00000000-0000-4000-8000-0000000099b1";
     const lib = await mockLibrary(context, [
       { id: "00000000-0000-4000-8000-0000000099a1", title: "Kya's fear of the dark", summary: "Night light.", resource_type: "guide", topics: ["training"],
         series_id: SERIES, episode_number: 1, status: "published", published_at: "2026-11-22T12:00:00Z" },
-    ], { series: [{ id: SERIES, title: "Kya's journey", sort_order: 1, cover_path: "covers/00000000-0000-4000-8000-00000000c0f1.jpg", cover_focus_x: 50, cover_focus_y: 15 }] });
-    // Members: the series tile and the series page keep the chosen spot.
+    ], { series: [{ id: SERIES, title: "Kya's journey", sort_order: 1, cover_path: "covers/00000000-0000-4000-8000-00000000c0f1.jpg", cover_focus_x: 50, cover_focus_y: 40 }] });
+    // Members: the chosen spot sits in the middle of the Library's short, wide
+    // tile (plain CSS would leave it at 40% of the frame), and of the series header.
     await page.goto("/flock/library");
-    await expect(page.getByTestId("series-picture")).toHaveCSS("object-position", "50% 15%");
+    const tile = page.getByTestId("series-picture");
+    await expect(tile).toHaveAttribute("data-focus", "50,40");
+    // The photo fills its frame exactly (it used to render at its own height
+    // and be clipped in the middle, so no focus point could move it).
+    const fit = await tile.evaluate((el) => ({ img: el.getBoundingClientRect().height, frame: el.parentElement!.getBoundingClientRect().height }));
+    expect(Math.abs(fit.img - fit.frame)).toBeLessThan(1);
+    await expect.poll(async () => Math.round((await focusLanding(tile)).y * 100)).toBe(50);
     await page.locator("[data-series]").click();
-    await expect(page.getByTestId("series-hero")).toHaveCSS("object-position", "50% 15%");
+    await expect.poll(async () => Math.round((await focusLanding(page.getByTestId("series-hero"))).y * 100)).toBe(50);
     // Admin: the picker shows the saved point; a tap moves it, and the previews follow.
     await page.goto(`/admin/library/series/${SERIES}`);
     const focus = page.getByTestId("series-focus");
-    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "50,15");
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "50,40");
     await focus.getByTestId("series-focus-photo").scrollIntoViewIfNeeded();
     const box = (await focus.getByTestId("series-focus-photo").boundingBox())!;
     await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.75);
     await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "25,75");
-    await expect(focus.getByTestId("series-focus-preview")).toHaveCSS("object-position", "25% 75%");
+    // Low in the photo: the preview tile shows as low as it can go, never past the photo's edge.
+    await expect(focus.getByTestId("series-focus-preview")).toHaveCSS("object-position", "50% 100%");
     // Arrow keys nudge it too.
     await focus.getByTestId("series-focus-photo").focus();
     await page.keyboard.press("ArrowUp");

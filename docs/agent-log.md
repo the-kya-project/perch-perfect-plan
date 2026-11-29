@@ -20,9 +20,9 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
-### 2026-11-29 EST · 1.21–1.23 Billing in the apps: new direction and mockups (asked for by Brittany)
+### 2026-11-29 EST · 1.21 and 1.22 Billing in the apps: new direction and mockups (asked for by Brittany)
 - **Built:** following Brittany's new direction, app members see the web billing screens she approved instead of a separate paywall.
-  - I rewrote 1.21 in the backlog and added 1.22 (gift holders and rescue adopters billed from their own end date) and 1.23 (the reminder, grace period and paused screens).
+  - I rewrote 1.22 in the backlog and added 1.21 (gift holders and rescue adopters billed from their own end date) and 1.21 (the reminder, grace period and paused screens).
   - I re-checked Apple's and Google's rules country by country:
     - the US web link on iPhone is allowed, but Apple still expects its own purchase alongside it;
     - the Netherlands gets Apple's sheet;
@@ -33,11 +33,22 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 - **Outcome:** Held for Brittany's OK.
 - **Problems:** none. Screens were checked by screenshot at phone width. The comparison page doesn't scroll sideways at 390 px or 1280 px.
 
-### 2026-11-29 EST · 1.21 In-app payments (backlog entry, asked for by Brittany)
-- **Built:** a new backlog item, 1.21, under "Before billing opens". It covers the iPhone paywall's spec and mockups (1.21a), the RevenueCat build, switched off and sandbox only (1.21b), and the Android check and recommendation (1.21c). Every part is marked as needing Brittany, and it lists everything she sets up herself in App Store Connect and RevenueCat, including offer codes. I checked Apple's and Google's current rules and wrote down what I found. Apple's still match the plan, and the US link-out is in front of the Supreme Court. Google no longer requires its billing for US users, but the settlement terms are still pending. My recommendation is that Android waits. Docs only.
+### 2026-11-29 EST · 1.22 In-app payments (backlog entry, asked for by Brittany)
+- **Built:** a new backlog item, 1.22, under "Before billing opens". It covers the iPhone paywall's spec and mockups (1.22a), the RevenueCat build, switched off and sandbox only (1.22b), and the Android check and recommendation (1.22c). Every part is marked as needing Brittany, and it lists everything she sets up herself in App Store Connect and RevenueCat, including offer codes. I checked Apple's and Google's current rules and wrote down what I found. Apple's still match the plan, and the US link-out is in front of the Supreme Court. Google no longer requires its billing for US users, but the settlement terms are still pending. My recommendation is that Android waits. Docs only.
 - **PR:** [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615)
 - **Outcome:** Held for Brittany's read and word to merge.
 - **Problems:** none. Done in a separate worktree (`~/kya-wt-iap-backlog`), so the main folder wasn't touched.
+
+### 2026-11-29 EST · Share card customization PR 1: change the picture
+- **Built:** the share card's "Change" link and its "Choose a photo or clip" sheet.
+  - **What it lists:** the bird's photos and clips, newest first: profile, moments and gotcha/hatch-day photos, journal photos and image attachments, care plan clips, and journey clips. Plus "Choose from your camera roll".
+  - **Starting picture:** a big moment card starts with that moment's own clip, else the newest item, else the profile photo.
+  - **Left out:** health check and droppings photos, vet and meds journal entries, PDFs, and old Storage clips.
+  - **No database change.** Lists are read as the signed-in person, so the existing access rules decide, and each file is checked against the bird's own folder or `clip_assets` before it's signed.
+  - **Copy is provisional;** English only.
+- **PR:** [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616)
+- **Outcome:** Held for Brittany's review (all four share card PRs are held). #609 stays held.
+- **Problems:** Vercel's Preview has no Cloudflare Stream credentials (Production-only), so clips can't be signed on a preview. Photos work there. Real clips are covered by the "Clip playback" workflow, which now loads the exact stills this uses. A test Stream token in Preview would be Brittany's call. Signing in to the preview needs a staging account, which this session doesn't have.
 
 ### 2026-11-29 EST · Share cards: Share only in today's iOS app (asked for by Brittany)
 - **Built:** in the iOS app before 1.3.0, the share card screen now shows one Share button and no "Save to Photos" or "Tap Save Image…" line, because those builds can't offer Save Image (no photo permission text; see `docs/share-card-save-to-photos.md`). Builds from 1.3.0 carry the media plugin, and that's how the page tells them apart; they show both buttons again. Safari, the PWA, desktop and Android are unchanged. No new copy.

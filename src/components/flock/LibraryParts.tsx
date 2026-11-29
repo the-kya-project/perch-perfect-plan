@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, BadgeCheck, BookOpen, ExternalLink, FileText, Layers, ListChecks, Loader2, PlayCircle, Link2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -7,7 +7,7 @@ import { K, KyaHeading } from "@/components/kya";
 import { ReadyClip } from "@/components/flock/JourneyClipView";
 import type { LibraryCard, LibraryResource, LibraryVideo } from "@/lib/flockLibrary";
 import { loadTicks, saveTicks } from "@/lib/flockLibrary";
-import { focusPosition, pic, type LibraryPic } from "@/lib/flockLibraryRules";
+import { centredPosition, focusPosition, pic, type LibraryPic } from "@/lib/flockLibraryRules";
 import type { LibraryResourceType, LibrarySubject } from "@/lib/flockNav";
 import { parseBody, type Inline } from "@/lib/libraryMarkdown";
 
@@ -70,6 +70,37 @@ export function cardPicture(
   return v?.status === "ready" ? pic(v.thumbnail) : undefined;
 }
 
+/** A cover cropped to its frame (object-cover) with its focus point in the
+ *  middle of the frame, as far as the photo's edges allow (centredPosition).
+ *  The first render uses the plain position so it matches the server; once
+ *  the photo's size is known, and whenever the frame changes size, it
+ *  centres the point. */
+export function FocusImg({ url, x, y, className, testId, lazy = false }: {
+  url: string; x?: number | null; y?: number | null; className: string; testId?: string; lazy?: boolean;
+}) {
+  const ref = useRef<HTMLImageElement>(null);
+  const [position, setPosition] = useState(() => focusPosition(x, y));
+  useEffect(() => {
+    const img = ref.current;
+    if (!img) return;
+    const update = () => {
+      const r = img.getBoundingClientRect();
+      setPosition(img.naturalWidth && img.naturalHeight && r.width && r.height
+        ? centredPosition(x, y, img.naturalWidth, img.naturalHeight, r.width, r.height)
+        : focusPosition(x, y));
+    };
+    update();
+    img.addEventListener("load", update);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    ro?.observe(img);
+    return () => { img.removeEventListener("load", update); ro?.disconnect(); };
+  }, [url, x, y]);
+  return (
+    <img ref={ref} src={url} alt="" draggable={false} className={className} style={{ objectPosition: position }}
+      loading={lazy ? "lazy" : undefined} data-testid={testId} data-focus={`${x ?? 50},${y ?? 50}`} />
+  );
+}
+
 /** "Episode 2", for a resource in a numbered series. */
 export function episodeLabel(t: TFunction, n: number | null): string | null {
   return n == null ? null : t("flock.library.episode", "Episode {{n}}", { n });
@@ -86,7 +117,7 @@ export function ResourceCard({ r, picture, showEpisode = false }: { r: LibraryCa
         className="flex gap-3 rounded-[20px] bg-white p-3 active:scale-[0.99]" style={{ border: `1px solid ${K.line}`, color: K.forest }}>
         <span className="relative grid size-[76px] shrink-0 place-items-center overflow-hidden rounded-[14px]" style={{ background: K.mist }}>
           {picture
-            ? <img src={picture.url} alt="" className="size-full object-cover" style={{ objectPosition: picture.position }} loading="lazy" />
+            ? <FocusImg url={picture.url} x={picture.x} y={picture.y} className="absolute inset-0 size-full object-cover" lazy />
             : <ResourceTypeIcon type={r.resource_type} className="size-7" />}
           {picture && r.has_video && (
             <span className="absolute inset-0 grid place-items-center" style={{ background: "rgba(18,41,31,.25)" }}>
@@ -134,7 +165,7 @@ export function ResourceTile({ r, picture }: { r: LibraryCard; picture?: Library
       <Link to="/flock/library/$resourceId" params={{ resourceId: r.id }} data-resource={r.id} className={TILE_CLASS} style={TILE_STYLE}>
         <span className="relative grid h-24 shrink-0 place-items-center overflow-hidden" style={{ background: TYPE_FILL[r.resource_type] }}>
           {picture
-            ? <img src={picture.url} alt="" className="size-full object-cover" style={{ objectPosition: picture.position }} loading="lazy" />
+            ? <FocusImg url={picture.url} x={picture.x} y={picture.y} className="absolute inset-0 size-full object-cover" lazy />
             : <ResourceTypeIcon type={r.resource_type} className="size-7" />}
           {picture && r.has_video && (
             <span className="absolute inset-0 grid place-items-center" style={{ background: "rgba(18,41,31,.25)" }}>
@@ -162,8 +193,8 @@ export function SeriesTile({ seriesId, name, count, picture }: { seriesId?: stri
   return (
     <li>
       <Link to="/flock/library/series" search={seriesId ? { id: seriesId } : { name }} data-series={name} className={TILE_CLASS} style={TILE_STYLE}>
-        <span className="grid h-24 shrink-0 place-items-center overflow-hidden" style={{ background: TYPE_FILL.video }}>
-          {picture ? <img src={picture.url} alt="" className="size-full object-cover" style={{ objectPosition: picture.position }} loading="lazy" data-testid="series-picture" /> : <Layers className="size-7" aria-hidden="true" />}
+        <span className="relative grid h-24 shrink-0 place-items-center overflow-hidden" style={{ background: TYPE_FILL.video }}>
+          {picture ? <FocusImg url={picture.url} x={picture.x} y={picture.y} className="absolute inset-0 size-full object-cover" lazy testId="series-picture" /> : <Layers className="size-7" aria-hidden="true" />}
         </span>
         <span className="flex min-w-0 flex-col gap-1 px-3 pb-3 pt-2.5">
           <span className={EYEBROW_CLASS} style={{ color: "var(--teal-on-cream)" }}>{t("flock.library.series", "Series")}</span>
@@ -185,8 +216,8 @@ export function ChapterHeader({ chapter, n, picture }: { chapter: { title: strin
   return (
     <div className="flex items-center gap-3 pt-2" data-testid="chapter-header">
       {chapter && (
-        <span className="grid size-[60px] shrink-0 place-items-center overflow-hidden rounded-[14px]" style={{ background: K.mist, color: K.forest }}>
-          {picture ? <img src={picture.url} alt="" className="size-full object-cover" style={{ objectPosition: picture.position }} loading="lazy" data-testid="chapter-picture" /> : <Layers className="size-6" aria-hidden="true" />}
+        <span className="relative grid size-[60px] shrink-0 place-items-center overflow-hidden rounded-[14px]" style={{ background: K.mist, color: K.forest }}>
+          {picture ? <FocusImg url={picture.url} x={picture.x} y={picture.y} className="absolute inset-0 size-full object-cover" lazy testId="chapter-picture" /> : <Layers className="size-6" aria-hidden="true" />}
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -327,7 +358,7 @@ export function ResourceView({ r, urls, tickKey, video, above }: {
   return (
     <article className="flex flex-col gap-4" data-testid="resource-view">
       {video && <LibraryVideoPlayer video={video.video} loading={video.loading} title={r.title} onRetry={video.onRetry} />}
-      {cover && <img src={cover} alt="" className="max-h-[300px] w-full rounded-[20px] object-cover" style={{ objectPosition: focusPosition(r.cover_focus_x, r.cover_focus_y) }} data-testid="resource-cover" />}
+      {cover && <FocusImg url={cover} x={r.cover_focus_x} y={r.cover_focus_y} className="max-h-[300px] w-full rounded-[20px] object-cover" testId="resource-cover" />}
       <div className="flex flex-col gap-2.5">
         {above}
         <span className="flex items-center gap-1.5 text-[13px] font-[700] uppercase tracking-[0.04em]" style={{ color: K.moss }} data-testid="resource-type">

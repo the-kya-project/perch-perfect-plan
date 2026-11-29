@@ -5,10 +5,11 @@ import { useTranslation } from "react-i18next";
 import { K, KyaBackRow, KyaBody, KyaField, KyaHeader, KyaPage, KyaPrimaryButton, KyaSecondaryButton, KyaTitle } from "@/components/kya";
 import { AdminOnly } from "@/components/flock/AdminOnly";
 import { CoverRow, FocusPicker, OrderButtons, SmallButton, TextBox } from "@/components/flock/LibraryAdminParts";
+import { FocusImg } from "@/components/flock/LibraryParts";
 import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
 import { useIsAdmin } from "@/lib/flockData";
 import {
-  deleteChapter, deleteSeries, focusPosition, isStillInUse, LibraryFileError, moveLibraryItem, newSortOrder, removeLibraryFiles, saveChapter, saveSeries,
+  deleteChapter, deleteSeries, isStillInUse, LibraryFileError, moveLibraryItem, newSortOrder, removeLibraryFiles, saveChapter, saveSeries,
   uploadCover, useAdminLibrary, useAdminSeries, useInvalidateLibrary, useLibraryFileUrls,
   type AdminSeries, type LibraryChapter, type ResourceDraft,
 } from "@/lib/flockLibrary";
@@ -159,7 +160,7 @@ function SeriesEditor({ initial, resources }: { initial: AdminSeries; resources:
             onChange={(v) => { setDescription(v); touch(); }} testId="series-description-input" />
           <div className="flex flex-col gap-1.5">
             <span className="text-[13.5px] font-[700]" style={{ color: K.forest }}>{t("flock.libraryAdmin.coverOptional", "Cover photo (optional)")}</span>
-            <CoverRow url={cover ? urls?.[cover] : undefined} position={focusPosition(fx, fy)} has={!!cover} busy={busy === "cover"} disabled={busy !== null}
+            <CoverRow url={cover ? urls?.[cover] : undefined} x={fx} y={fy} has={!!cover} busy={busy === "cover"} disabled={busy !== null}
               onPick={(f) => void pickCover(f)} onRemove={() => void removeCover()} testId="series-cover" />
             {cover && urls?.[cover] && (
               <FocusPicker url={urls[cover]} x={fx} y={fy} onChange={(x, y) => { setFx(x); setFy(y); touch(); }}
@@ -193,8 +194,8 @@ function SeriesEditor({ initial, resources }: { initial: AdminSeries; resources:
                         <div className="flex items-center gap-2">
                           <button type="button" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}
                             className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 text-left" style={{ color: K.forest }} data-testid="chapter-row">
-                            <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-[12px] text-[15px] font-[700]" style={{ background: K.mist }}>
-                              {c.cover_path && urls?.[c.cover_path] ? <img src={urls[c.cover_path]} alt="" className="size-full object-cover" style={{ objectPosition: focusPosition(c.cover_focus_x, c.cover_focus_y) }} /> : i + 1}
+                            <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-[12px] text-[15px] font-[700]" style={{ background: K.mist }}>
+                              {c.cover_path && urls?.[c.cover_path] ? <FocusImg url={urls[c.cover_path]} x={c.cover_focus_x} y={c.cover_focus_y} className="absolute inset-0 size-full object-cover" /> : i + 1}
                             </span>
                             <span className="flex min-w-0 flex-1 flex-col">
                               <span className="truncate text-[15px] font-[700]" data-testid="chapter-row-title">{c.title}</span>
@@ -349,7 +350,7 @@ function ChapterForm({ seriesId, chapter, sortOrder, episodeCount, urls, onDone 
         onChange={(e) => { setTitle(e.target.value); setDirty(true); }} data-testid="chapter-title-input" />
       <TextBox id={ids.summary} label={t("flock.libraryAdmin.chapterSummaryLabel", "Short summary (optional)")} value={summary} max={300} rows={2}
         onChange={(v) => { setSummary(v); setDirty(true); }} testId="chapter-summary-input" />
-      <CoverRow url={coverUrl} position={focusPosition(fx, fy)} has={!!cover} busy={busy === "cover"} disabled={busy !== null}
+      <CoverRow url={coverUrl} x={fx} y={fy} has={!!cover} busy={busy === "cover"} disabled={busy !== null}
         onPick={(f) => void pickCover(f)} onRemove={() => void removeCover()} testId="chapter-cover" />
       {coverUrl && (
         <FocusPicker url={coverUrl} x={fx} y={fy} onChange={(x, y) => { setFx(x); setFy(y); setDirty(true); }}

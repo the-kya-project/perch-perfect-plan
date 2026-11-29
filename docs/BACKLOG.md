@@ -75,12 +75,49 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). Befo
 - [ ] Run two test checkouts: one normal, one in the free season's last 49 hours.
 - [ ] Have a native speaker read the Dutch.
 - [ ] Run two test checkouts during a test free season, one with a "20% off for 3 months" promotion code and one with a "once" code, to see whether Stripe counts the months from when the card is added or from the first charge (1.17, #543).
-- [ ] Billing in the apps (1.21a–b below) is built, tested in sandbox and switched on in the same release as web billing. Apple's rule 3.1.3(b) lets the iPhone app honor web memberships only while the same plans can also be bought through Apple.
-- [ ] Gift holders and rescue adopters are billed from the end of their own free months (1.22), and the reminder, grace period and pause screens are built (1.23).
+- [ ] Build 1.21: no card for rescue adopters and gift holders until their free months end (below).
+- [ ] Build 1.22: membership in the iPhone and Android apps (below). It ships in the same release as web billing: Apple's rule 3.1.3(b) lets the iPhone app honor web memberships only while the same plans can also be bought through Apple.
 
-### 1.21 Billing in the apps (iPhone and Android)
+### 1.21 No card until the free months end: rescue adopters and gift holders
+Brittany's decisions: rescue adopters on Nov 28, 2026, gift holders and the follow-ups below on Nov 29, 2026.
+- **The rule:**
+  - A member who joins with a rescue partner code (1.16) isn't asked for a card during their six free months.
+  - A member who redeems a gift isn't asked for a card when they redeem it. They're asked only when the gift is about to end.
+  - About 7 days before the free months end, both get a friendly reminder to add a card so they keep their Flock membership.
+  - If no card is on file when the free months end, they get 7 days' grace with full access and a gentle reminder. After that the membership pauses. Their birds, posts, journeys and badges stay saved, and adding a card turns everything back on. The free care app works the whole time.
+  - Nothing here ever charges anyone without a card they added themselves. It must work for founders, rescue codes and gifts, and never combine with a founding spot.
+  - **Follow-ups (Nov 29, 2026):** founders get the same 7-day grace. The reminder also goes out as an email. A card added after the free months end is charged right away, with no 14-day trial. Adding a card has to work in the iPhone and Android apps too, which is its own full build (1.22). `is_flock_member()` may change to count the grace days. The 14-day hand restore for founders still counts from the free season's end.
+  - **Later on Nov 29, 2026 (#615):**
+    - The 14-day trial for new members after the free season is card-free: 14 days of access on our side, then the same reminder, grace week and pause (payments plan, 6f). There's no Stripe or Apple trial.
+    - Brittany approved the mockups and the copy (round 2, complete sentences). The copy is in [`docs/flock/specs/app-billing-copy.md`](flock/specs/app-billing-copy.md). The mockups are `Gift-*`, `Rescue-CardStep` and `New-*` in [`docs/flock/mockups/billing/v2/`](flock/mockups/billing/v2/), shown next to the approved originals on [`compare-app-billing.html`](flock/mockups/billing/compare-app-billing.html).
+    - Every "[free season end]" on the card step, checkout, "You're all set" and Membership becomes the member's own end date.
+- **Done means:**
+  - The card step and "Add your card" prompts never appear for a member whose current access comes from a rescue row (`source = 'rescue'`) or a redeemed gift, until 7 days before that row ends.
+  - From 7 days before the end, a reminder card shows on Membership and on the Feed, with "Add a card" and "Not now". "Not now" hides it for 2 days.
+  - A card added before the end starts the subscription at $0 today, with the first charge on the day the free months end (`trial_end` = the row's end, the same pattern as the free season).
+  - A card added after the free months end (during grace or while paused) is charged right away. There's no 14-day trial, gift holders included.
+  - With no card at the end there are 7 days' grace with full access and the grace banner. Day 8 onwards is the paused screen. Nothing is deleted or hidden from the member's own view of their data, and adding a card restores access at once. The paused member can still read their own posts and journeys and keep using the care app.
+  - No code path creates a Stripe subscription, invoice or charge without a card the member added in the card step. A check proves it: a rescue or gift member with no card, run past the end and through grace, has no Stripe customer, subscription or charge.
+  - Founders get the same 7-day grace after the free season ends: full access, the founding spot held, and the grace banner. The founder release job runs when the grace ends instead of at the free season's end, and releases only founders who still have no card. Brittany can still restore a released founder by hand within 14 days of the free season's end, so 7 days remain after grace (decided Nov 29, 2026). A founding claim never gets rescue months (already refused by `place_rescue_grant`). A gift held by a founder never extends, replaces or re-opens the founding price.
+  - Grace is counted by `is_flock_member()` (approved by Brittany, Nov 29, 2026): it counts a rescue row, a redeemed gift or a founding membership with no card for 7 days past its end. A `supabase/checks/*_checks.sql` block proves care flows are unchanged and nothing else about who counts as a member moves.
+  - **Email:** at the same time as the reminder card, the people it goes to show up on a no-card list in `/admin/members` and `/admin/founding` (CSV with first name and email; rescue, gift and founder separately), so Brittany can send the reminder from Brevo herself. The app sends no email (see the payments plan, "Emails").
+  - In the iPhone and Android apps, the reminder, grace banner and paused screen show too. Their button opens the in-app purchase from 1.22 once that build is live. Until then, phones show the same screens with the web link.
+  - Everything stays behind `BILLING_ENABLED` and Stripe test mode. English wording below (approved by Brittany first), Dutch later in a separate pass. Pinned by `npm run test:billing` and a new `supabase/checks/*_checks.sql` block.
+- **Wording:** approved (round 2, Nov 29, 2026) in [`docs/flock/specs/app-billing-copy.md`](flock/specs/app-billing-copy.md), sections 1, 2 and 6–9: the gift and rescue card step, checkout, "You're all set" and Membership lines, the reminder, the grace period, the paused screen and the Feed banners, in English with a Dutch draft. It replaces the earlier draft reminder, grace and paused wording from #613. Still draft, from #613, not covered by round 2:
+  - **Card step line after the free months have ended:** "You'll be charged {price} today. You can cancel any time."
+  - **Grace banner, founders:** "Your free season has ended. Add a card by {date} to keep your founding spot and your $15 price. You haven't been charged."
+  - **Reminder email (Brittany sends it from Brevo; rescue and gift versions):** subject "Your free months in the Flock end on {date}" (gift: "Your gift membership ends on {date}"). Body "Hi {first name}, your free months in the Flock end on {date}. Add a card to keep the Flock going for you: your journeys, your chapter and everything you've shared. You won't be charged before {date}, and you can cancel any time." Button "Add a card". Last line "If you'd rather not, there's nothing to do. Your birds and the care app stay free."
+  - **On phones, before 1.22:** "Add a card at app.thekyaproject.com to keep your membership."
+- **Size:** L
+- **Depends on:** 1.14 and 1.14a (billing and the card step), 1.16 (rescue codes), gifts (done). The in-app button depends on 1.22.
+- **Overnight alone:** no (payments)
+- **Needs Brittany:**
+  - The main wording is approved (round 2). Still to approve: the four #613 lines above (the card step line after the free months, the founder grace banner, the email, the phone line).
+  - A native speaker's read of the Dutch.
+  - Her OK to merge.
 
-Added in [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615). From `docs/flock/payments-plan.md` (section b, the iOS part of section d, build step 7 in section f, and decisions h9, h10 and h14).
+### 1.22 Membership in the iPhone and Android apps (full build)
+Brittany's decision (Nov 29, 2026): adding a card has to work in the apps, not only on the web (#613). Later the same day she set the direction below and approved its mockups and copy (#615). Today the card step never runs in the native apps (CLAUDE.md, "Flock billing"). That line is updated as part of this build, which also needs a new App Store and Play Store build, archived after `npx cap sync` (see CLAUDE.md, "Conventions and gotchas") and shipped early enough that most people have it before billing opens. The same rules apply as on the web: no charge without the member starting it, free months and grace counted the same, and nothing combined with a founding spot.
 
 **Direction (Brittany, Nov 29, 2026):** app members see the same billing screens she approved for the web (the 1.14a card step and checkout, and the 1.15a Kya's Crew options), not a separate paywall. Only how the screens end differs:
 
@@ -114,8 +151,8 @@ Added in [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615).
 
 No new screens either way.
 
-#### 1.21a App billing screens: mockups and spec
-- **Status:** mockups and copy approved by Brittany (Nov 29, 2026); the copy is round 2: every line in [`docs/flock/specs/app-billing-copy.md`](flock/specs/app-billing-copy.md), word choices as written), and the mockups match it. The Dutch is drafted in the same file and waits for a native speaker's read. Draft mockups in [`docs/flock/mockups/billing/v2/`](flock/mockups/billing/v2/), each shown next to its approved original on [`compare-1.21a.html`](flock/mockups/billing/compare-1.21a.html). Every changed screen is a copy of the approved one with only wording or the pay button swapped. Held for Brittany's OK.
+#### 1.22a App billing screens: mockups and spec
+- **Status:** mockups and copy approved by Brittany (Nov 29, 2026); the copy is round 2: every line in [`docs/flock/specs/app-billing-copy.md`](flock/specs/app-billing-copy.md), word choices as written), and the mockups match it. The Dutch is drafted in the same file and waits for a native speaker's read. Draft mockups in [`docs/flock/mockups/billing/v2/`](flock/mockups/billing/v2/), each shown next to its approved original on [`compare-app-billing.html`](flock/mockups/billing/compare-app-billing.html). Every changed screen is a copy of the approved one with only wording or the pay button swapped. Held for Brittany's OK.
 - **What's in them:**
   - **iPhone US:** the approved card step, with "Opens our checkout in Safari" under the button. Back in the app, the approved "Confirming your card" screen, unchanged.
   - **iPhone outside the US:**
@@ -125,9 +162,9 @@ No new screens either way.
     - "Paid with your Apple ID · Restore purchases · Terms of Use · Privacy Policy" instead of "Secure checkout with Stripe";
     - Apple's sheet (drawn for reference), "You're all set", and Membership with "Manage in Settings".
   - **Android:** the same screens, ending with "Finish on the website" and the address as plain text.
-  - **Gift holders and rescue adopters (all platforms):** every "[free season end]" becomes "[your free months end]" on the card step, checkout, "You're all set" and Membership. See 1.22.
+  - **Gift holders and rescue adopters (all platforms):** every "[free season end]" becomes "[your free months end]" on the card step, checkout, "You're all set" and Membership. See 1.21.
   - **Apple and dates:** "$0 until [date]" isn't possible with Apple. So outside the US the Apple button opens on the day the member's free time ends (the reminder shows a greyed-out "Start with Apple on [end date]"), and the 7-day grace period gives them a week to start. The alternative, a one-month Apple trial offered a month ahead, charges each person on their own date and uses up their one Apple introductory offer, so it's not recommended.
-  - **New screens:** the reminder 7 days before free time ends, the 7-day grace period, and the paused membership. Each comes in versions for the web, iPhone in the US, iPhone elsewhere and Android (1.23).
+  - **New screens:** the reminder 7 days before free time ends, the 7-day grace period, and the paused membership. Each comes in versions for the web, iPhone in the US, iPhone elsewhere and Android (1.21).
 - **Done means:**
   - Brittany approves the mockups.
   - A short spec (`docs/flock/specs/app-billing.md`) records the per-storefront rules above, the copy in English and Dutch, and the states: founders, gift and rescue, free season, subscribed on the web, subscribed through Apple, past due, restore found nothing, purchase cancelled, Ask to Buy pending.
@@ -140,9 +177,9 @@ No new screens either way.
   - outside the US: decided, the Apple button waits for the end date. The 14-day trial is card-free on our side, so there's no Apple trial;
   - whether to try Apple's EU web link in the Netherlands later.
 
-#### 1.21b App billing: build, switched off and sandbox only
+#### 1.22b App billing: build, switched off and sandbox only
 - **Done means:**
-  - **The screens:** the approved 1.14a/1.15a screens show inside `/flock` in the iPhone and Android apps (Membership only, never the care app), with the 1.21a endings. The ending is chosen by the App Store storefront (StoreKit's storefront country, not the account's address) on iPhone, and by platform on Android.
+  - **The screens:** the approved 1.14a/1.15a screens show inside `/flock` in the iPhone and Android apps (Membership only, never the care app), with the 1.22a endings. The ending is chosen by the App Store storefront (StoreKit's storefront country, not the account's address) on iPhone, and by platform on Android.
   - **The US web link:** opens our checkout in the system browser (never an in-app web view) with a short-lived sign-in hand-off, then returns to "Confirming your card". It's a per-storefront setting (`IAP_LINK_OUT_STOREFRONTS`, default `US`).
   - **Apple in-app purchase through RevenueCat:** `@revenuecat/purchases-capacitor`, guarded by `nativePluginAvailable("Purchases")`. Older builds without it show "Update the app to join from your iPhone". RevenueCat is configured only after sign-in, with `app_user_id` = the Supabase user id.
   - **The RevenueCat webhook:** `/api/public/revenuecat/webhook`, with its own secret and a 503 while off. It re-reads the customer on every event and records each event once in `billing_events`. It writes the **same `entitlements` records as Stripe**:
@@ -167,7 +204,7 @@ No new screens either way.
   - A sandbox purchase, restore, cancel and refund on a real iPhone, recorded in the PR.
 - **Free-user impact:** none. Everything is inside `/flock`, and the plugin loads only there.
 - **Size:** L
-- **Depends on:** 1.21a approved, 1.22, 1.23, and Brittany's setup (below)
+- **Depends on:** 1.22a approved, 1.21, and Brittany's setup (below)
 - **Overnight alone:** no
 - **Needs Brittany:**
   - the setup below;
@@ -175,7 +212,7 @@ No new screens either way.
   - her go-ahead to merge, since it ships in a native build;
   - which Apple billing grace period to use for failed renewals: 3, 16 (the plan's choice) or 28 days.
 
-#### 1.21c Android: Google Play's rules and a recommendation
+#### 1.22c Android: Google Play's rules and a recommendation
 - **Recommendation: no in-app payment and no Google enrollment for now, in any country.**
   - The Android app shows the approved screens ending with "Finish on the website" and the address as plain text, which Google allows everywhere.
   - Members who pay on the web use the Flock in the app.
@@ -188,45 +225,7 @@ No new screens either way.
 - **Overnight alone:** no
 - **Needs Brittany:** the decision.
 
-### 1.22 Gift holders and rescue adopters: no charge until their own free months end
-- **Brittany's rule:** nobody is asked to pay until their own free months are up.
-- **The gap today:** the web card step bills everyone from the free season's end (`firstCharge` in `src/lib/billing.ts`). That includes a gift holder or rescue adopter whose free months run longer.
-- **Done means:**
-  - The card step's first charge (Stripe `trial_end`) is the later of the free season's end and the end of the member's running or queued `gift` or `rescue` entitlement.
-  - The card step, checkout, "You're all set" and Membership show that date, as in the 1.21a mockups (`Gift-*`, `Rescue-CardStep`), with "Gift membership" / "Rescue membership" on Membership.
-  - The same date decides when the Apple button opens (1.21b).
-  - Gift and rescue rows are never read for billing beyond their end date, and never moved or billed.
-- **Tests:**
-  - `npm run test:billing`: a gift ending after the season; a rescue grant queued behind a gift; neither; a refunded gift, which doesn't extend anything.
-  - `supabase/checks/billing_checks.sql`.
-- **Size:** M
-- **Depends on:** 1.21a approved (the copy)
-- **Overnight alone:** no
-- **Needs Brittany:** her OK on the copy and to merge (behind `BILLING_ENABLED`, which is off).
-
-### 1.23 Reminder, grace period and paused membership
-- **What it covers:** the three new 1.21a screens, for members with no card and no Apple subscription. "Free time" means the free season, a gift or rescue months.
-  - **7 days before free time ends:** a card in Membership and billing, and a banner at the top of the Feed linking there.
-  - **The 7-day grace period:** access continues for 7 days after free time ends, with the grace card and banner.
-  - **Paused:** after the grace week the membership is paused. Everything is kept (posts, comments, photos, journeys, clips, profile, chapter, badges), and adding a card or starting with Apple turns it back on. The care app is never affected.
-- **Each in four versions:** web, iPhone in the US, iPhone elsewhere, Android.
-- **No email and no push:** Brittany sends any emails herself.
-- **This changes the payments plan.** It says a member with no card loses access when the free season ends, and decision h16 says founders get no automatic grace.
-- **Done means:**
-  - The cards, banners and the paused state, from the approved mockups, behind `BILLING_ENABLED`.
-  - The grace end (`free time end + 7 days`) is used by `is_flock_member()` (an additive change, needs Brittany's approval in that PR).
-  - The payments plan is updated to match.
-  - Tests in `npm run test:billing` and a `supabase/checks` block.
-- **Size:** M
-- **Depends on:** 1.21a approved, 1.22
-- **Overnight alone:** no
-- **Needs Brittany:**
-  - approval of the screens;
-  - whether founders get the 7 days too, or still lose their spot at the free season's end (h16);
-  - whether the grace week also applies to a gift or rescue membership ending;
-  - whether the Feed banner is wanted.
-
-### What Brittany sets up herself (for 1.21–1.23)
+### What Brittany sets up herself (for 1.21 and 1.22)
 - **App Store Connect agreements:** the Paid Apps agreement, banking and tax forms (1–3 business days to verify the bank). Small Business Program enrollment, for 15% (about 2 weeks). It also lowers any future US web-link fee.
 - **App Store Connect products and prices:**
   - a subscription group "The Flock" with four auto-renewing products: Flock monthly, Flock yearly, Crew monthly, Crew yearly;
@@ -242,7 +241,7 @@ No new screens either way.
   - the webhook URL and its secret in Vercel (`REVENUECAT_WEBHOOK_SECRET`), and the public SDK key (`REVENUECAT_IOS_KEY`), sandbox only until going live.
 - **Offer codes**, made in App Store Connect to mirror the Stripe codes in use (the table in the payments plan, section d): free months on all four plans, reduced monthly on the monthly plans, a reduced first year on the yearly plans. There's no founding code. Lengths are fixed and whole months only.
 - **Legal:** the Terms of Use (EULA) link (Apple's standard EULA or our own `/terms`) in App Store Connect and on the screens, and the privacy line about payment processors (part of 1.5).
-- **Google Play:** nothing for now. Enrolling in a program is only needed if 1.21c changes.
+- **Google Play:** nothing for now. Enrolling in a program is only needed if 1.22c changes.
 - **Release:** submit the iOS build with the products attached. Allow a week for a first-subscription rejection and resubmission.
 
 ---
