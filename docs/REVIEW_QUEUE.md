@@ -19,6 +19,18 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#598](https://github.com/the-kya-project/perch-perfect-plan/pull/598) · CR4 Feed: Journeys row and Try today
+English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then).
+- **Where:** the Feed, the heading above the story circles, and its link
+  - New: "Journeys" · "See all"
+- **Where:** the first story circle
+  - New: "Your journey"; for screen readers "Start a journey" (nothing open) or "Your journeys: post an update"
+- **Where:** each story circle, for screen readers only (the circle shows the bird's name)
+  - New: "{{name}}'s {{skill}}" and, with an unseen clip, "{{name}}'s {{skill}}, new clip"
+- **Where:** the Try today card
+  - New: eyebrow "Try today"; button "Tried it", or "See how everyone did" once you've answered
+- **Removed with the old cards:** "Today's idea · {{category}}", "We tried it", "You tried it · See how everyone did" (Today's idea card) and "Journeys you follow", "Learned it", "{{name}}'s {{skill}}, {{day}}" (the old rings)
+
 ### [#597](https://github.com/the-kya-project/perch-perfect-plan/pull/597) · CR3 Menu badges and the header dot
 English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then). Both lines are for screen readers only.
 - **Where:** the header's menu tile, while anything in the menu has a badge
@@ -1596,6 +1608,15 @@ No new strings: every line reuses existing wording, in new places (admins only).
 ---
 
 ## Decisions agents made
+
+### [#598](https://github.com/the-kya-project/perch-perfect-plan/pull/598) · CR4 Feed: Journeys row and Try today
+- **Decision:** "A clip you haven't seen" is tracked per journey in a new table, `journey_story_seen` (when you last opened that journey's stories, set by the story viewer). The ring shows while the journey's newest clip is newer than that, so it's the same on every device. Nothing tracked this before.
+- **Decision:** The row holds up to 12 circles after "Your journey": every journey you follow first (newest activity first, with or without a clip, as the old rings did), then community journeys. Community ones must have at least one clip, so the story viewer has something to play, and never come from a bird you can reach (those are "Your journey"). "Skills you're working on" = the skills of your open journeys.
+- **Decision:** The circles show the bird's photo (or its initial), not the latest clip's still: that's what the mockup draws, and it saves signing a clip for every circle. The old rings' "Day N" / "Learned it" line is gone, since the mockup has only the name.
+- **Decision:** The ring is moss (`K.moss`, #2d6a4f), the color the mockup draws, though the spec says "forest". The plain ring is the mockup's #d6ddd4. "Your journey" always has the moss ring and the gold plus.
+- **Decision:** "Your journey" with one or more open journeys opens the existing "Post an update for…" sheet, which ends with "Or start a new journey" (spec: "Start a new journey"); I reused the sheet and its wording. Its photo is the bird of your newest open journey, else your first bird, else a pale circle.
+- **Decision:** Try today shows the idea's title (bold, up to 3 lines), not its longer text, which is on the idea page. The tile on the left is the mockup's pale cream (#fff6dc; the spec says "white") with the idea's photo, or an icon for its category: a puzzle piece (enrichment), light bulb (did you know), hammer (project), target (training), leaf (conservation).
+- **Decision:** With a space chosen, the Journeys row and Try today are hidden (spec §4.3). Before, today's idea showed on every space. The other cards stay where they were until CR5.
 
 ### [#597](https://github.com/the-kya-project/perch-perfect-plan/pull/597) · CR3 Menu badges and the header dot
 - **Decision:** An area you've never opened counts the last 7 days, rather than everything ever posted (which would show "9+" on every row for a new member) or nothing (which would hide real activity until the first visit). The spec doesn't say.

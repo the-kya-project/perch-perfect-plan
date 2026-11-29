@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { Lightbulb } from "lucide-react";
+import { Hammer, Leaf, Lightbulb, Puzzle, Target } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { K, KyaHeading } from "@/components/kya";
+import { K } from "@/components/kya";
 import type { IdeaCategory, IdeaOutcome, TodaysIdea } from "@/lib/flockIdeas";
 import type { BirdPronoun } from "@/lib/journeys";
 
@@ -26,27 +26,32 @@ export function outcomeLabel(t: TFunction, o: IdeaOutcome, pronoun: BirdPronoun 
   }
 }
 
-/** Today's idea at the top of Today (CommunityV2, screen 1). */
-export function TodaysIdeaCard({ idea, photo }: { idea: TodaysIdea; photo: string | null }) {
+function CategoryIcon({ category }: { category: IdeaCategory }) {
+  const Icon = category === "training" ? Target : category === "project" ? Hammer : category === "conservation" ? Leaf
+    : category === "did_you_know" ? Lightbulb : Puzzle;
+  return <Icon className="size-6" aria-hidden="true" />;
+}
+
+/** "Try today" on the Feed (CR4, Final-01-Feed): the amber card in place of
+ *  Today's idea. The idea's photo or its category's icon, the idea in bold,
+ *  and Tried it, which reads "See how everyone did" once you've answered. */
+export function TryTodayCard({ idea, photo }: { idea: TodaysIdea; photo: string | null }) {
   const { t } = useTranslation();
   return (
-    <article className="flex flex-col gap-2.5 overflow-hidden rounded-[18px] p-4" style={{ background: K.forest, color: "#fff" }} data-testid="todays-idea">
-      <span className="inline-flex items-center gap-1.5 text-[12.5px] font-[700] uppercase tracking-[0.04em]" style={{ color: K.lime }}>
-        <Lightbulb className="size-4" aria-hidden="true" />
-        {t("flock.idea.label", "Today's idea · {{category}}", { category: categoryLabel(t, idea.category) })}
+    <section className="flex items-center gap-3 rounded-[18px] px-3.5 py-3" style={{ background: K.amberBg, color: K.forest }} data-testid="try-today">
+      <span className="grid size-[52px] shrink-0 place-items-center overflow-hidden rounded-[14px]" style={{ background: "#fff6dc", color: K.amberText }}>
+        {photo ? <img src={photo} alt="" loading="lazy" className="size-full object-cover" /> : <CategoryIcon category={idea.category} />}
       </span>
-      <KyaHeading size={21} as="h2" className="text-white">{idea.title}</KyaHeading>
-      <p className="m-0 line-clamp-3 text-[15px] leading-[1.45]" style={{ color: K.paleGreen }}>{idea.body}</p>
-      {photo && (
-        <div className="relative aspect-[16/9] overflow-hidden rounded-[14px]" style={{ background: "#2a4f3e" }}>
-          <img src={photo} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
-        </div>
-      )}
-      <Link to="/flock/idea" data-testid="we-tried-it"
-        className="inline-flex min-h-[48px] items-center justify-center self-start rounded-full px-5 text-[15px] font-[700]"
-        style={{ background: idea.my_outcome ? "transparent" : K.lime, color: idea.my_outcome ? K.lime : K.forest, border: idea.my_outcome ? `2px solid ${K.lime}` : undefined }}>
-        {idea.my_outcome ? t("flock.idea.seeHow", "You tried it · See how everyone did") : t("flock.idea.weTried", "We tried it")}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[11px] font-[700] uppercase tracking-[0.08em]" style={{ color: K.amberText }}>{t("flock.feed.tryToday", "Try today")}</span>
+        <p className="m-0 line-clamp-3 text-[15px] font-[700] leading-[1.25]">{idea.title}</p>
+      </div>
+      <Link to="/flock/idea" data-testid="tried-it"
+        className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full px-3 text-center text-[13px] font-[600] text-white"
+        style={{ background: K.forest, maxWidth: 120 }}>
+        {idea.my_outcome ? t("flock.feed.seeHow", "See how everyone did") : t("flock.feed.triedIt", "Tried it")}
       </Link>
-    </article>
+    </section>
   );
 }
+

@@ -4,6 +4,7 @@
 // from /flock routes, never from shared code.
 //
 // The tables and functions postdate the generated types, hence `sb`.
+import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getJourneyClips, getSkillVideo, type JourneyClip } from "@/lib/journeyMedia.functions";
@@ -41,6 +42,7 @@ export const journeyKeys = {
   clips: (id: string) => ["flock", "journeys", "clips", id] as const,
   yours: ["flock", "journeys", "yours"] as const,
   followingLatest: ["flock", "journeys", "following-latest"] as const,
+  storyRow: ["flock", "journeys", "story-row"] as const,
   bigMoments: (id: string) => ["flock", "journeys", "big-moments", id] as const,
   skillJourneys: (slug: string) => ["flock", "journeys", "skill-journeys", slug] as const,
   vetSigns: ["flock", "journeys", "vet-signs"] as const,
@@ -432,6 +434,39 @@ export function useFollowingLatest(enabled = true) {
       return Object.fromEntries((rows ?? []).map((r) => [r.journey_id, r.update_id]));
     },
   });
+}
+
+/** A circle in the Feed's Journeys row (CR4): a journey you follow, or a
+ *  community journey filling the row, with its latest clip and whether it's
+ *  newer than the last time you opened the journey's stories. */
+export type StoryRowItem = {
+  journey_id: string; bird_id: string; bird_name: string; bird_has_photo: boolean; skill: string; status: JourneyStatus;
+  started_at: string; is_mine: boolean; source: "following" | "community"; latest_update_id: string | null; unseen: boolean;
+};
+
+export function useStoryRow(enabled = true) {
+  return useQuery({
+    queryKey: journeyKeys.storyRow,
+    enabled,
+    staleTime: STALE,
+    queryFn: async (): Promise<StoryRowItem[]> => must(await sb.rpc("journey_story_row", { p_limit: 12 })) as StoryRowItem[],
+  });
+}
+
+/** The story viewer opened a journey: its ring in the Feed goes plain. A
+ *  failure only leaves the ring until next time. */
+export function useMarkStorySeen(journeyId: string, enabled: boolean) {
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!enabled || !journeyId) return;
+    let live = true;
+    qc.setQueryData<StoryRowItem[]>(journeyKeys.storyRow, (old) => old?.map((x) => x.journey_id === journeyId ? { ...x, unseen: false } : x));
+    void (async () => {
+      const r = await sb.rpc("journey_story_mark_seen", { p_journey_id: journeyId });
+      if (!r.error && live) void qc.invalidateQueries({ queryKey: journeyKeys.storyRow });
+    })();
+    return () => { live = false; };
+  }, [journeyId, enabled, qc]);
 }
 
 /** Which of a journey's updates are big moments (only ones you may see). */

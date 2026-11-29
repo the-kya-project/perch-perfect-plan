@@ -606,6 +606,8 @@ async function mockJourneys(context: BrowserContext, opts: JourneyMockOpts, bird
   /** "This was a big moment" updates (the newest of each seeded journey with 2+ clips, and new posts that say so). */
   const bigMoments = new Set<string>();
   const follows = new Set<string>();
+  /** CR4: journeys whose stories were opened (journey_story_mark_seen). */
+  const storySeen = new Set<string>();
   const meta = new Map<string, { owner: string; region: string | null; mine: boolean; followers: number }>();
   for (const sj of opts.seed ?? []) {
     const bird = birds.find((b) => b.name === sj.birdName) ?? { id: `00000000-0000-4000-8000-0000000075${sj.id.slice(-2)}`, name: sj.birdName };
@@ -740,6 +742,23 @@ async function mockJourneys(context: BrowserContext, opts: JourneyMockOpts, bird
     if (fn === "journey_following_latest") {
       return json(route, [...journeys.values()].filter((x) => follows.has(x.id)).map((x) => ({ journey_id: x.id, update_id: (updates.get(x.id) ?? [])[0]?.update_id ?? null })));
     }
+    // CR4: the Feed's Journeys row. Followed first, then other members'
+    // community journeys with a clip; a ring until the stories are opened.
+    if (fn === "journey_story_row") {
+      if (tier === "free") return json(route, []);
+      const row = (x: any, source: "following" | "community") => {
+        const c = card(x); const latest = (updates.get(x.id) ?? [])[0]?.update_id ?? null;
+        return { journey_id: x.id, bird_id: x.bird_id, bird_name: c.bird_name, bird_has_photo: false, skill: c.skill, status: x.status,
+          started_at: x.started_at, is_mine: c.is_mine, source, latest_update_id: latest, unseen: !!latest && !storySeen.has(x.id) };
+      };
+      const all = [...journeys.values()];
+      return json(route, [
+        ...all.filter((x) => follows.has(x.id)).map((x) => row(x, "following")),
+        ...all.filter((x) => !follows.has(x.id) && x.visibility === "community" && !(meta.get(x.id)?.mine ?? true) && (updates.get(x.id) ?? []).length > 0)
+          .map((x) => row(x, "community")),
+      ].slice(0, args.p_limit ?? 12));
+    }
+    if (fn === "journey_story_mark_seen") { storySeen.add(args.p_journey_id); return json(route, null); }
     if (fn === "journey_skill_journeys") {
       if (tier === "free") return json(route, []);
       return json(route, [...journeys.values()].filter((x) => x.visibility === "community" && !(meta.get(x.id)?.mine ?? true)).map(card)
@@ -1781,18 +1800,36 @@ test.describe("journeys: pages, the Journeys tab, following and Today (admin, ph
     await context.close();
   });
 
-  test("Today: followed journeys as rings with Day N, big-moment and learned-it cards with reactions, and the story viewer", async ({ browser, baseURL }) => {
+  test("Feed: the Journeys row (Your journey, followed, community fill), big-moment and learned-it cards with reactions, and the story viewer", async ({ browser, baseURL }) => {
     const finished = { id: "00000000-0000-4000-8000-0000000074a6", birdName: "Sunny", slug: "wave", done: 0, owner: "Priya S.", status: "finished", following: true };
-    const { context, page, journeys } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ ...kiwi, following: true }, { ...mango, following: true }, finished] } });
+    const pip = { id: "00000000-0000-4000-8000-0000000074a7", birdName: "Pip", slug: "wave", done: 0, clips: 1, owner: "Jo L." };
+    const { context, page, journeys } = await open(browser, baseURL!, { admin: true, journeys: { seed: [mine, { ...kiwi, following: true }, { ...mango, following: true }, finished, pip] } });
     await page.goto("/flock");
-    const rings = page.getByTestId("follow-rings");
-    await expect(rings.getByRole("heading")).toHaveText("Journeys you follow");
-    await expect(rings.locator("[data-ring]")).toHaveCount(3);
-    await expect(rings.locator("[data-ring='00000000-0000-4000-8000-0000000074a3'] [data-testid='ring-day']")).toHaveText("Day 17");
-    await expect(rings.locator(`[data-ring='${finished.id}'] [data-testid='ring-day']`)).toHaveText("Learned it");
-    await expect(rings).not.toContainText(" of 7");
-    expect(journeys.calls.some((c) => c.fn === "journey_following_latest")).toBe(true);
+    // CR4: "Journeys" with See all; Your journey first, then journeys you
+    // follow, then community journeys; your own never show as a circle.
+    const row = page.getByTestId("feed-journeys");
+    await expect(row.getByRole("heading", { name: "Journeys" })).toBeVisible();
+    await expect(row.getByTestId("feed-journeys-all")).toHaveText("See all");
+    await expect(row.getByTestId("feed-journeys-all")).toHaveAttribute("href", "/flock/journeys");
+    await expect(row.getByTestId("your-journey").getByTestId("circle-label")).toHaveText("Your journey");
+    await expect(row.locator("[data-story]")).toHaveCount(4);
+    await expect(row.locator("[data-story] [data-testid='circle-label']")).toHaveText(["Kiwi", "Mango", "Sunny", "Pip"]);
+    await expect(row.locator(`[data-story='${pip.id}']`)).toHaveAttribute("data-source", "community");
+    await expect(row.locator(`[data-story='${mine.id}']`)).toHaveCount(0);
+    // A ring for an unseen clip; a plain one with nothing new.
+    await expect(row.locator("[data-story='00000000-0000-4000-8000-0000000074a3']")).toHaveAttribute("data-unseen", "true");
+    await expect(row.locator(`[data-story='${finished.id}']`)).toHaveAttribute("data-unseen", "false");
+    expect(journeys.calls.some((c) => c.fn === "journey_story_row")).toBe(true);
     expect(journeys.calls.some((c) => c.fn === "journey_milestone_cards")).toBe(false);
+    // The old "Journeys you follow" rings are gone.
+    await expect(page.getByTestId("follow-rings")).toHaveCount(0);
+    // Your journey, with one open: the "Post an update for…" sheet.
+    await row.getByTestId("your-journey").click();
+    const which = page.getByTestId("which-journey");
+    await expect(which.locator("[data-journey]")).toHaveCount(1);
+    await expect(which.locator(`[data-journey='${mine.id}']`)).toContainText("Echo · Step up");
+    await page.keyboard.press("Escape");
+    await expect(which).toHaveCount(0);
     const learned = page.locator(`[data-moment-card='${finished.id}']`);
     await expect(learned).toHaveAttribute("data-kind", "learned");
     await expect(learned.getByTestId("moment-pill")).toHaveText("Learned it · Sunny's wave");
@@ -1808,9 +1845,11 @@ test.describe("journeys: pages, the Journeys tab, following and Today (admin, ph
 
     await expect(card.getByTestId("card-comments")).toHaveText("Comment");
     await expect(card.getByTestId("card-who-reacted")).toHaveText("Who reacted");
-    await rings.locator("[data-ring='00000000-0000-4000-8000-0000000074a3']").click();
+    await row.locator("[data-story='00000000-0000-4000-8000-0000000074a3']").click();
     await expect(page).toHaveURL(/\/flock\/journeys\/00000000-0000-4000-8000-0000000074a3\/story\?queue=following/);
     await expect(page.getByTestId("story-title")).toHaveText("Kiwi · Recall");
+    // Opening the stories clears the ring.
+    await expect.poll(() => journeys.calls.some((c) => c.fn === "journey_story_mark_seen" && c.args.p_journey_id === "00000000-0000-4000-8000-0000000074a3")).toBe(true);
     await expect(page.getByTestId("story-line")).toContainText("Alex R.");
     await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
     await expect(page.getByTestId("story-comment")).toHaveText("Say something to Alex");
@@ -1822,6 +1861,19 @@ test.describe("journeys: pages, the Journeys tab, following and Today (admin, ph
     for (let k = 0; k < 3; k++) await page.getByTestId("story-next").click();
     await expect(page).toHaveURL(new RegExp(`/flock/journeys/00000000-0000-4000-8000-0000000074a4/story`));
     await expect(page.getByTestId("story-title")).toHaveText("Mango · Spin");
+    await context.close();
+  });
+
+  test("Feed: Your journey with nothing open starts one; a community circle opens its stories", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [mango] } });
+    await page.goto("/flock");
+    const row = page.getByTestId("feed-journeys");
+    await expect(row.locator("[data-story]")).toHaveCount(1);
+    await row.locator("[data-story='00000000-0000-4000-8000-0000000074a4']").click();
+    await expect(page).toHaveURL(/\/flock\/journeys\/00000000-0000-4000-8000-0000000074a4\/story$/);
+    await page.goto("/flock");
+    await page.getByTestId("your-journey").click();
+    await expect(page).toHaveURL(/\/flock\/journeys\/start/);
     await context.close();
   });
 
@@ -2389,14 +2441,23 @@ test.describe("today's idea and We tried it (admin, phone)", () => {
     body: "Fold a plain paper cup around a favorite treat and hand it over.", has_photo: false, is_reused: false,
     my_outcome: null, my_bird_id: null, my_has_photo: false, tried: null, loved_pct: null, top_species: null, photo_count: 0 };
 
-  test("the card on Today, How did [bird] do?, and the tally only from five answers", async ({ browser, baseURL }) => {
+  test("Try today on the Feed, How did [bird] do?, and the tally only from five answers", async ({ browser, baseURL }) => {
     const { context, page, state } = await open(browser, baseURL!, { admin: true });
     state.idea = { ...IDEA };
     await page.goto("/flock");
-    const card = page.getByTestId("todays-idea");
-    await expect(card).toContainText("Today's idea · Enrichment");
-    await expect(card.getByRole("heading")).toHaveText("Wrap a treat in a paper cup");
-    await card.getByTestId("we-tried-it").click();
+    // CR4: the amber Try today card, right after the Journeys row.
+    const card = page.getByTestId("try-today");
+    await expect(card).toContainText("Try today");
+    await expect(card).toContainText("Wrap a treat in a paper cup");
+    await expect(page.locator("[data-testid='feed-journeys'] + [data-testid='try-today']")).toHaveCount(1);
+    await expect(card.getByTestId("tried-it")).toHaveText("Tried it");
+    // A space shows only its posts: no Journeys row, no Try today.
+    await page.goto("/flock?space=learn");
+    await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
+    await expect(page.getByTestId("try-today")).toHaveCount(0);
+    await expect(page.getByTestId("feed-journeys")).toHaveCount(0);
+    await page.goto("/flock");
+    await page.getByTestId("try-today").getByTestId("tried-it").click();
     await expect(page).toHaveURL(/\/flock\/idea$/);
     const how = page.getByTestId("how-did");
     await expect(how.getByRole("heading")).toHaveText(/^How did \w+ do\?$/);
@@ -2415,7 +2476,7 @@ test.describe("today's idea and We tried it (admin, phone)", () => {
     await expect(tally).toContainText("71% loved it.");
     await expect(tally).toContainText("Most popular with sun conures and caiques.");
     await page.goto("/flock");
-    await expect(page.getByTestId("we-tried-it")).toHaveText("You tried it · See how everyone did");
+    await expect(page.getByTestId("tried-it")).toHaveText("See how everyone did");
     await context.close();
   });
 
@@ -2424,7 +2485,7 @@ test.describe("today's idea and We tried it (admin, phone)", () => {
     await page.goto("/flock");
     await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
     await expect(page.getByTestId("compose-prompt")).toBeVisible();
-    await expect(page.getByTestId("todays-idea")).toHaveCount(0);
+    await expect(page.getByTestId("try-today")).toHaveCount(0);
     await context.close();
   });
 
