@@ -20,6 +20,17 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-29 EST · Share card customization PR 1: change the picture
+- **Built:** the share card's "Change" link and its "Choose a photo or clip" sheet.
+  - **What it lists:** the bird's photos and clips, newest first: profile, moments and gotcha/hatch-day photos, journal photos and image attachments, care plan clips, and journey clips. Plus "Choose from your camera roll".
+  - **Starting picture:** a big moment card starts with that moment's own clip, else the newest item, else the profile photo.
+  - **Left out:** health check and droppings photos, vet and meds journal entries, PDFs, and old Storage clips.
+  - **No database change.** Lists are read as the signed-in person, so the existing access rules decide, and each file is checked against the bird's own folder or `clip_assets` before it's signed.
+  - **Copy is provisional;** English only.
+- **PR:** [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616)
+- **Outcome:** Held for Brittany's review (all four share card PRs are held). #609 stays held.
+- **Problems:** Vercel's Preview has no Cloudflare Stream credentials (Production-only), so clips can't be signed on a preview. Photos work there. Real clips are covered by the "Clip playback" workflow, which now loads the exact stills this uses. A test Stream token in Preview would be Brittany's call. Signing in to the preview needs a staging account, which this session doesn't have.
+
 ### 2026-11-29 09:05 EST · CR10 Share a moment with the community (care side)
 - **Built:** an "Also share with the community" switch on the care app's Add a milestone sheet (a bird's Moments page), off to start, just above Save. It shows only to a Flock member or admin, for a bird they own and show in the Flock, while the Community gate is on, and only when adding a moment (never editing, never the yearly gotcha day or hatch day). Turned on, it checks the words for vet warning signs like any post, saves the moment as usual, then posts it to Flock talk: the moment's title, "Echo's [title]" as the text, the moment's photo (copied with its location data removed) and the bird. If posting fails, the moment stays saved and the app says so. For everyone else the sheet is unchanged and loads no Community code.
 - **PR:** [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608)
