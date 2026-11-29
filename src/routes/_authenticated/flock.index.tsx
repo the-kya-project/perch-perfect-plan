@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Settings2 } from "lucide-react";
-import { K } from "@/components/kya";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Settings2, X } from "lucide-react";
+import { K, KyaHeading } from "@/components/kya";
 import { VoteCard } from "@/components/flock/VoteParts";
 import { TodayBadges } from "@/components/flock/BadgeParts";
 import { ChallengeCard } from "@/components/flock/ChallengeParts";
@@ -9,14 +9,14 @@ import { useCurrentChallenges } from "@/lib/flockChallenges";
 import { useIsAdmin } from "@/lib/flockData";
 import { useCurrentVotes, votesFor } from "@/lib/flockVotes";
 import { JourneyMomentCard } from "@/components/flock/JourneyToday";
-import { ComposePrompt, LoadMore, PostMenus, usePostMedia } from "@/components/flock/PostFeed";
-import { PostCard } from "@/components/flock/PostParts";
+import { LoadMore, PostMenus, usePostMedia } from "@/components/flock/PostFeed";
+import { PostCardCompact } from "@/components/flock/PostParts";
 import { TryTodayCard } from "@/components/flock/IdeaParts";
 import { FeedJourneysRow } from "@/components/flock/FeedJourneys";
 import { useIdeaPhotos, useTodaysIdea } from "@/lib/flockIdeas";
 import { useCommentCounts, useFlockFeed, type FlockPost } from "@/lib/flockPostData";
 import { useMarkFlockSeen } from "@/lib/flockMenuCounts";
-import { feedSpaceFor, mergeFeed } from "@/lib/flockPosts";
+import { feedSpaceFor } from "@/lib/flockPosts";
 import { useCardBirdPhotos } from "@/components/flock/JourneyBrowse";
 import { useMomentCards, useWeighReminders } from "@/lib/journeyData";
 import { WeighTodayCard } from "@/components/flock/JourneyDiet";
@@ -24,20 +24,17 @@ import { Sun } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { FlockBody, FlockHeader } from "@/components/FlockShell";
-import { FlockChips, FlockEmpty } from "@/components/flock/FlockChips";
+import { FlockEmpty } from "@/components/flock/FlockChips";
 import { spaceLabel } from "@/components/flock/SpacesSheet";
-import { FLOCK_SPACES, TODAY_FILTERS, pickOptional, type FlockSpace, type TodayFilter } from "@/lib/flockNav";
+import { FLOCK_SPACES, pickOptional, type FlockSpace, type TodayFilter } from "@/lib/flockNav";
 
-// The Feed (once "Today"): one feed for everything in the Flock. A space (the
-// chips) narrows it; ?space= keeps the choice across a reload.
+// The Feed (once "Today"): one feed for everything in the Flock. A space,
+// picked from the side menu (CR2), narrows it and becomes the title (CR5);
+// ?space= keeps the choice across a reload. Posting is the center plus.
 export const Route = createFileRoute("/_authenticated/flock/")({
   validateSearch: (s: Record<string, unknown>): { space?: FlockSpace } => ({ space: pickOptional(s.space, FLOCK_SPACES) }),
   component: FlockToday,
 });
-
-function filterLabel(t: TFunction, f: TodayFilter): string {
-  return f === "everything" ? t("flock.today.everything", "Everything") : spaceLabel(t, f);
-}
 
 function emptyCopy(t: TFunction, f: TodayFilter): { title: string; line: string } {
   switch (f) {
@@ -60,15 +57,31 @@ function emptyCopy(t: TFunction, f: TodayFilter): { title: string; line: string 
   }
 }
 
+/** Under a space's title: back to the whole Feed. */
+function ClearSpace() {
+  const { t } = useTranslation();
+  return (
+    <Link to="/flock" search={{}} data-testid="feed-clear" aria-label={t("flock.feed.clearAria", "Show the whole Feed")}
+      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 text-[14px] font-[700] text-white"
+      style={{ background: "rgba(255,255,255,.14)" }}>
+      {t("flock.feed.title", "Feed")}
+      <X className="size-4" strokeWidth={2.4} aria-hidden="true" />
+    </Link>
+  );
+}
+
 function FlockToday() {
   const { t } = useTranslation();
   const { space } = Route.useSearch();
-  const navigate = useNavigate({ from: Route.fullPath });
   const filter: TodayFilter = space ?? "everything";
   const empty = emptyCopy(t, filter);
   // Opening a space clears its menu badge (CR3).
   useMarkFlockSeen(space);
+  // Followed journeys, their big moments and finishes, Try today and the other
+  // cards belong to the whole Feed; a space shows only its posts.
+  const everything = filter === "everything";
   const { data: cards } = useMomentCards();
+  const shownCards = everything ? cards ?? [] : [];
   const photos = useCardBirdPhotos(cards);
   const feed = useFlockFeed(feedSpaceFor(space));
   const posts = (feed.data?.pages ?? []).flat();
@@ -78,51 +91,50 @@ function FlockToday() {
   // Diet conversion: "Weigh [Bird] today" after a couple of days without a weigh-in.
   const { data: weighReminders } = useWeighReminders();
   const { data: ideaPhotos } = useIdeaPhotos(idea?.idea_id, !!idea?.has_photo);
-  // Votes (1.8): open ones on Today; Do good also shows recent results.
+  // Votes (1.8): open ones on the Feed; Do good also shows recent results.
   const { data: votes } = useCurrentVotes();
   const { data: isAdmin } = useIsAdmin();
   const { data: challenges } = useCurrentChallenges();
-  const shownVotes = filter === "everything" ? votesFor(votes ?? [], "today") : filter === "good" ? votesFor(votes ?? [], "good") : [];
-  // Followed journeys, their big moments and finishes belong to Everything.
-  const showJourneys = filter === "everything";
-  const items = mergeFeed(posts, showJourneys ? cards ?? [] : [], !!feed.hasNextPage);
-  const { data: cardComments } = useCommentCounts("journey_update", items.flatMap((x) => (x.kind === "moment" && x.item.update_id ? [x.item.update_id] : [])));
+  const shownVotes = everything ? votesFor(votes ?? [], "today") : filter === "good" ? votesFor(votes ?? [], "good") : [];
+  const { data: cardComments } = useCommentCounts("journey_update", shownCards.flatMap((c) => (c.update_id ? [c.update_id] : [])));
+  const nothing = posts.length === 0 && shownCards.length === 0;
   return (
     <>
-      <FlockHeader title={t("flock.feed.title", "Feed")} />
+      <FlockHeader title={space ? spaceLabel(t, space) : t("flock.feed.title", "Feed")} line={space ? <ClearSpace /> : undefined} />
       <FlockBody>
-        <FlockChips
-          label={t("flock.today.filterAria", "Filter Today")}
-          testId="today-chips"
-          options={TODAY_FILTERS.map((f) => ({ value: f, label: filterLabel(t, f) }))}
-          value={filter}
-          onChange={(v) => void navigate({ search: { space: !v || v === "everything" ? undefined : v }, replace: true })}
-        />
         {filter === "good" && isAdmin && (
           <Link to="/admin/votes" data-testid="manage-votes"
             className="inline-flex min-h-[44px] items-center gap-2 self-end rounded-full bg-white px-4 text-[14px] font-[700]" style={{ color: K.forest, border: `1.5px solid ${K.line}` }}>
             <Settings2 className="size-4" aria-hidden="true" />{t("flock.votes.manageAll", "Manage votes")}
           </Link>
         )}
-        {/* CR4: the Journeys row and Try today lead the Feed; a space shows only its posts. */}
-        {showJourneys && <FeedJourneysRow />}
-        {showJourneys && idea && <TryTodayCard idea={idea} photo={ideaPhotos?.find((p) => p.kind === "idea")?.url ?? null} />}
+        {/* CR4: the Journeys row and Try today lead the Feed. */}
+        {everything && <FeedJourneysRow />}
+        {everything && idea && <TryTodayCard idea={idea} photo={ideaPhotos?.find((p) => p.kind === "idea")?.url ?? null} />}
         {/* Badges (1.13a): what history earned, once, then each new one. */}
-        <TodayBadges />
-        {/* Challenges (1.10): open ones, Flock-wide first, on Everything. */}
-        {filter === "everything" && (challenges ?? []).map((c) => <ChallengeCard key={c.challenge_id} challenge={c} />)}
+        {everything && <TodayBadges />}
+        {/* Challenges (1.10): open ones, Flock-wide first, on the whole Feed. */}
+        {everything && (challenges ?? []).map((c) => <ChallengeCard key={c.challenge_id} challenge={c} />)}
+        {/* Do good keeps its votes and their results at the top. */}
         {shownVotes.map((v) => <VoteCard key={v.vote_id} vote={v} />)}
-        {(weighReminders ?? []).map((w) => <WeighTodayCard key={w.journey_id} birdId={w.bird_id} birdName={w.bird_name} />)}
-        <ComposePrompt space={space} />
-        {items.length > 0 ? (
+        {everything && (weighReminders ?? []).map((w) => <WeighTodayCard key={w.journey_id} birdId={w.bird_id} birdName={w.bird_name} />)}
+        {shownCards.map((c) => (
+          <JourneyMomentCard key={`${c.card_kind}:${c.update_id ?? c.journey_id}`} card={c} photo={photos[c.bird_id]}
+            comments={c.update_id ? cardComments?.[c.update_id] ?? 0 : 0} />
+        ))}
+        {/* CR5: "From the spaces", compact cards; a chosen space is the title instead. */}
+        {everything && posts.length > 0 && (
+          <KyaHeading size={20} as="h2" className="px-1">{t("flock.feed.fromSpaces", "From the spaces")}</KyaHeading>
+        )}
+        {posts.length > 0 && (
           <div className="flex flex-col gap-3" data-testid="today-feed">
-            {items.map((x) => x.kind === "post"
-              ? <PostCard key={x.item.post_id} post={x.item} avatar={media.avatar(x.item)} photos={media.photos(x.item)} birdPhoto={media.bird(x.item)} onMenu={() => setMenuFor(x.item)} />
-              : <JourneyMomentCard key={`${x.item.card_kind}:${x.item.update_id ?? x.item.journey_id}`} card={x.item} photo={photos[x.item.bird_id]}
-                  comments={x.item.update_id ? cardComments?.[x.item.update_id] ?? 0 : 0} />)}
+            {posts.map((p) => (
+              <PostCardCompact key={p.post_id} post={p} avatar={media.avatar(p)} photos={media.photos(p)} birdPhoto={media.bird(p)} onMenu={() => setMenuFor(p)} />
+            ))}
             <LoadMore hasMore={!!feed.hasNextPage} loading={feed.isFetchingNextPage} onMore={() => void feed.fetchNextPage()} />
           </div>
-        ) : !feed.isLoading && (
+        )}
+        {nothing && !feed.isLoading && (
           <FlockEmpty icon={<Sun className="size-6" />} title={empty.title}>{empty.line}</FlockEmpty>
         )}
         <PostMenus menuFor={menuFor} setMenuFor={setMenuFor} fromFeed />

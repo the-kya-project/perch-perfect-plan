@@ -19,6 +19,19 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#599](https://github.com/the-kya-project/perch-perfect-plan/pull/599) · CR5 Feed: From the spaces
+English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then).
+- **Where:** the Feed, the heading above the posts
+  - New: "From the spaces"
+- **Where:** the Feed with a space chosen, the chip under the title
+  - New: "Feed" with an ×; for screen readers "Show the whole Feed"
+- **Where:** a compact post card's photo square, when the post has more photos
+  - New: "+{{count}}" (for example "+2")
+- **Where:** the Feed title with a space chosen
+  - Before: "Feed"
+  - After: the space's name ("Start here", "Flock talk", "Do good")
+- **Removed with the chips:** "Everything" and, for screen readers, "Filter Today"; the Feed no longer shows "Share something with the Flock" (the chapter's Posts tab still does)
+
 ### [#598](https://github.com/the-kya-project/perch-perfect-plan/pull/598) · CR4 Feed: Journeys row and Try today
 English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then).
 - **Where:** the Feed, the heading above the story circles, and its link
@@ -1608,6 +1621,15 @@ No new strings: every line reuses existing wording, in new places (admins only).
 ---
 
 ## Decisions agents made
+
+### [#599](https://github.com/the-kya-project/perch-perfect-plan/pull/599) · CR5 Feed: From the spaces
+- **Decision:** Journey moment cards (big moments and "learned it" finishes) used to be mixed into the posts by time. Spec §4 puts them between Try today and "From the spaces", so they're now a block above the heading, after the weigh reminder. `journey_moment_cards` returns up to 20, so a busy Feed could push the posts well down; if that happens, a smaller limit for the Feed is a one-line change.
+- **Decision:** With a space chosen, the Feed hides everything but that space's posts, as §4.3 says: badges and the diet weigh reminder no longer show there (they stay on the whole Feed and the journey page). Do good keeps its votes and recent results and "Manage votes" at the top, since CLAUDE.md puts them on Do good; I read them as part of that space, not one of "the other cards".
+- **Decision:** "From the spaces" shows only on the whole Feed, and only when there are posts. A chosen space has its name as the title, so the heading would repeat it. The back control is a translucent "Feed ×" chip under the title (spec: "Feed ×", or a back link).
+- **Decision:** Compact cards keep the reaction summary (icons and "N reactions", opening Who reacted) and "N comments" on the right of the Great job / Comment row, shown only above zero. The mockup's samples have no counts, but without them the Feed would show no sign of activity.
+- **Decision:** Compact cards also keep what the full card has beyond the mockup: the "Waiting for review" pill and the review note on your own pending posts, "edited" in the meta line, and the attached bird as a small pill under the text. Posts that aren't live show no Great job or Comment, as before.
+- **Decision:** The title in a compact card is the bold sans (15px) the mockup draws, not the serif the full card uses. The "+N" counts the photos after the first. Tapping the thumbnail opens the post (where the full-screen viewer is), like the rest of the card.
+- **Decision:** "a ··· button that opens today's menu until the flag sheet exists": the flag sheet exists (CR13, #591), so ··· opens that options sheet (Flag / Block, or Edit / Delete on your own), the same as before.
 
 ### [#598](https://github.com/the-kya-project/perch-perfect-plan/pull/598) · CR4 Feed: Journeys row and Try today
 - **Decision:** "A clip you haven't seen" is tracked per journey in a new table, `journey_story_seen` (when you last opened that journey's stories, set by the story viewer). The ring shows while the journey's newest clip is newer than that, so it's the same on every device. Nothing tracked this before.
