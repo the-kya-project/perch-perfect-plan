@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "@tanstack/react-router";
 import { Rows2, Route as RouteIcon, Library, Bird, Plus, Menu, Bell } from "lucide-react";
@@ -7,6 +7,7 @@ import type { TFunction } from "i18next";
 import { K, KyaHeading, SERIF } from "@/components/kya";
 import { RAIL_TAB_CLASS, RAIL_TAB_OFF_STYLE, RAIL_TAB_ON_STYLE, useDuoRail, useTabFit } from "@/components/DuoRail";
 import { AddSheet } from "@/components/flock/AddSheet";
+import { SideMenu } from "@/components/flock/SideMenu";
 import { rememberMode } from "@/lib/flock";
 import { trackFlockActive } from "@/lib/flockAnalytics";
 import { useUnreadNotifications } from "@/lib/flockModeration";
@@ -32,6 +33,10 @@ const ICONS: Record<FlockDest, typeof Rows2> = {
 };
 
 const DEST_TO = Object.fromEntries(FLOCK_DESTS.map((d) => [d.key, d.to])) as Record<FlockDest, string>;
+/** The router marks an active link "page" itself, and every Community path
+ *  starts with /flock, so Feed matches /flock exactly (any ?space=); which
+ *  tab is lit elsewhere is destForPath's call. */
+const activeFor = (key: FlockDest) => (key === "feed" ? { exact: true, includeSearch: false } : undefined);
 
 export function flockDestLabel(t: TFunction, key: FlockDest): string {
   switch (key) {
@@ -44,6 +49,8 @@ export function flockDestLabel(t: TFunction, key: FlockDest): string {
 
 type AddApi = { open: (trigger: HTMLElement | null) => void };
 const AddContext = createContext<AddApi | null>(null);
+/** Opens the side menu (CR2) from the header's menu tile. */
+const MenuContext = createContext<AddApi | null>(null);
 
 /** The raised gold plus: opens Add something. A button, never lit. */
 function AddButton({ column }: { column?: boolean }) {
@@ -91,6 +98,7 @@ function FlockTabBar({ current }: { current: FlockDest | null }) {
             <Link
               key={key}
               to={DEST_TO[key]}
+              activeOptions={activeFor(key)}
               data-flock-tab={key}
               onClick={key === "care" ? () => rememberMode("care") : undefined}
               aria-current={on ? "page" : undefined}
@@ -121,6 +129,7 @@ function ColumnTabs({ current }: { current: FlockDest | null }) {
           <Link
             key={key}
             to={DEST_TO[key]}
+            activeOptions={activeFor(key)}
             data-flock-tab={key}
             onClick={key === "care" ? () => rememberMode("care") : undefined}
             aria-current={on ? "page" : undefined}
@@ -161,7 +170,8 @@ function DesktopColumn({ current }: { current: FlockDest | null }) {
 }
 
 /** Frame for every Community screen: nav for the current layout, room for it,
- *  and the Add something sheet the center button opens. */
+ *  the Add something sheet the center button opens and the side menu the
+ *  header's menu tile opens. */
 export function FlockShell({ children }: { children: ReactNode }) {
   const pathname = useLocation({ select: (l) => l.pathname });
   const current = destForPath(pathname);
@@ -170,47 +180,63 @@ export function FlockShell({ children }: { children: ReactNode }) {
   const [addOpen, setAddOpen] = useState(false);
   const trigger = useRef<HTMLElement | null>(null);
   const api = useMemo<AddApi>(() => ({ open: (el) => { trigger.current = el; setAddOpen(true); } }), []);
-  // A new screen closes the sheet.
-  useEffect(() => { setAddOpen(false); }, [pathname]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuTrigger = useRef<HTMLElement | null>(null);
+  const menuApi = useMemo<AddApi>(() => ({ open: (el) => { menuTrigger.current = el; setMenuOpen(true); } }), []);
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false);
+    // Back to the tile that opened it, as a dialog should.
+    requestAnimationFrame(() => menuTrigger.current?.focus());
+  }, []);
+  // A new screen closes the sheet and the menu.
+  useEffect(() => { setAddOpen(false); setMenuOpen(false); }, [pathname]);
   // Daily active member (flock_active): only the first Flock screen of the
   // day sends, and only for a member or admin (src/lib/flockAnalytics.ts).
   useEffect(() => { trackFlockActive(); }, [pathname]);
 
   return (
     <AddContext.Provider value={api}>
-      <div className={`min-h-screen ${onboarding ? "" : "pb-nav"} ${rail || onboarding ? "" : "lg:pb-10 lg:pr-[104px]"}`} style={{ background: K.mist, color: K.forest }}>
-        {children}
-        {onboarding ? null : rail
-          ? rail.tabs && <DuoColumnTabs slot={rail.tabs} current={current} />
-          : (
-            <>
-              <FlockTabBar current={current} />
-              <DesktopColumn current={current} />
-            </>
-          )}
-      </div>
-      {addOpen && (
-        <AddSheet
-          onClose={() => {
-            setAddOpen(false);
-            // Back to the button that opened it, as a dialog should.
-            requestAnimationFrame(() => trigger.current?.focus());
-          }}
-        />
-      )}
+      <MenuContext.Provider value={menuApi}>
+        <div className={`min-h-screen ${onboarding ? "" : "pb-nav"} ${rail || onboarding ? "" : "lg:pb-10 lg:pr-[104px]"}`} style={{ background: K.mist, color: K.forest }}>
+          {children}
+          {onboarding ? null : rail
+            ? rail.tabs && <DuoColumnTabs slot={rail.tabs} current={current} />
+            : (
+              <>
+                <FlockTabBar current={current} />
+                <DesktopColumn current={current} />
+              </>
+            )}
+        </div>
+        {addOpen && (
+          <AddSheet
+            onClose={() => {
+              setAddOpen(false);
+              // Back to the button that opened it, as a dialog should.
+              requestAnimationFrame(() => trigger.current?.focus());
+            }}
+          />
+        )}
+        {menuOpen && <SideMenu onClose={closeMenu} />}
+      </MenuContext.Provider>
     </AddContext.Provider>
   );
 }
 
-/** The header's menu tile. The side menu it opens comes in CR2, and the lime
- *  dot for new activity in CR3. */
+/** The header's menu tile: opens the side menu (CR2). The lime dot for new
+ *  activity comes in CR3. */
 function MenuButton() {
   const { t } = useTranslation();
+  const menu = useContext(MenuContext);
+  const ref = useRef<HTMLButtonElement>(null);
   return (
     <button
+      ref={ref}
       type="button"
       data-testid="flock-menu-button"
       aria-label={t("flock.header.menu", "Menu")}
+      aria-haspopup="dialog"
+      onClick={() => menu?.open(ref.current)}
       className="relative grid size-[52px] shrink-0 place-items-center rounded-[16px] text-white active:scale-95"
       style={{ background: "rgba(255,255,255,.14)" }}
     >

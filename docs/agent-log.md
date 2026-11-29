@@ -20,6 +20,18 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-28 17:57 EST · CR2 Side menu
+- **Built:** the Community's side menu. The menu tile in the header now opens a dark green drawer from the left, in the approved mockup's order: Community guidelines, Feed, the three spaces (Start here, Flock talk, Do good), tiles for Journeys, your chapter and Events, My birds (Home, Sits), and your account (your profile and posts, Notifications, Settings). It closes with Escape, the close button, a tap outside or a swipe left. Events goes to your chapter's events, or to a new "Events are coming soon" page if you have no chapter. Member profiles now list the person's posts (yours include ones waiting for review), through a new read-only database function that follows the Feed's visibility and blocking rules. Badges on the menu come next (CR3). Admins only, behind the Flock gate.
+- **PR:** [#594](https://github.com/the-kya-project/perch-perfect-plan/pull/594)
+- **Outcome:** Merged once every check passed: hidden behind `flock_enabled()` (members switch off in production, checked read-only), the migration only adds one function, and the screen follows the approved mockup.
+- **Problems:** the Playwright browsers can't start inside the hourly job's sandbox, so the new e2e tests ran only in CI. The "Supabase Preview" check reported "skipping" for this migration PR; the Database checks job, which runs every `supabase/checks` block on a database built from the migrations, passed, including the new `flock_member_posts_checks.sql`. No open agent PRs to update, no drafts abandoned, no PRs closed.
+
+### 2026-11-28 16:52 EST · none (nothing to build)
+- **Built:** nothing. In "Ready to build" (main at e31ab79c), CR1 has its open PR [#589](https://github.com/the-kya-project/perch-perfect-plan/pull/589) (held), and every other "Overnight alone: yes" item (CR2, CR4, CR6, CR7, CR9 directly; CR5, CR8, CR10, CR14 through them) depends on CR1, which isn't merged. CR13 is replaced, 2.5 needs Brittany, and the opening items are "Overnight alone: no".
+- **PR:** none
+- **Outcome:** Stopped: nothing an unattended run may build until CR1 merges.
+- **Problems:** #589 conflicted with `main` in only `docs/agent-log.md` and `docs/REVIEW_QUEUE.md`. I merged `main` into it in my copy, keeping both sides, but the push was refused because Brittany had already pushed her own merge of `main` at 16:53 EST. I dropped mine and kept hers: no conflict markers, GitHub shows it mergeable, and its checks were running again (Free-user regression and iPhone hydration still in progress). #589 stays held and I didn't merge it. #587 (lazy locales) and #591 (flag sheet) are from Brittany's sessions, so I left them alone. No drafts were abandoned and no PRs were closed. The clone at `~/.kya-agent/work/run-20261128-1653` matches the remote CR1 branch and has no local changes.
+
 ### 2026-11-28 23:10 EST · Dutch for the new English lines (started by Brittany in a session)
 - **Built:** Dutch for the 133 lines other PRs added today: the guidelines walk-through and full guidelines page, the flag sheets, the join step changes, and the weather cards and home postcode. Nothing is left untranslated in any catalog.
 - **PR:** [#593](https://github.com/the-kya-project/perch-perfect-plan/pull/593)

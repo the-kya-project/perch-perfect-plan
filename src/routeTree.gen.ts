@@ -117,6 +117,7 @@ import { Route as AuthenticatedBirdsBirdIdViewAsSitterRouteImport } from './rout
 import { Route as AuthenticatedBirdsBirdIdWeightRouteImport } from './routes/_authenticated/birds/$birdId.weight'
 import { Route as AuthenticatedCoveringSitIdBirdIdRouteImport } from './routes/_authenticated/covering.$sitId.$birdId'
 import { Route as AuthenticatedFlockBirdsBirdIdRouteImport } from './routes/_authenticated/flock.birds.$birdId'
+import { Route as AuthenticatedFlockEventsIndexRouteImport } from './routes/_authenticated/flock.events.index'
 import { Route as AuthenticatedFlockEventsEventIdRouteImport } from './routes/_authenticated/flock.events.$eventId'
 import { Route as AuthenticatedFlockEventsNewRouteImport } from './routes/_authenticated/flock.events.new'
 import { Route as AuthenticatedFlockJourneysIndexRouteImport } from './routes/_authenticated/flock.journeys.index'
@@ -763,6 +764,12 @@ const AuthenticatedFlockBirdsBirdIdRoute =
     path: '/birds/$birdId',
     getParentRoute: () => AuthenticatedFlockRoute,
   } as any)
+const AuthenticatedFlockEventsIndexRoute =
+  AuthenticatedFlockEventsIndexRouteImport.update({
+    id: '/events/',
+    path: '/events/',
+    getParentRoute: () => AuthenticatedFlockRoute,
+  } as any)
 const AuthenticatedFlockEventsEventIdRoute =
   AuthenticatedFlockEventsEventIdRouteImport.update({
     id: '/events/$eventId',
@@ -1236,6 +1243,7 @@ export interface FileRoutesByFullPath {
   '/admin/library/': typeof AuthenticatedAdminLibraryIndexRoute
   '/admin/votes/': typeof AuthenticatedAdminVotesIndexRoute
   '/birds/$birdId/': typeof AuthenticatedBirdsBirdIdIndexRoute
+  '/flock/events/': typeof AuthenticatedFlockEventsIndexRoute
   '/flock/journeys/': typeof AuthenticatedFlockJourneysIndexRoute
   '/flock/library/': typeof AuthenticatedFlockLibraryIndexRoute
   '/flock/members/': typeof AuthenticatedFlockMembersIndexRoute
@@ -1394,6 +1402,7 @@ export interface FileRoutesByTo {
   '/admin/library': typeof AuthenticatedAdminLibraryIndexRoute
   '/admin/votes': typeof AuthenticatedAdminVotesIndexRoute
   '/birds/$birdId': typeof AuthenticatedBirdsBirdIdIndexRoute
+  '/flock/events': typeof AuthenticatedFlockEventsIndexRoute
   '/flock/journeys': typeof AuthenticatedFlockJourneysIndexRoute
   '/flock/library': typeof AuthenticatedFlockLibraryIndexRoute
   '/flock/members': typeof AuthenticatedFlockMembersIndexRoute
@@ -1561,6 +1570,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/library/': typeof AuthenticatedAdminLibraryIndexRoute
   '/_authenticated/admin/votes/': typeof AuthenticatedAdminVotesIndexRoute
   '/_authenticated/birds/$birdId/': typeof AuthenticatedBirdsBirdIdIndexRoute
+  '/_authenticated/flock/events/': typeof AuthenticatedFlockEventsIndexRoute
   '/_authenticated/flock/journeys/': typeof AuthenticatedFlockJourneysIndexRoute
   '/_authenticated/flock/library/': typeof AuthenticatedFlockLibraryIndexRoute
   '/_authenticated/flock/members/': typeof AuthenticatedFlockMembersIndexRoute
@@ -1728,6 +1738,7 @@ export interface FileRouteTypes {
     | '/admin/library/'
     | '/admin/votes/'
     | '/birds/$birdId/'
+    | '/flock/events/'
     | '/flock/journeys/'
     | '/flock/library/'
     | '/flock/members/'
@@ -1886,6 +1897,7 @@ export interface FileRouteTypes {
     | '/admin/library'
     | '/admin/votes'
     | '/birds/$birdId'
+    | '/flock/events'
     | '/flock/journeys'
     | '/flock/library'
     | '/flock/members'
@@ -2052,6 +2064,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/library/'
     | '/_authenticated/admin/votes/'
     | '/_authenticated/birds/$birdId/'
+    | '/_authenticated/flock/events/'
     | '/_authenticated/flock/journeys/'
     | '/_authenticated/flock/library/'
     | '/_authenticated/flock/members/'
@@ -2883,6 +2896,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFlockBirdsBirdIdRouteImport
       parentRoute: typeof AuthenticatedFlockRoute
     }
+    '/_authenticated/flock/events/': {
+      id: '/_authenticated/flock/events/'
+      path: '/events'
+      fullPath: '/flock/events/'
+      preLoaderRoute: typeof AuthenticatedFlockEventsIndexRouteImport
+      parentRoute: typeof AuthenticatedFlockRoute
+    }
     '/_authenticated/flock/events/$eventId': {
       id: '/_authenticated/flock/events/$eventId'
       path: '/events/$eventId'
@@ -3325,6 +3345,7 @@ interface AuthenticatedFlockRouteChildren {
   AuthenticatedFlockYouMembershipRoute: typeof AuthenticatedFlockYouMembershipRoute
   AuthenticatedFlockYouNotificationsRoute: typeof AuthenticatedFlockYouNotificationsRoute
   AuthenticatedFlockYouPrivacyRoute: typeof AuthenticatedFlockYouPrivacyRoute
+  AuthenticatedFlockEventsIndexRoute: typeof AuthenticatedFlockEventsIndexRoute
   AuthenticatedFlockJourneysIndexRoute: typeof AuthenticatedFlockJourneysIndexRoute
   AuthenticatedFlockLibraryIndexRoute: typeof AuthenticatedFlockLibraryIndexRoute
   AuthenticatedFlockMembersIndexRoute: typeof AuthenticatedFlockMembersIndexRoute
@@ -3380,6 +3401,7 @@ const AuthenticatedFlockRouteChildren: AuthenticatedFlockRouteChildren = {
   AuthenticatedFlockYouNotificationsRoute:
     AuthenticatedFlockYouNotificationsRoute,
   AuthenticatedFlockYouPrivacyRoute: AuthenticatedFlockYouPrivacyRoute,
+  AuthenticatedFlockEventsIndexRoute: AuthenticatedFlockEventsIndexRoute,
   AuthenticatedFlockJourneysIndexRoute: AuthenticatedFlockJourneysIndexRoute,
   AuthenticatedFlockLibraryIndexRoute: AuthenticatedFlockLibraryIndexRoute,
   AuthenticatedFlockMembersIndexRoute: AuthenticatedFlockMembersIndexRoute,

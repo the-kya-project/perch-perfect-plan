@@ -19,6 +19,20 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#594](https://github.com/the-kya-project/perch-perfect-plan/pull/594) · CR2 Side menu
+English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then).
+- **Where:** the side menu (from the header's menu tile)
+  - New: "Close menu" (the close button's name for screen readers)
+  - New: "How we take care of each other" (under "Community guidelines")
+  - New: "Spaces" (eyebrow) · "Introductions and first questions" (under Start here) · "Rescue, conservation, ways to help" (under Do good); Flock talk's line is CR1's "Questions, wins, and everyday life with your bird"
+  - New: "Home" · "Sits" (under the existing "My birds")
+  - New: "Your profile and posts" · "Settings"
+  - Reused: "Community guidelines", "Feed", "Journeys", "{{name}} chapter", "Events", "Notifications"
+- **Where:** `/flock/events`, for a member with no chapter
+  - New: "Events are coming soon" / "Meetups and online get-togethers happen in chapters. Once you choose your region, your chapter's events will be listed here."
+- **Where:** a member's profile
+  - New: "Posts" (yours: "Your posts") / empty: "No posts yet" (yours: "You haven't posted yet.")
+
 ### [#589](https://github.com/the-kya-project/perch-perfect-plan/pull/589) · CR1 Community bottom bar and header
 English only; behind the Flock gate (admins only). Dutch for these waits for CR14: until then Dutch shows the old Dutch for the four changed lines ("Samen leren" and its line and empty state) and English for the new ones.
 - **Where:** the Community bottom bar and the Duo / wide-window column
@@ -1575,6 +1589,16 @@ No new strings: every line reuses existing wording, in new places (admins only).
 ---
 
 ## Decisions agents made
+
+### [#594](https://github.com/the-kya-project/perch-perfect-plan/pull/594) · CR2 Side menu
+- **Decision:** The Events page's line under "Events are coming soon" is mine (the spec gives only the title): "Meetups and online get-togethers happen in chapters. Once you choose your region, your chapter's events will be listed here." It has no button; choosing a region is on the Chapter screen. A member who has a chapter and opens `/flock/events` by URL goes to their chapter's Events tab.
+- **Decision:** Profile posts are a "Posts" heading (yours: "Your posts") under "Their birds", using the Feed's existing post cards with their ··· menus and "Show more" paging; the spec doesn't draw this screen. Your own include posts waiting for review (the Feed shows those to you too). Empty: "No posts yet" / yours "You haven't posted yet."
+- **Decision:** `flock_member_posts` takes a page size too (`p_limit`, default 20, at most 50), like `flock_feed`, and returns exactly the Feed's fields, so both read the same way. Pod and challenge posts show on a profile only to people who could already see them (pod members, the challenge's audience), since it uses the same visibility function.
+- **Decision:** Colors: the mockup's pale text on forest (`#bcd2c6`, `#dbe8e0`) maps to `K.paleGreen`, and the outlined guidelines row's border to `K.teal`; no new tokens. Icons: lucide `ShieldCheck` (guidelines), `Rows2` (Feed), `Route` (Journeys, as on the bar), `MapPin` (chapter), `CalendarDays` (Events), `Home` and `Calendar` (Home and Sits, as on the care tab bar), `Bell`, `Settings`.
+- **Decision:** The selected space's row is lit with a lighter forest fill and bold name (the mockup draws the Flock talk row bold); Feed is lime only when no space is chosen. Tapping any link closes the menu, including Feed when the Feed is already showing.
+- **Decision:** The "SPACES" and "MY BIRDS" eyebrows are the strings "Spaces" and the existing "My birds", drawn in capitals by CSS, so Dutch can translate them normally.
+- **Decision:** The Spaces sheet's code stays (it holds `spaceLabel`); still nothing opens it. It can be removed with CR5, when the Feed's chips go.
+- **Decision (a small CR1 fix):** on the new `/flock/events` page the bar's Feed tab showed as the current page, because the router marks any link whose path is a prefix of the page's as current, and every Community path starts with `/flock`. The Feed tab now counts as current to the router only on `/flock` itself (any space); everywhere else the shell's own rule (`destForPath`) decides, as it already did. Spec §1: event pages light no tab.
 
 ### [#589](https://github.com/the-kya-project/perch-perfect-plan/pull/589) · CR1 Community bottom bar and header
 - **Decision:** The Feed's space chips stay until CR5. Spec §2 lists them with what the header loses, but CR1's "done means" doesn't, and CR5 removes them; keeping them means a space can still be picked while the menu opens nothing (CR2).
