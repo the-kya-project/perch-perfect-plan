@@ -162,10 +162,9 @@ begin
   if new.series_id is not null then
     select s.title into new.series_name from public.library_series s where s.id = new.series_id;
   elsif tg_op = 'UPDATE' and old.series_id is not null then
-    -- Taken out of its series: the mirrored name goes too.
+    -- Taken out of its series: the mirrored name and its place go too.
+    -- (Anything else keeps library_resources_episode_needs_series' refusal.)
     new.series_name := null;
-  end if;
-  if new.series_name is null then
     new.episode_number := null;
   end if;
   return new;
