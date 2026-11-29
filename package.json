@@ -85,6 +85,7 @@
     "test:share-card-media": "npx --yes vite-node scripts/share-card-media.test.ts",
     "test:card-framing": "npx --yes vite-node scripts/card-framing.test.ts",
     "test:card-video": "npx --yes vite-node scripts/card-video.test.ts",
+    "test:card-words": "npx --yes vite-node scripts/card-words.test.ts",
     "test:weather-cards": "npx --yes vite-node scripts/weather-cards.test.ts",
     "weather:postcodes": "npx --yes vite-node scripts/postcode-centroids.ts",
     "test:care-badges": "npx --yes vite-node scripts/care-badges.test.ts",

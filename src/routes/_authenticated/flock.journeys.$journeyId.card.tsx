@@ -15,6 +15,8 @@ import { ShareCardFraming } from "@/components/flock/ShareCardFraming";
 import { ShareCardVideoControls, ShareCardVideoStatus } from "@/components/flock/ShareCardVideo";
 import { useCardVideo } from "@/lib/useCardVideo";
 import { clipWindow, clockTime } from "@/lib/cardVideo";
+import { ShareCardWords } from "@/components/flock/ShareCardWords";
+import { cardTitle } from "@/lib/cardWords";
 import { DEFAULT_FRAMING, isDefaultFraming, type Framing } from "@/lib/cardFraming";
 import { possessive, skillInSentence } from "@/lib/journeys";
 import { CARD_SIZES, canMakeJourneyCard, cardFileName, renderJourneyCard, type CardKind, type CardSize, type CardText } from "@/lib/journeyCard";
@@ -121,6 +123,14 @@ function ShareCard() {
   const [size, setSize] = useState<CardSize>(compare ? "story" : "post");
   const [showBird, setShowBird] = useState(true);
   const [showMe, setShowMe] = useState(false);
+  // The card's own title (PR 4): null until the member types; never saved.
+  const [customTitle, setCustomTitle] = useState<string | null>(null);
+  // The card is redrawn once typing pauses, not on every key.
+  const [drawnTitle, setDrawnTitle] = useState<string | null>(null);
+  useEffect(() => {
+    const id = setTimeout(() => setDrawnTitle(customTitle), customTitle === null ? 0 : 300);
+    return () => clearTimeout(id);
+  }, [customTitle]);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -188,6 +198,9 @@ function ShareCard() {
       };
     }
   }
+  // The member's own title replaces the card's (an empty field shows the card's again).
+  const defaultTitle = card?.text.title ?? "";
+  if (card) card = { ...card, text: { ...card.text, title: cardTitle(drawnTitle, defaultTitle) } };
   const framing = framings[size];
   const key = card ? JSON.stringify([size, card.text, card.photos.map((p) => (p ? `${p.length}:${p.slice(-80)}` : null)), compare || isDefaultFraming(framing) ? null : framing]) : "";
 
@@ -305,6 +318,10 @@ function ShareCard() {
               <div style={{ borderTop: `1px solid ${K.line}` }}>{toggle(t("flock.journeys.shareCard.addMe", "Add my name"), showMe, setShowMe, "card-add-me")}</div>
             )}
           </KyaCard>
+          {card && (
+            <ShareCardWords value={customTitle ?? defaultTitle} edited={customTitle !== null}
+              onChange={setCustomTitle} onReset={() => setCustomTitle(null)} />
+          )}
           {pickable && <ShareCardVideoControls v={v} />}
           <div className="flex gap-2">
             {!shareOnly && <button type="button" onClick={() => void act(saveFile)} disabled={!blob || failed || busy || videoBlocked} data-testid="card-save"

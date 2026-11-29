@@ -19,6 +19,18 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616), [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617), [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618) · Share card customization PRs 1–3 (recorded late, in #619)
+All new, on the share card screen; admins only while the Flock is closed. **Provisional:** placeholder English from section 7 of `docs/share-card-customization.md`, waiting on Brittany's approved English. No Dutch yet.
+- **Where:** the picture row and its sheet (#616)
+  - Before: new
+  - After: "{{name}}'s clip" / "{{name}}'s photo", "Change", "{{skill}} · {{date}}", "Journal", "Moment", "Care plan", "Profile", "Camera roll", "Choose a photo or clip", "{{name}}'s photos and clips, newest first", "Choose from your camera roll", "Show more", "No photos or clips for {{name}} yet. Choose one from your camera roll."
+- **Where:** Adjust framing (#617)
+  - Before: new
+  - After: "Adjust framing", "Move and zoom so {{name}} isn't cut off", "Drag to move, pinch to zoom", "Zoom", "Reset", "Done", "Post and Story each keep their own framing."
+- **Where:** save as a video (#618)
+  - Before: new
+  - After: "Picture", "Video", "Clip sound", "Videos use up to 30 seconds of the clip.", "Start at {{time}}", "Making your video… {{percent}}%", "Keep this screen open while it finishes.", "Cancel", "We couldn't make the video. Try again, or save it as a picture.", and "Your video is ready." (not in section 7)
+
 ### [#603](https://github.com/the-kya-project/perch-perfect-plan/pull/603) · CR9 Library search and filters
 English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then). From the mockups (Final-06-Library, Final-07-Filters) and spec §7.
 - **Where:** Library, the button beside the search
@@ -1671,6 +1683,15 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619) · Share card: edit the card's words
+- **Decision:** one "Card title" field under the name switches, filled with the card's own title, so editing starts from the words already there. Nothing is saved; leaving the screen goes back to the card's own words.
+- **Decision:** an empty field puts the card's own title back on the card (no blank cards); Reset appears only once the field has been changed.
+- **Decision:** the "Show [bird]'s name" switch changes only the card's own title; a member's own title stays as they wrote it.
+- **Decision:** 60 characters, counting an emoji as one; line breaks become spaces.
+- **Decision:** every card now allows three title lines (Day one vs. now allowed two). A title that still doesn't fit ends in "…", and one very long word is broken across lines, instead of words silently going missing.
+- **Decision:** the date sits a little lower under the title (24 px instead of 6 at full size), because a three-line title's last line touched the date. This shows on every card with a date, admins only.
+- **Decision:** the card redraws 300 ms after typing pauses, not on every key.
+
 ### [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618) · Share card video
 - **Decision:** Video is on by default when the card uses a clip; Picture is one tap away.
 - **Decision:** after a long export, Safari may refuse the share sheet without a fresh tap, so the finished video is kept for exactly the current settings and "Your video is ready." asks for one more tap (new copy, flagged).
@@ -2496,8 +2517,13 @@ PRs waiting on Brittany, and exactly what each one needs.
 Format:
 
 ```
+### [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619) · Share card customization PR 4: edit the card's words
+- **Needs:** Brittany's review and her word to merge. New wording, **provisional** (not in section 7, so it's agent wording): "Card title", "Reset", "{{count}} of {{max}}" (reads "22 of 60"). English only.
+- **After it merges:** all four PRs are in, so #609's conflict with `main` gets resolved, followed by the list of what to check before the 1.3.0 store steps.
+
 ### [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618) · Share card customization PR 3: save as a video
 - **Needs:** Brittany's review, then testing in production on her iPhone (and an Android phone if possible). Provisional copy: "Picture", "Video", "Clip sound", "Videos use up to 30 seconds of the clip.", "Start at {{time}}", "Making your video… {{percent}}%", "Keep this screen open while it finishes.", "Cancel", "We couldn't make the video. Try again, or save it as a picture.", and the new **"Your video is ready."** (not in section 7). Also: confirm Cloudflare doesn't charge extra for MP4 downloads.
+- **Merged** Nov 29 on Brittany's word ("Merge when green"), all checks passing. Still open: her phone test in production and the Cloudflare cost question.
 
 ### [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617) · Share card customization PR 2: adjust framing
 - **Needs:** Brittany's review, after #616 (this PR is built on it). The provisional copy: "Adjust framing", "Move and zoom so {{name}} isn't cut off", "Drag to move, pinch to zoom", "Zoom", "Reset", "Done", "Post and Story each keep their own framing.". Check pinch-to-zoom on her iPhone.

@@ -20,6 +20,16 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-29 EST · Share card customization: #618 merged; PR 4, edit the card's words
+- **Built:**
+  - **#618 merged** on Brittany's word ("Merge when green"), every check passing. The real-video e2e ran on CI's Linux WebKit too (it didn't need to skip). Live in production as build `75d924c`, admins only.
+  - **PR 4:** a "Card title" field on the share card screen, filled with the card's own title. The member can write their own, up to 60 characters, with a counter and Reset; an empty field shows the card's own title again. The title goes on the picture, the video and the framing screen. Nothing is saved.
+  - Long titles now get three lines on every card, end in "…" if they still don't fit, and a very long word is broken across lines. The date moved a little lower under the title, because a three-line title touched it.
+  - Recorded #616–#618's wording under "Copy that merged" (missed when they merged).
+- **PR:** [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618) (merged); [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619) (held)
+- **Outcome:** #618 merged; #619 held for review. #609 stays held until #619 merges.
+- **Problems:** none new. `npx tsc` reports an error in `e2e/helpers.ts`, and `npm run lint` one in `scripts/flock-shell.test.ts`; both are on `main` already, and this PR doesn't touch either file.
+
 ### 2026-11-29 EST · Share card customization: #616 and #617 merged; PR 3, save as a video
 - **Built:**
   - **#616 and #617 merged** on Brittany's word ("Merge both"), with every check passing. On #617, the Free-user regression failed once on the daily health check step (code the PR doesn't touch, and nothing on `main` changed it); a re-run passed.
