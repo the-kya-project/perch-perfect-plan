@@ -19,6 +19,24 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#603](https://github.com/the-kya-project/perch-perfect-plan/pull/603) · CR9 Library search and filters
+English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then). From the mockups (Final-06-Library, Final-07-Filters) and spec §7.
+- **Where:** Library, the button beside the search
+  - Before: new (the Type and Subject chip rows, with "All", are gone)
+  - After: "Filters" (read aloud as "Filters, 2 on" when filters are on)
+- **Where:** Library, the line under the search
+  - Before: new
+  - After: "Newest first" / "Oldest first" / "A to Z"
+- **Where:** Library, the filters on (each chip and the link after them)
+  - Before: new
+  - After: "[filter] ×" (read aloud as "Remove [filter]") / "Clear all"
+- **Where:** the Filters sheet
+  - Before: new
+  - After: title "Filters"; "TYPE · pick as many as you like"; "SUBJECT"; "SORT" with "Newest", "Oldest", "A to Z"; "Clear all"; "Show 1 resource" / "Show N resources" ("Show resources" for the moment before the count arrives)
+- **Where:** Library tiles, the eyebrow
+  - Before: "GUIDE" (the type alone)
+  - After: "GUIDE · FORAGING" (the type and the first subject)
+
 ### [#601](https://github.com/the-kya-project/perch-perfect-plan/pull/601) · CR7 New post screen
 English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then). From the mockup (Final-04-Post) and spec §6.
 - **Where:** New post, the Start here tile's line
@@ -1652,6 +1670,16 @@ No new strings: every line reuses existing wording, in new places (admins only).
 ---
 
 ## Decisions agents made
+
+### [#603](https://github.com/the-kya-project/perch-perfect-plan/pull/603) · CR9 Library search and filters
+- **Decision:** "Show N resources" is forest with white text, as Final-07 draws it; the spec's §7 says gold. The spec says the mockup wins on looks, and gold isn't in the spec's own list of gold buttons.
+- **Decision:** Within Type, a resource matches any type picked; within Subject, any subject picked; with both, it has to match both (Guides + Videos with Diet = guides or videos about diet).
+- **Decision:** The count on the Filters button is the number of types and subjects picked. Sort isn't counted (it has its own line under the search) and has no chip.
+- **Decision:** The page's Clear all (next to the chips) clears types and subjects and keeps the sort and the search words; the sheet's Clear all also puts the sort back to Newest. Closing the sheet any way but "Show N resources" leaves the Library as it was.
+- **Decision:** "Show N resources" counts resources, not tiles: a three-episode series is one tile but counts as three.
+- **Decision:** A tile with no cover takes a pale color by type, from existing tokens (guide `K.limeLight`, checklist `K.paleGreen`, video `K.amberBg`, link `--sage-100`); the mockup's colors are samples. Series tiles read "SERIES" and the episode count under the name. The vet badge sits on the cover's top left as a small lime "Vet reviewed" pill.
+- **Decision:** The filters on are lime-light chips with a forest border and ×; the mockup doesn't draw them. Newest isn't written into the URL (it's the default), so `?sort=` appears only for Oldest or A to Z.
+- **Decision:** The search box's placeholder stays "Search guides, recordings, and episodes" (its current wording); the mockup's "Search the library" is the field's label for screen readers, as before.
 
 ### [#602](https://github.com/the-kya-project/perch-perfect-plan/pull/602) · CR8 Save a post to the bird's moments
 - **Decision:** With no title, the moment's title is the body's first 60 characters on one line (line breaks become spaces), and a word cut in the middle is dropped back to the last space, so "…by himself this morning." becomes "…by himself", not "…by himself t". No "…" is added.

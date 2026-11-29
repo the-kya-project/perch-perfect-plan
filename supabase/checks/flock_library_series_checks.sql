@@ -141,6 +141,8 @@ begin
   select * into r from public.flock_library_search(null, null, null, 100) where id = e2;
   ok := ok and r.series_id = s1 and r.chapter_id = c2 and r.series_title = 'Kya''s Journey' and r.series_count = 2
          and r.series_cover_path = cov_s1 and r.series_first_chapter_cover_path = cov_c1 and r.series_first_episode_id = e1;
+  select * into r from public.flock_library_search_many(null, null, null, 'newest') where id = e2;
+  ok := ok and r.series_id = s1 and r.series_title = 'Kya''s Journey' and r.series_count = 2 and r.series_first_episode_id = e1;
   select * into r from public.flock_library_search(null, null, null, 100) where id = e3;
   ok := ok and r.series_id is null and r.series_count is null;
   select * into r from public.flock_library_resource(e1);

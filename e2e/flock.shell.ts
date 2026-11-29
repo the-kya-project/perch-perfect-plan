@@ -838,7 +838,7 @@ async function mockJourneys(context: BrowserContext, opts: JourneyMockOpts, bird
 }
 
 // Community code chunks (FlockHealthDuo is the care app's, not Community's).
-const FLOCK_CHUNK = /\/assets\/(?!FlockHealthDuo)(Flock\w+|SpacesSheet|SideMenu|CommentThread|ReportSheet|IdeaParts|EventParts|PodParts|admin\.(?:review|ideas|library|pods)|LibraryParts|AdminOnly|Post(?:Compose|Feed|Parts)|Journey\w+|[jJ]ourney\w*(\.[\w$-]+)*|flock\w*(\.[\w$-]+)*)-[\w-]+\.js/;
+const FLOCK_CHUNK = /\/assets\/(?!FlockHealthDuo)(Flock\w+|SpacesSheet|SideMenu|CommentThread|ReportSheet|IdeaParts|EventParts|PodParts|admin\.(?:review|ideas|library|pods)|Library(?:Parts|Filters)|AdminOnly|Post(?:Compose|Feed|Parts)|Journey\w+|[jJ]ourney\w*(\.[\w$-]+)*|flock\w*(\.[\w$-]+)*)-[\w-]+\.js/;
 
 const tabs = (page: Page) => page.locator("nav[aria-label='Community']:visible [data-flock-tab]");
 
@@ -1071,17 +1071,20 @@ test.describe("as an admin, on a phone", () => {
 
     await tabs(page).filter({ hasText: "Library" }).click();
     await expect(page.getByRole("searchbox", { name: "Search the library" })).toBeVisible();
-    const type = page.getByRole("group", { name: "Type" }).getByRole("button");
-    const subject = page.getByRole("group", { name: "Subject" }).getByRole("button");
-    await expect(type).toHaveText(["All", "Guides", "Checklists", "Videos", "Links"]);
-    await expect(subject).toHaveText(["Foraging", "Diet", "Training", "Hormones", "Conservation"]);
+    // No chip rows any more: search, a Filters button and the sort line.
+    await expect(page.getByTestId("library-filters-button")).toBeVisible();
+    await expect(page.getByTestId("library-sort-line")).toHaveText("Newest first");
     // Nothing published yet: the shelves are filling.
     await expect(page.getByTestId("flock-empty")).toContainText("The shelves are filling");
-    await type.filter({ hasText: "Videos" }).click();
-    await subject.filter({ hasText: "Hormones" }).click();
+    await page.getByTestId("library-filters-button").click();
+    const sheet = page.getByRole("dialog", { name: "Filters" });
+    await sheet.getByRole("group", { name: /^Type/ }).getByRole("button", { name: "Videos" }).click();
+    await sheet.getByRole("group", { name: "Subject" }).getByRole("button", { name: "Hormones" }).click();
+    await expect(sheet.getByTestId("filters-show")).toHaveText("Show 0 resources");
+    await sheet.getByTestId("filters-show").click();
     await expect(page).toHaveURL(/type=videos/);
     await expect(page).toHaveURL(/subject=hormones/);
-    await subject.filter({ hasText: "Hormones" }).click(); // a second tap clears it
+    await page.getByTestId("library-active-filters").getByRole("button", { name: "Remove Hormones" }).click();
     await expect(page).not.toHaveURL(/subject=/);
     await page.getByRole("searchbox", { name: "Search the library" }).fill("pellets");
     await expect(page).toHaveURL(/q=pellets/);
@@ -1100,6 +1103,13 @@ test.describe("as an admin, on a phone", () => {
     await page.goto("/flock/learn");
     await expect(page).toHaveURL(/\/flock\/library$/);
     await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
+    // The Library's old single-value links still read (CR9); unknown values drop out.
+    await page.goto("/flock/library?type=videos&subject=diet");
+    await expect(page.getByTestId("library-active-filters").locator("[data-chip]")).toHaveText(["Videos", "Diet"]);
+    await expect(page.getByTestId("library-filters-count")).toHaveText("2");
+    await page.goto("/flock/library?type=all,nonsense,links&subject=nope&sort=sideways");
+    await expect(page.getByTestId("library-active-filters").locator("[data-chip]")).toHaveText(["Links"]);
+    await expect(page.getByTestId("library-sort-line")).toHaveText("Newest first");
     await page.goto("/flock?space=nonsense");
     await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
     await expect(page.getByTestId("feed-clear")).toHaveCount(0);
@@ -3628,14 +3638,19 @@ async function mockLibrary(context: BrowserContext, rows: Record<string, any>[] 
     const fn = new URL(route.request().url()).pathname.split("/").pop();
     const a = (route.request().postDataJSON() ?? {}) as Record<string, any>;
     const live = state.rows.map(full).filter((r) => r.status === "published");
-    if (fn === "flock_library_search") {
-      state.searches.push(a);
+    if (fn === "flock_library_search" || fn === "flock_library_search_many") {
+      state.searches.push({ fn, ...a });
       const words = String(a.p_q ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+      const types: string[] = fn === "flock_library_search" ? (a.p_type ? [a.p_type] : []) : (a.p_types ?? []);
+      const topics: string[] = fn === "flock_library_search" ? (a.p_topic ? [a.p_topic] : []) : (a.p_topics ?? []);
+      const order = (x: any, y: any) => a.p_sort === "az" ? String(x.title).toLowerCase().localeCompare(String(y.title).toLowerCase())
+        : a.p_sort === "oldest" ? String(x.published_at).localeCompare(String(y.published_at))
+        : String(y.published_at).localeCompare(String(x.published_at));
       return json(route, live
-        .filter((r) => !a.p_type || r.resource_type === a.p_type)
-        .filter((r) => !a.p_topic || r.topics.includes(a.p_topic))
+        .filter((r) => types.length === 0 || types.includes(r.resource_type))
+        .filter((r) => topics.length === 0 || r.topics.some((x: string) => topics.includes(x)))
         .filter((r) => words.every((w) => [r.title, r.summary, r.body, ...r.species].join(" ").toLowerCase().includes(w)))
-        .sort((x, y) => String(y.published_at).localeCompare(String(x.published_at)))
+        .sort(order)
         .map((r) => card(r, live)));
     }
     if (fn === "flock_library_resource") return json(route, live.filter((r) => r.id === a.p_id).map((r) => card(r, live)));
@@ -3744,18 +3759,86 @@ test.describe("the library (admin, phone)", () => {
     await expect(results.locator(`[data-resource='${HORMONES}'] [data-testid='card-vet']`)).toHaveCount(0);
     await expect(page.getByTestId("manage-library")).toBeVisible();
 
-    const type = page.getByRole("group", { name: "Type" }).getByRole("button");
-    const subject = page.getByRole("group", { name: "Subject" }).getByRole("button");
+    // Two columns of tiles: TYPE · SUBJECT over the title, newest first.
+    await expect(page.getByTestId("library-sort-line")).toHaveText("Newest first");
+    await expect(results.locator(`[data-resource='${FORAGING}'] [data-testid='tile-eyebrow']`)).toHaveText("Guide · Foraging");
+    const tiles = results.locator("> li");
+    const [b0, b1] = [await tiles.nth(0).boundingBox(), await tiles.nth(1).boundingBox()];
+    expect(Math.abs(b0!.y - b1!.y)).toBeLessThan(2);
+    expect(b1!.x).toBeGreaterThan(b0!.x + b0!.width - 2);
+    expect(lib.searches.at(-1)).toMatchObject({ fn: "flock_library_search_many", p_types: null, p_topics: null, p_sort: "newest" });
+
+    // The Filters sheet: several types at once, a live count, applied only on Show.
+    const button = page.getByTestId("library-filters-button");
+    await expect(button).toHaveAccessibleName("Filters");
+    await expect(page.getByTestId("library-filters-count")).toHaveCount(0);
+    await button.click();
+    const sheet = page.getByRole("dialog", { name: "Filters" });
+    await expect(sheet).toBeVisible();
+    const type = sheet.getByRole("group", { name: /^Type/ }).getByRole("button");
+    const subject = sheet.getByRole("group", { name: "Subject" }).getByRole("button");
+    await expect(type).toHaveText(["Guides", "Checklists", "Videos", "Links"]);
+    await expect(subject).toHaveText(["Foraging", "Diet", "Training", "Hormones", "Conservation"]);
+    await expect(sheet.getByRole("radio")).toHaveText(["Newest", "Oldest", "A to Z"]);
+    await expect(sheet.getByTestId("filters-show")).toHaveText("Show 3 resources");
     await type.filter({ hasText: "Videos" }).click();
-    await expect(page).toHaveURL(/type=videos/);
+    await type.filter({ hasText: "Checklists" }).click();
+    await expect(type.filter({ hasText: "Videos" })).toHaveAttribute("aria-pressed", "true");
+    await expect(sheet.getByTestId("filters-show")).toHaveText("Show 2 resources");
+    // Nothing on the page has changed yet.
+    await expect(page).not.toHaveURL(/type=/);
+    await sheet.getByRole("radio", { name: "A to Z" }).click();
+    await sheet.getByTestId("filters-show").click();
+    await expect(sheet).toHaveCount(0);
+    await expect(button).toBeFocused();
+    await expect(page).toHaveURL(/type=checklists(%2C|,)videos/);
+    await expect(page).toHaveURL(/sort=az/);
+    expect(lib.searches.at(-1)).toMatchObject({ p_types: ["checklist", "video"], p_topics: null, p_sort: "az" });
+    await expect(results.locator("[data-resource]")).toHaveCount(2);
+    // A to Z: the checklist, then the video.
+    await expect(results.locator("[data-resource]").first()).toContainText("Hormone season checklist");
+    await expect(page.getByTestId("library-sort-line")).toHaveText("A to Z");
+    await expect(page.getByTestId("library-filters-count")).toHaveText("2");
+    await expect(button).toHaveAccessibleName("Filters, 2 on");
+
+    // Active filters as removable chips; removing one searches again.
+    const active = page.getByTestId("library-active-filters");
+    await expect(active.locator("[data-chip]")).toHaveText(["Checklists", "Videos"]);
+    await active.getByRole("button", { name: "Remove Checklists" }).click();
+    await expect(page).toHaveURL(/type=videos(&|$)/);
     await expect(results.locator("[data-resource]")).toHaveCount(1);
     await expect(results).toContainText("Target training in five minutes");
-    expect(lib.searches.at(-1)).toMatchObject({ p_type: "video", p_topic: null, p_q: null });
-    await type.filter({ hasText: "All" }).click();
+
+    // Subjects: any of them. Escape closes without applying.
+    await button.click();
     await subject.filter({ hasText: "Foraging" }).click();
-    await expect(results.locator("[data-resource]")).toHaveCount(1);
-    expect(lib.searches.at(-1)).toMatchObject({ p_type: null, p_topic: "foraging" });
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(page).not.toHaveURL(/subject=/);
+    await button.click();
+    await type.filter({ hasText: "Videos" }).click();
     await subject.filter({ hasText: "Foraging" }).click();
+    await subject.filter({ hasText: "Hormones" }).click();
+    await expect(sheet.getByTestId("filters-show")).toHaveText("Show 2 resources");
+    await sheet.getByRole("radio", { name: "Newest" }).click();
+    await sheet.getByTestId("filters-show").click();
+    expect(lib.searches.at(-1)).toMatchObject({ p_types: null, p_topics: ["foraging", "hormones"], p_sort: "newest" });
+    await expect(results.locator("[data-resource]")).toHaveCount(2);
+    await expect(page).not.toHaveURL(/sort=/);
+
+    // Clear all on the page; then the sheet's own Clear all resets everything.
+    await page.getByTestId("library-clear-filters").click();
+    await expect(page.getByTestId("library-active-filters")).toHaveCount(0);
+    await expect(results.locator("[data-resource]")).toHaveCount(3);
+    await button.click();
+    await subject.filter({ hasText: "Diet" }).click();
+    await expect(sheet.getByTestId("filters-show")).toHaveText("Show 0 resources");
+    await sheet.getByTestId("filters-clear").click();
+    await expect(subject.filter({ hasText: "Diet" })).toHaveAttribute("aria-pressed", "false");
+    await expect(sheet.getByTestId("filters-show")).toHaveText("Show 3 resources");
+    await sheet.getByRole("button", { name: "Close" }).last().click();
+    await expect(sheet).toHaveCount(0);
+
     await page.getByRole("searchbox", { name: "Search the library" }).fill("caique");
     await expect(page).toHaveURL(/q=caique/);
     await expect(results.locator("[data-resource]")).toHaveCount(1);

@@ -109,23 +109,62 @@ export function ResourceCard({ r, coverUrl, showEpisode = false }: { r: LibraryC
   );
 }
 
-/** A series in the Library list: one card for all its episodes, opening the
- *  episode list. */
-export function SeriesCard({ seriesId, name, count, coverUrl }: { seriesId?: string | null; name: string; count: number; coverUrl?: string }) {
+// The pale fill a grid tile's cover takes when it has no picture, one per type
+// (the closest existing tokens to the mockup's samples).
+const TYPE_FILL: Record<LibraryResourceType, string> = {
+  guide: K.limeLight, checklist: K.paleGreen, video: K.amberBg, link: "var(--sage-100)",
+};
+
+const TILE_CLASS = "flex h-full flex-col overflow-hidden rounded-[16px] bg-white active:scale-[0.99]";
+const TILE_STYLE = { border: "1px solid var(--sage-100)", color: K.forest } as const;
+const EYEBROW_CLASS = "truncate text-[11px] font-[700] uppercase tracking-[0.06em]";
+
+/** One resource in the Library's two-column grid (backlog CR9, Final-06):
+ *  the cover on top (or the type's pale color with its icon), the small vet
+ *  badge on it, TYPE · SUBJECT (its first subject), and the title. */
+export function ResourceTile({ r, coverUrl }: { r: LibraryCard; coverUrl?: string }) {
+  const { t } = useTranslation();
+  const eyebrow = [resourceTypeLabel(t, r.resource_type), r.topics[0] ? subjectLabel(t, r.topics[0]) : null].filter(Boolean).join(" · ");
+  return (
+    <li>
+      <Link to="/flock/library/$resourceId" params={{ resourceId: r.id }} data-resource={r.id} className={TILE_CLASS} style={TILE_STYLE}>
+        <span className="relative grid h-24 shrink-0 place-items-center overflow-hidden" style={{ background: TYPE_FILL[r.resource_type] }}>
+          {coverUrl
+            ? <img src={coverUrl} alt="" className="size-full object-cover" loading="lazy" />
+            : <ResourceTypeIcon type={r.resource_type} className="size-7" />}
+          {coverUrl && r.has_video && (
+            <span className="absolute inset-0 grid place-items-center" style={{ background: "rgba(18,41,31,.25)" }}>
+              <PlayCircle className="size-7 text-white" aria-hidden="true" />
+            </span>
+          )}
+          {r.vet_reviewed && (
+            <span data-testid="card-vet" className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-[700]" style={{ background: K.lime, color: K.forest }}>
+              <BadgeCheck className="size-3" aria-hidden="true" />{t("flock.library.vetShort", "Vet reviewed")}
+            </span>
+          )}
+        </span>
+        <span className="flex min-w-0 flex-col gap-1 px-3 pb-3 pt-2.5">
+          <span className={EYEBROW_CLASS} style={{ color: "var(--teal-on-cream)" }} data-testid="tile-eyebrow">{eyebrow}</span>
+          <span className="line-clamp-2 text-[15px] font-[700] leading-[1.25]">{r.title}</span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/** A series in the grid: one tile for all its episodes, opening the series page. */
+export function SeriesTile({ seriesId, name, count, coverUrl }: { seriesId?: string | null; name: string; count: number; coverUrl?: string }) {
   const { t } = useTranslation();
   return (
     <li>
-      <Link to="/flock/library/series" search={seriesId ? { id: seriesId } : { name }} data-series={name}
-        className="flex gap-3 rounded-[20px] bg-white p-3 active:scale-[0.99]" style={{ border: `1px solid ${K.line}`, color: K.forest }}>
-        <span className="relative grid size-[76px] shrink-0 place-items-center overflow-hidden rounded-[14px]" style={{ background: K.mist }}>
+      <Link to="/flock/library/series" search={seriesId ? { id: seriesId } : { name }} data-series={name} className={TILE_CLASS} style={TILE_STYLE}>
+        <span className="grid h-24 shrink-0 place-items-center overflow-hidden" style={{ background: TYPE_FILL.video }}>
           {coverUrl ? <img src={coverUrl} alt="" className="size-full object-cover" loading="lazy" data-testid="series-picture" /> : <Layers className="size-7" aria-hidden="true" />}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex items-center gap-1.5 text-[12.5px] font-[700] uppercase tracking-[0.04em]" style={{ color: K.moss }}>
-            <Layers className="size-3.5" aria-hidden="true" />{t("flock.library.series", "Series")}
-          </span>
-          <span className="text-[16px] font-[700] leading-[1.3]">{name}</span>
-          <span className="text-[14px]" style={{ color: K.ink }} data-testid="series-count">
+        <span className="flex min-w-0 flex-col gap-1 px-3 pb-3 pt-2.5">
+          <span className={EYEBROW_CLASS} style={{ color: "var(--teal-on-cream)" }}>{t("flock.library.series", "Series")}</span>
+          <span className="line-clamp-2 text-[15px] font-[700] leading-[1.25]">{name}</span>
+          <span className="text-[13px]" style={{ color: K.quiet }} data-testid="series-count">
             {t("flock.library.episodeCount", "{{count}} episodes", { count, defaultValue_one: "{{count}} episode" })}
           </span>
         </span>

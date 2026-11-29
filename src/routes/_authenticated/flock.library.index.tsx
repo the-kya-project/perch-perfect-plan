@@ -1,51 +1,53 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Library, Loader2, Search, Settings2 } from "lucide-react";
+import { Library, Loader2, Search, Settings2, SlidersHorizontal, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { K } from "@/components/kya";
 import { FlockBody, FlockHeader } from "@/components/FlockShell";
-import { FlockChips, FlockEmpty } from "@/components/flock/FlockChips";
-import { cardPicture, ResourceCard, SeriesCard, subjectLabel } from "@/components/flock/LibraryParts";
+import { FlockEmpty } from "@/components/flock/FlockChips";
+import { cardPicture, ResourceTile, SeriesTile, subjectLabel } from "@/components/flock/LibraryParts";
+import { filterTypeLabel, LibraryFiltersSheet, sortLine, type LibraryFilters } from "@/components/flock/LibraryFilters";
 import { useIsAdmin } from "@/lib/flockData";
 import { firstPicture, groupLibraryList, useLibraryFileUrls, useLibrarySearch, useLibraryVideos } from "@/lib/flockLibrary";
 import {
-  LIBRARY_SUBJECTS, LIBRARY_TYPES, pickOptional, pickQuery, resourceTypeFor,
-  type LibrarySubject, type LibraryType,
+  LIBRARY_FILTER_TYPES, LIBRARY_SORTS, LIBRARY_SUBJECTS, listParam, pickList, pickOptional, pickQuery, resourceTypeFor,
+  type LibraryFilterType, type LibrarySort, type LibrarySubject,
 } from "@/lib/flockNav";
 
-// Library: guides, checklists, videos and links (20261118120000_flock_library).
-// A search, then type and subject chips (a second tap on a subject clears it).
-// All three live in the URL so a filtered view can be shared or reloaded, and
-// each one is a query against the published resources. The episodes of a
-// series fold into one series card; series cards come first, in the order set
-// under Manage library, then everything else newest first. A card opens the
-// series page.
+type LibrarySearch = { type?: string; subject?: string; q?: string; sort?: LibrarySort };
+
+// Library: guides, checklists, videos and links (20261118120000_flock_library;
+// search and filters from backlog CR9, mockups Final-06 / Final-07). A search,
+// a Filters button opening the Filters sheet (several types and subjects, and
+// a sort), the active filters as removable chips, then a two-column grid.
+// Everything lives in the URL (?q=&type=guides,videos&subject=diet&sort=oldest)
+// so a filtered view can be shared or reloaded; old single values
+// (?type=videos&subject=diet) still read. A tile opens the resource or the
+// series page. The episodes of a series fold into one series tile; series
+// tiles come first, in the order set under Manage library → Series, then
+// everything else in the chosen sort.
 export const Route = createFileRoute("/_authenticated/flock/library/")({
-  validateSearch: (s: Record<string, unknown>): { type?: LibraryType; subject?: LibrarySubject; q?: string } => ({
-    type: pickOptional(s.type, LIBRARY_TYPES),
-    subject: pickOptional(s.subject, LIBRARY_SUBJECTS),
+  validateSearch: (s: Record<string, unknown>): LibrarySearch => ({
+    type: listParam(pickList(s.type, LIBRARY_FILTER_TYPES)),
+    subject: listParam(pickList(s.subject, LIBRARY_SUBJECTS)),
     q: pickQuery(s.q),
+    sort: (() => { const v = pickOptional(s.sort, LIBRARY_SORTS); return v === "newest" ? undefined : v; })(),
   }),
   component: FlockLibrary,
 });
-
-function typeLabel(t: TFunction, v: LibraryType): string {
-  switch (v) {
-    case "all": return t("flock.library.all", "All");
-    case "guides": return t("flock.library.guides", "Guides");
-    case "checklists": return t("flock.library.checklists", "Checklists");
-    case "videos": return t("flock.library.videos", "Videos");
-    case "links": return t("flock.library.links", "Links");
-  }
-}
 
 function FlockLibrary() {
   const { t } = useTranslation();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const inputId = useId();
-  const type: LibraryType = search.type ?? "all";
+  const filtersButton = useRef<HTMLButtonElement>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const types: LibraryFilterType[] = pickList(search.type, LIBRARY_FILTER_TYPES) ?? [];
+  const subjects: LibrarySubject[] = pickList(search.subject, LIBRARY_SUBJECTS) ?? [];
+  const sort: LibrarySort = search.sort ?? "newest";
+  const activeCount = types.length + subjects.length;
+
   // Typing stays local and reaches the URL a moment later, so every keystroke
   // doesn't rewrite the address.
   const [text, setText] = useState(search.q ?? "");
@@ -57,8 +59,21 @@ function FlockLibrary() {
     return () => clearTimeout(id);
   }, [text, search.q, navigate]);
 
+  const setFilters = (f: Partial<LibraryFilters>) => void navigate({
+    search: (prev) => ({
+      ...prev,
+      ...(f.types ? { type: listParam(f.types) } : {}),
+      ...(f.subjects ? { subject: listParam(f.subjects) } : {}),
+      ...(f.sort ? { sort: f.sort === "newest" ? undefined : f.sort } : {}),
+    }),
+    replace: true,
+  });
+  const closeSheet = () => { setSheetOpen(false); filtersButton.current?.focus(); };
+
   const { data: isAdmin } = useIsAdmin();
-  const { data: results, isLoading, isError, refetch } = useLibrarySearch({ q: search.q, type: resourceTypeFor(type), topic: search.subject });
+  const { data: results, isLoading, isError, refetch } = useLibrarySearch({
+    q: search.q, types: types.map((v) => resourceTypeFor(v)!), topics: subjects, sort,
+  });
   const { data: urls } = useLibraryFileUrls((results ?? []).flatMap((r) => [r.cover_path, r.series_cover_path, r.series_first_chapter_cover_path, r.series_first_episode_cover_path]));
   // Video thumbnails stand in for a missing cover photo, on a resource or on
   // the first episode of a series.
@@ -67,9 +82,14 @@ function FlockLibrary() {
     r.series_first_episode_has_video && !r.series_first_episode_cover_path ? r.series_first_episode_id : null,
   ]));
   const url = (p: string | null | undefined) => (p ? urls?.[p] : undefined);
-  const filtered = !!search.q || !!search.subject || type !== "all";
+  const filtered = !!search.q || activeCount > 0;
   const list = results ?? [];
   const items = groupLibraryList(list);
+
+  const chips = [
+    ...types.map((v) => ({ key: `type-${v}`, label: filterTypeLabel(t, v), remove: () => setFilters({ types: types.filter((x) => x !== v) }) })),
+    ...subjects.map((v) => ({ key: `subject-${v}`, label: subjectLabel(t, v), remove: () => setFilters({ subjects: subjects.filter((x) => x !== v) }) })),
+  ];
 
   return (
     <>
@@ -81,38 +101,59 @@ function FlockLibrary() {
             <Settings2 className="size-4" aria-hidden="true" />{t("flock.library.manage", "Manage library")}
           </Link>
         )}
-        <div role="search">
-          <label htmlFor={inputId} className="sr-only">{t("flock.library.searchLabel", "Search the library")}</label>
-          <div className="flex h-12 items-center gap-2 rounded-full bg-white px-[18px]" style={{ border: `2px solid ${K.line}` }}>
-            <Search className="size-5 shrink-0" style={{ color: K.quiet }} aria-hidden="true" />
-            <input
-              id={inputId}
-              type="search"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder={t("flock.library.searchPlaceholder", "Search the library")}
-              maxLength={100}
-              enterKeyHint="search"
-              className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none"
-              style={{ color: K.forest }}
-            />
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2.5">
+            <div role="search" className="min-w-0 flex-1">
+              <label htmlFor={inputId} className="sr-only">{t("flock.library.searchLabel", "Search the library")}</label>
+              <div className="flex h-12 items-center gap-2.5 rounded-full bg-white px-4" style={{ border: "1.5px solid #e1e8df" }}>
+                <Search className="size-[18px] shrink-0" style={{ color: K.quiet }} aria-hidden="true" />
+                <input
+                  id={inputId}
+                  type="search"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder={t("flock.library.searchPlaceholder", "Search the library")}
+                  maxLength={100}
+                  enterKeyHint="search"
+                  className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none"
+                  style={{ color: K.forest }}
+                />
+              </div>
+            </div>
+            <button ref={filtersButton} type="button" data-testid="library-filters-button" aria-haspopup="dialog"
+              aria-label={activeCount > 0
+                ? t("flock.library.filters.buttonOn", "Filters, {{n}} on", { n: activeCount })
+                : t("flock.library.filters.button", "Filters")}
+              onClick={() => setSheetOpen(true)}
+              className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full px-4 text-[15px] font-[600] text-white active:scale-[0.98]"
+              style={{ background: K.forest }}>
+              <SlidersHorizontal className="size-4" aria-hidden="true" />
+              {t("flock.library.filters.button", "Filters")}
+              {activeCount > 0 && (
+                <span data-testid="library-filters-count" aria-hidden="true"
+                  className="grid h-[22px] min-w-[22px] place-items-center rounded-full px-1.5 text-[12.5px] font-[700]"
+                  style={{ background: K.lime, color: K.forest }}>{activeCount}</span>
+              )}
+            </button>
           </div>
+          <p className="m-0 px-1 text-[13px]" style={{ color: K.quiet }} data-testid="library-sort-line">{sortLine(t, sort)}</p>
         </div>
-        <FlockChips
-          label={t("flock.library.typeAria", "Type")}
-          testId="library-type-chips"
-          options={LIBRARY_TYPES.map((v) => ({ value: v, label: typeLabel(t, v) }))}
-          value={type}
-          onChange={(v) => void navigate({ search: (prev) => ({ ...prev, type: !v || v === "all" ? undefined : v }), replace: true })}
-        />
-        <FlockChips
-          label={t("flock.library.subjectAria", "Subject")}
-          testId="library-subject-chips"
-          allowNone
-          options={LIBRARY_SUBJECTS.map((v) => ({ value: v, label: subjectLabel(t, v) }))}
-          value={search.subject}
-          onChange={(v) => void navigate({ search: (prev) => ({ ...prev, subject: v }), replace: true })}
-        />
+        {chips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2" data-testid="library-active-filters" aria-label={t("flock.library.filters.active", "Filters on")} role="group">
+            {chips.map((c) => (
+              <button key={c.key} type="button" onClick={c.remove} data-chip={c.key}
+                aria-label={t("flock.library.filters.remove", "Remove {{name}}", { name: c.label })}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full pl-3.5 pr-2.5 text-[14px] font-[600] active:scale-[0.98]"
+                style={{ background: K.limeLight, color: K.forest, border: `1.5px solid ${K.forest}` }}>
+                {c.label}<X className="size-3.5" strokeWidth={2.6} aria-hidden="true" />
+              </button>
+            ))}
+            <button type="button" data-testid="library-clear-filters" onClick={() => setFilters({ types: [], subjects: [] })}
+              className="h-9 px-2 text-[14px] font-[600]" style={{ color: K.moss }}>
+              {t("flock.library.filters.clear", "Clear all")}
+            </button>
+          </div>
+        )}
         {isLoading && !results
           ? <div className="grid min-h-[120px] place-items-center" role="status" aria-label={t("flock.library.loading", "Loading the library")}><Loader2 className="size-7 animate-spin" style={{ color: K.moss }} /></div>
           : isError && !results
@@ -124,16 +165,16 @@ function FlockLibrary() {
             )
             : list.length > 0
               ? (
-                <ul className="m-0 flex list-none flex-col gap-2.5 p-0" data-testid="library-results" aria-label={t("flock.library.results", "Library resources")}>
+                <ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0" data-testid="library-results" aria-label={t("flock.library.results", "Library resources")}>
                   {items.map((it) => it.kind === "series"
-                    ? <SeriesCard key={`series-${it.key}`} seriesId={it.seriesId} name={it.name} count={it.count}
+                    ? <SeriesTile key={`series-${it.key}`} seriesId={it.seriesId} name={it.name} count={it.count}
                         coverUrl={it.seriesId
                           // Series cover → first chapter's picture (its cover, else its first episode's) → first episode's.
                           ? firstPicture(url(it.first.series_cover_path), url(it.first.series_first_chapter_cover_path),
                               it.first.series_first_episode_id ? cardPicture({ id: it.first.series_first_episode_id, cover_path: it.first.series_first_episode_cover_path ?? null }, urls, videos) : undefined,
                               ...it.episodes.map((e) => cardPicture(e, urls, videos)))
                           : it.episodes.map((e) => cardPicture(e, urls, videos)).find(Boolean)} />
-                    : <ResourceCard key={it.resource.id} r={it.resource} coverUrl={cardPicture(it.resource, urls, videos)} />)}
+                    : <ResourceTile key={it.resource.id} r={it.resource} coverUrl={cardPicture(it.resource, urls, videos)} />)}
                 </ul>
               )
               : filtered
@@ -148,6 +189,14 @@ function FlockLibrary() {
                   </FlockEmpty>
                 )}
       </FlockBody>
+      {sheetOpen && (
+        <LibraryFiltersSheet
+          q={search.q}
+          initial={{ types, subjects, sort }}
+          onClose={closeSheet}
+          onApply={(f) => { setFilters(f); closeSheet(); }}
+        />
+      )}
     </>
   );
 }

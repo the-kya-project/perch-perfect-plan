@@ -19,8 +19,10 @@
 --   * narrows library_resources_episode_unique to resources with no series
 --     record (two chapters may each have an episode 1) and adds a unique index
 --     per series and chapter;
---   * recreates flock_library_search and flock_library_resource with the new
---     fields, same arguments and SECURITY INVOKER (RLS decides);
+--   * recreates flock_library_search, flock_library_search_many (the Library
+--     list since 20261129073000_flock_library_search_many) and
+--     flock_library_resource with the new fields, same arguments, sorting and
+--     SECURITY INVOKER (RLS decides);
 --   * adds flock_library_series_detail(series id);
 --   * replaces private.library_file_readable so a series or chapter cover is
 --     readable by exactly the people who can see that series or chapter;
@@ -279,6 +281,7 @@ $$;
 -- 4) Member reads (SECURITY INVOKER: RLS decides) --------------------------------------------
 
 drop function if exists public.flock_library_search(text, text, text, integer);
+drop function if exists public.flock_library_search_many(text, text[], text[], text);
 drop function if exists public.flock_library_resource(uuid);
 
 -- As before, plus the resource's series record: id, title, cover, display
@@ -344,6 +347,73 @@ as $$
   limit least(greatest(coalesce(p_limit, 100), 1), 200);
 $$;
 
+-- The Library list (several types and subjects, and a sort), with the same
+-- series fields as flock_library_search. Sorting and filters as in
+-- 20261129073000_flock_library_search_many.
+create or replace function public.flock_library_search_many(
+  p_q text default null, p_types text[] default null, p_topics text[] default null, p_sort text default 'newest'
+)
+returns table (
+  id uuid, title text, summary text, resource_type text, topics text[], species text[],
+  cover_path text, has_attachment boolean, vet_reviewed boolean, published_at timestamptz,
+  has_video boolean, series_name text, episode_number integer, series_count integer,
+  series_id uuid, chapter_id uuid, series_title text, series_cover_path text, series_sort_order integer,
+  series_first_chapter_cover_path text, series_first_episode_id uuid,
+  series_first_episode_cover_path text, series_first_episode_has_video boolean
+)
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select r.id, r.title, r.summary, r.resource_type, r.topics, r.species,
+         r.cover_path, r.attachment_path is not null, r.vet_reviewed, r.published_at,
+         r.video_ref is not null, r.series_name, r.episode_number,
+         case
+           when r.series_id is not null then (
+             select count(*)::integer from public.library_resources s
+             where s.status = 'published' and s.series_id = r.series_id)
+           when r.series_name is null then null
+           else (
+             select count(*)::integer from public.library_resources s
+             where s.status = 'published' and s.series_id is null and lower(s.series_name) = lower(r.series_name))
+         end,
+         r.series_id, r.chapter_id, se.title, se.cover_path, se.sort_order,
+         fc.cover_path, fe.id, fe.cover_path, fe.video_ref is not null
+  from public.library_resources r
+  left join public.library_series se on se.id = r.series_id
+  left join lateral (
+    select c.cover_path from public.library_chapters c
+    where c.series_id = r.series_id
+      and exists (select 1 from public.library_resources x where x.chapter_id = c.id and x.status = 'published')
+    order by c.sort_order, c.created_at, c.id limit 1
+  ) fc on r.series_id is not null
+  left join lateral (
+    select e.id, e.cover_path, e.video_ref from public.library_resources e
+    left join public.library_chapters c on c.id = e.chapter_id
+    where e.series_id = r.series_id and e.status = 'published'
+    order by (c.id is null), c.sort_order, c.created_at, e.episode_number nulls last, e.published_at, e.id limit 1
+  ) fe on r.series_id is not null
+  where r.status = 'published'
+    and (coalesce(cardinality(p_types), 0) = 0 or r.resource_type = any (p_types))
+    and (coalesce(cardinality(p_topics), 0) = 0 or r.topics && p_topics)
+    and not exists (
+      select 1
+      from regexp_split_to_table(btrim(coalesce(left(p_q, 100), '')), '[[:space:]]+') as w(word)
+      where w.word <> ''
+        and not (
+          concat_ws(' ', r.title, r.summary, r.body, r.series_name, array_to_string(r.species, ' '))
+          ilike '%' || replace(replace(replace(w.word, '\', '\\'), '%', '\%'), '_', '\_') || '%'
+        )
+    )
+  order by
+    case when p_sort = 'az' then lower(r.title) end asc,
+    case when p_sort = 'oldest' then r.published_at end asc,
+    case when coalesce(p_sort, 'newest') not in ('az', 'oldest') then r.published_at end desc,
+    r.id
+  limit 200;
+$$;
+
 create or replace function public.flock_library_resource(p_id uuid)
 returns table (
   id uuid, title text, summary text, body text, resource_type text, topics text[], species text[],
@@ -402,9 +472,11 @@ as $$
 $$;
 
 revoke all on function public.flock_library_search(text, text, text, integer) from public, anon;
+revoke all on function public.flock_library_search_many(text, text[], text[], text) from public, anon;
 revoke all on function public.flock_library_resource(uuid) from public, anon;
 revoke all on function public.flock_library_series_detail(uuid) from public, anon;
 grant execute on function public.flock_library_search(text, text, text, integer) to authenticated, service_role;
+grant execute on function public.flock_library_search_many(text, text[], text[], text) to authenticated, service_role;
 grant execute on function public.flock_library_resource(uuid) to authenticated, service_role;
 grant execute on function public.flock_library_series_detail(uuid) to authenticated, service_role;
 
