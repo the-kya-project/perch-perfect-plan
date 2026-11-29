@@ -29,10 +29,10 @@ export function canMakeJourneyCard(o: { kind: CardKind; isMine: boolean; compare
 }
 
 /** "echo-step-up-post.png": the bird (when shown) and the journey, letters and digits only. */
-export function cardFileName(parts: (string | null | undefined)[], size: CardSize): string {
+export function cardFileName(parts: (string | null | undefined)[], size: CardSize, ext: "png" | "mp4" = "png"): string {
   const slug = parts.filter(Boolean).join(" ").normalize("NFKD").replace(/[̀-ͯ]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
-  return `${slug || "journey"}-${size}.png`;
+  return `${slug || "journey"}-${size}.${ext}`;
 }
 
 export type CardText = {
@@ -117,19 +117,28 @@ function roundedRect(ctx: CanvasRenderingContext2D, r: Rect, radius: number) {
  *  (centred, tall ones keep a bit more of the top: DEFAULT_FRAMING); the
  *  Adjust framing screen can zoom and move it (cardFraming.ts). */
 function drawPhoto(ctx: CanvasRenderingContext2D, img: ImageBitmap | null, r: Rect, framing: Framing = DEFAULT_FRAMING) {
+  if (img) { drawCardPhoto(ctx, img, img.width, img.height, r, framing); return; }
   ctx.save();
   roundedRect(ctx, r, RADIUS);
   ctx.clip();
-  if (img) {
-    const placed = placePicture(img.width, img.height, r, framing);
-    ctx.drawImage(img, placed.x, placed.y, placed.w, placed.h);
-  } else {
+  {
     const g = ctx.createLinearGradient(r.x, r.y, r.x + r.w, r.y + r.h);
     g.addColorStop(0, "#3b5d4c");
     g.addColorStop(1, "#12291f");
     ctx.fillStyle = g;
     ctx.fillRect(r.x, r.y, r.w, r.h);
   }
+  ctx.restore();
+}
+
+/** Draw any picture (a photo, or a video frame for the card's video export)
+ *  into a photo frame: rounded corners, filled with this framing. */
+export function drawCardPhoto(ctx: CanvasRenderingContext2D, src: CanvasImageSource, srcW: number, srcH: number, r: Rect, framing: Framing = DEFAULT_FRAMING) {
+  ctx.save();
+  roundedRect(ctx, r, RADIUS);
+  ctx.clip();
+  const placed = placePicture(srcW, srcH, r, framing);
+  ctx.drawImage(src, placed.x, placed.y, placed.w, placed.h);
   ctx.restore();
 }
 
@@ -164,6 +173,15 @@ export async function measureJourneyCard(o: { kind: CardKind; size: CardSize; te
  *  (day one vs. now, oldest first); a missing one shows the forest gradient.
  *  `framing` zooms and moves a single photo (day one vs. now ignores it). */
 export async function renderJourneyCard(o: { kind: CardKind; size: CardSize; photos: (string | null | undefined)[]; text: CardText; framing?: Framing }): Promise<Blob> {
+  const { canvas } = await drawJourneyCard(o);
+  return await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(i18next.t("momentCardImage.renderFailed", "Couldn't render the card.")))), "image/png"),
+  );
+}
+
+/** The card drawn on a canvas, with where its photo frames are. The video
+ *  export draws it once (no photo) and puts each clip frame in the frame. */
+export async function drawJourneyCard(o: { kind: CardKind; size: CardSize; photos: (string | null | undefined)[]; text: CardText; framing?: Framing }): Promise<{ canvas: HTMLCanvasElement; layout: CardLayout }> {
   const { w: W, h: H } = CARD_SIZES[o.size];
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -212,8 +230,5 @@ export async function renderJourneyCard(o: { kind: CardKind; size: CardSize; pho
   ctx.fillStyle = LIME;
   ctx.font = `400 ${SMALL}px ${SANS}`;
   ctx.fillText(CARD_MARK, P, layout.markY);
-
-  return await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(i18next.t("momentCardImage.renderFailed", "Couldn't render the card.")))), "image/png"),
-  );
+  return { canvas, layout };
 }

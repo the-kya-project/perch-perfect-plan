@@ -87,7 +87,7 @@ const CSP = [
   "script-src 'self' 'unsafe-inline' https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://plausible.io",
   // If a host turns up in the `[csp-report]` logs, add it BEFORE flipping the
   // policy to enforce — that is what the observation window is for.
-  `connect-src 'self' ${SUPABASE_ORIGIN} https://*.videodelivery.net https://*.cloudflarestream.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://plausible.io`,
+  `connect-src 'self' ${SUPABASE_ORIGIN} https://videodelivery.net https://*.videodelivery.net https://*.cloudflarestream.com https://us.i.posthog.com https://eu.i.posthog.com https://us-assets.i.posthog.com https://plausible.io`,
   "frame-src 'self' https://*.videodelivery.net",
   "worker-src 'self' blob:",
   "manifest-src 'self'",

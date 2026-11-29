@@ -10,5 +10,12 @@ import duo from "./duo.config";
 export default defineConfig({
   ...duo,
   testMatch: /flock\.shell\.ts$/,
-  projects: [{ name: "flock", use: { browserName: "chromium" } }],
+  projects: [
+    { name: "flock", use: { browserName: "chromium" }, grepInvert: /@video/ },
+    // The share card's real video export (tests tagged @video) needs H.264 and
+    // AAC encoding through WebCodecs: WebKit has them on macOS; Chromium here
+    // has neither. Where WebKit can't encode either (Linux), the test skips
+    // and says why.
+    { name: "flock-video", use: { browserName: "webkit" }, grep: /@video/ },
+  ],
 });

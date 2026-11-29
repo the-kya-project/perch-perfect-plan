@@ -73,3 +73,33 @@ export const getShareCardStill = createServerFn({ method: "POST" })
       return null;
     }
   });
+
+/** The clip itself, for the card's video export (PR 3): a signed MP4 the phone
+ *  reads directly from Cloudflare. A clip's first MP4 takes Cloudflare a
+ *  little while to make, so this answers "preparing" with how far along it
+ *  is, and the screen asks again. Same checks as the stills: the key is looked
+ *  up again as the caller, and the clip must be bound to this bird. */
+export type ShareCardClip = { status: "ready"; url: string } | { status: "preparing"; percent: number } | { status: "unavailable" };
+export const getShareCardClip = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { shareCardBirdId: string; shareCardClip: string }) =>
+    z.object({ shareCardBirdId: z.string().uuid(), shareCardClip: z.string().max(80) }).parse(d),
+  )
+  .handler(async ({ data, context }): Promise<ShareCardClip> => {
+    if (!parseItemKey(data.shareCardClip)) return { status: "unavailable" };
+    const sb = (context as any).supabase;
+    const item = (await listShareCardItems(sb, data.shareCardBirdId)).find((r) => r.key === data.shareCardClip);
+    if (!item || !("cf" in item.file)) return { status: "unavailable" };
+    const uid = item.file.cf;
+    if (!(await boundClips(data.shareCardBirdId, [uid])).has(uid)) return { status: "unavailable" };
+    try {
+      const { ensureMp4Download, signedMp4Url, signPlaybackToken } = await import("@/lib/cloudflareStream.server");
+      const dl = await ensureMp4Download(uid);
+      if (dl.status === "error") return { status: "unavailable" };
+      if (dl.status !== "ready") return { status: "preparing", percent: dl.percent };
+      return { status: "ready", url: signedMp4Url(await signPlaybackToken(uid, 3600, { downloadable: true })) };
+    } catch (e: any) {
+      console.error(`[getShareCardClip] ${data.shareCardClip}: ${e?.message ?? e}`);
+      return { status: "unavailable" };
+    }
+  });
