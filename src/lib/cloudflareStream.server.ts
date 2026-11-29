@@ -197,12 +197,14 @@ export function signedMp4Url(token: string): string {
   return `https://videodelivery.net/${token}/downloads/default.mp4`;
 }
 
-/** Short-lived signed token for private playback of one video. */
-export async function signPlaybackToken(uid: string, ttlSeconds = 3600): Promise<string> {
+/** Short-lived signed token for private playback of one video. Tokens can't
+ *  fetch the MP4 download unless asked for as `downloadable` (Cloudflare
+ *  answers 403 otherwise); only the share card's video export asks for that. */
+export async function signPlaybackToken(uid: string, ttlSeconds = 3600, opts: { downloadable?: boolean } = {}): Promise<string> {
   const r = await cf(`/stream/${uid}/token`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ exp: Math.floor(Date.now() / 1000) + ttlSeconds }),
+    body: JSON.stringify({ exp: Math.floor(Date.now() / 1000) + ttlSeconds, ...(opts.downloadable ? { downloadable: true } : {}) }),
   });
   return r.token as string;
 }

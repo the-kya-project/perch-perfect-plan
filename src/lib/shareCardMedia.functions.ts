@@ -97,7 +97,7 @@ export const getShareCardClip = createServerFn({ method: "POST" })
       const dl = await ensureMp4Download(uid);
       if (dl.status === "error") return { status: "unavailable" };
       if (dl.status !== "ready") return { status: "preparing", percent: dl.percent };
-      return { status: "ready", url: signedMp4Url(await signPlaybackToken(uid, 3600)) };
+      return { status: "ready", url: signedMp4Url(await signPlaybackToken(uid, 3600, { downloadable: true })) };
     } catch (e: any) {
       console.error(`[getShareCardClip] ${data.shareCardClip}: ${e?.message ?? e}`);
       return { status: "unavailable" };

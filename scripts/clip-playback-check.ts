@@ -226,7 +226,7 @@ async function main() {
   for (let i = 0; dl.status === "inprogress" && i < 24; i++) { await new Promise((r) => setTimeout(r, 5_000)); dl = await ensureMp4Download(uid); }
   check("the clip's MP4 download is ready", dl.status === "ready", `${dl.status} ${dl.percent}%`);
   if (dl.status === "ready") {
-    const mp4 = await fetch(signedMp4Url(await signPlaybackToken(uid, 600)), { headers: { Origin: "https://app.thekyaproject.com", Range: "bytes=0-1023" } });
+    const mp4 = await fetch(signedMp4Url(await signPlaybackToken(uid, 600, { downloadable: true })), { headers: { Origin: "https://app.thekyaproject.com", Range: "bytes=0-1023" } });
     const head = new Uint8Array(await mp4.arrayBuffer());
     check("the signed MP4 answers a byte range (206)", mp4.status === 206, `HTTP ${mp4.status}`);
     check("the signed MP4 allows our site (CORS)", ["*", "https://app.thekyaproject.com"].includes(mp4.headers.get("access-control-allow-origin") ?? ""), `access-control-allow-origin: ${mp4.headers.get("access-control-allow-origin")}`);
