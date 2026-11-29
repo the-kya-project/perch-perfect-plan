@@ -83,6 +83,7 @@
     "test:flock-purge": "npx --yes vite-node scripts/flock-purge.test.ts",
     "test:today-card": "npx --yes vite-node scripts/today-card.test.ts",
     "test:share-card-media": "npx --yes vite-node scripts/share-card-media.test.ts",
+    "test:card-framing": "npx --yes vite-node scripts/card-framing.test.ts",
     "test:weather-cards": "npx --yes vite-node scripts/weather-cards.test.ts",
     "weather:postcodes": "npx --yes vite-node scripts/postcode-centroids.ts",
     "test:care-badges": "npx --yes vite-node scripts/care-badges.test.ts",
