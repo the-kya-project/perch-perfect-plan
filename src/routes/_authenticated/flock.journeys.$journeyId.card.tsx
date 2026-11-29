@@ -228,7 +228,7 @@ function ShareCard() {
           </div>
           {route === "share_sheet" && (
             <p className="m-0 text-[13px] leading-[1.45]" style={{ color: K.quiet }} data-testid="card-hint">
-              {t("flock.journeys.shareCard.saveHintIos", "Save to Photos opens the share sheet. Tap Save Image to add the card to your Photos.")}
+              {t("flock.journeys.shareCard.saveHintIos", "Tap Save Image in the menu that opens to add the card to your Photos.")}
             </p>
           )}
           {route === "download" && (

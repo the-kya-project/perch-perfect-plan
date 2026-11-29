@@ -1671,6 +1671,12 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: native Save to Photos plan
+- **Decision:** the plan recommends `@capacitor-community/media` for saving on both platforms over writing our own native code, because there's no engineer to maintain custom code. The Android trade-off is listed for Brittany to decide.
+- **Decision:** on iOS, Share stays the web share sheet (already fixed, works on old builds and for video). Only Android gets native sharing, through `@capacitor/share`.
+- **Decision:** cards go to the native side as a file written in chunks to the cache folder, not as one data URL, so long videos don't crash older Android phones.
+- **Decision:** proposed versions are iOS 1.3.0 (build 14) and Android versionCode 5 / versionName 1.3.0, so both apps show the same version.
+
 ### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Save to Photos
 - **Decision:** on a computer or Android browser the main button reads "Save image", not "Save to Photos", because it downloads the picture and there's no Photos app to save to.
 - **Decision:** after the iPhone share sheet closes, the app shows no "Saved" message: it can't tell whether Save Image or another option was picked. A line under the buttons says to tap Save Image instead. "Saved to your Photos." shows only when the app saved it itself (a native build, later) or for a download.
@@ -2445,6 +2451,10 @@ PRs waiting on Brittany, and exactly what each one needs.
 Format:
 
 ```
+### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Save to Photos (update, Nov 29)
+- **Copy:** approved by Brittany, with the helper line changed to "Tap Save Image in the menu that opens to add the card to your Photos." (done, Dutch to match). The iOS photo permission text is approved for the native build.
+- **Needs:** Brittany's iPhone test of the Vercel preview, then her word to merge. Separately, her approval of the native plan in `docs/share-card-save-to-photos.md`, including one decision: the recommended plugin saves Android cards in the app's own media folder, which Android deletes if the app is uninstalled. The other option is our own Android code, which means more to maintain.
+
 ### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Save to Photos
 - **Needs:** your review and OK to merge (the Moments page's share changes for everyone: on iPhone the sheet now shows the card as a photo with Save Image). A read of the new copy (English and Dutch, in the PR's table): "Save to Photos", "Save image", "Save to Photos opens the share sheet. Tap Save Image to add the card to your Photos.", and, for a later native build, "Saved to your Photos." and the "can't add photos yet" Settings steps. A yes or no on the native step (a photo-library plugin, new App Store and Play Store builds): `docs/share-card-save-to-photos.md`.
 

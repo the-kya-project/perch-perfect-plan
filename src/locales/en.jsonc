@@ -2490,7 +2490,7 @@
   "flock.journeys.shareCard.post": "Post",
   "flock.journeys.shareCard.saved": "The card is in your downloads, ready to post.",
   "flock.journeys.shareCard.savedPhotos": "Saved to your Photos.",
-  "flock.journeys.shareCard.saveHintIos": "Save to Photos opens the share sheet. Tap Save Image to add the card to your Photos.",
+  "flock.journeys.shareCard.saveHintIos": "Tap Save Image in the menu that opens to add the card to your Photos.",
   "flock.journeys.shareCard.saveImage": "Save image",
   "flock.journeys.shareCard.saveToPhotos": "Save to Photos",
   "flock.journeys.shareCard.share": "Share",

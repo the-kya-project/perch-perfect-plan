@@ -144,7 +144,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 - **Duplicate notifications with both the PWA and the store app installed.** Simplest fix: remove the PWA. Only write code if real users hit it.
 
 ### Native app
-- **Share cards: save straight to Photos.** Add a photo-library plugin (`@capacitor-community/media`), the iOS `NSPhotoLibraryAddUsageDescription` text and the Android permission, fill in `nativePhotoSaveAvailable` / `nativeSaveToPhotos` in `src/lib/shareFile.ts`, and ship new store builds. Also makes Share and save work in the Android app at all. Steps: `docs/share-card-save-to-photos.md`. Needs Brittany's yes first.
+- **Share cards: save straight to Photos (images and MP4) and share in the Android app.** Planned in `docs/share-card-save-to-photos.md`: `@capacitor-community/media`, `@capacitor/share` and `@capacitor/filesystem`; iOS "Add Photos Only" access; the web side turns on only in builds with the plugins; new App Store (1.3.0) and Play Store builds. **Needs Brittany:** approve the plan, decide on the Android uninstall trade-off, then do the archive and upload steps with help. Nothing installed yet.
 - **Deep links for email links.** The code is built. Still to do, in order:
   1. Android app-signing SHA-256 into `ANDROID_APP_SIGNING_SHA256`.
   2. Associated Domains on the Apple identifier, then regenerate the profiles.

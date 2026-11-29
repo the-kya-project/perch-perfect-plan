@@ -3557,7 +3557,7 @@ test.describe("share cards (admin, phone)", () => {
     await page.goto(`/flock/journeys/${id}/card?kind=moment&u=00000000-0000-4000-8000-000000009001`);
     await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
     await expect(page.getByTestId("card-save")).toHaveText("Save to Photos");
-    await expect(page.getByTestId("card-hint")).toHaveText("Save to Photos opens the share sheet. Tap Save Image to add the card to your Photos.");
+    await expect(page.getByTestId("card-hint")).toHaveText("Tap Save Image in the menu that opens to add the card to your Photos.");
     await page.getByTestId("card-save").click();
     await page.getByTestId("card-share").click();
     const shared = await page.evaluate(() => (window as unknown as { __shared: { keys: string[]; files: { name: string; type: string; size: number }[] }[] }).__shared);

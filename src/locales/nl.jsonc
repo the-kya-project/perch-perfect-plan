@@ -4937,8 +4937,8 @@
   "flock.journeys.shareCard.saved": "De kaart staat in je downloads, klaar om te plaatsen.",
   // Saved to your Photos.
   "flock.journeys.shareCard.savedPhotos": "Bewaard in je Foto's.",
-  // Save to Photos opens the share sheet. Tap Save Image to add the card to your Photos.
-  "flock.journeys.shareCard.saveHintIos": "Bewaar in Foto's opent het deelmenu. Tik op Bewaar afbeelding om de kaart aan je Foto's toe te voegen.",
+  // Tap Save Image in the menu that opens to add the card to your Photos.
+  "flock.journeys.shareCard.saveHintIos": "Tik in het menu dat opent op Bewaar afbeelding om de kaart aan je Foto's toe te voegen.",
   // Save image
   "flock.journeys.shareCard.saveImage": "Afbeelding bewaren",
   // Save to Photos

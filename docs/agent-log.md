@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-29 EST · Share cards: copy answers and the native Save to Photos plan (asked for by Brittany)
+- **Built:** Brittany approved the share card copy and changed one line. The line under the buttons on iPhone now reads "Tap Save Image in the menu that opens to add the card to your Photos." (Dutch to match). I also wrote the plan for the native build in `docs/share-card-save-to-photos.md`. The build would save images and videos straight to Photos on iPhone and Android, with only "Add Photos Only" access on iOS, and make Share work in the Android app. The web side turns on only in builds that have the plugins. The plan recommends `@capacitor-community/media`, `@capacitor/share` and `@capacitor/filesystem`, and lists the risks with our setup and every step Brittany does herself (Xcode archive, TestFlight, Play upload, version numbers). Nothing was installed and no native file was changed.
+- **PR:** [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) (same PR)
+- **Outcome:** Held: Brittany is testing the preview on her iPhone and will say when to merge. The native plan waits for her approval, including one decision: on Android, saved cards are deleted if the app is uninstalled.
+- **Problems:** none. The plugin details (versions, Capacitor 8 support, Swift Package Manager files, Android permissions, where Android saves) were checked from the published packages, not on a device.
+
 ### 2026-11-29 EST · Share cards: Save to Photos (asked for by Brittany, not a backlog item)
 - **Built:** on iPhone, the share card's share sheet showed the card as a "PNG Image" document with no Save Image, because the card's title was sent along with the picture. Now only the picture is sent, so the sheet shows a photo with Save Image. The share card screen has a main "Save to Photos" button with "Share" beside it, for Post and Story: on iPhone it opens the share sheet with a line saying to tap Save Image; on a computer or Android browser it reads "Save image" and downloads the picture. The save and share code now takes any file, so a video card can use it later. The care app's Moments cards had the same problem and are fixed too. Saving straight to Photos needs a native plugin and new store builds; that isn't in this PR, and the steps are in `docs/share-card-save-to-photos.md`.
 - **PR:** [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606)
