@@ -139,11 +139,12 @@ begin
   set local role authenticated;
   ok := ok and array(select x.id from public.flock_library_series('  KYA''S   story') x) = array[e1, e2];
   select * into r from public.flock_library_search(null, 'video', null, 100) where id = e2;
-  ok := ok and r.has_video and r.series_name = 'Kya''s story' and r.episode_number = 2 and r.series_count = 2;
+  -- Each episode keeps its own spelling (e2 was saved as "kya's story"); any spelling counts as the same series.
+  ok := ok and r.has_video and r.series_name = 'kya''s story' and r.episode_number = 2 and r.series_count = 2;
   select * into r from public.flock_library_search(null, 'guide', null, 100) where id = g;
   ok := ok and not r.has_video and r.series_name is null and r.series_count is null;
   select * into r from public.flock_library_resource(e2);
-  ok := ok and r.has_video and r.series_name = 'Kya''s story' and r.episode_number = 2;
+  ok := ok and r.has_video and r.series_name = 'kya''s story' and r.episode_number = 2;
   ok := ok and (select count(*) from public.flock_library_search('kya''s story', null, null, 100)) = 2;
   select count(*) into n from public.flock_library_resource(e3); ok := ok and n = 0;
   reset role;
