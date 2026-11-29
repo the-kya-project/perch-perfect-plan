@@ -15,7 +15,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { LIBRARY_VIDEO_MAX_BYTES, LIBRARY_VIDEO_MAX_SECONDS } from "@/lib/flockLibraryRules";
+import { LIBRARY_VIDEO_MAX_BYTES, LIBRARY_VIDEO_MAX_SECONDS, thumbnailAt, thumbSeconds } from "@/lib/flockLibraryRules";
 
 /** A library video for the screen. `ready`: signed player, thumbnail and HLS
  *  links, and its shape when known. `processing`: Cloudflare is still
@@ -34,8 +34,10 @@ async function assertAdmin(callerSb: any): Promise<void> {
 }
 
 /** One video's state, signed when it's ready. `id` is whatever the caller
- *  keys it by (a resource id, or the uid for an unsaved upload). */
-async function describe(id: string, uid: string): Promise<LibraryVideo> {
+ *  keys it by (a resource id, or the uid for an unsaved upload). The picture
+ *  comes from `thumbAt` seconds in (the admin's choice, else 3 s), never past
+ *  the end. */
+async function describe(id: string, uid: string, thumbAt: number | null = null): Promise<LibraryVideo> {
   const { getVideoStatus, signPlaybackToken, signedClipUrls } = await import("@/lib/cloudflareStream.server");
   let width: number | null = null, height: number | null = null, seconds: number | null = null;
   try {
@@ -53,7 +55,8 @@ async function describe(id: string, uid: string): Promise<LibraryVideo> {
   try {
     const token = await signPlaybackToken(uid, TTL);
     const urls = signedClipUrls(token);
-    return { id, status: "ready", ...urls, thumbnail: urls.thumbnail.replace("height=480", "height=720"), width, height, seconds };
+    const thumbnail = thumbnailAt(urls.thumbnail.replace("height=480", "height=720"), thumbSeconds(thumbAt, seconds));
+    return { id, status: "ready", ...urls, thumbnail, width, height, seconds };
   } catch (e: any) {
     console.error(`[libraryVideo] sign ${uid}: ${e?.message ?? e}`);
     return { id, status: "failed" };
@@ -90,12 +93,12 @@ export const getLibraryVideos = createServerFn({ method: "POST" })
   .inputValidator((d: { ids: string[] }) => z.object({ ids: z.array(z.string().uuid()).min(1).max(200) }).parse(d))
   .handler(async ({ data, context }): Promise<LibraryVideo[]> => {
     const { data: rows, error } = await (context as any).supabase
-      .from("library_resources").select("id, video_ref").in("id", data.ids).not("video_ref", "is", null);
+      .from("library_resources").select("id, video_ref, video_thumb_seconds").in("id", data.ids).not("video_ref", "is", null);
     if (error) throw new Error("Not found.");
-    const refs = ((rows ?? []) as { id: string; video_ref: string }[])
-      .map((r) => ({ id: r.id, uid: REF_RE.exec(r.video_ref)?.[1] }))
-      .filter((r): r is { id: string; uid: string } => !!r.uid);
-    return Promise.all(refs.map((r) => describe(r.id, r.uid)));
+    const refs = ((rows ?? []) as { id: string; video_ref: string; video_thumb_seconds: number | string | null }[])
+      .map((r) => ({ id: r.id, uid: REF_RE.exec(r.video_ref)?.[1], at: r.video_thumb_seconds == null ? null : Number(r.video_thumb_seconds) }))
+      .filter((r): r is { id: string; uid: string; at: number | null } => !!r.uid);
+    return Promise.all(refs.map((r) => describe(r.id, r.uid, r.at)));
   });
 
 /** An admin's own upload that may not be saved on a resource yet (the
