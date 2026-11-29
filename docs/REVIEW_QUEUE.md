@@ -2473,6 +2473,9 @@ Format:
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
 
+### [#613](https://github.com/the-kya-project/perch-perfect-plan/pull/613) · 1.21 No card until the free months end, and 1.22 membership in the apps
+- **Needs:** a read of the draft English wording in backlog 1.21: the rescue and gift reminder cards, the grace banners (the founder one is new), the paused screen, the card-step line, the reminder email you'd send from Brevo, and the phone line before 1.22. Dutch comes later. Then your OK to merge. Your Nov 29 answers are in 1.21, 1.22 is the new in-app build, and decision 16 in `docs/flock/payments-plan.md` now says founders get 7 days' grace. Docs only.
+
 ### [#602](https://github.com/the-kya-project/perch-perfect-plan/pull/602) · CR8 Save a post to the bird's moments
 - **Needs:** your OK to merge. It adds one nullable column, `moments.flock_post_id` (plus a unique index on it), to the care table `moments`; merging applies that to production. Nothing existing changes: no policy, grant or data, and every current moment keeps the column empty. The backlog also asks for a look at the Moments page as a free account: it reads only the columns it always did, so it should look the same; the Free-user regression covers sign-in, Home and the bird flows but doesn't open Moments, so that look is yours. Every check passed, but "Supabase Preview" skipped this PR, so the migration was validated only by the Database checks job (fresh database, new check passing).
 - **New copy (not merged yet):** "Save to {{bird}}'s moments too" (the checkbox), "Saved to {{bird}}'s moments" (a line under your own post on its page, linking to the bird's Moments), "Your post is up. We couldn't save it to {{bird}}'s moments." (if the save fails). English only; Dutch is CR14.
