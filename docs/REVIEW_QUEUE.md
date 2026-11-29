@@ -1671,6 +1671,13 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618) · Share card video
+- **Decision:** Video is on by default when the card uses a clip; Picture is one tap away.
+- **Decision:** after a long export, Safari may refuse the share sheet without a fresh tap, so the finished video is kept for exactly the current settings and "Your video is ready." asks for one more tap (new copy, flagged).
+- **Decision:** record clips are read from Cloudflare's MP4 download, asked for on first use and polled every 3 s for up to 3 minutes ("Getting the clip ready…", existing copy), instead of from HLS.
+- **Decision:** Baseline H.264 is tried before Main and High (WebKit stalled on High; Baseline plays everywhere).
+- **Decision:** the clip-preview badge shows "▶ 0:12" with no "sound on" text, to avoid new copy.
+
 ### [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615) · 1.21 and 1.22 Copy approved (Nov 29)
 - **Recorded:** Brittany approved round 2 of the billing copy, including the four word choices as written: "free time", "Pick a plan", "Paused" and "Continue with Apple". The copy deck is marked approved.
 - **Recorded:** Brittany said the card-free 14-day trial "structure works". 6f in the payments plan and the App Store setup in 1.22 now say: no Stripe or Apple trial; 14 days of access on our side with no card, then the reminder, grace week and pause.
@@ -2489,6 +2496,9 @@ PRs waiting on Brittany, and exactly what each one needs.
 Format:
 
 ```
+### [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618) · Share card customization PR 3: save as a video
+- **Needs:** Brittany's review, then testing in production on her iPhone (and an Android phone if possible). Provisional copy: "Picture", "Video", "Clip sound", "Videos use up to 30 seconds of the clip.", "Start at {{time}}", "Making your video… {{percent}}%", "Keep this screen open while it finishes.", "Cancel", "We couldn't make the video. Try again, or save it as a picture.", and the new **"Your video is ready."** (not in section 7). Also: confirm Cloudflare doesn't charge extra for MP4 downloads.
+
 ### [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617) · Share card customization PR 2: adjust framing
 - **Needs:** Brittany's review, after #616 (this PR is built on it). The provisional copy: "Adjust framing", "Move and zoom so {{name}} isn't cut off", "Drag to move, pinch to zoom", "Zoom", "Reset", "Done", "Post and Story each keep their own framing.". Check pinch-to-zoom on her iPhone.
 
