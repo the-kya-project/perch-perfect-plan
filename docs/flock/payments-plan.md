@@ -273,7 +273,7 @@ Every PR follows the Flock safety rules: database changes are additive only (any
    - 6b. **Deleting a post keeps it hidden for 180 days** (legal draft D10): backlog 1.3.
    - 6c. **Removed content and reports deleted after 180 days** (legal draft D9): backlog 1.4.
    - 6d. **Kya's Crew** (backlog 1.15): `crew_monthly` / `crew_annual` (an `entitlements` check change, which needs Brittany's approval), counted by `is_flock_member()`, 25% giving, no trial (sponsored seats aren't tracked: Brittany, Nov 23, 2026); Stripe and App Store products.
-   - 6f. **14-day free trial** after the free season, for new subscribers only.
+   - 6f. **14-day free trial** after the free season, for new members only. **Card-free** (Brittany, Nov 29, 2026): a server-side row like the free-season one gives 14 days of access with no card or Apple purchase. Then the 1.23 reminder, grace week and pause apply. There is no Stripe or Apple trial. Copy: "Try it free for 14 days. No card needed." (`docs/flock/specs/app-billing-copy.md`).
    - 6g. **Cancel online** in Membership and billing.
    - 6h. **Yearly renewal reminder** list for Brittany to send (ask the lawyer whether a reminder sent by hand meets California's automatic renewal law).
 7. **iOS:** native plugin build (`@revenuecat/purchases-capacitor`, guarded by `nativePluginAvailable("Purchases")`), RevenueCat webhook and `syncMyPurchases`, the iOS paywall inside `/flock`, and account deletion and settings text for subscriptions. Ship the plugin build early enough that most people have it before payments go live.
