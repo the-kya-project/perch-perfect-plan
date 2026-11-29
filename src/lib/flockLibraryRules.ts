@@ -261,9 +261,10 @@ export function nextSortOrder(list: readonly { sort_order: number }[]): number {
 
 // ---- Cover focus points (20261129160000_flock_library_cover_focus) -----------------------
 
-/** A picture to show, with the spot to keep in view when it's cropped (CSS
- *  object-position). */
-export type LibraryPic = { url: string; position: string };
+/** A picture to show, with the spot to keep in view when it's cropped: x, y
+ *  0–100 (50, 50 = the middle), and the plain CSS position to start from
+ *  before the photo's size is known (FocusImg then centres the spot). */
+export type LibraryPic = { url: string; position: string; x: number; y: number };
 
 const clampPct = (v: number) => Math.min(100, Math.max(0, Math.round(v)));
 
@@ -275,7 +276,27 @@ export function focusPosition(x?: number | null, y?: number | null): string {
 
 /** A picture from a signed URL and its focus point (none: nothing). */
 export function pic(url: string | null | undefined, x?: number | null, y?: number | null): LibraryPic | undefined {
-  return url ? { url, position: focusPosition(x, y) } : undefined;
+  const ok = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
+  return url ? { url, position: focusPosition(x, y), x: ok(x) ? clampPct(x) : 50, y: ok(y) ? clampPct(y) : 50 } : undefined;
+}
+
+/** The CSS object-position that puts a focus point in the middle of a frame
+ *  the photo fills (object-cover), stopping at the photo's edges so the frame
+ *  never shows past them. Plain CSS percentages instead line the point up at
+ *  the same relative place in the frame, which in a short, wide frame (the
+ *  Library's tiles) pushes a face near the top against the edge and cuts it.
+ *  Sizes in any unit; unknown sizes give the plain position. */
+export function centredPosition(x: number | null | undefined, y: number | null | undefined, imgW: number, imgH: number, boxW: number, boxH: number): string {
+  if (!(imgW > 0 && imgH > 0 && boxW > 0 && boxH > 0)) return focusPosition(x, y);
+  const scale = Math.max(boxW / imgW, boxH / imgH);
+  const axis = (f: number | null | undefined, size: number, box: number) => {
+    const spare = size * scale - box;
+    if (spare < 0.5) return 50;
+    const want = ((typeof f === "number" && Number.isFinite(f) ? clampPct(f) : 50) / 100) * size * scale - box / 2;
+    return (Math.min(spare, Math.max(0, want)) / spare) * 100;
+  };
+  const r = (v: number) => Math.round(v * 10) / 10;
+  return `${r(axis(x, imgW, boxW))}% ${r(axis(y, imgH, boxH))}%`;
 }
 
 /** The first picture there is (the fallbacks, in order). */

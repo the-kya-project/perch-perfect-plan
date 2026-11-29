@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { K, KyaHeading } from "@/components/kya";
 import { FlockEmpty } from "@/components/flock/FlockChips";
 import { FlockSubPage } from "@/components/flock/FlockSubPage";
-import { cardPicture, ChapterHeader, ResourceCard } from "@/components/flock/LibraryParts";
+import { cardPicture, ChapterHeader, FocusImg, ResourceCard } from "@/components/flock/LibraryParts";
 import {
   firstPic, pic, seriesSections, useLibraryFileUrls, useLibrarySeriesDetail, useLibrarySeriesIdByName, useLibraryVideos,
 } from "@/lib/flockLibrary";
@@ -57,7 +57,7 @@ function LibrarySeriesPage() {
         : series && episodes.length > 0
           ? (
             <div className="flex flex-col gap-3" data-testid="library-series">
-              {hero && <img src={hero.url} alt="" className="max-h-[260px] w-full rounded-[20px] object-cover" style={{ objectPosition: hero.position }} data-testid="series-hero" />}
+              {hero && <FocusImg url={hero.url} x={hero.x} y={hero.y} className="max-h-[260px] w-full rounded-[20px] object-cover" testId="series-hero" />}
               <span className="flex items-center gap-1.5 text-[13px] font-[700] uppercase tracking-[0.04em]" style={{ color: K.moss }}>
                 <Layers className="size-4" aria-hidden="true" />{t("flock.library.series", "Series")}
               </span>

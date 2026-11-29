@@ -4119,27 +4119,47 @@ test.describe("the library (admin, phone)", () => {
     await context.close();
   });
 
+  /** Where a cover's focus point lands in its frame, as fractions of the
+   *  frame's width and height (0.5, 0.5 = the middle), from the photo's real
+   *  size, the frame's size and the object-position the page applied. */
+  const focusLanding = (img: ReturnType<Page["locator"]>) => img.evaluate((el: HTMLImageElement) => {
+    const [fx, fy] = (el.dataset.focus ?? "50,50").split(",").map(Number);
+    const r = el.getBoundingClientRect();
+    const scale = Math.max(r.width / el.naturalWidth, r.height / el.naturalHeight);
+    const sw = el.naturalWidth * scale, sh = el.naturalHeight * scale;
+    const [px, py] = getComputedStyle(el).objectPosition.split(" ").map((v) => parseFloat(v) / 100);
+    return { x: (px * (r.width - sw) + (fx / 100) * sw) / r.width, y: (py * (r.height - sh) + (fy / 100) * sh) / r.height };
+  });
+
   test("cover focus: tap the photo to choose what stays in view; members see it in every crop", async ({ browser, baseURL }) => {
     const { context, page } = await open(browser, baseURL!, { admin: true });
     const SERIES = "00000000-0000-4000-8000-0000000099b1";
     const lib = await mockLibrary(context, [
       { id: "00000000-0000-4000-8000-0000000099a1", title: "Kya's fear of the dark", summary: "Night light.", resource_type: "guide", topics: ["training"],
         series_id: SERIES, episode_number: 1, status: "published", published_at: "2026-11-22T12:00:00Z" },
-    ], { series: [{ id: SERIES, title: "Kya's journey", sort_order: 1, cover_path: "covers/00000000-0000-4000-8000-00000000c0f1.jpg", cover_focus_x: 50, cover_focus_y: 15 }] });
-    // Members: the series tile and the series page keep the chosen spot.
+    ], { series: [{ id: SERIES, title: "Kya's journey", sort_order: 1, cover_path: "covers/00000000-0000-4000-8000-00000000c0f1.jpg", cover_focus_x: 50, cover_focus_y: 40 }] });
+    // Members: the chosen spot sits in the middle of the Library's short, wide
+    // tile (plain CSS would leave it at 40% of the frame), and of the series header.
     await page.goto("/flock/library");
-    await expect(page.getByTestId("series-picture")).toHaveCSS("object-position", "50% 15%");
+    const tile = page.getByTestId("series-picture");
+    await expect(tile).toHaveAttribute("data-focus", "50,40");
+    // The photo fills its frame exactly (it used to render at its own height
+    // and be clipped in the middle, so no focus point could move it).
+    const fit = await tile.evaluate((el) => ({ img: el.getBoundingClientRect().height, frame: el.parentElement!.getBoundingClientRect().height }));
+    expect(Math.abs(fit.img - fit.frame)).toBeLessThan(1);
+    await expect.poll(async () => Math.round((await focusLanding(tile)).y * 100)).toBe(50);
     await page.locator("[data-series]").click();
-    await expect(page.getByTestId("series-hero")).toHaveCSS("object-position", "50% 15%");
+    await expect.poll(async () => Math.round((await focusLanding(page.getByTestId("series-hero"))).y * 100)).toBe(50);
     // Admin: the picker shows the saved point; a tap moves it, and the previews follow.
     await page.goto(`/admin/library/series/${SERIES}`);
     const focus = page.getByTestId("series-focus");
-    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "50,15");
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "50,40");
     await focus.getByTestId("series-focus-photo").scrollIntoViewIfNeeded();
     const box = (await focus.getByTestId("series-focus-photo").boundingBox())!;
     await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.75);
     await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "25,75");
-    await expect(focus.getByTestId("series-focus-preview")).toHaveCSS("object-position", "25% 75%");
+    // Low in the photo: the preview tile shows as low as it can go, never past the photo's edge.
+    await expect(focus.getByTestId("series-focus-preview")).toHaveCSS("object-position", "50% 100%");
     // Arrow keys nudge it too.
     await focus.getByTestId("series-focus-photo").focus();
     await page.keyboard.press("ArrowUp");

@@ -6,14 +6,14 @@ import { useTranslation } from "react-i18next";
 import { K, KyaBackRow, KyaBody, KyaField, KyaHeader, KyaPage, KyaPrimaryButton, KyaSecondaryButton, KyaSwitch, KyaTitle } from "@/components/kya";
 import { AdminOnly } from "@/components/flock/AdminOnly";
 import { FocusPicker } from "@/components/flock/LibraryAdminParts";
-import { ResourceView, resourceTypeLabel, subjectLabel } from "@/components/flock/LibraryParts";
+import { FocusImg, ResourceView, resourceTypeLabel, subjectLabel } from "@/components/flock/LibraryParts";
 import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
 import { useIsAdmin } from "@/lib/flockData";
 import {
   deleteResource, emptyDraft, episodeFromText, LibraryFileError, normalizeUrl, publishProblems, readVideoSeconds, removeLibraryFiles,
   removeLibraryVideos, saveResource, speciesFromText, uploadLibraryVideo, UploadCancelled, videoFileProblem,
   libraryKeys, uploadCover, uploadPdf, useAdminResource, useAdminSeries, useInvalidateLibrary, useLibraryFileUrls, useLibraryUploadStatus,
-  clockTime, focusPosition, thumbnailAt, thumbSeconds,
+  clockTime, thumbnailAt, thumbSeconds,
   type LibraryStatus, type LibraryVideo, type PublishProblem, type ResourceDraft, type VideoFileProblem,
 } from "@/lib/flockLibrary";
 import { LIBRARY_RESOURCE_TYPES, LIBRARY_SUBJECTS } from "@/lib/flockNav";
@@ -447,8 +447,8 @@ function Editor({ initial, onCreated }: { initial: ResourceDraft; onCreated: (d:
                     onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void pick("pdf", f); }} />
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center gap-3 rounded-[16px] bg-white p-3">
-                      <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-[12px]" style={{ background: K.mist, color: K.forest }}>
-                        {d.cover_path && urls?.[d.cover_path] ? <img src={urls[d.cover_path]} alt="" className="size-full object-cover" style={{ objectPosition: focusPosition(d.cover_focus_x, d.cover_focus_y) }} /> : <Camera className="size-5" aria-hidden="true" />}
+                      <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-[12px]" style={{ background: K.mist, color: K.forest }}>
+                        {d.cover_path && urls?.[d.cover_path] ? <FocusImg url={urls[d.cover_path]} x={d.cover_focus_x} y={d.cover_focus_y} className="absolute inset-0 size-full object-cover" /> : <Camera className="size-5" aria-hidden="true" />}
                       </span>
                       <span className="flex-1 text-[14.5px] font-[700]" style={{ color: K.forest }}>
                         {busy === "cover" ? t("flock.libraryAdmin.uploading", "Uploading…") : d.cover_path ? t("flock.libraryAdmin.coverAdded", "Cover photo added") : t("flock.libraryAdmin.noCover", "No cover photo")}
