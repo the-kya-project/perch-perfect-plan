@@ -7,7 +7,7 @@ import { AdminOnly } from "@/components/flock/AdminOnly";
 import { OrderButtons } from "@/components/flock/LibraryAdminParts";
 import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
 import { useIsAdmin } from "@/lib/flockData";
-import { moveLibraryItem, useAdminLibrary, useAdminSeries, useInvalidateLibrary, useLibraryFileUrls } from "@/lib/flockLibrary";
+import { focusPosition, moveLibraryItem, useAdminLibrary, useAdminSeries, useInvalidateLibrary, useLibraryFileUrls } from "@/lib/flockLibrary";
 
 // Series under Manage library (20261129120000_flock_library_series_chapters):
 // every series in display order (the order its cards take in the Library),
@@ -78,7 +78,7 @@ function AdminSeriesList() {
                       <li key={s.id} className="flex items-center gap-2 rounded-[16px] bg-white px-3 py-2.5" data-series-id={s.id}>
                         <Link to="/admin/library/series/$seriesId" params={{ seriesId: s.id }} className="flex min-w-0 flex-1 items-center gap-3" style={{ color: K.forest }}>
                           <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-[12px]" style={{ background: K.mist }}>
-                            {cover ? <img src={cover} alt="" className="size-full object-cover" /> : <Layers className="size-5" aria-hidden="true" />}
+                            {cover ? <img src={cover} alt="" className="size-full object-cover" style={{ objectPosition: focusPosition(s.cover_focus_x, s.cover_focus_y) }} /> : <Layers className="size-5" aria-hidden="true" />}
                           </span>
                           <span className="flex min-w-0 flex-1 flex-col">
                             <span className="truncate text-[15px] font-[700]" data-testid="admin-series-title">{s.title}</span>

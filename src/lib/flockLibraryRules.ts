@@ -258,3 +258,40 @@ export function moveInOrder<T extends Ordered>(list: readonly T[], id: string, d
 export function nextSortOrder(list: readonly { sort_order: number }[]): number {
   return list.reduce((m, x) => Math.max(m, x.sort_order), 0) + 1;
 }
+
+// ---- Cover focus points (20261129160000_flock_library_cover_focus) -----------------------
+
+/** A picture to show, with the spot to keep in view when it's cropped (CSS
+ *  object-position). */
+export type LibraryPic = { url: string; position: string };
+
+const clampPct = (v: number) => Math.min(100, Math.max(0, Math.round(v)));
+
+/** "50% 20%" for a focus point; the middle when it isn't set. */
+export function focusPosition(x?: number | null, y?: number | null): string {
+  const ok = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
+  return `${ok(x) ? clampPct(x) : 50}% ${ok(y) ? clampPct(y) : 50}%`;
+}
+
+/** A picture from a signed URL and its focus point (none: nothing). */
+export function pic(url: string | null | undefined, x?: number | null, y?: number | null): LibraryPic | undefined {
+  return url ? { url, position: focusPosition(x, y) } : undefined;
+}
+
+/** The first picture there is (the fallbacks, in order). */
+export function firstPic(...pics: (LibraryPic | null | undefined)[]): LibraryPic | undefined {
+  return pics.find((p): p is LibraryPic => !!p && p.url.length > 0);
+}
+
+/** Where a tap landed on the photo, as a focus point (0–100 across and down). */
+export function focusFromPoint(rect: { left: number; top: number; width: number; height: number }, clientX: number, clientY: number): { x: number; y: number } {
+  return {
+    x: rect.width > 0 ? clampPct(((clientX - rect.left) / rect.width) * 100) : 50,
+    y: rect.height > 0 ? clampPct(((clientY - rect.top) / rect.height) * 100) : 50,
+  };
+}
+
+/** An arrow key's nudge: 5 points (1 with Shift), never past an edge. */
+export function nudgeFocus(v: number | null | undefined, delta: number): number {
+  return clampPct((typeof v === "number" ? v : 50) + delta);
+}

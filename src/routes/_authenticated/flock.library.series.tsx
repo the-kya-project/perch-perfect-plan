@@ -7,7 +7,7 @@ import { FlockEmpty } from "@/components/flock/FlockChips";
 import { FlockSubPage } from "@/components/flock/FlockSubPage";
 import { cardPicture, ChapterHeader, ResourceCard } from "@/components/flock/LibraryParts";
 import {
-  firstPicture, seriesSections, useLibraryFileUrls, useLibrarySeriesDetail, useLibrarySeriesIdByName, useLibraryVideos,
+  firstPic, pic, seriesSections, useLibraryFileUrls, useLibrarySeriesDetail, useLibrarySeriesIdByName, useLibraryVideos,
 } from "@/lib/flockLibrary";
 
 // One series in the Library (20261129120000_flock_library_series_chapters):
@@ -43,8 +43,10 @@ function LibrarySeriesPage() {
   const { data: urls } = useLibraryFileUrls([series?.cover_path, ...chapters.map((c) => c.cover_path), ...episodes.map((e) => e.cover_path)]);
   const { data: videos } = useLibraryVideos(episodes.filter((e) => e.has_video && !e.cover_path).map((e) => e.id));
   const url = (p: string | null | undefined) => (p ? urls?.[p] : undefined);
-  const sectionPicture = (i: number) => sections[i] && firstPicture(url(sections[i].chapter?.cover_path), cardPicture(sections[i].episodes[0], urls, videos));
-  const hero = series && firstPicture(url(series.cover_path), sectionPicture(0));
+  const sectionPicture = (i: number) => sections[i] && firstPic(
+    pic(url(sections[i].chapter?.cover_path), sections[i].chapter?.cover_focus_x, sections[i].chapter?.cover_focus_y),
+    cardPicture(sections[i].episodes[0], urls, videos));
+  const hero = series && firstPic(pic(url(series.cover_path), series.cover_focus_x, series.cover_focus_y), sectionPicture(0));
   const waiting = (isLoading && !!id) || (!id && !!name && (byName.isLoading || !!byName.data));
   let chapterN = 0;
 
@@ -55,7 +57,7 @@ function LibrarySeriesPage() {
         : series && episodes.length > 0
           ? (
             <div className="flex flex-col gap-3" data-testid="library-series">
-              {hero && <img src={hero} alt="" className="max-h-[260px] w-full rounded-[20px] object-cover" data-testid="series-hero" />}
+              {hero && <img src={hero.url} alt="" className="max-h-[260px] w-full rounded-[20px] object-cover" style={{ objectPosition: hero.position }} data-testid="series-hero" />}
               <span className="flex items-center gap-1.5 text-[13px] font-[700] uppercase tracking-[0.04em]" style={{ color: K.moss }}>
                 <Layers className="size-4" aria-hidden="true" />{t("flock.library.series", "Series")}
               </span>
@@ -72,9 +74,9 @@ function LibrarySeriesPage() {
                 const showHeader = !!sec.chapter || sections.length > 1;
                 return (
                   <Fragment key={sec.chapter?.id ?? "loose"}>
-                    {showHeader && <ChapterHeader chapter={sec.chapter} n={chapterN} pictureUrl={sectionPicture(i)} />}
+                    {showHeader && <ChapterHeader chapter={sec.chapter} n={chapterN} picture={sectionPicture(i)} />}
                     <ul className="m-0 flex list-none flex-col gap-2.5 p-0" aria-label={sec.chapter?.title ?? t("flock.library.episodes", "Episodes")}>
-                      {sec.episodes.map((e) => <ResourceCard key={e.id} r={e} coverUrl={cardPicture(e, urls, videos)} showEpisode />)}
+                      {sec.episodes.map((e) => <ResourceCard key={e.id} r={e} picture={cardPicture(e, urls, videos)} showEpisode />)}
                     </ul>
                   </Fragment>
                 );

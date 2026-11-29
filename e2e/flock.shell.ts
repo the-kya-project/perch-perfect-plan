@@ -3668,6 +3668,9 @@ async function mockLibrary(context: BrowserContext, rows: Record<string, any>[] 
       series_title: se?.title ?? null, series_cover_path: se?.cover_path ?? null, series_sort_order: se?.sort_order ?? null,
       series_first_chapter_cover_path: firstChapter?.cover_path ?? null, series_first_episode_id: eps[0]?.id ?? null,
       series_first_episode_cover_path: eps[0]?.cover_path ?? null, series_first_episode_has_video: !!eps[0]?.video_ref,
+      series_cover_focus_x: se?.cover_focus_x ?? null, series_cover_focus_y: se?.cover_focus_y ?? null,
+      series_first_chapter_cover_focus_x: firstChapter?.cover_focus_x ?? null, series_first_chapter_cover_focus_y: firstChapter?.cover_focus_y ?? null,
+      series_first_episode_cover_focus_x: eps[0]?.cover_focus_x ?? null, series_first_episode_cover_focus_y: eps[0]?.cover_focus_y ?? null,
       chapter_title: chapterRows.find((c) => c.id === r.chapter_id)?.title ?? null,
     };
   };
@@ -4081,6 +4084,39 @@ test.describe("the library (admin, phone)", () => {
     // Back to the default: saved as "no choice".
     await frame.getByTestId("video-frame-reset").click();
     await expect(frame.getByTestId("video-frame-time")).toHaveText("At 0:03");
+    await context.close();
+  });
+
+  test("cover focus: tap the photo to choose what stays in view; members see it in every crop", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true });
+    const SERIES = "00000000-0000-4000-8000-0000000099b1";
+    const lib = await mockLibrary(context, [
+      { id: "00000000-0000-4000-8000-0000000099a1", title: "Kya's fear of the dark", summary: "Night light.", resource_type: "guide", topics: ["training"],
+        series_id: SERIES, episode_number: 1, status: "published", published_at: "2026-11-22T12:00:00Z" },
+    ], { series: [{ id: SERIES, title: "Kya's journey", sort_order: 1, cover_path: "covers/00000000-0000-4000-8000-00000000c0f1.jpg", cover_focus_x: 50, cover_focus_y: 15 }] });
+    // Members: the series tile and the series page keep the chosen spot.
+    await page.goto("/flock/library");
+    await expect(page.getByTestId("series-picture")).toHaveCSS("object-position", "50% 15%");
+    await page.locator("[data-series]").click();
+    await expect(page.getByTestId("series-hero")).toHaveCSS("object-position", "50% 15%");
+    // Admin: the picker shows the saved point; a tap moves it, and the previews follow.
+    await page.goto(`/admin/library/series/${SERIES}`);
+    const focus = page.getByTestId("series-focus");
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "50,15");
+    await focus.getByTestId("series-focus-photo").scrollIntoViewIfNeeded();
+    const box = (await focus.getByTestId("series-focus-photo").boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.75);
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "25,75");
+    await expect(focus.getByTestId("series-focus-preview")).toHaveCSS("object-position", "25% 75%");
+    // Arrow keys nudge it too.
+    await focus.getByTestId("series-focus-photo").focus();
+    await page.keyboard.press("ArrowUp");
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "25,70");
+    await page.getByRole("button", { name: "Save series" }).click();
+    await expect.poll(() => lib.writes.find((w) => w.url.includes("library_series") && w.method === "PATCH")?.body).toMatchObject({ cover_focus_x: 25, cover_focus_y: 70 });
+    // Back to the middle clears it.
+    await focus.getByTestId("series-focus-reset").click();
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "50,50");
     await context.close();
   });
 

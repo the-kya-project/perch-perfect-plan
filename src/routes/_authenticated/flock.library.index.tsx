@@ -8,7 +8,7 @@ import { FlockEmpty } from "@/components/flock/FlockChips";
 import { cardPicture, ResourceTile, SeriesTile, subjectLabel } from "@/components/flock/LibraryParts";
 import { filterTypeLabel, LibraryFiltersSheet, sortLine, type LibraryFilters } from "@/components/flock/LibraryFilters";
 import { useIsAdmin } from "@/lib/flockData";
-import { firstPicture, groupLibraryList, useLibraryFileUrls, useLibrarySearch, useLibraryVideos } from "@/lib/flockLibrary";
+import { firstPic, groupLibraryList, pic, useLibraryFileUrls, useLibrarySearch, useLibraryVideos } from "@/lib/flockLibrary";
 import {
   LIBRARY_FILTER_TYPES, LIBRARY_SORTS, LIBRARY_SUBJECTS, listParam, pickList, pickOptional, pickQuery, resourceTypeFor,
   type LibraryFilterType, type LibrarySort, type LibrarySubject,
@@ -168,13 +168,18 @@ function FlockLibrary() {
                 <ul className="m-0 grid list-none grid-cols-2 gap-2.5 p-0" data-testid="library-results" aria-label={t("flock.library.results", "Library resources")}>
                   {items.map((it) => it.kind === "series"
                     ? <SeriesTile key={`series-${it.key}`} seriesId={it.seriesId} name={it.name} count={it.count}
-                        coverUrl={it.seriesId
+                        picture={it.seriesId
                           // Series cover → first chapter's picture (its cover, else its first episode's) → first episode's.
-                          ? firstPicture(url(it.first.series_cover_path), url(it.first.series_first_chapter_cover_path),
-                              it.first.series_first_episode_id ? cardPicture({ id: it.first.series_first_episode_id, cover_path: it.first.series_first_episode_cover_path ?? null }, urls, videos) : undefined,
+                          ? firstPic(
+                              pic(url(it.first.series_cover_path), it.first.series_cover_focus_x, it.first.series_cover_focus_y),
+                              pic(url(it.first.series_first_chapter_cover_path), it.first.series_first_chapter_cover_focus_x, it.first.series_first_chapter_cover_focus_y),
+                              it.first.series_first_episode_id
+                                ? cardPicture({ id: it.first.series_first_episode_id, cover_path: it.first.series_first_episode_cover_path ?? null,
+                                    cover_focus_x: it.first.series_first_episode_cover_focus_x, cover_focus_y: it.first.series_first_episode_cover_focus_y }, urls, videos)
+                                : undefined,
                               ...it.episodes.map((e) => cardPicture(e, urls, videos)))
-                          : it.episodes.map((e) => cardPicture(e, urls, videos)).find(Boolean)} />
-                    : <ResourceTile key={it.resource.id} r={it.resource} coverUrl={cardPicture(it.resource, urls, videos)} />)}
+                          : firstPic(...it.episodes.map((e) => cardPicture(e, urls, videos)))} />
+                    : <ResourceTile key={it.resource.id} r={it.resource} picture={cardPicture(it.resource, urls, videos)} />)}
                 </ul>
               )
               : filtered
