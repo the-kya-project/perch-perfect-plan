@@ -24,6 +24,8 @@ export const K = {
   // The Community's own (backlog CR1); no care screen uses them.
   gold: "#e8b44c",
   limeLight: "#e0eed1",
+  // A chapter's dot (backlog CR7).
+  chapterDot: "#7fa36a",
 };
 export const SERIF = "'Newsreader', Georgia, serif";
 

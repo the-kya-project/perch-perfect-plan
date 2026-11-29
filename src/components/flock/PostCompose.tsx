@@ -1,13 +1,13 @@
 import { useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
-import { Camera, X } from "lucide-react";
+import { Camera, Check, Feather, Lock, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { K, KyaHeading, KyaSheet } from "@/components/kya";
-import { BirdThumb } from "@/components/flock/FlockPeople";
+import { K, KyaHeading, KyaSheet, SERIF } from "@/components/kya";
+import { BirdThumb, FlockAvatar } from "@/components/flock/FlockPeople";
 import { postSpaceLabel, VetNudgeCard } from "@/components/flock/PostParts";
 import { AvatarError } from "@/lib/flockAvatar";
-import { useMyProfile, useOwnBirdPhotoUrls, useOwnBirds, useRegions, useShownChoices, type OwnBird } from "@/lib/flockData";
+import { useAvatarUrls, useMyProfile, useOwnBirdPhotoUrls, useOwnBirds, useRegions, useShownChoices, type OwnBird } from "@/lib/flockData";
 import { createPost, discardPostPhotos, editPost, uploadPostPhoto, useInvalidatePosts, useVetSigns, type FlockPost } from "@/lib/flockPostData";
 import { createPodPost, podKeys } from "@/lib/flockPods";
 import { useQueryClient } from "@tanstack/react-query";
@@ -25,7 +25,8 @@ export function rateMessage(t: TFunction, kind: RateKind): string {
 
 type Photo = { key: string; preview: string; path: string | null; failed?: boolean };
 
-/** Write a new post (Batch 3, screen 1), or edit your own (title and text).
+/** Write a new post (Batch 3, screen 1; redesigned in backlog CR7, mockups
+ *  Final-04-Post and Final-05-PostFilled), or edit your own (title and text).
  *  With `pod`, a check-in for a buddy pod: no "Post to" choice, and it posts
  *  only to that pod. With `challenge`, it writes a challenge entry instead
  *  (1.10): no space or title, the prompt it answers on top. */
@@ -42,6 +43,7 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
   const qc = useQueryClient();
   const invalidateChallenges = useInvalidateChallenges();
   const { data: me } = useMyProfile();
+  const { data: avatars } = useAvatarUrls([me?.photo_path]);
   const { data: ownBirds } = useOwnBirds();
   const { data: shownChoices } = useShownChoices();
   const { data: signs } = useVetSigns();
@@ -134,19 +136,21 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
     else void router.navigate({ to: "/flock" });
   };
 
+  const tiles = POST_TILES.filter((s) => spaces.includes(s));
+
   return (
-    <div className="flex min-h-screen flex-col" style={{ background: "#fff", color: K.forest }} data-testid="composer">
-      <header className="sticky top-0 z-10 flex items-center gap-2 px-2 pb-2 pt-[max(10px,env(safe-area-inset-top))] text-white" style={{ background: K.forest }}>
-        <button type="button" onClick={cancel} className="min-h-[44px] px-3 text-[15px] font-[700]" data-testid="composer-cancel">{t("flock.posts.cancel", "Cancel")}</button>
-        <KyaHeading as="h1" size={19} className="flex-1 text-center text-white">
+    <div className="flex min-h-screen flex-col" style={{ background: K.mist, color: K.forest }} data-testid="composer">
+      <header className="sticky top-0 z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-2 pb-3.5 pt-[max(16px,env(safe-area-inset-top))] text-white" style={{ background: K.forest }}>
+        <button type="button" onClick={cancel} className="min-h-[44px] justify-self-start px-2 text-[16px] font-[600]" data-testid="composer-cancel">{t("flock.posts.cancel", "Cancel")}</button>
+        <KyaHeading as="h1" size={22} className="text-center text-white">
           {editing ? t("flock.posts.editTitle", "Edit post") : challenge ? t("flock.challenges.entryTitle", "New entry") : t("flock.posts.newTitle", "New post")}
         </KyaHeading>
         <button type="button" onClick={() => void submit(false)} disabled={!canPost} data-testid="composer-post"
-          className="min-h-[40px] rounded-full px-4 text-[15px] font-[700] disabled:opacity-50" style={{ background: K.lime, color: K.forest }}>
+          className="min-h-[42px] justify-self-end rounded-full px-5 text-[15px] font-[700] disabled:opacity-50" style={{ background: K.gold, color: K.forest }}>
           {busy ? t("flock.posts.posting", "Posting…") : editing ? t("flock.posts.save", "Save") : space === "good" ? t("flock.posts.sendForReview", "Send for review") : t("flock.posts.post", "Post")}
         </button>
       </header>
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 px-4 py-4">
+      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-3.5 px-4 py-4">
         {pod && !editing && (
           <p className="m-0 rounded-[14px] p-3 text-[15px] font-[700] leading-[1.4]" style={{ background: K.lime, color: K.forest }} data-testid="pod-prompt">{pod.prompt}</p>
         )}
@@ -162,86 +166,109 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
         )}
         {!editing && !pod && !challenge && (
           <div className="flex flex-col gap-2">
-            <span className="text-[13px] font-[700]" style={{ color: K.quiet }} id="post-to">{t("flock.posts.postTo", "Post to")}</span>
-            <div role="group" aria-labelledby="post-to" className="flex flex-wrap gap-2" data-testid="post-to">
-              {spaces.map((s) => {
+            <span className="px-1 text-[12px] font-[700] uppercase tracking-[.08em]" style={{ color: "var(--teal-on-cream)" }} id="post-to">{t("flock.posts.postTo", "Post to")}</span>
+            <div role="group" aria-labelledby="post-to" className="grid grid-cols-2 gap-2" data-testid="post-to">
+              {tiles.map((s) => {
                 const on = s === space;
                 return (
                   <button key={s} type="button" aria-pressed={on} data-space={s} onClick={() => { setSpace(s); setNudge(null); }}
-                    className="min-h-[40px] rounded-full px-3.5 text-[14px] font-[700]"
-                    style={on ? { background: K.lime, border: `2px solid ${K.forest}` } : { background: "#fff", border: "1px solid #c9d3c8" }}>
-                    {postSpaceLabel(t, s, chapterName)}
+                    className="relative flex min-h-[66px] flex-col gap-[3px] rounded-[14px] px-3 py-2.5 text-left"
+                    style={on ? { background: K.limeLight, border: `2px solid ${K.forest}` } : { background: "#fff", border: "1.5px solid var(--sage-100)" }}>
+                    <span className="flex items-center gap-[7px] pr-5 text-[14px] font-[700]" data-tile-name>
+                      <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: TILE_DOTS[s] }} />
+                      {postSpaceLabel(t, s, chapterName)}
+                    </span>
+                    <span className="pr-3.5 text-[12px] leading-[1.3]" style={{ color: K.quiet }}>{tileLine(t, s)}</span>
+                    {on && (
+                      <span aria-hidden="true" className="absolute right-2 top-2 grid size-[22px] place-items-center rounded-full" style={{ background: K.forest }}>
+                        <Check className="size-3 text-white" strokeWidth={3.5} />
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </div>
             {space === "good" && (
-              <p className="m-0 text-[13.5px] leading-[1.45]" style={{ color: K.quiet }} data-testid="review-hint">
+              <p className="m-0 px-1 text-[13.5px] leading-[1.45]" style={{ color: K.quiet }} data-testid="review-hint">
                 {t("flock.posts.reviewHint", "We review Do good posts before they go live, usually within a day, so everything here is something members can trust.")}
               </p>
             )}
           </div>
         )}
         {editing && editing.space === "good" && editing.status === "live" && (
-          <p className="m-0 text-[13.5px]" style={{ color: K.quiet }}>{t("flock.posts.editReviewHint", "Do good posts go back for a quick review after an edit.")}</p>
+          <p className="m-0 px-1 text-[13.5px]" style={{ color: K.quiet }}>{t("flock.posts.editReviewHint", "Do good posts go back for a quick review after an edit.")}</p>
         )}
-        {!challenge && (
-          <>
-            <label className="sr-only" htmlFor="post-title">{t("flock.posts.titleLabel", "Title (optional)")}</label>
-            <input id="post-title" value={title} maxLength={MAX_TITLE} onChange={(e) => setTitle(e.target.value)}
-              placeholder={t("flock.posts.titleLabel", "Title (optional)")} data-testid="post-title"
-              className="min-h-[48px] border-b text-[18px] font-[700] outline-none" style={{ borderColor: K.line, fontFamily: "'Newsreader', Georgia, serif" }} />
-          </>
-        )}
-        <label className="sr-only" htmlFor="post-body">{challenge ? t("flock.challenges.entryLabel", "Your entry") : t("flock.posts.bodyLabel", "Your post")}</label>
-        <textarea id="post-body" value={body} maxLength={MAX_BODY} autoFocus onChange={(e) => { setBody(e.target.value); setNudge(null); }} rows={6}
-          placeholder={challenge
-            ? t("flock.challenges.entryPlaceholder", "A few sentences about how it went. Add a photo if you have one.")
-            : t("flock.posts.bodyPlaceholder", "Ask a question, share what worked, or say hello.")} data-testid="post-body-input"
-          className="min-h-[140px] resize-none text-[16px] leading-[1.5] outline-none" />
-        {nudge && <VetNudgeCard tier={nudge} busy={busy} onPostAnyway={() => void submit(true)} />}
-        {!editing && (
-          <>
-            {photos.length > 0 && (
-              <div className="grid grid-cols-4 gap-2" data-testid="composer-photos">
-                {photos.map((p) => (
-                  <div key={p.key} className="relative aspect-square overflow-hidden rounded-[12px]" style={{ background: K.mist }}>
-                    <img src={p.preview} alt="" className="absolute inset-0 size-full object-cover" style={{ opacity: p.path ? 1 : 0.5 }} />
-                    <button type="button" onClick={() => removePhoto(p.key)} aria-label={t("flock.posts.removePhoto", "Remove photo")}
-                      className="absolute right-1 top-1 grid size-8 place-items-center rounded-full bg-black/60 text-white"><X className="size-4" aria-hidden="true" /></button>
-                  </div>
-                ))}
-              </div>
-            )}
-            <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-3 rounded-[20px] bg-white p-4" style={{ border: "1px solid var(--sage-100)" }} data-testid="writing-card">
+          {me && (
+            <div className="flex items-center gap-2.5" data-testid="composer-author">
+              <FlockAvatar name={me.display_name || "?"} url={me.photo_path ? avatars?.get(me.photo_path) : null} size={36} />
+              <span className="text-[15px] font-[700]">{me.display_name}</span>
+            </div>
+          )}
+          {!challenge && (
+            <>
+              <label className="sr-only" htmlFor="post-title">{t("flock.posts.titleLabel", "Title (optional)")}</label>
+              <input id="post-title" value={title} maxLength={MAX_TITLE} onChange={(e) => setTitle(e.target.value)}
+                placeholder={t("flock.posts.titleLabel", "Title (optional)")} data-testid="post-title"
+                className="min-h-[36px] w-full bg-transparent text-[22px] font-[700] outline-none placeholder:text-[#9aa69e]" style={{ fontFamily: SERIF }} />
+            </>
+          )}
+          <label className="sr-only" htmlFor="post-body">{challenge ? t("flock.challenges.entryLabel", "Your entry") : t("flock.posts.bodyLabel", "Your post")}</label>
+          <textarea id="post-body" value={body} maxLength={MAX_BODY} autoFocus onChange={(e) => { setBody(e.target.value); setNudge(null); }} rows={4}
+            placeholder={challenge
+              ? t("flock.challenges.entryPlaceholder", "A few sentences about how it went. Add a photo if you have one.")
+              : t("flock.posts.bodyPlaceholder", "Ask a question, share what worked, or say hello.")} data-testid="post-body-input"
+            className="min-h-[96px] w-full resize-none bg-transparent text-[16px] leading-[1.45] outline-none placeholder:text-[#8a958d]" />
+          {!editing && photos.length > 0 && (
+            <div className="flex flex-wrap gap-2" data-testid="composer-photos">
+              {photos.map((p) => (
+                <div key={p.key} className="relative size-[84px] overflow-hidden rounded-[14px]" style={{ background: K.mist }}>
+                  <img src={p.preview} alt="" className="absolute inset-0 size-full object-cover" style={{ opacity: p.path ? 1 : 0.5 }} />
+                  <button type="button" onClick={() => removePhoto(p.key)} aria-label={t("flock.posts.removePhoto", "Remove photo")}
+                    className="absolute right-0 top-0 grid size-9 place-items-center">
+                    <span className="grid size-6 place-items-center rounded-full text-white" style={{ background: "rgba(15,30,24,.6)" }}><X className="size-3.5" aria-hidden="true" /></span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          {!editing && bird && (
+            <div className="flex items-center gap-2.5 rounded-[14px] p-3" style={{ background: K.mist, border: "1px solid var(--sage-100)" }} data-testid="attach-bird">
+              <BirdThumb name={bird.name} photo={birdPhotos[bird.id]} size={32} />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <b className="truncate text-[15px]">{bird.name}</b>
+                <span className="text-[12.5px]" style={{ color: K.quiet }}>{t("flock.posts.birdNamePhoto", "name and photo only")}</span>
+              </span>
+              <button type="button" onClick={() => setBird(null)} className="min-h-[40px] px-1 text-[14px] font-[600]" style={{ color: K.moss }} data-testid="attach-bird-remove">
+                {t("flock.posts.removeBird", "Remove")}
+              </button>
+            </div>
+          )}
+          {nudge && <VetNudgeCard tier={nudge} busy={busy} onPostAnyway={() => void submit(true)} />}
+          {!editing && (
+            <div className={`grid gap-2 border-t pt-3 ${shownBirds.length > 0 ? "grid-cols-2" : "grid-cols-1"}`} style={{ borderColor: "#eef2ec" }}>
               <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" data-testid="photo-input"
                 onChange={(e) => { void addPhotos(e.target.files); e.target.value = ""; }} />
               <button type="button" onClick={() => fileRef.current?.click()} disabled={photos.length >= MAX_PHOTOS}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-[14px] font-[700] disabled:opacity-50" style={{ borderColor: "#c9d3c8" }} data-testid="add-photos">
-                <Camera className="size-4" aria-hidden="true" />{t("flock.posts.addPhotos", "Add photos")}
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[14px] text-[15px] font-[600] disabled:opacity-50" style={{ background: K.mist, color: K.forest }} data-testid="add-photos">
+                <Camera className="size-[18px]" aria-hidden="true" />{t("flock.posts.addPhotos", "Add photos")}
               </button>
+              {shownBirds.length > 0 && (
+                <button type="button" onClick={() => setPickingBird(true)} data-testid="attach-bird-open"
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[14px] text-[15px] font-[600]" style={{ background: K.mist, color: K.forest }}>
+                  <Feather className="size-[18px]" aria-hidden="true" />{t("flock.posts.attachBird", "Attach a bird")}
+                </button>
+              )}
             </div>
-            {shownBirds.length > 0 && (
-              <div className="flex items-center gap-3 rounded-[14px] p-3" style={{ background: K.mist }} data-testid="attach-bird">
-                {bird ? (
-                  <>
-                    <BirdThumb name={bird.name} photo={birdPhotos[bird.id]} size={36} />
-                    <span className="flex-1 text-[14px]">
-                      <b>{bird.name}</b> · {t("flock.posts.birdNamePhoto", "name and photo only")}
-                    </span>
-                    <button type="button" onClick={() => setPickingBird(true)} className="min-h-[40px] text-[14px] font-[700]" style={{ color: K.moss }}>{t("flock.posts.change", "Change")}</button>
-                  </>
-                ) : (
-                  <button type="button" onClick={() => setPickingBird(true)} className="min-h-[40px] flex-1 text-left text-[14px] font-[700]" style={{ color: K.forest }} data-testid="attach-bird-open">
-                    {t("flock.posts.attachBird", "Attach a bird")}
-                  </button>
-                )}
-              </div>
-            )}
-            <p className="m-0 text-[13px]" style={{ color: K.quiet }} data-testid="gps-note">{t("flock.posts.gpsNote", "Photos lose their location data when you post.")}</p>
-          </>
+          )}
+        </div>
+        {!editing && (
+          <p className="m-0 flex items-center gap-2 px-1 text-[13px]" style={{ color: K.quiet }}>
+            <Lock className="size-[15px] shrink-0" aria-hidden="true" />
+            <span data-testid="gps-note">{t("flock.posts.gpsNote", "Photos lose their location data when you post.")}</span>
+          </p>
         )}
-        {error && <p role="alert" className="m-0 text-[15px]" style={{ color: K.red }} data-testid="composer-error">{error}</p>}
+        {error && <p role="alert" className="m-0 px-1 text-[15px]" style={{ color: K.red }} data-testid="composer-error">{error}</p>}
       </div>
       {pickingBird && (
         <KyaSheet onClose={() => setPickingBird(false)} closeLabel={t("flock.region.close", "Close")}
@@ -249,8 +276,9 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
           <p className="m-0 mb-3 text-[14px]" style={{ color: K.quiet }}>{t("flock.posts.attachLine", "Members see your bird's name and photo. Nothing from the care plan.")}</p>
           <div className="flex flex-col gap-2">
             {shownBirds.map((b) => (
-              <button key={b.id} type="button" data-bird={b.id} onClick={() => { setBird(b); setPickingBird(false); }}
-                className="flex min-h-[56px] items-center gap-3 rounded-[14px] px-3 text-left text-[16px] font-[700]" style={{ background: K.mist }}>
+              <button key={b.id} type="button" data-bird={b.id} aria-pressed={bird?.id === b.id} onClick={() => { setBird(b); setPickingBird(false); }}
+                className="flex min-h-[56px] items-center gap-3 rounded-[14px] px-3 text-left text-[16px] font-[700]"
+                style={bird?.id === b.id ? { background: K.limeLight, border: `2px solid ${K.forest}` } : { background: K.mist }}>
                 <BirdThumb name={b.name} photo={birdPhotos[b.id]} size={40} />{b.name}
               </button>
             ))}
@@ -264,6 +292,22 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
       )}
     </div>
   );
+}
+
+/** The Post to tiles, in the mockup's order (Final-04-Post). */
+type TileSpace = Exclude<PostSpace, "pod">;
+const POST_TILES: TileSpace[] = ["learn", "start", "good", "chapter"];
+
+/** Each tile's dot (spec, "Space dots"). */
+const TILE_DOTS: Record<TileSpace, string> = { learn: K.gold, start: K.lime, good: K.teal, chapter: K.chapterDot };
+
+function tileLine(t: TFunction, s: TileSpace): string {
+  switch (s) {
+    case "learn": return t("flock.space.learnLine", "Questions, wins, and everyday life with your bird");
+    case "start": return t("flock.posts.startTileLine", "Say hi and ask first questions");
+    case "good": return t("flock.posts.goodTileLine", "Rescue needs and causes");
+    case "chapter": return t("flock.posts.chapterTileLine", "Members near you");
+  }
 }
 
 function useChapterName(slug: string | null | undefined): string | null {

@@ -2104,8 +2104,11 @@ test.describe("posts, comments and reactions (admin, phone)", () => {
     await expect(page).toHaveURL(/\/flock\/post\/new$/);
     await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
     const chips = page.getByTestId("post-to").getByRole("button");
-    await expect(chips).toHaveText(["Flock talk", "Do good", "Great Lakes chapter", "Start here"]);
+    await expect(chips.locator("[data-tile-name]")).toHaveText(["Flock talk", "Start here", "Do good", "Great Lakes chapter"]);
+    await expect(chips).toContainText(["Questions, wins, and everyday life with your bird", "Say hi and ask first questions", "Rescue needs and causes", "Members near you"]);
     await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("composer-post")).toBeDisabled();
+    await expect(page.getByTestId("writing-card").getByTestId("add-photos")).toBeVisible();
     await expect(page.getByTestId("gps-note")).toHaveText("Photos lose their location data when you post.");
     await page.getByTestId("post-title").fill("Pegboard foraging");
     await page.getByTestId("post-body-input").fill("Thinking of building one for Echo out of a pegboard. Would love to see yours before I start.");
@@ -2124,6 +2127,29 @@ test.describe("posts, comments and reactions (admin, phone)", () => {
     await expect(page.locator("[data-post]").first().getByTestId("post-status")).toHaveText("Waiting for review");
     // Nothing to react to or comment on until it's live.
     await expect(page.locator("[data-post]").first().getByTestId("react-button")).toHaveCount(0);
+    await context.close();
+  });
+
+  test("new post: attach a shown bird, its box with Remove, and the bird sent with the post", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: true });
+    const BIRD = "00000000-0000-4000-8000-0000000072b1";
+    await context.route(`${MOCK}/rest/v1/birds**`, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify([{ id: BIRD, name: "Buzz", species: "Budgie", photo_url: null }]) }));
+    state.shown.set(BIRD, true);
+    await page.goto("/flock/post/new");
+    const card = page.getByTestId("writing-card");
+    await expect(card.getByTestId("attach-bird")).toHaveCount(0);
+    await card.getByTestId("attach-bird-open").click();
+    await page.locator(`[data-bird='${BIRD}']`).click();
+    await expect(card.getByTestId("attach-bird")).toContainText("Buzz");
+    await card.getByTestId("attach-bird-remove").click();
+    await expect(card.getByTestId("attach-bird")).toHaveCount(0);
+    await card.getByTestId("attach-bird-open").click();
+    await page.locator(`[data-bird='${BIRD}']`).click();
+    await page.getByTestId("post-body-input").fill("He walked right on the scale by himself this morning.");
+    await page.getByTestId("composer-post").click();
+    await expect(page).toHaveURL(/\/flock\?space=learn$/);
+    expect(created(state, "flock_post_create")[0].args).toMatchObject({ p_space: "learn", p_bird_id: BIRD });
     await context.close();
   });
 
