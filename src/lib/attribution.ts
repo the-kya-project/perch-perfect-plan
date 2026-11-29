@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { captureLead } from "./captureLead";
 import { scrubUrl } from "./urlScrub";
 import { nativePlatform } from "./nativeApp";
+import { takeOAuthMode } from "./oauthMode";
 
 const KEY = "ppc_attribution_first_touch";
 const FRESH_SIGNUP_WINDOW_MS = 30 * 60 * 1000; // only attribute genuinely new users
@@ -180,10 +181,14 @@ export async function applyOAuthAttribution(user: { id: string; email?: string |
     let tracked = false;
     try { tracked = window.localStorage.getItem(flag) === "1"; } catch { /* storage blocked */ }
     if (!tracked) {
+      // Which form the Apple / Google tap came from (signin or signup),
+      // remembered when it started (lib/oauthMode). Left off when unknown.
+      const mode = takeOAuthMode();
       track("owner_signup", {
         method: user.app_metadata?.provider ?? "oauth",
         marketing_opt_in: false,
         verification_required: false,
+        ...(mode ? { mode } : {}),
       });
       try { window.localStorage.setItem(flag, "1"); } catch { /* storage blocked */ }
     }

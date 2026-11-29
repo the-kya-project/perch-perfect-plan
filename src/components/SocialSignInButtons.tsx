@@ -6,16 +6,27 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { KyaSecondaryButton } from "@/components/kya";
-import { signInWithGoogle, signInWithApple, SignInError } from "@/lib/nativeOAuth";
+import { K, KyaSecondaryButton } from "@/components/kya";
+import {
+  providerSignInRoute,
+  reportProviderUnavailable,
+  signInWithApple,
+  signInWithGoogle,
+  SignInError,
+  SignInUnavailable,
+  unavailableMessage,
+  type SignInMode,
+} from "@/lib/nativeOAuth";
 import { appleSignInAvailable } from "@/lib/nativeApp";
 
 type Provider = "google" | "apple";
 
-export function SocialSignInButtons({ redirectPath, beforeStart, disabled, onBusyChange, onError }: {
+export function SocialSignInButtons({ redirectPath, mode = "signup", beforeStart, disabled, onBusyChange, onError, onUseEmail }: {
   /** Same-origin path the provider returns to (web) or that's pushed once the
    *  native sign-in finishes, e.g. "/welcome" or "/invite/<token>". */
   redirectPath: string;
+  /** Which form this is, for analytics (/auth passes its mode; invite and handoff forms are sign-ups). */
+  mode?: SignInMode;
   /** Runs right before the provider starts (/auth stashes its return path here). */
   beforeStart?: () => void;
   disabled?: boolean;
@@ -23,6 +34,9 @@ export function SocialSignInButtons({ redirectPath, beforeStart, disabled, onBus
   onBusyChange?: (busy: boolean) => void;
   /** Called with null when a sign-in starts and with the message when one fails. */
   onError: (message: string | null) => void;
+  /** Called when a provider turns out not to work in this build, so the page
+   *  can move focus to its email field. */
+  onUseEmail?: () => void;
 }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState<Provider | null>(null);
@@ -31,7 +45,23 @@ export function SocialSignInButtons({ redirectPath, beforeStart, disabled, onBus
   // app's first render disagree whenever the app opened straight onto /auth
   // (React errors #422/#520, recovered by a re-render).
   const [showApple, setShowApple] = useState(false);
-  useEffect(() => setShowApple(appleSignInAvailable()), []);
+  // Providers this build can't sign in with at all: no SocialLogin plugin and
+  // no in-app web flow (checked once on load, or learned from a tap). Their
+  // buttons are hidden and the note under the buttons points to email. Read
+  // after mount, like showApple; the first render matches the server's.
+  const [unavailable, setUnavailable] = useState<Provider[]>([]);
+  useEffect(() => {
+    const apple = appleSignInAvailable();
+    setShowApple(apple);
+    const offered: Provider[] = apple ? ["google", "apple"] : ["google"];
+    const missing = offered.filter((p) => providerSignInRoute(p) === "unavailable");
+    if (missing.length) {
+      setUnavailable(missing);
+      for (const p of missing) reportProviderUnavailable(p, mode);
+    }
+    // Once per screen load.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Set synchronously on the first tap, so a second tap that lands before
   // React re-renders the disabled buttons is still ignored. Two overlapping
@@ -47,10 +77,18 @@ export function SocialSignInButtons({ redirectPath, beforeStart, disabled, onBus
     try {
       beforeStart?.();
       const redirectTo = window.location.origin + redirectPath;
-      if (provider === "apple") await signInWithApple(redirectTo);
-      else await signInWithGoogle(redirectTo);
-      // A cancel resolves too: nothing to show, the buttons just reset.
+      if (provider === "apple") await signInWithApple(redirectTo, { mode });
+      else await signInWithGoogle(redirectTo, { mode });
+      // A cancel resolves too, as does a sheet abandoned after 60 s: nothing
+      // to show, the buttons just reset.
     } catch (err) {
+      if (err instanceof SignInUnavailable) {
+        // This build can't do it at all: hide the button, say so under the
+        // buttons, and hand the person to the email form.
+        setUnavailable((cur) => (cur.includes(provider) ? cur : [...cur, provider]));
+        onUseEmail?.();
+        return;
+      }
       // Plain language only, never the provider's raw error text.
       onError(err instanceof SignInError
         ? err.message
@@ -68,15 +106,17 @@ export function SocialSignInButtons({ redirectPath, beforeStart, disabled, onBus
   const off = disabled || busy !== null;
   return (
     <>
-      <KyaSecondaryButton
-        className="w-full"
-        icon={busy === "google" ? spinner : <GoogleIcon />}
-        onClick={() => void start("google")}
-        disabled={off}
-      >
-        {t("auth.continueWithGoogle", "Continue with Google")}
-      </KyaSecondaryButton>
-      {showApple && (
+      {!unavailable.includes("google") && (
+        <KyaSecondaryButton
+          className="w-full"
+          icon={busy === "google" ? spinner : <GoogleIcon />}
+          onClick={() => void start("google")}
+          disabled={off}
+        >
+          {t("auth.continueWithGoogle", "Continue with Google")}
+        </KyaSecondaryButton>
+      )}
+      {showApple && !unavailable.includes("apple") && (
         <KyaSecondaryButton
           className="w-full"
           icon={busy === "apple" ? spinner : <AppleIcon />}
@@ -86,6 +126,11 @@ export function SocialSignInButtons({ redirectPath, beforeStart, disabled, onBus
           {t("auth.continueWithApple", "Continue with Apple")}
         </KyaSecondaryButton>
       )}
+      {unavailable.map((p) => (
+        <p key={p} role="status" className="m-0 text-[13.5px] font-[500] leading-[1.45]" style={{ color: K.ink }}>
+          {unavailableMessage(p)}
+        </p>
+      ))}
     </>
   );
 }

@@ -93,9 +93,13 @@ console.log("sign-in code uses these, cancel first");
 await check("nativeOAuth checks cancel before the fallback, and has one sign-in at a time", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync("src/lib/nativeOAuth.ts", "utf8");
-  const cancelAt = src.indexOf("if (isOAuthCancel(e))");
-  const fallbackAt = src.indexOf("if (isPluginUnimplemented(e))");
+  // The order lives in nativeErrorOutcome (scripts/native-oauth-flow.test.ts
+  // checks it by behavior too); nativeOAuth must sort its errors through it.
+  const flow = readFileSync("src/lib/nativeOAuthFlow.ts", "utf8");
+  const cancelAt = flow.indexOf("if (isOAuthCancel(e))");
+  const fallbackAt = flow.indexOf("if (isPluginUnimplemented(e))");
   assert.ok(cancelAt > 0 && fallbackAt > cancelAt, "cancel must be checked before the fallback");
+  assert.ok(src.includes("nativeErrorOutcome(e,"), "nativeOAuth sorts errors with nativeErrorOutcome");
   assert.ok(!/\/cancel\/i\.test\(msg\)/.test(src), "the old message-only cancel check is gone");
   assert.ok(src.includes("if (inFlight) return"), "a repeat tap waits on the running attempt");
 });
