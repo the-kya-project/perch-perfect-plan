@@ -22,7 +22,7 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ### 2026-11-29 EST · Share card customization: plan (asked for by Brittany)
 - **Built:** a plan, no code: `docs/share-card-customization.md`, with a mockup built on a screenshot of the real share card screen (`docs/flock/mockups/share-card-customization/`). It covers changing the card's photo or clip (the bird's record, newest first, or the camera roll; never health check or droppings photos), adjusting the framing, saving as an MP4 with the card around the clip (clip sound on, with a switch; up to 30 seconds, with the reasons), and three optional ideas (edit the words, card color, journey day). It recommends making the video on the phone (WebCodecs through Mediabunny) after a short spike, over an ffmpeg server, which would ride in the site's single Vercel function and needs storage and cleanup. It finds nothing new needed in the 1.3.0 build beyond #609, and lists what works in today's 1.2.0 app and the new copy. #609 stays held until every share card change is done (Brittany, Nov 29).
-- **PR:** the docs PR for branch `docs/share-card-customization-plan`
+- **PR:** [#612](https://github.com/the-kya-project/perch-perfect-plan/pull/612)
 - **Outcome:** Held: waiting for Brittany's approval of the plan, plus her answers on the default for big moment cards, which ideas to build, and the copy.
 - **Problems:** the browser and web view support for video encoding with sound isn't verified yet; the plan's first step is a spike to check it.
 
