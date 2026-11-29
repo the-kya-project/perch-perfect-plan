@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-28 20:13 EST · CR3 Menu badges and the header dot
+- **Built:** badges on the Community's side menu. Start here, Flock talk, Do good, Journeys and your chapter now show a small lime number for what's new since you last opened them (hidden at zero, "9+" past nine), and the menu button in the header gets a lime dot while any of them has something. Your own posts never count, and the counts follow the same visibility and blocking rules as the screens. Opening a space, Journeys, a story or your chapter clears its number. A new database table remembers when you last opened each area, and two new database functions count and record it. Admins only, behind the Flock gate.
+- **PR:** [#597](https://github.com/the-kya-project/perch-perfect-plan/pull/597)
+- **Outcome:** see the PR (merge only once every check passes; the members switch is off in production, checked read-only).
+- **Problems:** no open agent PRs to update (#596 is from one of Brittany's sessions, left alone), no drafts abandoned, no PRs closed. Python isn't allowed in the job, so edits were made file by file. The Playwright browsers and a local database aren't available in the job's sandbox, so the new e2e test and the new checks block run only in CI.
+
 ### 2026-11-28 17:57 EST · CR2 Side menu
 - **Built:** the Community's side menu. The menu tile in the header now opens a dark green drawer from the left, in the approved mockup's order: Community guidelines, Feed, the three spaces (Start here, Flock talk, Do good), tiles for Journeys, your chapter and Events, My birds (Home, Sits), and your account (your profile and posts, Notifications, Settings). It closes with Escape, the close button, a tap outside or a swipe left. Events goes to your chapter's events, or to a new "Events are coming soon" page if you have no chapter. Member profiles now list the person's posts (yours include ones waiting for review), through a new read-only database function that follows the Feed's visibility and blocking rules. Badges on the menu come next (CR3). Admins only, behind the Flock gate.
 - **PR:** [#594](https://github.com/the-kya-project/perch-perfect-plan/pull/594)

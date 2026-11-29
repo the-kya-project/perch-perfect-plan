@@ -19,6 +19,13 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#597](https://github.com/the-kya-project/perch-perfect-plan/pull/597) · CR3 Menu badges and the header dot
+English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then). Both lines are for screen readers only.
+- **Where:** the header's menu tile, while anything in the menu has a badge
+  - New: "Menu, new activity" (otherwise it stays "Menu")
+- **Where:** each badge in the side menu (the pill itself shows the number or "9+")
+  - New: "{{n}} new" (e.g. "3 new", "9+ new")
+
 ### [#594](https://github.com/the-kya-project/perch-perfect-plan/pull/594) · CR2 Side menu
 English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then).
 - **Where:** the side menu (from the header's menu tile)
@@ -1589,6 +1596,14 @@ No new strings: every line reuses existing wording, in new places (admins only).
 ---
 
 ## Decisions agents made
+
+### [#597](https://github.com/the-kya-project/perch-perfect-plan/pull/597) · CR3 Menu badges and the header dot
+- **Decision:** An area you've never opened counts the last 7 days, rather than everything ever posted (which would show "9+" on every row for a new member) or nothing (which would hide real activity until the first visit). The spec doesn't say.
+- **Decision:** "Anything new in your chapter" = others' live posts in your chapter plus its events that went live since you last looked and haven't started yet (an event counts from when it was approved, or created if a lead made it directly). Comments, RSVPs and listings don't count.
+- **Decision:** Journeys' count is every new update (clip or not) on journeys you follow, from anyone but you, only while the journey is visible to you, with the same hidden-content and block filters as the journey page. Opening Journeys or any story clears it, as the spec says; opening a single journey's page doesn't.
+- **Decision:** The Feed with no space chosen clears nothing; only choosing a space clears that space (spec: "set when you open that space").
+- **Decision:** Counts stop at 10 in the database, since the badge never shows more than "9+"; this keeps the query cheap.
+- **Decision:** Badge style is the mockup's (lime pill, forest number, 12px bold) on the right of each row and tile. The menu tile's dot matches the Updates bell's (same size and place, as the mockup draws them). The pill's number is hidden from screen readers in favor of "N new".
 
 ### [#594](https://github.com/the-kya-project/perch-perfect-plan/pull/594) · CR2 Side menu
 - **Decision:** The Events page's line under "Events are coming soon" is mine (the spec gives only the title): "Meetups and online get-togethers happen in chapters. Once you choose your region, your chapter's events will be listed here." It has no button; choosing a region is on the Chapter screen. A member who has a chapter and opens `/flock/events` by URL goes to their chapter's Events tab.
