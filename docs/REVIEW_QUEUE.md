@@ -1671,6 +1671,13 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616) · Share card picker
+- **Decision:** no database change. The planned read function wasn't needed: the server reads the lists as the caller (row-level security decides) and signs only files in the bird's or owner's folder, and clips bound in `clip_assets`.
+- **Decision:** vet and meds journal entries, and their attachments, stay off share cards, alongside health check and droppings photos (health records).
+- **Decision:** old care plan clips stored in Supabase Storage (from before Cloudflare) aren't offered; only Cloudflare clips are.
+- **Decision:** the profile photo counts as "added" when the bird was created, so it's only the starting picture when nothing newer exists.
+- **Decision:** a camera-roll video gives a still from about one second in; the file never leaves the phone (the video export in PR 3 will use the same file).
+
 ### [#610](https://github.com/the-kya-project/perch-perfect-plan/pull/610) · Share only in today's iOS app
 - **Decision:** "today's iOS app" means the native iOS app without the media plugin (`saveUnavailableHere()`); every build from 1.3.0 has it, so they get Save to Photos back with no web change. In Share-only mode, Share becomes the full-width dark green button.
 
@@ -2459,6 +2466,10 @@ PRs waiting on Brittany, and exactly what each one needs.
 Format:
 
 ```
+### [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616) · Share card customization PR 1: change the picture
+- **Needs:** Brittany's review and test (Safari preview, photos only; see the next point). The provisional copy, listed in the PR: "Change", "{{name}}'s clip" / "{{name}}'s photo", "{{skill}} · {{date}}", "{{label}} · {{date}}", "Journal", "Moment", "Care plan", "Profile", "Camera roll", "Choose a photo or clip", "{{name}}'s photos and clips, newest first", "Choose from your camera roll", "Show more", "No photos or clips for {{name}} yet. Choose one from your camera roll.".
+- **Decision for Brittany:** clips can't be tested on a Vercel preview, because Preview has no Cloudflare Stream token. Either add a separate **test** Stream token to Preview, or rely on the "Clip playback" workflow plus a check after merge (admins only).
+
 ### [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606) · Share cards: Save to Photos (update 2, Nov 29)
 - **Needs:** Brittany's iPhone test of the preview, then her word to merge (unchanged). Separately, her approval of the updated native plan in `docs/share-card-save-to-photos.md`: Android saves through `@capgo/capacitor-file-sharer` into the shared Pictures and Movies folders, so cards survive an uninstall; iPhone stays on `@capacitor-community/media`. The Android uninstall decision from the earlier update is settled: Brittany chose to keep cards.
 

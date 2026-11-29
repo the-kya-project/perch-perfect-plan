@@ -3604,6 +3604,76 @@ test.describe("share cards (admin, phone)", () => {
     }
   });
 
+  // Share card customization, PR 1: change the card's picture.
+  const MOMENT = "00000000-0000-4000-8000-000000009001";
+  const mediaItems = () => [
+    { key: "journal:j-new", kind: "photo", source: "journal", at: "2026-11-28T10:00:00Z", thumb: svgPhoto(300, 300), skill: null },
+    { key: `journey:${MOMENT}`, kind: "clip", source: "journey", at: "2026-11-27T10:00:00Z", thumb: svgPhoto(270, 480), skill: "Step up" },
+    { key: "care_plan:clip_step_up_path", kind: "clip", source: "care_plan", at: "2026-08-01T10:00:00Z", thumb: null, skill: null },
+    { key: "profile:photo", kind: "photo", source: "profile", at: "2025-01-01T10:00:00Z", thumb: svgPhoto(300, 300), skill: null },
+  ];
+  const mockCardMedia = async (context: BrowserContext, items: () => unknown[], stills: string[]) => {
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!body.includes("shareCardBirdId")) return route.fallback();
+      if (body.includes("shareCardItem")) {
+        stills.push(/(journey|journal|care_plan|profile|moment|anchor|attachment):[A-Za-z0-9_-]+/.exec(body)?.[0] ?? "?");
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { url: PNG } }) });
+      }
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: items() }) });
+    });
+  };
+
+  test("change the picture: starts with the big moment's own clip, picks from the record or the camera roll", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a6";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    const stills: string[] = [];
+    await mockCardMedia(context, mediaItems, stills);
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    const row = page.getByTestId("card-image-row");
+    // The moment's own clip, although a journal photo is newer.
+    await expect(row).toContainText("Echo's clip");
+    await expect(row).toContainText("Step up ·");
+    await expect.poll(() => stills).toEqual([`journey:${MOMENT}`]);
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    // The sheet: newest first, labels, the camera roll.
+    await page.getByTestId("card-image-change").click();
+    const sheet = page.getByTestId("card-image-sheet");
+    await expect(page.getByRole("dialog")).toContainText("Choose a photo or clip");
+    await expect(sheet).toContainText("Echo's photos and clips, newest first");
+    await expect(page.getByTestId("card-image-item")).toHaveCount(4);
+    await expect(page.getByTestId("card-image-item").first()).toHaveAttribute("data-key", "journal:j-new");
+    for (const label of ["Journal", "Care plan", "Profile"]) await expect(sheet.getByText(label, { exact: true })).toBeVisible();
+    await expect(page.getByTestId("card-image-item").nth(1)).toHaveAttribute("aria-pressed", "true");
+    await page.locator('[data-key="journal:j-new"]').click();
+    await expect(sheet).toHaveCount(0);
+    await expect(row).toContainText("Echo's photo");
+    await expect(row).toContainText("Journal ·");
+    await expect.poll(() => stills).toEqual([`journey:${MOMENT}`, "journal:j-new"]);
+    // The camera roll: the file stays on the phone (no server call for it).
+    await page.getByTestId("card-image-change").click();
+    await page.getByTestId("card-image-file").setInputFiles({ name: "kiwi.png", mimeType: "image/png", buffer: Buffer.from(PNG.split(",")[1], "base64") });
+    await expect(row).toContainText("Camera roll");
+    expect(stills).toHaveLength(2);
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    await context.close();
+  });
+
+  test("change the picture: a bird with nothing yet keeps the profile photo and offers the camera roll", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a7";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "spin", done: 5, status: "finished" }] } });
+    const stills: string[] = [];
+    await mockCardMedia(context, () => [], stills);
+    await page.goto(`/flock/journeys/${id}/card?kind=finished`);
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    await expect(page.getByTestId("card-image-row")).toContainText("Echo's photo");
+    await page.getByTestId("card-image-change").click();
+    await expect(page.getByTestId("card-image-empty")).toHaveText("No photos or clips for Echo yet. Choose one from your camera roll.");
+    await expect(page.getByTestId("card-image-roll")).toBeVisible();
+    expect(stills).toEqual([]);
+    await context.close();
+  });
+
   test("a finished journey: the card from the journey page", async ({ browser, baseURL }) => {
     const id = "00000000-0000-4000-8000-0000000074a2";
     const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Willow", slug: "spin", done: 5, status: "finished" }] } });

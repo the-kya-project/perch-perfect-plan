@@ -144,6 +144,7 @@ jobs:
       # A made-up session against e2e/duo-mock-server.ts; nothing real.
       - name: Community shell (admin and non-admin)
         run: |
+          npm run test:share-card-media
           npm run test:flock-shell
           npm run test:flock-analytics
           npx playwright test -c e2e/flock.config.ts
