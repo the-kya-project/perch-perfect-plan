@@ -44,6 +44,8 @@ type FlockState = {
   rateLimit: "posts" | "comments" | null;
   /** Step 4B: notifications and the review queue. */
   notifications: Record<string, any>[];
+  /** CR3: the side menu's counts (flock_menu_counts); flock_mark_seen zeroes an area. */
+  menuCounts: Record<string, number>;
   queue: Record<string, any>[];
   /** Step 4C: today's idea (null = none) and the admin schedule. */
   idea: Record<string, any> | null;
@@ -106,6 +108,7 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
     calls: [],
     rateLimit: null,
     notifications: [],
+    menuCounts: { start: 0, learn: 0, good: 0, journeys: 0, chapter: 0 },
     queue: [],
     idea: null,
     schedule: [],
@@ -460,6 +463,8 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
     }
     if (fn === "flock_notifications_mark_read") { for (const n of state.notifications) n.unread = false; return json(route, null); }
     if (fn === "flock_notifications_unread") return json(route, state.notifications.filter((n) => n.unread).length);
+    if (fn === "flock_menu_counts") return json(route, [{ ...state.menuCounts }]);
+    if (fn === "flock_mark_seen") { state.calls.push({ fn, args }); state.menuCounts[args.p_area] = 0; return json(route, null); }
     if (fn === "flock_can_review") return json(route, true);
     if (fn === "flock_review_post_spaces") return json(route, (args.p_post_ids as string[]).map((id) => state.posts.find((p) => p.post_id === id)).filter(Boolean).map((p) => ({ post_id: p!.post_id, space: p!.space, chapter_name: p!.space === "chapter" ? "Great Lakes" : null })));
     if (fn === "flock_review_counts") return json(route, [{ good: state.queue.filter((q) => q.item_type === "good").length, reports: state.queue.filter((q) => q.item_type === "report").length, events: state.queue.filter((q) => q.item_type === "event").length }]);
@@ -967,6 +972,50 @@ test.describe("as an admin, on a phone", () => {
     await page.goto("/flock/events");
     await expect(page.getByTestId("flock-empty")).toContainText("Events are coming soon");
     await expect(page.locator("nav[aria-label='Community']:visible [data-flock-tab][aria-current='page']")).toHaveCount(0);
+    await context.close();
+  });
+
+  test("Menu badges (CR3): counts on the spaces, Journeys and the chapter, 9+, the tile's dot, and opening an area clears it", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: true, setupDone: true });
+    state.menuCounts = { start: 0, learn: 12, good: 0, journeys: 2, chapter: 1 };
+    await page.goto("/flock/library");
+    const menuButton = page.locator("header").first().getByRole("button", { name: "Menu" });
+    const menu = page.getByRole("dialog", { name: "Kya & Co." });
+    await expect(page.getByTestId("flock-menu-dot")).toBeVisible();
+    await expect(menuButton).toHaveAttribute("aria-label", "Menu, new activity");
+
+    await menuButton.click();
+    await expect(menu.locator("[data-menu-badge='learn'] [aria-hidden='true']")).toHaveText("9+");
+    await expect(menu.locator("[data-menu-badge='learn'] .sr-only")).toHaveText("9+ new");
+    await expect(menu.locator("[data-menu-badge='journeys'] [aria-hidden='true']")).toHaveText("2");
+    await expect(menu.locator("[data-menu-badge='chapter'] [aria-hidden='true']")).toHaveText("1");
+    await expect(menu.locator("[data-menu-badge='start']")).toHaveCount(0);
+    await expect(menu.locator("[data-menu-badge='good']")).toHaveCount(0);
+    await expect(menu.locator("[data-menu-badge='events']")).toHaveCount(0);
+
+    // Opening a space clears its badge; the others stay.
+    await menu.locator("[data-menu-space='learn']").click();
+    await expect(page).toHaveURL(/\/flock\?space=learn$/);
+    await expect.poll(() => state.calls.some((c) => c.fn === "flock_mark_seen" && c.args.p_area === "learn")).toBe(true);
+    await menuButton.click();
+    await expect(menu.locator("[data-menu-badge='learn']")).toHaveCount(0);
+    await expect(menu.locator("[data-menu-badge='journeys'] [aria-hidden='true']")).toHaveText("2");
+
+    // Journeys, then the chapter; with nothing left, the dot goes.
+    await menu.locator("[data-menu='journeys']").click();
+    await expect(page).toHaveURL(/\/flock\/journeys$/);
+    await expect.poll(() => state.calls.some((c) => c.fn === "flock_mark_seen" && c.args.p_area === "journeys")).toBe(true);
+    await menuButton.click();
+    await expect(menu.locator("[data-menu-badge='journeys']")).toHaveCount(0);
+    await menu.locator("[data-menu='chapter']").click();
+    await expect(page).toHaveURL(/\/flock\/chapter$/);
+    await expect.poll(() => state.calls.some((c) => c.fn === "flock_mark_seen" && c.args.p_area === "chapter")).toBe(true);
+    await expect(page.getByTestId("flock-menu-dot")).toHaveCount(0);
+    await expect(menuButton).toHaveAttribute("aria-label", "Menu");
+    // The Feed with no space marks nothing.
+    await page.goto("/flock");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(state.calls.filter((c) => c.fn === "flock_mark_seen").map((c) => c.args.p_area)).toEqual(["learn", "journeys", "chapter"]);
     await context.close();
   });
 

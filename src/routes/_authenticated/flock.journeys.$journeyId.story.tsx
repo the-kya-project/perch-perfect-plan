@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useCommentCounts } from "@/lib/flockPostData";
+import { useMarkFlockSeen } from "@/lib/flockMenuCounts";
 import { Flag, X } from "lucide-react";
 import { FlagSheet } from "@/components/flock/FlagSheets";
 import { useTranslation } from "react-i18next";
@@ -41,6 +42,8 @@ function Story() {
   const invalidate = useInvalidateJourneys();
   const { journeyId } = Route.useParams();
   const { u, queue } = Route.useSearch();
+  // Watching clips clears Journeys' menu badge (CR3).
+  useMarkFlockSeen("journeys");
   const { data: card } = useJourneyView(journeyId);
   const { data: updates } = useJourneyViewUpdates(journeyId);
   const { data: clips, isLoading: clipsLoading, refetch: refetchClips } = useJourneyClips(journeyId, !!card);

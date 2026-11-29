@@ -9,6 +9,7 @@ import { FlockAvatar } from "@/components/flock/FlockPeople";
 import { spaceLabel } from "@/components/flock/SpacesSheet";
 import { rememberMode } from "@/lib/flock";
 import { useAvatarUrls, useMyProfile, useRegions } from "@/lib/flockData";
+import { menuBadgeText, useMenuCounts } from "@/lib/flockMenuCounts";
 import { FLOCK_SPACES, chapterName, type FlockSpace } from "@/lib/flockNav";
 
 /** Each space's dot (spec, "Space dots"). */
@@ -29,6 +30,20 @@ const ROW_HOVER = "transition-colors hover:bg-white/10";
 const TILE_BG = "rgba(255,255,255,.08)";
 const LINE = "rgba(255,255,255,.14)";
 
+/** An unread badge (CR3): a lime pill with the count; nothing at zero, "9+"
+ *  past nine. */
+function Badge({ n, id }: { n: number | undefined; id: string }) {
+  const { t } = useTranslation();
+  const text = menuBadgeText(n ?? 0);
+  if (!text) return null;
+  return (
+    <span data-menu-badge={id} className="shrink-0 rounded-[10px] px-2 py-px text-[12px] font-[700]" style={{ background: K.lime, color: K.forest }}>
+      <span aria-hidden="true">{text}</span>
+      <span className="sr-only">{t("flock.menu.newCount", "{{n}} new", { n: text })}</span>
+    </span>
+  );
+}
+
 function Eyebrow({ children }: { children: ReactNode }) {
   return <div className="px-2.5 text-[12px] font-[700] uppercase tracking-[.1em]" style={{ color: K.teal }}>{children}</div>;
 }
@@ -37,7 +52,8 @@ function Eyebrow({ children }: { children: ReactNode }) {
  * The Community's side menu (backlog CR2, mockup Final-02-Menu), from the
  * header's menu tile: a forest drawer from the left with, in this order, the
  * community guidelines, Feed, the three spaces, the Journeys / chapter /
- * Events tiles, My birds (Home, Sits) and your account. Badges come in CR3.
+ * Events tiles, My birds (Home, Sits) and your account. The spaces, Journeys
+ * and your chapter show what's new since you last opened them (CR3).
  * A real dialog: focus moves in and wraps, Escape, a tap on the dimmed page
  * and a swipe left close it, and FlockShell puts focus back on the menu tile.
  * Picking anything navigates; FlockShell closes it on the new screen.
@@ -56,6 +72,9 @@ export function SideMenu({ onClose }: { onClose: () => void }) {
   const slug = me?.region_slug && me.region_slug !== "other" ? me.region_slug : null;
   const region = slug ? regions?.find((r) => r.slug === slug) : undefined;
   const name = me?.display_name ?? "";
+  const { data: counts, refetch } = useMenuCounts();
+  // Fresh counts each time the drawer opens.
+  useEffect(() => { void refetch(); }, [refetch]);
 
   const onFeed = location.pathname === "/flock" || location.pathname === "/flock/";
   const space = onFeed ? (location.search as { space?: string }).space : undefined;
@@ -164,17 +183,17 @@ export function SideMenu({ onClose }: { onClose: () => void }) {
                   <span className={`text-[15px] ${on ? "font-[700]" : ""}`}>{spaceLabel(t, s)}</span>
                   <span className="text-[12px]" style={{ color: K.paleGreen }}>{menuSpaceLine(t, s)}</span>
                 </span>
-                {/* Unread badge: CR3 (flock_menu_counts). */}
+                <Badge n={counts?.[s]} id={s} />
               </Link>
             );
           })}
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <MenuTile to="/flock/journeys" icon={<RouteIcon className="size-[18px]" strokeWidth={2} />} label={t("flock.nav.journeys", "Journeys")} id="journeys" />
+          <MenuTile to="/flock/journeys" icon={<RouteIcon className="size-[18px]" strokeWidth={2} />} label={t("flock.nav.journeys", "Journeys")} id="journeys" badge={counts?.journeys} />
           {region && (
             <MenuTile to="/flock/chapter" icon={<MapPin className="size-[18px]" strokeWidth={2} />}
-              label={t("flock.events.chapterLine", "{{name}} chapter", { name: chapterName(t, region.name) })} id="chapter" />
+              label={t("flock.events.chapterLine", "{{name}} chapter", { name: chapterName(t, region.name) })} id="chapter" badge={counts?.chapter} />
           )}
           <MenuTile to={slug ? "/flock/chapter" : "/flock/events"} search={slug ? { tab: "events" } : undefined}
             icon={<CalendarDays className="size-[18px]" strokeWidth={2} />} label={t("flock.chapter.events", "Events")} id="events" />
@@ -226,14 +245,15 @@ export function SideMenu({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** One of the three full-width tiles: a lime icon square and the name.
- *  Badges come in CR3. */
-function MenuTile({ to, search, icon, label, id }: { to: string; search?: Record<string, string>; icon: ReactNode; label: string; id: string }) {
+/** One of the three full-width tiles: a lime icon square, the name and, for
+ *  Journeys and your chapter, an unread badge. */
+function MenuTile({ to, search, icon, label, id, badge }: { to: string; search?: Record<string, string>; icon: ReactNode; label: string; id: string; badge?: number }) {
   return (
     <Link to={to} search={search} data-menu={id}
       className={`flex min-h-[50px] items-center gap-3 rounded-[14px] px-2.5 py-[3px] text-white ${ROW_HOVER}`} style={{ background: TILE_BG }}>
       <span aria-hidden="true" className="grid size-[34px] shrink-0 place-items-center rounded-[10px]" style={{ background: K.lime, color: K.forest }}>{icon}</span>
       <span className="min-w-0 flex-1 truncate text-[15px] font-[700]">{label}</span>
+      <Badge n={badge} id={id} />
     </Link>
   );
 }

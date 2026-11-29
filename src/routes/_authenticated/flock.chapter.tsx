@@ -17,6 +17,7 @@ import { BlockSheet } from "@/components/flock/BlockSheet";
 import { blockActions } from "@/lib/flockBlocks";
 import { birdsLine, filterRoster, topGroups, useChapterRoster, type SpeciesGroup } from "@/lib/flockMembers";
 import { useFlockFeed } from "@/lib/flockPostData";
+import { useMarkFlockSeen } from "@/lib/flockMenuCounts";
 import { groupPlaces, useChapterPlaces, usePlaceRules } from "@/lib/flockPlaces";
 import { PlaceCard, placeGroupLabel, SuggestPlaceSheet } from "@/components/flock/PlaceParts";
 import { RegionSheet } from "@/components/flock/FlockPeople";
@@ -75,6 +76,8 @@ function FlockChapter() {
   const [saving, setSaving] = useState(false);
   const loading = meLoading || (!!slug && chapterLoading);
   const noChapter = !loading && !slug;
+  // Opening your chapter clears its menu badge (CR3).
+  useMarkFlockSeen(slug ? "chapter" : null);
 
   const pickRegion = async (s: string) => {
     if (!me) return;
