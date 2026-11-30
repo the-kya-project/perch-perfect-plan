@@ -99,11 +99,12 @@ Rules for every CD item:
 - **Needs Brittany:** nothing (merge under the normal policy).
 
 ### CD9 The "Get the app" card (desktop browsers only)
-- **Done means:** in the right-hand column (CD4), a card titled "Kya & Co. is best on your phone", body "Daily weigh-ins and reminders live in the app.", a QR code to `/get-app`, and a "Not now" button that hides it on that device (local storage, wrapped so a blocked store just shows the card). Shown only when `useAppSurface` says `desktop` (never `native`, `installed-web` or a phone browser). The QR code is generated in the app with `qrcode-generator`, the library `/get-app`'s own chooser page already uses (`src/lib/storeChooserPage.server.ts`), so there's no third-party request; if it's a server-only import today, load it lazily so it adds nothing to the bundle for non-admins. The card's wording is logged in `docs/REVIEW_QUEUE.md` ("Copy that merged") for Brittany's review.
+- **Approved (Brittany, Nov 30, 2026):** decision 4 in `docs/desktop-audit/DESIGN_SPEC.md`. The card's job is getting desktop members to download the app for daily care; it never suggests the Community doesn't work in a browser.
+- **Done means:** a card titled exactly "Get the Kya & Co. app for daily care", body exactly "Weigh-ins, health checks, and reminders work best on your phone.", a QR code, and a "Not now" button. **Placement:** at 1280px and wider, the last card in the right-hand column (CD4); from 1024px to 1279px, one small card at the bottom of the Feed; never under 1024px. **Dismissal:** "Not now" hides it on that device for 30 days; after that it can come back once; a second "Not now" hides it on that device for good (local storage, wrapped so a blocked store just shows the card; the rule unit-tested). **Tracking:** the QR code links to `/get-app?utm_source=flock&utm_medium=desktop_card`. Shown only when `useAppSurface` says `desktop` (never `native`, `installed-web` or a phone browser). The QR code is generated in the app with `qrcode-generator`, the library `/get-app`'s own chooser page already uses (`src/lib/storeChooserPage.server.ts`), so there's no third-party request; if it's a server-only import today, load it lazily so it adds nothing to the bundle for non-admins. The card's wording is pre-approved, so it needs no review-queue entry as long as it matches exactly; any other new copy in CD9 still goes in `docs/REVIEW_QUEUE.md` ("Copy that merged").
 - **Size:** S
 - **Depends on:** CD1, CD4
 - **Overnight alone:** yes
-- **Needs Brittany:** a read of the card's wording in the review queue (it can merge behind the gate first).
+- **Needs Brittany:** nothing (merge under the normal policy, like CD1–CD8, as long as the card uses exactly the approved wording).
 
 **Community navigation redesign (CR1–CR14).**
 
