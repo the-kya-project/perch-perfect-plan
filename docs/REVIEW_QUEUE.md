@@ -2581,6 +2581,9 @@ Format:
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
 
+### [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625) · 2.9 Delete the `_to_delete/` folder (a command for you, not a held PR)
+- **Needs:** you to run one command on the Mac: `rm -r ~/perch-perfect-plan/_to_delete`. Checked read-only on Nov 30, 2026 at 03:35 EST: the folder holds exactly one file, `index.lock.stale`, 0 bytes, dated Sep 21, 2026, and nothing else. The `.gitignore` line stays. The PR itself is docs only and merged on its own (the item allows it).
+
 ### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) · 2.6 A dead session on an open screen goes to sign-in
 - **Needs:** your review and word to merge (the backlog holds 2.6 for you: it changes what current users see). When the login ends with a signed-in screen open, the app now goes to sign-in with the place kept and returns there after sign-in, instead of leaving the screen empty. Signing out from Settings and deleting the account still go to the home page as before. No new wording, no database change.
 - **Worth a look on a phone:** leave the app open on the dashboard, sign out of the same account somewhere else ("sign out everywhere" or a password change), wait over an hour, and come back to the app. It should land on sign-in and then back on the dashboard. Browsers can't start in the hourly job's sandbox, so the end-to-end test (`e2e/session-end.spec.ts`) ran only in CI.

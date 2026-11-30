@@ -20,6 +20,13 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-30 03:33 EST · 2.9 Delete the `_to_delete/` folder
+- **Built:** checked, without changing anything, that `~/perch-perfect-plan/_to_delete/` still holds only one empty file (`index.lock.stale`, 0 bytes). Put the one-line delete command under "Held for Brittany" in the review queue for Brittany to run, and moved 2.9 to Done. Docs only.
+- **Open agent PRs checked first:** #621 (CR14), #622 (2.6), #623 (2.7) and #624 (2.8) are all up to date with `main`, every check passing, and stay held. #612 isn't an agent PR, so it was left alone.
+- **PR:** [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625)
+- **Outcome:** Merged (docs only; the item may merge on its own), once checks pass. If they're still running at the end of the run, waiting on checks.
+- **Problems:** `gh pr create` with an inline `--body` failed with a certificate error; the same command with `--body-file` worked.
+
 ### 2026-11-29 23:44 EST · 2.6 A dead session on an open screen goes to sign-in
 - **Built:** when someone's login ends while a signed-in screen is open, the app now goes to sign-in with their place kept, and back to it after they sign in. Before, the screen stayed put and emptied (the dashboard showed no birds). The check runs when the login ends and whenever the screen comes back to the foreground. A login that only couldn't refresh because of a bad connection is left alone, and signing out from Settings or deleting the account work as before. Tests: `npm run test:session-end` and a new end-to-end test, `e2e/session-end.spec.ts`, which ends the login with the dashboard open and signs back in. The mock Supabase it runs against now accepts a password sign-in and turns refreshes down.
 - **PR:** [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622)
