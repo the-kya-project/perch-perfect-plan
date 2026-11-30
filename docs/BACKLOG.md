@@ -52,6 +52,87 @@ Spec: [`docs/specs/community-navigation-redesign.md`](specs/community-navigation
 - **Needs Brittany:** her review of the screenshots before merge. Held for her.
 - **Unblocked (Brittany, Nov 30, 2026):** runs may use the Playwright browsers already on the Mac (CLAUDE.md, "Building and testing"); she's changing the hourly job's settings so they can. **Build on #624's branch, not a new PR.** #624 is this item's held PR, opened when the browsers couldn't start. A run picks 2.8 even though #624 is open (Brittany's exception to "no open PR", for this item only): merge `main` into its branch `agent/2.8-ipad-landscape-20261130` in a separate copy, take the before screenshots, build, take the after screenshots at both iPad sizes, put them in #624, and keep it held for her review. If a browser still won't start, say so in #624 and stop; never build it blind. Never open a second PR for 2.8.
 
+**Community on desktop (CD1–CD9).**
+
+Spec: [`docs/desktop-audit/DESIGN_SPEC.md`](desktop-audit/DESIGN_SPEC.md) (approved by Brittany, Nov 30, 2026). Background: [`docs/desktop-audit/REPORT.md`](desktop-audit/REPORT.md). Approved mockups: [`docs/desktop-audit/mockups/`](desktop-audit/mockups/) (open the `.dc.html` files as HTML for exact colors, sizes and spacing). Build in this order, one PR per item. Match the mockups visually but build with the existing components and `K` tokens, never the mockup HTML.
+
+Rules for every CD item:
+- **Behind the Flock gate.** The desktop layout applies only on `/flock` paths while `flock_enabled()` is true. Free users, the care app, phones, the native apps, the iPhone Duo and iPads look and behave exactly as they do on `main` (a CD item never changes them; 2.8's iPad polish is its own held PR, and if it merges first, "as on `main`" includes it). Every PR shows screenshots at phone (iPhone 13), Duo (951×669, touch), 1024×768 and 1440×900, before and after, and has the "Free-user impact" section.
+- **Agents may merge** under the normal merge policy (CLAUDE.md, "When a run may merge its own PR"): it's invisible to current users.
+- **No placeholder content from the mockups:** nothing in [brackets], no sample bird names, no sample library items, no sample counts. Use real data or hide the element.
+- **No new backend.** If part of the spec needs backend work that isn't already built, leave that part out and say so in the PR (and in the review queue's "Decisions agents made"). Known case: the Feed's header search (there is no post search yet).
+- **New copy** goes in the review queue's "Copy that merged", before and after, as usual.
+- **The e2e Community check** (`e2e/flock.shell.ts`) gets 1440×900 and 1024×768 desktop sizes (mouse, no touch) in CD1, and each later item adds its own desktop assertions there.
+
+### CD1 Groundwork: desktop layout rule, installed-PWA helper (no visible change)
+- **Done means:** a shared "installed PWA" helper next to `isNativeApp()` in `src/lib/nativeApp.ts` (`navigator.standalone` or `(display-mode: standalone)`; `push.ts` uses it instead of its private copy); `useAppSurface` answers `installed-web` for an installed PWA (every current caller behaves exactly as before for the other three answers); the desktop branch of the layout rule in `src/lib/duo.ts`: none under 1024px, a compact column at 1024–1279px, the sidebar at 1280px+, only for a mouse-first window (`(min-width: 1024px) and (hover: hover)` plus a fine pointer, checked against an iPad with a trackpad so iPads keep today's layout), decided in CSS first (a class or media query the server's HTML already gets right) so there's no flicker or hydration error; the Duo/iPad rule untouched. Unit tests for the rule and the helper (a new `npm run test:…` script). Nothing on screen changes anywhere (screenshots prove it). The 1440×900 and 1024×768 sizes added to the e2e Community check, asserting today's layout.
+- **Size:** M
+- **Depends on:** nothing
+- **Overnight alone:** yes
+- **Needs Brittany:** nothing (merge under the normal policy).
+
+### CD2 The 1024–1279px left tab column
+- **Mockup:** `Compact.dc.html`
+- **Done means:** in a desktop window 1024–1279px wide, a 104px tab column on the **left**: the menu button at the top (opens today's drawer), then Feed, Journeys, the gold + button, Library, My birds, with hover states and focus rings. It is the one column implementation: FlockShell's `DesktopColumn` is removed, and the desktop column reuses the Duo column's component and CSS variables (`data-duo-rail="left"`, `--duo-left`). The Duo and iPad column stays on the right, unchanged. Full-screen Community tasks keep today's behavior until CD5. Shared shell changes (`route.tsx`, `DuoRail`) leave non-admins pixel-identical.
+- **Size:** M
+- **Depends on:** CD1
+- **Overnight alone:** yes
+- **Needs Brittany:** nothing (merge under the normal policy).
+
+### CD3 The permanent sidebar at 1280px and wider
+- **Mockup:** `Sidebar.dc.html`
+- **Done means:** at 1280px+, a permanent 260px forest sidebar on the left replaces the column, the bottom bar, the menu tile and the drawer. Top to bottom: the wordmark with the bell (its badge from `flock_notifications_unread()`, hidden at zero), a gold full-width Add button (the same three options as today's +, as a popover or dialog), Community guidelines (outlined, "How we take care of each other"), Feed, the Spaces group with descriptions and badges, Journeys, your chapter (hidden with no chapter), Library, Events, a divider, MY BIRDS (Home, Sits), and the account row at the bottom (avatar, name, "Profile, membership, settings"). Badges come from the existing `flock_menu_counts()`, the same rules as the drawer. The active item uses lime-light (#d6ebc4) with forest text. Content moves over by the sidebar's width.
+- **Size:** M
+- **Depends on:** CD2
+- **Overnight alone:** yes
+- **Needs Brittany:** nothing (merge under the normal policy).
+
+### CD4 The Feed's desktop layout and right-hand column
+- **Mockup:** `Main.dc.html`
+- **Done means:** on desktop, the forest header band holds the page title, lined up with the content; the feed column is about 640px wide and overlaps the band; under the journey story circles, an "Ask a question, share what worked, or say hello" prompt opens New post. At 1280px+, a right-hand column with Today's idea (`flock_todays_idea()`), your chapter's next event, and your journeys, each card hidden when it has no real data (the "Get the app" card comes in CD9). The spaces (`?space=`) use the same layout. **Header search is left out**: there is no post search backend; say so in the PR.
+- **Size:** M
+- **Depends on:** CD3
+- **Overnight alone:** yes
+- **Needs Brittany:** nothing (merge under the normal policy).
+
+### CD5 Tasks and sheets as centered dialogs on desktop
+- **Mockup:** `NewPost.dc.html`
+- **Done means:** on desktop (1024px+, mouse), New post opens as a 600px centered dialog over the dimmed page, with Cancel, the title and Post inside its own forest header, and the same fields as today (post to, optional title, body, Add photos, attach a bird, the location note, the moments switch). Escape and Cancel close it, and focus returns to what opened it; a direct link to `/flock/post/new` still works. The same dialog treatment for Post an update, journey setup and the bottom sheets (Add something, Flag, Spaces). Phones, Duo and iPad keep today's full screens and sheets.
+- **Size:** L
+- **Depends on:** CD3
+- **Overnight alone:** yes
+- **Needs Brittany:** nothing (merge under the normal policy).
+
+### CD6 The Journeys grid page
+- **Mockup:** `Journeys.dc.html`
+- **Done means:** on desktop, the header with the description line and a lime "Start a journey" button; "Your journeys" at the top, two across, each with "Post an update"; below, a three-column grid of journey cards (cover, skill tag, "[Bird] is learning [skill]" from real data, member and species), with "Member journey" kept on member-supplied skills. The Following / Everyone switch uses the existing `journey_following` and `journey_feed` reads; if either can't serve the grid as designed, leave the switch out and note it in the PR. Free-account limits and the "Part of the Flock" sheet work as today.
+- **Size:** M
+- **Depends on:** CD3
+- **Overnight alone:** yes
+- **Needs Brittany:** nothing (merge under the normal policy).
+
+### CD7 The Library filter panel and grid
+- **Mockup:** `Library.dc.html`
+- **Done means:** on desktop, search moves into the header; the Filters sheet becomes a left-hand checkbox panel (multi-select type and subject, plus sort) using the app's existing `LIBRARY_SUBJECTS` and types, never the mockup's samples; the chosen filters show as removable tags above a three-column card grid. The same URL parameters and `flock_library_search_many` as today, so links and the phone's Filters sheet keep working.
+- **Size:** M
+- **Depends on:** CD3
+- **Overnight alone:** yes
+- **Needs Brittany:** nothing (merge under the normal policy).
+
+### CD8 The widened frame for every other Community screen
+- **Done means:** every other Community screen (post detail, comments, journey pages, member profiles, events, library items and series, places, pods, challenges, votes, settings and the rest) uses the same widened desktop frame and the sidebar or column, so nothing stays phone-width on desktop. Hover states on cards and nav items, visible focus rings, pointer cursors. A list in the PR of every screen checked at 1024 and 1440.
+- **Size:** L
+- **Depends on:** CD3
+- **Overnight alone:** yes
+- **Needs Brittany:** nothing (merge under the normal policy).
+
+### CD9 The "Get the app" card (desktop browsers only)
+- **Done means:** in the right-hand column (CD4), a card titled "Kya & Co. is best on your phone", body "Daily weigh-ins and reminders live in the app.", a QR code to `/get-app`, and a "Not now" button that hides it on that device (local storage, wrapped so a blocked store just shows the card). Shown only when `useAppSurface` says `desktop` (never `native`, `installed-web` or a phone browser). The QR code is generated in the app with `qrcode-generator`, the library `/get-app`'s own chooser page already uses (`src/lib/storeChooserPage.server.ts`), so there's no third-party request; if it's a server-only import today, load it lazily so it adds nothing to the bundle for non-admins. The card's wording is logged in `docs/REVIEW_QUEUE.md` ("Copy that merged") for Brittany's review.
+- **Size:** S
+- **Depends on:** CD1, CD4
+- **Overnight alone:** yes
+- **Needs Brittany:** a read of the card's wording in the review queue (it can merge behind the gate first).
+
 ---
 
 ## Needs Brittany before work starts
