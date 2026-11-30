@@ -22,37 +22,9 @@ Where these items came from, with the detail behind each: `docs/flock/opening-sc
 
 ## Ready to build
 
-**Community navigation redesign (CR1–CR14).**
-
-Spec: [`docs/specs/community-navigation-redesign.md`](specs/community-navigation-redesign.md). Approved mockups: [`docs/specs/mockups/community-redesign-mockups.html`](specs/mockups/community-redesign-mockups.html) (screens Final-01 to Final-11). Build in this order. Match the mockups visually but build with the existing components and `K` tokens, never the mockup HTML; names, counts and bracketed titles in them are samples. Each PR shows its screen next to the mockup. Everything is behind `flock_enabled()` (admins only) except CR10, which adds one switch to the care side's moment sheet under the shared-code rule. Every item lists its new copy in the review queue; CR11 and CR12 were replaced by the guidelines walk-through (#584, Done), and so is CR13 (#591, Done): Brittany chose flagging, built from the walk-through's mockups 04–06.
-
-**From "Later" (Brittany, Nov 30, 2026).** Build in this order, after CR14. 2.6 to 2.8 are held for Brittany's review, whatever the merge rules would allow; 2.9 may merge on its own when the merge rules pass.
-
-### 2.6 A dead session on an open screen goes to sign-in
-- **Done means:** when the session dies while a signed-in screen is open (the dashboard today empties its bird cards and stays put), the reader is sent to `/auth` with the path they were on kept, and lands back on it after signing in. Covered by a test that ends the session on an open screen.
-- **Size:** S–M
-- **Depends on:** none
-- **Overnight alone:** yes
-- **Needs Brittany:** her review before merge (it changes what current users see). Held for her.
-
-### 2.7 Vet summary PDF that works in the native apps
-- **Done means:** the vet summary's export button works in the iPhone and Android apps, using the react-pdf version from commit `43fd077` (`src/lib/vetSummaryPdf.tsx` and its part of `birds/$birdId.vet-summary.tsx`; `@react-pdf/renderer`), brought up to date with today's vet summary, so the button is no longer hidden there. The commit is still fetchable by its branch's last commit, without restoring the branch: `git fetch origin 638ac057448b3ba0901ec8ee00d7a59e4ea526e3` (checked Nov 30, 2026). Take only the PDF parts; the rest of that commit is old work. The PDF loads only when someone exports, never in the main bundle.
-- **Size:** M
-- **Depends on:** none
-- **Overnight alone:** yes
-- **Needs Brittany:** her review before merge (a care-app screen), and a check on a real phone. Held for her.
-- **Package approved (Brittany, Nov 30, 2026, [on #623](https://github.com/the-kya-project/perch-perfect-plan/pull/623#issuecomment-7278205374)):** a run may add `@react-pdf/renderer` for 2.7 (`npm install @react-pdf/renderer@^4`, committing `package.json` and `package-lock.json`). Load it only when someone exports (a dynamic `import()`), never in the main bundle.
-- **Build it on #623, not a new PR.** #623 is this item's held PR, opened before the package was approved. The next run picks 2.7 even though #623 is open (Brittany's exception to "no open PR", for this item only): merge `main` into its branch `agent/2.7-vet-summary-pdf-20261130` in a separate copy, build there, update #623's description, and keep it held for her review and a phone check. Never open a second PR for 2.7.
-
-### 2.8 iPad landscape polish
-- **Done means:** the `screens:duo` pages look intentional at both iPad sizes (`ipad-air-sideways`, 1180 × 820, and `ipad-pro-sideways`, 1366 × 1024, in `e2e/duo.screens.ts`): the weight log card no longer stretches too wide, there's no empty space beside the Home list, the side column has no long empty middle on tall screens, and text is no longer phone-sized. Before and after screenshots at both sizes in the PR. Phones and the Duo look exactly as before.
-- **Size:** M
-- **Depends on:** none
-- **Overnight alone:** yes
-- **Needs Brittany:** her review of the screenshots before merge. Held for her.
-- **Unblocked (Brittany, Nov 30, 2026):** runs may use the Playwright browsers already on the Mac (CLAUDE.md, "Building and testing"); she's changing the hourly job's settings so they can. **Build on #624's branch, not a new PR.** #624 is this item's held PR, opened when the browsers couldn't start. A run picks 2.8 even though #624 is open (Brittany's exception to "no open PR", for this item only): merge `main` into its branch `agent/2.8-ipad-landscape-20261130` in a separate copy, take the before screenshots, build, take the after screenshots at both iPad sizes, put them in #624, and keep it held for her review. If a browser still won't start, say so in #624 and stop; never build it blind. Never open a second PR for 2.8.
-
 **Community on desktop (CD1–CD9).**
+
+**First in the queue (Brittany, Nov 30, 2026).** CD1–CD9 come before everything else in this list, in order, one at a time. That includes 2.6–2.8 below: their "a run picks this even though its PR is open" notes now apply only after CD9 is done. When CD1–CD9 moved here, nothing in 2.6–2.8 was mid-build (2.6 is built and held for review; 2.7 and 2.8 have no code yet), so nothing was left unfinished.
 
 Spec: [`docs/desktop-audit/DESIGN_SPEC.md`](desktop-audit/DESIGN_SPEC.md) (approved by Brittany, Nov 30, 2026). Background: [`docs/desktop-audit/REPORT.md`](desktop-audit/REPORT.md). Approved mockups: [`docs/desktop-audit/mockups/`](desktop-audit/mockups/) (open the `.dc.html` files as HTML for exact colors, sizes and spacing). Build in this order, one PR per item. Match the mockups visually but build with the existing components and `K` tokens, never the mockup HTML.
 
@@ -125,6 +97,36 @@ Rules for every CD item:
 - **Depends on:** CD1, CD4
 - **Overnight alone:** yes
 - **Needs Brittany:** a read of the card's wording in the review queue (it can merge behind the gate first).
+
+**Community navigation redesign (CR1–CR14).**
+
+Spec: [`docs/specs/community-navigation-redesign.md`](specs/community-navigation-redesign.md). Approved mockups: [`docs/specs/mockups/community-redesign-mockups.html`](specs/mockups/community-redesign-mockups.html) (screens Final-01 to Final-11). Build in this order. Match the mockups visually but build with the existing components and `K` tokens, never the mockup HTML; names, counts and bracketed titles in them are samples. Each PR shows its screen next to the mockup. Everything is behind `flock_enabled()` (admins only) except CR10, which adds one switch to the care side's moment sheet under the shared-code rule. Every item lists its new copy in the review queue; CR11 and CR12 were replaced by the guidelines walk-through (#584, Done), and so is CR13 (#591, Done): Brittany chose flagging, built from the walk-through's mockups 04–06.
+
+**From "Later" (Brittany, Nov 30, 2026).** Build in this order, after CR14. 2.6 to 2.8 are held for Brittany's review, whatever the merge rules would allow; 2.9 may merge on its own when the merge rules pass.
+
+### 2.6 A dead session on an open screen goes to sign-in
+- **Done means:** when the session dies while a signed-in screen is open (the dashboard today empties its bird cards and stays put), the reader is sent to `/auth` with the path they were on kept, and lands back on it after signing in. Covered by a test that ends the session on an open screen.
+- **Size:** S–M
+- **Depends on:** none
+- **Overnight alone:** yes
+- **Needs Brittany:** her review before merge (it changes what current users see). Held for her.
+
+### 2.7 Vet summary PDF that works in the native apps
+- **Done means:** the vet summary's export button works in the iPhone and Android apps, using the react-pdf version from commit `43fd077` (`src/lib/vetSummaryPdf.tsx` and its part of `birds/$birdId.vet-summary.tsx`; `@react-pdf/renderer`), brought up to date with today's vet summary, so the button is no longer hidden there. The commit is still fetchable by its branch's last commit, without restoring the branch: `git fetch origin 638ac057448b3ba0901ec8ee00d7a59e4ea526e3` (checked Nov 30, 2026). Take only the PDF parts; the rest of that commit is old work. The PDF loads only when someone exports, never in the main bundle.
+- **Size:** M
+- **Depends on:** none
+- **Overnight alone:** yes
+- **Needs Brittany:** her review before merge (a care-app screen), and a check on a real phone. Held for her.
+- **Package approved (Brittany, Nov 30, 2026, [on #623](https://github.com/the-kya-project/perch-perfect-plan/pull/623#issuecomment-7278205374)):** a run may add `@react-pdf/renderer` for 2.7 (`npm install @react-pdf/renderer@^4`, committing `package.json` and `package-lock.json`). Load it only when someone exports (a dynamic `import()`), never in the main bundle.
+- **Build it on #623, not a new PR.** #623 is this item's held PR, opened before the package was approved. The next run picks 2.7 even though #623 is open (Brittany's exception to "no open PR", for this item only): merge `main` into its branch `agent/2.7-vet-summary-pdf-20261130` in a separate copy, build there, update #623's description, and keep it held for her review and a phone check. Never open a second PR for 2.7.
+
+### 2.8 iPad landscape polish
+- **Done means:** the `screens:duo` pages look intentional at both iPad sizes (`ipad-air-sideways`, 1180 × 820, and `ipad-pro-sideways`, 1366 × 1024, in `e2e/duo.screens.ts`): the weight log card no longer stretches too wide, there's no empty space beside the Home list, the side column has no long empty middle on tall screens, and text is no longer phone-sized. Before and after screenshots at both sizes in the PR. Phones and the Duo look exactly as before.
+- **Size:** M
+- **Depends on:** none
+- **Overnight alone:** yes
+- **Needs Brittany:** her review of the screenshots before merge. Held for her.
+- **Unblocked (Brittany, Nov 30, 2026):** runs may use the Playwright browsers already on the Mac (CLAUDE.md, "Building and testing"); she's changing the hourly job's settings so they can. **Build on #624's branch, not a new PR.** #624 is this item's held PR, opened when the browsers couldn't start. A run picks 2.8 even though #624 is open (Brittany's exception to "no open PR", for this item only): merge `main` into its branch `agent/2.8-ipad-landscape-20261130` in a separate copy, take the before screenshots, build, take the after screenshots at both iPad sizes, put them in #624, and keep it held for her review. If a browser still won't start, say so in #624 and stop; never build it blind. Never open a second PR for 2.8.
 
 ---
 
