@@ -22,7 +22,7 @@ History, short: written Nov 17, 2026. Rewritten Nov 18 for the free-season decis
 2. **The trial.** Its length comes from the trial settings Brittany sets at opening (`public.billing_trial_settings`):
    - during the opening free season, **rolling** (six months from the day each person joins, by default) or **fixed** (everyone's trial ends on one date);
    - after the free season, a **standard trial** (14 days by default);
-   - Kya's Crew gets the season trial while `crew_in_season` is on (default on; Brittany to confirm);
+   - Kya's Crew gets the season trial while `crew_in_season` is on (on; Brittany's final call at opening);
    - founders get the same trial, on the $15 founding price;
    - a rescue code gives a trial of the partner's length (6 months by default), on the regular Flock plan;
    - a trial is never shorter than a gift or comp they already have.
@@ -40,7 +40,11 @@ History, short: written Nov 17, 2026. Rewritten Nov 18 for the free-season decis
 
 **Changed decisions:** 5 (no card before or at opening: still true, but there are no card emails or release; trials pause), 16 (no grace week or release), pricing answer 7 (trials for everyone, Crew included while the switch is on; the trial is a Stripe trial with no card, not a row on our side), and section d's emails (the app sends the two reminders).
 
-**Stripe's own trial reminder:** Stripe can't turn it on through its API. Dashboard (test mode) → Settings → Billing → Subscriptions and emails → "Manage free trial messaging" → "Send a reminder email 7 days before a free trial ends". Recommendation: leave it off, so members don't get two emails the same day (Brittany decides; REVIEW_QUEUE).
+**Decided by Brittany (Nov 30, 2026):**
+- **Kya's Crew in the opening trial:** the switch (`crew_in_season`) stays on. She makes the final call at opening.
+- **Stripe's built-in 7-day trial email:** off. The app's own 7-day reminder replaces it. (For reference, it lives at Stripe Dashboard → Settings → Billing → Subscriptions and emails → "Manage free trial messaging"; it can't be set through the API.)
+- **Founders whose trial ends with no card:** they keep the $15 price while paused and lose it only if they cancel.
+- The reminder email wording is still under her review (REVIEW_QUEUE).
 
 ## The decisions
 

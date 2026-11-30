@@ -83,7 +83,7 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
 
 - [ ] Merge 1.24 (below), after Brittany's review of its copy and decisions.
 - [ ] Set the trial settings at opening (`admin_set_billing_trials`: rolling or fixed, the season's length or end, the standard trial, Kya's Crew in the season).
-- [ ] Add `payment_method.attached` to the test-mode billing webhook's events, and decide on Stripe's own 7-day trial email (1.24, REVIEW_QUEUE).
+- [ ] Add `payment_method.attached` to the test-mode billing webhook's events. Keep Stripe's own 7-day trial email off (Brittany, Nov 30).
 - [ ] Test with a Stripe test clock: a no-card signup, the trial ending (paused), a card added (resumed and charged), a promotion code at signup, a founding signup.
 - [ ] Opening the Flock now needs billing on: with free-season rows retired, Flock access for new members comes only from their Stripe trial. Going live (a live Stripe key) is a code change Brittany approves.
 - [x] ~~Build the founder release job.~~ Not needed with trial-first billing: a founder's trial pauses, and the price is lost only if the membership is canceled (1.24).
@@ -110,7 +110,8 @@ Brittany's decision (Nov 30, 2026). **Built, held for Brittany (payments): #628.
 - **Done means:** `20261130150000_billing_trial_first.sql`; `npm run test:billing` (no-card signup, rolling and fixed ends, pause and resume, founding cap and promo exclusion, rescue trials, promo stacking, access by status, reminders); `supabase/checks/billing_trials_checks.sql` plus the updated billing, opening, grants, rescue, gift and founding checks; docs updated (this file, `docs/flock/payments-plan.md`, CLAUDE.md).
 - **Size:** L
 - **Overnight alone:** no (payments)
-- **Needs Brittany:** the draft copy (reminder emails and screens, REVIEW_QUEUE), Kya's Crew in the season, Stripe's own trial email, the founder rule (paused keeps the price), the Apple note, and her word to merge.
+- **Decided (Brittany, Nov 30, 2026):** Kya's Crew switch on (final call at opening); Stripe's own 7-day trial email off; founders keep the $15 price while paused.
+- **Needs Brittany:** the draft copy (reminder emails and screens, REVIEW_QUEUE), the Apple note, the test-mode walkthrough results, and her word to merge.
 
 ### 1.21 No card until the free months end: rescue adopters and gift holders (replaced by 1.24)
 **Replaced by 1.24 (Nov 30, 2026).** Trial-first billing covers it: rescue adopters get a no-card Stripe trial of their partner's length, gift holders a trial at least as long as their gift, and a trial that ends with no card pauses instead of a 7-day grace week. The approved copy below stays for reference; 1.24's screens reuse the card step and need their own read.
