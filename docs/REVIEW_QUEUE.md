@@ -2637,6 +2637,9 @@ Format:
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
 
+### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) and [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · checks to run again after #632
+- **Needs:** fresh checks. The 17:19 run merged `main` (#628) into both branches (record-file conflicts only). #624's Free-user regression then failed at sign-in, in the window when #628 had broken that check for every PR; #632 fixed it on `main` minutes later. #622's GitHub checks didn't start at all on that push (only Vercel ran). Runs leave a branch with a failing check as it is, so neither was touched again. Merging `main` into each (no conflicts) would run them again with #632's fix. Both stay held for your review as before.
+
 ### [#633](https://github.com/the-kya-project/perch-perfect-plan/pull/633) · CD1 Groundwork for the Community on desktop
 - **Needs:** the before and after screenshots at phone (iPhone 13), Duo (951×669), 1024×768 and 1440×900 that CD items must show. The hourly job's sandbox can't start the Mac's Playwright browsers (the same block as 2.8), so none were taken. Either take them (or let a run that can), or merge on the e2e Community check's evidence: it now opens the Community at 1440×900 and 1024×768 with a mouse and asserts today's layout there. Also the touch-screen laptop decision under "Decisions agents made". Nothing else needs you: it's invisible to everyone.
 
