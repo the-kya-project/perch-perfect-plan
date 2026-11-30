@@ -33,6 +33,36 @@ Spec: [`docs/specs/community-navigation-redesign.md`](specs/community-navigation
 - **Overnight alone:** yes
 - **Needs Brittany:** a native speaker's read; merge on her OK.
 
+**From "Later" (Brittany, Nov 30, 2026).** Build in this order, after CR14. 2.6 to 2.8 are held for Brittany's review, whatever the merge rules would allow; 2.9 may merge on its own when the merge rules pass.
+
+### 2.6 A dead session on an open screen goes to sign-in
+- **Done means:** when the session dies while a signed-in screen is open (the dashboard today empties its bird cards and stays put), the reader is sent to `/auth` with the path they were on kept, and lands back on it after signing in. Covered by a test that ends the session on an open screen.
+- **Size:** S–M
+- **Depends on:** none
+- **Overnight alone:** yes
+- **Needs Brittany:** her review before merge (it changes what current users see). Held for her.
+
+### 2.7 Vet summary PDF that works in the native apps
+- **Done means:** the vet summary's export button works in the iPhone and Android apps, using the react-pdf version from commit `43fd077` (`src/lib/vetSummaryPdf.tsx` and its part of `birds/$birdId.vet-summary.tsx`; `@react-pdf/renderer`), brought up to date with today's vet summary, so the button is no longer hidden there. The commit is still fetchable by its branch's last commit, without restoring the branch: `git fetch origin 638ac057448b3ba0901ec8ee00d7a59e4ea526e3` (checked Nov 30, 2026). Take only the PDF parts; the rest of that commit is old work. The PDF loads only when someone exports, never in the main bundle.
+- **Size:** M
+- **Depends on:** none
+- **Overnight alone:** yes
+- **Needs Brittany:** her review before merge (a care-app screen), and a check on a real phone. Held for her.
+
+### 2.8 iPad landscape polish
+- **Done means:** the `screens:duo` pages look intentional at both iPad sizes (`ipad-air-sideways`, 1180 × 820, and `ipad-pro-sideways`, 1366 × 1024, in `e2e/duo.screens.ts`): the weight log card no longer stretches too wide, there's no empty space beside the Home list, the side column has no long empty middle on tall screens, and text is no longer phone-sized. Before and after screenshots at both sizes in the PR. Phones and the Duo look exactly as before.
+- **Size:** M
+- **Depends on:** none
+- **Overnight alone:** yes
+- **Needs Brittany:** her review of the screenshots before merge. Held for her.
+
+### 2.9 Delete the `_to_delete/` folder
+- **Done means:** `_to_delete/` (one 0-byte stray file) is gone. It's untracked and gitignored, so it exists only in the main folder on Brittany's Mac (`~/perch-perfect-plan`), which runs never change (CLAUDE.md, "A separate copy, never the main folder"). So the run checks, read-only, that the folder still holds only that one 0-byte file, puts the command to delete it (`rm -r ~/perch-perfect-plan/_to_delete`) under "Held for Brittany" in the review queue, and moves this item to Done. If the folder holds anything else, it lists what's there instead and deletes nothing. The `.gitignore` line stays.
+- **Size:** S
+- **Depends on:** none
+- **Overnight alone:** yes
+- **Needs Brittany:** nothing; may merge on its own when the merge rules pass.
+
 ---
 
 ## Needs Brittany before work starts
@@ -334,16 +364,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 - **1.12 Flock insights.** On hold (Brittany, Nov 28, 2026): a later idea, not on the build list. Spec: [Flock insights](flock/specs/feature-specs.md#flock-insights-112) · Mockup: [`SpecInsights.dc.html`](flock/mockups/SpecInsights.dc.html). Already decided: Diet conversion shows no typical length, anywhere (no number, no range and no "usually takes" line), because it could read as health guidance (Brittany, Nov 24, 2026). Nothing is to be built until she reopens it; then it needs her before work starts.
 - **1.10a Short clips as challenge entries.** Decided (Brittany, Nov 24, 2026, on #547): not now. Challenge entries are a few sentences plus up to four photos. Clips would need clip support on Flock posts first (Cloudflare Stream uploads, the clip limits, playback and the "never the player's own error" handling, as journey clips have). Not to be built until she asks for it; then it needs her before work starts.
 - **1.9 Pre-approval for more spaces.** Decided (Brittany, Nov 22, 2026): pre-approval stays on Do good only, as it works today. No other space waits for review, and nothing here is to be built unless she reopens it.
-- **iPad landscape polish:**
-  - the weight log card stretches too wide;
-  - there's empty space beside the Home list;
-  - the side column has a long empty middle on tall screens;
-  - text stays phone-sized.
-
-  Done when the `screens:duo` pages look intentional at both iPad sizes.
-- **The vet summary PDF export was never merged.** `window.print()` does nothing inside the native apps, so the button is hidden there. A working react-pdf version is commit `43fd077`, inside the deleted branch `today-wip-backup`. To bring the branch back, use its last commit in `docs/branch-cleanup-2026-11-20.md`: `git push origin 638ac057448b3ba0901ec8ee00d7a59e4ea526e3:refs/heads/today-wip-backup`.
 - **The onboarding quickstart is shelved.** Finished work is parked on `origin/redesign/onboarding-quickstart`. Don't resume it without asking.
-- **Dead session on an open screen.** When the session dies on an open screen, the dashboard empties its bird cards but stays put. Send the reader to `/auth` with the path kept.
 
 ### Release / store
 - **Android still shows "Kya" on the launcher.** The fix is committed in `strings.xml` and rides along with the next Android build. Bump `versionName` to match iOS then.
@@ -352,7 +373,6 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 ### Housekeeping
 - **Run `test:no-home-screen` in CI** once QA credentials can be stored as a secret.
 - **`appstore-screenshots/` is untracked.** Decide: commit, Git LFS, or keep out. It's left undecided on purpose.
-- **`_to_delete/` holds one 0-byte stray file.** Delete the folder.
 
 ---
 

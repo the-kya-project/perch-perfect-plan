@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-30 EST · Backlog: four "Later" items moved to "Ready to build"
+- **Built:** at Brittany's request, moved four items from "Later" into "Ready to build", after CR14, in her order: 2.6 a dead session sends the reader to sign-in with their place kept; 2.7 the vet summary PDF that works in the native apps (from commit `43fd077`); 2.8 iPad landscape polish; 2.9 delete `_to_delete/`. All four are "Overnight alone: yes"; 2.6 to 2.8 are held for her review, 2.9 may merge on its own. Docs only.
+- **PR:** see the PR for this change
+- **Outcome:** Merged (docs only, on Brittany's word)
+- **Problems:** `_to_delete/` exists only in the main folder on the Mac, which runs never touch, so 2.9 hands her the delete command instead (review queue, "Decisions agents made").
+
 ### 2026-11-29 EST · #619 merged; #609 brought up to date with main
 - **Built:**
   - **#619 merged** on Brittany's word ("Merge when checks pass"), every check passing; live as build `b18ef65`. All four share card PRs are in.
