@@ -162,10 +162,12 @@ Nothing right now.
 
 Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Trial-first billing (1.24, Nov 30, 2026) replaces "free now, bill later":** every member is a Stripe subscription from the day they join, trialing with no card, and a trial that ends without a card pauses. Before it's turned on for anyone:
 
-- [ ] Merge 1.24 (below), after Brittany's review of its copy and decisions.
+- [x] ~~Merge 1.24~~: merged Nov 30, 2026 (#628), switched off and in Stripe test mode. The migration applied to production on merge.
+- [ ] Approve the trial reminder email copy (and the new billing screen wording) in `docs/REVIEW_QUEUE.md`, "Copy that merged", #628. Brittany is reviewing it separately; it stays English only until then, with Dutch after.
+- [ ] Answer the Apple checkout question in `docs/REVIEW_QUEUE.md`, "Decisions agents made", #628: how iPhone signups fit trial-first billing, and whether the US storefront may still link to web checkout (and at what fee) before the iPhone paywall (1.22) is built.
 - [ ] Set the trial settings at opening (`admin_set_billing_trials`: rolling or fixed, the season's length or end, the standard trial, Kya's Crew in the season).
 - [ ] Add `payment_method.attached` to the test-mode billing webhook's events. Keep Stripe's own 7-day trial email off (Brittany, Nov 30).
-- [ ] Test with a Stripe test clock: a no-card signup, the trial ending (paused), a card added (resumed and charged), a promotion code at signup, a founding signup.
+- [x] ~~Test with a Stripe test clock~~: done in #628's test-mode walkthrough, all ten cases passing (`scripts/billing-walkthrough.ts`). It found and fixed one bug: resuming a paused membership left its first invoice unpaid.
 - [ ] Before the Flock opens: an end-to-end test where Stripe itself delivers webhook events to the deployed app. A test-mode webhook endpoint pointed at a preview (with Vercel's Protection Bypass for Automation) or production URL, with real signature verification (`STRIPE_BILLING_WEBHOOK_SECRET`), confirming that trial start (`customer.subscription.created`), the trial ending soon (`customer.subscription.trial_will_end`), card added (`checkout.session.completed` in setup mode and `payment_method.attached`), paused, resumed and payment failed (`invoice.payment_failed`) all reach `/api/public/stripe/billing` and update access correctly. The #628 walkthrough called the handler directly with real Stripe test objects, so it didn't cover Stripe's delivery or the signature check against a real endpoint.
 - [ ] Opening the Flock now needs billing on: with free-season rows retired, Flock access for new members comes only from their Stripe trial. Going live (a live Stripe key) is a code change Brittany approves.
 - [x] ~~Build the founder release job.~~ Not needed with trial-first billing: a founder's trial pauses, and the price is lost only if the membership is canceled (1.24).
@@ -177,7 +179,7 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
 - [ ] Build 1.22: membership in the iPhone and Android apps (below). It ships in the same release as web billing: Apple's rule 3.1.3(b) lets the iPhone app honor web memberships only while the same plans can also be bought through Apple.
 
 ### 1.24 Trial-first billing: a Stripe subscription from the day you join
-Brittany's decision (Nov 30, 2026). **Built, held for Brittany (payments): #628.** Replaces the "free now, bill later" model (free-season rows converted to Stripe later, the card-collection step, the founder release job) with one path.
+Brittany's decision (Nov 30, 2026). **Merged Nov 30, 2026 (#628), switched off with `BILLING_ENABLED` and Stripe test mode only.** Replaces the "free now, bill later" model (free-season rows converted to Stripe later, the card-collection step, the founder release job) with one path.
 - **The model:**
   - Joining creates a Stripe customer and subscription at once, trialing, with no card (`startMembershipTrial`, `src/lib/billing.functions.ts`; no default payment method, `trial_settings.end_behavior.missing_payment_method = 'pause'`).
   - A trial that ends with no card **pauses**. Adding a card (a card-only Checkout, or the Customer Portal) resumes the same subscription and charges that day.
@@ -193,7 +195,7 @@ Brittany's decision (Nov 30, 2026). **Built, held for Brittany (payments): #628.
 - **Size:** L
 - **Overnight alone:** no (payments)
 - **Decided (Brittany, Nov 30, 2026):** Kya's Crew switch on (final call at opening); Stripe's own 7-day trial email off; founders keep the $15 price while paused.
-- **Needs Brittany:** the draft copy (reminder emails and screens, REVIEW_QUEUE), the Apple note, the test-mode walkthrough results, and her word to merge.
+- **Still open (in "Before billing opens" above):** approval of the reminder email copy and screen wording, the Apple checkout question, and the end-to-end test with Stripe delivering signed webhooks to a deployed app.
 
 ### 1.21 No card until the free months end: rescue adopters and gift holders (replaced by 1.24)
 **Replaced by 1.24 (Nov 30, 2026).** Trial-first billing covers it: rescue adopters get a no-card Stripe trial of their partner's length, gift holders a trial at least as long as their gift, and a trial that ends with no card pauses instead of a 7-day grace week. The approved copy below stays for reference; 1.24's screens reuse the card step and need their own read.
@@ -480,6 +482,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 
 ## Done
 
+- **1.24** Trial-first billing, switched off (`BILLING_ENABLED`) and Stripe test mode only: every Flock member is a Stripe subscription from signup, trialing with no card; a trial that ends with no card pauses and a card resumes it; access only from the Stripe status; trial settings as configuration; founding $15 with the same trial, capped at 50, no promo codes; rescue trials of the partner's length; promo codes stacking with the trial; 30- and 7-day reminders (in the app and by email); failed founding payments alert Brittany. Retired the free-season, founding-claim and rescue entitlement rows (the one undated founding row in production was deleted; the claim and its $15 price are kept). Stripe test-mode walkthrough: ten of ten. Open items are under "Before billing opens". Merged Nov 30, 2026: #628.
 - **2.9** Delete the `_to_delete/` folder: checked read-only (Nov 30, 2026) that it still holds only `index.lock.stale`, 0 bytes; the delete command (`rm -r ~/perch-perfect-plan/_to_delete`) is under "Held for Brittany" in the review queue for her to run on the Mac, since runs never change the main folder. The `.gitignore` line stays: [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625).
 - **CR14** Dutch for the redesign: Dutch in `src/locales/nl.jsonc` for the 77 lines CR1–CR10 added and the 5 CR1 changed ("Learn together" → "Flock talk", in the space, its line, its empty state and the guidelines), in the Flock's existing Dutch ("Flock", "Flock talk" and "Do good" stay as names; "afdeling", "traject", "bron"), stamped in `.i18n-meta.json` the way `npm run i18n:translate` stamps them, so the next translate run keeps them. The 11 old Dutch lines for English CR1–CR5 removed are gone. Listed English next to Dutch in `docs/translations/nl-2026-11-29-community-redesign.md`. Approved by Brittany (Nov 30, 2026), with "Flock talk" staying in English in Dutch, like "Do good"; merged on her word: [#621](https://github.com/the-kya-project/perch-perfect-plan/pull/621).
 - **Share card customization** (asked for by Brittany; plan `docs/share-card-customization.md`, #612): change the picture (#616), adjust framing (#617), save as a video (#618), all merged and behind the Flock gate; edit the card's words, held for Brittany: #619. Provisional English, no Dutch yet.
