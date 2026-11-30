@@ -45,11 +45,13 @@ begin
   insert into public.gift_purchases (plan, buyer_email, recipient_name, amount_paid_cents, stripe_checkout_session_id, gift_code)
   values ('flock_year', 'b@checks.invalid', 'R3', 24900, 'cs_fg3_' || tag, private.new_gift_code()) returning id into g3;
 
-  -- 1) A founding claim grants a founding entitlement, with no start yet.
+  -- 1) A founding claim reserves the $15 price and creates no entitlement row
+  --    (trial-first billing, 20261130150000: the founder's access is a Stripe
+  --    trial on the founding price).
   insert into public.founding_claims (user_id, spot_number, region_slug)
   values (fdr, (select coalesce(max(spot_number), 0) + 1 from public.founding_claims), 'great-lakes');
   select * into e from public.entitlements where user_id = fdr and source = 'founding';
-  if e.id is not null and e.plan = 'founding' and e.starts_at is null then passed := passed + 1; else failed := array_append(failed, 'claim grants founding row'); end if;
+  if e.id is null and public.billing_founding_price_open(fdr) then passed := passed + 1; else failed := array_append(failed, 'claim reserves the price, no row'); end if;
 
   -- 2) Founding before the opening day: exists, grants nothing visible.
   if not private.is_flock_member(fdr) then passed := passed + 1; else failed := array_append(failed, 'founding: nothing before opening'); end if;
@@ -85,11 +87,10 @@ begin
   reset role;
   perform set_config('request.jwt.claims', '', true);
 
-  -- 6) Opening day set but still ahead: founding is scheduled, not active.
-  select * into e from public.entitlements where user_id = fdr and source = 'founding';
-  if e.starts_at = opens and e.free_until = private.free_season_ends_at() and e.current_period_end = e.free_until
+  -- 6) Opening day set but still ahead: still no founding row, not a member.
+  if not exists (select 1 from public.entitlements where user_id = fdr and source = 'founding')
      and not private.is_flock_member(fdr)
-  then passed := passed + 1; else failed := array_append(failed, 'founding scheduled for opening'); end if;
+  then passed := passed + 1; else failed := array_append(failed, 'no founding row before opening'); end if;
 
   -- 7) A Flock gift redeemed before opening starts when the free season ends
   --    (20261120180000), not at opening.
@@ -102,10 +103,9 @@ begin
   opens := date_trunc('second', now()) - interval '1 day';
   perform private.set_flock_opens_at(opens);
 
-  -- 8) Founding after opening: a member (trialing), free until the free season ends (Jul 6, 2027).
-  select * into e from public.entitlements where user_id = fdr and source = 'founding';
-  if private.is_flock_member(fdr) and e.status = 'trialing' and e.free_until = private.free_season_ends_at()
-  then passed := passed + 1; else failed := array_append(failed, 'founding active from opening'); end if;
+  -- 8) Founding after opening: no row of its own; access waits for the Stripe trial.
+  if not private.is_flock_member(fdr) and not exists (select 1 from public.entitlements where user_id = fdr and source = 'founding')
+  then passed := passed + 1; else failed := array_append(failed, 'founding access comes from Stripe'); end if;
 
   -- 9) App premium can't be granted: a new app_premium entitlement is refused,
   --    and so is switching an existing row to it.
@@ -115,10 +115,10 @@ begin
   exception when others then if sqlerrm = 'app_premium_retired' then n := n + 1; end if;
   end;
   begin
-    update public.entitlements set plan = 'app_premium' where user_id = fdr and source = 'founding';
+    update public.entitlements set plan = 'app_premium' where gift_purchase_id = g1;
   exception when others then if sqlerrm = 'app_premium_retired' then n := n + 1; end if;
   end;
-  if n = 2 and not exists (select 1 from public.entitlements where plan = 'app_premium' and user_id in (r2, fdr))
+  if n = 2 and not exists (select 1 from public.entitlements where plan = 'app_premium' and user_id in (r2, r1))
   then passed := passed + 1; else failed := array_append(failed, 'app premium cannot be granted'); end if;
 
   -- 10) Flock gift after opening: still waiting for the free season's end
@@ -146,14 +146,15 @@ begin
   if not private.is_flock_member(r3) and e.status = 'canceled'
   then passed := passed + 1; else failed := array_append(failed, 'refund ends access'); end if;
 
-  -- 13) Stacking: a founder's Flock gift queues after the free season.
+  -- 13) A founder's Flock gift starts when the free season ends, like anyone's
+  --     (the founder isn't a member until their Stripe trial starts).
   insert into public.gift_purchases (plan, buyer_email, recipient_name, amount_paid_cents, stripe_checkout_session_id, gift_code)
   values ('flock_year', 'b@checks.invalid', 'F', 24900, 'cs_fgf_' || tag, private.new_gift_code()) returning id into gf;
   update public.gift_purchases set status = 'redeemed', redeemed_by = fdr, redeemed_at = now() where id = gf;
   select * into e from public.entitlements where gift_purchase_id = gf;
   if e.starts_at = private.free_season_ends_at() and e.current_period_end = private.free_season_ends_at() + interval '1 year'
-     and private.is_flock_member(fdr)
-  then passed := passed + 1; else failed := array_append(failed, 'gift stacks after founding'); end if;
+     and not private.is_flock_member(fdr)
+  then passed := passed + 1; else failed := array_append(failed, 'founder gift waits for the season end'); end if;
 
   -- 14) An existing gift can't be switched to the retired app premium plan.
   n := 0;
@@ -164,11 +165,10 @@ begin
   if n = 1 and (select plan from public.gift_purchases where id = g1) = 'flock_year'
   then passed := passed + 1; else failed := array_append(failed, 'gift cannot become app premium'); end if;
 
-  -- 15) Grants are idempotent: re-granting a claim or gift adds nothing.
-  perform private.grant_founding((select id from public.founding_claims where user_id = fdr));
+  -- 15) Grants are idempotent: re-granting a gift adds nothing (claims grant nothing).
   perform private.grant_gift(g1);
   select count(*) into n from public.entitlements where user_id in (fdr, r1);
-  if n = 3 then passed := passed + 1; else failed := array_append(failed, 'idempotent grants'); end if;
+  if n = 2 then passed := passed + 1; else failed := array_append(failed, 'idempotent grants'); end if;
 
   -- 16) Expired: a Flock gift whose year ran out. (Opening and the free
   --     season's end long ago, redeemed two years ago.)
@@ -180,9 +180,9 @@ begin
   select * into e from public.entitlements where gift_purchase_id = g5;
   if e.current_period_end < now() and not private.is_flock_member(r5) then passed := passed + 1; else failed := array_append(failed, 'expired gift'); end if;
 
-  -- 17) Started grants keep their dates when the opening day moves.
-  select * into e from public.entitlements where user_id = fdr and source = 'founding';
-  if e.starts_at = opens then passed := passed + 1; else failed := array_append(failed, 'started grants keep dates'); end if;
+  -- 17) Moving the opening day never creates a founding row.
+  if not exists (select 1 from public.entitlements where user_id = fdr and source = 'founding')
+  then passed := passed + 1; else failed := array_append(failed, 'no founding row after opening moves'); end if;
 
   -- 18) Comp, chapter lead and revoked (admin grants).
   perform private.grant_manual_entitlement(cmp::text || '@checks.invalid', 'comp', null, 'check');
@@ -241,7 +241,8 @@ begin
   -- 23) Admin views: each claim and gift with its entitlement and dates.
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  select count(*) into n from public.admin_founding_entitlements() f where f.entitlement_id is not null and f.free_until is not null;
+  -- A claim is listed with no entitlement (trial-first billing).
+  select count(*) into n from public.admin_founding_entitlements() f where f.entitlement_id is null;
   select n + count(*) into n from public.admin_gift_entitlements() g where g.gift_id in (g1, gf) and g.starts_at is not null;
   reset role;
   if n >= 3 then passed := passed + 1; else failed := array_append(failed, 'admin views'); end if;

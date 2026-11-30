@@ -22,6 +22,35 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628) · Trial-first billing: reminder email and billing screens · **draft, held, not merged; switched off**
+English only (Dutch after your read). Every line below is agent wording waiting for your read.
+- **Reminder email, 30 days out** (sent by the app; `src/lib/billingEmails.ts`):
+  - Subject: "Your free Flock membership runs until {date}" · preview "A month to go. Add a card whenever suits you."
+  - "Hi {first name}," / "Your free time in the Flock runs until {date}, about a month from now. We hope it's been a good place for you and your bird."
+  - Members: "If you'd like to stay, add a card any time before then. Nothing is charged until your free time ends, and you can cancel whenever you like." · Founders: "If you'd like to stay, add a card any time before then. Your founding price of $15 a month stays yours, and nothing is charged until your free time ends."
+  - "If you'd rather not, there's nothing to do. Your membership will pause, everything you've shared stays saved, and your birds and the care app stay free."
+  - Button "Add a card" (opens Membership and billing).
+- **Reminder email, 7 days out:**
+  - Subject: "Your free Flock membership ends on {date}" · preview "One week left of your free time."
+  - "Just a note that your free time in the Flock ends on {date}, a week from now."
+  - Members: "To keep your membership going, add a card before then. Your first charge would be on that day, and you can cancel any time." · Founders: "To keep your membership going at your founding price of $15 a month, add a card before then. Your first charge would be on that day."
+  - "No card is fine too. Your membership will pause, nothing you've shared is lost, and you can add a card later to pick up where you left off. Your birds and the care app stay free either way."
+  - Footer: "You're getting this because your free Flock membership is ending. It's about your account, so there's no unsubscribe link."
+- **In-app reminder** (Membership and the top of the Feed): 30 days: "Your free trial runs until {date}. Add a card whenever suits you, and nothing is charged before then." · 7 days: "Your free trial ends on {date}. Add a card to keep your membership going. No card, and it pauses until you add one." · Button "Add a card".
+- **Paused** (Feed): "Your membership is paused. Add a card to pick up where you left off." · (Membership): title "Your membership is paused"; "Your free trial ended without a card. Your journeys and posts are all saved. Add a card to pick up where you left off." (founders: "…Your journeys, posts and founding price are all waiting. Add a card to pick up where you left off."); button "Add a card and resume"; "Your first charge is today, when you add the card. Your birds and the care app stay free either way."
+- **Trial with no card** (Membership): "Free trial · no card yet", "Free trial ends", "Add a card", "Nothing is charged until your trial ends. If it ends without a card, your membership pauses and everything you've shared stays saved.", "Have a promotion code?", "Apply", "Code added. It applies once your paid membership starts.", "That code didn't work. Check it and try again."
+- **Start screens** (replacing the "add your card" wording on the approved 1.14a card step):
+  - Before: "Add a card now to stay in the Flock after the free season. You won't pay anything until {date}." → After: "Start your free trial today. No card needed: you'll pay nothing until {date}."
+  - Before: "Add your card. $0 due today." → After: "Your free trial starts. No card needed."
+  - Before: "Your first charge of {price}, then monthly. Cancel before this date and you won't be charged." → After: "If you've added a card, your first charge of {price}, then monthly. No card, and your membership pauses until you add one." (and the yearly version)
+  - Before: "Add my card · $0 today" / "Join Kya's Crew · $0 today" → After: "Start my free trial" / "Start my Kya's Crew trial"; "Secure checkout with Stripe · Cancel anytime" → "No card needed · Cancel anytime"
+  - Founders, before: "Add a card by {date} to hold your founding spot and price. You won't pay anything until then." → After: "Start your free trial at your founding price. No card needed: you'll pay nothing until {date}."; "Add your card. Your founding spot is safe. $0 due today." → "Your free trial starts at your founding price. No card needed."; "Without a card on file by {date}, your founding spot is released and can't be claimed again." → "If your trial ends without a card, your membership pauses and your founding price waits for you. Add a card any time to pick it back up."; "Keep my founding spot · $0 today" → "Start my founding membership"
+  - "You're all set": "Your place in the Flock is saved for after the free season. Nothing changes until then." → "Your card is saved. Nothing is charged until your free trial ends."; Membership "Free season · you're all set for after" → "Free trial · you're all set for after"
+- **Join step:** new "You've had a free trial before. Add a card on Membership and billing to join again."
+- **Membership summary card** (English only, as before): "Free trial until {date}", "Paused · add a card to pick up where you left off", "Your last payment didn't go through", "Founding · $15/mo for life".
+- **Founding payment alert** (to you only): subject "A founding member's payment didn't go through", with the member's email and links to the invoice and subscription in Stripe's test dashboard.
+
+
 ### [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616), [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617), [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618) · Share card customization PRs 1–3 (recorded late, in #619)
 All new, on the share card screen; admins only while the Flock is closed. **Provisional:** placeholder English from section 7 of `docs/share-card-customization.md`, waiting on Brittany's approved English. No Dutch yet.
 - **Where:** the picture row and its sheet (#616)
@@ -1692,6 +1721,23 @@ No new strings: every line reuses existing wording, in new places (admins only).
 - **Decision:** sign-outs the person asked for (Settings → Sign out, Delete account, and the existing "this account no longer exists" sign-out) mark themselves first, so they still go where they did before (the home page, or sign-in with no return path).
 - **Decision:** the test kills the login the way an idle phone does: an expired token, the screen coming back to the foreground, and the server turning the refresh down. The mock Supabase now answers a refresh with `refresh_token_not_found` (it answered `flow_state_not_found` before, which also ends a login) and accepts a password sign-in for a seeded account.
 
+### [#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628) · Trial-first billing
+- **Brittany, Nov 30, 2026:** Kya's Crew switch stays **on**; she makes the final call at opening. Stripe's built-in 7-day trial email stays **off**; the app's own 7-day reminder replaces it. Founders whose trial ends with no card keep the $15 price while paused and lose it only if they cancel (as built). The reminder email copy stays open in "Copy that merged" for her separate review.
+- **Resolved (Brittany, Nov 30): on, final call at opening.** Kya's Crew in the opening free season. Built as a switch, on by default (`billing_trial_settings.crew_in_season`). Off, Crew joiners get the standard trial (14 days) instead. This replaces the earlier rule that Crew gets no trial. `select public.admin_set_billing_trials('{"crew_in_season": false}');`
+- **Decision for you: the app now sends email.** You asked for the 30- and 7-day reminders to go through the app's email setup, so the daily hook sends them through Brevo. This is the first Flock email the app sends itself (until now the payments plan said you'd send every member email from Brevo). They only go out while `BILLING_ENABLED` is on, and never from a preview.
+- **Resolved (Brittany, Nov 30): keep it off.** Stripe's own trial reminder email. Stripe can't switch it on through its API. The setting: Stripe Dashboard (test mode) → Settings → Billing → Subscriptions and emails → "Manage free trial messaging" → "Send a reminder email 7 days before a free trial ends", plus "Link to a Stripe-hosted page" for the add-a-card link. The payments plan had Stripe's customer emails switched off; turning this one on means members get two emails 7 days out (ours and Stripe's). My recommendation is to leave Stripe's off and rely on ours, but it's your call.
+- **Resolved (Brittany, Nov 30): keep as built.** A paused founding membership keeps the $15 price; only a canceled one forfeits it (the old 7-day grace and release job for founders no longer apply). Change this if you want founders released when their trial ends without a card.
+- **Decision:** one trial per account. Someone who has had a Flock subscription before (canceled, or paused and then canceled) starts a paid one with a card, charged today. A paused one simply adds a card.
+- **Decision:** a trial is never shorter than what the member is already owed: a rescue code's months, or a gift or comp still running, wins if it's longer than the season or standard trial. A rescue code during the opening season gives whichever is longer.
+- **Decision:** in fixed mode, someone joining less than the standard trial before the fixed end gets the standard trial, not a few days or hours.
+- **Decision:** the 30-day and 7-day reminders go only to members with no card on file (the link is to add a card). A 7-day reminder still goes when the 30-day one was skipped.
+- **Decision:** gifts, comps and chapter leads aren't billing and keep granting access as before. A gift holder who joins gets a Stripe trial at least as long as the gift.
+- **Decision:** the join step starts the trial on Flock monthly (founders: founding) unless the link says `?plan=annual`, `crew_monthly` or `crew_annual`. A promotion code can come in the link (`?promo=CODE`) or be typed on Membership during the trial. A code that doesn't work at signup starts the trial without it.
+- **Decision:** reminder emails come from the regular sender; the founding payment alert comes from "Kya & Co. Alerts" to brittany@thekyaproject.com (`FOUNDING_ALERT_TO` overrides).
+- **Apple and iOS signups (for 1.22; nothing in the App Store or RevenueCat flow changed here):**
+  - How it fits: an iPhone member who joins inside the app would start the same no-card trial (a Stripe subscription on our side, so Apple sells nothing during it). When the trial nears its end, the app's "Add a card" can't open Stripe outside the US storefront, so the iPhone needs an Apple in-app purchase there (RevenueCat, `source = 'apple'`), started on the day the trial ends, and the Stripe trial subscription is then canceled so the member isn't billed twice. In the US storefront the button can link to our web checkout.
+  - What to check: whether the US storefront still allows linking out to web purchase (the Epic v. Apple order and the Ninth Circuit's December 2025 decision; Apple asked the trial court for a commission on link-out sales in August 2026), whether a commission now applies to linked-out web sales, whether a free trial run entirely on our side (no Apple purchase) is fine under 3.1.1 and 3.1.3(b) when the paid continuation is also offered through Apple, and whether "Add a card" emails linking to the web are still allowed (3.1.3 lets you contact customers outside the app).
+
 ### [#621](https://github.com/the-kya-project/perch-perfect-plan/pull/621) · CR14 Dutch for the redesign
 - **Brittany, Nov 30, 2026:** approved the Dutch, and "Flock talk" stays in English in Dutch, like "Do good". Merged on her word.
 - **Decision:** "Flock talk" stays in English in Dutch, like "Flock" and "Do good" already do. It replaces "Samen leren", so Dutch members now see "Flock talk" where they saw "Samen leren".
@@ -2590,6 +2636,11 @@ Format:
 ### <PR link> · <item ID> <item title>
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
+
+### [#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628) · Trial-first billing (replaces "free now, bill later")
+- **Needs:** your review and your word to merge (billing, so I didn't merge it). The migration changes existing objects (the entitlements status check, `join_flock`, rescue approval, the founding claim trigger) and deletes the one undated founding row in production, so merging is a production schema change. Before you merge: read the draft copy above ("Copy that merged" will move once you approve), look over the Apple note under "Decisions agents made". The Crew switch, the Stripe trial email and the founder rule are decided (Nov 30). Then the test-mode walkthrough results on the PR.
+- **Before billing is turned on** (after merge): set the trial settings at opening (`select public.admin_set_billing_trials('{"trial_mode": "fixed", "season_fixed_end": "<end> America/New_York"}');` or rolling with `season_joins_until`), add the `payment_method.attached` event to the test-mode billing webhook, and run a test signup, a trial ending with no card (Stripe test clock), adding a card to resume, and a promotion code at signup.
+
 
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish
 - **Unblocked (Nov 30, 2026):** Brittany said the hourly job may use the Playwright browsers already on the Mac, and she's changing the job's settings so it can read `~/Library/Caches/ms-playwright`. The next run builds 2.8 on #624's branch with before and after screenshots (see the backlog item), not in a new PR.

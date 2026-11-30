@@ -197,7 +197,7 @@ begin
   insert into public.flock_guideline_agreements (user_id, version) values (fr, v);
   ok := ok and (select agreed from public.flock_my_access());
   select result into res from public.flock_join();
-  ok := ok and res = 'joined';
+  ok := ok and res = 'trial_needed';  -- trial-first billing (20261130150000)
   reset role;
   if ok then passed := passed + 1; else failed := array_append(failed, 'joining needs the walk-through: ' || coalesce(st, '') || ' ' || coalesce(res, '')); end if;
 
