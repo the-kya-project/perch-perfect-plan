@@ -61,6 +61,9 @@ export type EmailTag =
   | "auth_email_change"
   | "auth_reauthentication"
   // Gift memberships: the buyer's receipt and the recipient's gift email
+  | "trial_reminder"
+  // To Brittany: a founding membership payment failed
+  | "founding_payment_failed"
   | "gift_receipt"
   | "gift_recipient"
   // To Brittany: saves in the app are failing (save-error-alerts hook)

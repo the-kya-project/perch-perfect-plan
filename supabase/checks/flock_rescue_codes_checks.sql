@@ -1,3 +1,4 @@
+-- (Updated for 20261130150000_billing_trial_first: approval offers a Stripe trial.)
 -- Verification for 20261126130000_flock_rescue_codes (backlog 1.16): partner
 -- rescue codes, the adopter's form, admin review, and the six months an
 -- approved adoption gives.
@@ -131,7 +132,9 @@ begin
   reset role;
   if msg = 'rate_limited' then passed := passed + 1; else failed := array_append(failed, 'rate limit'); end if;
 
-  -- 9) Approved before opening day: a free comp membership with no dates and no access yet.
+  -- 9) Approval records the decision and creates no row (trial-first billing,
+  --    20261130150000): the app starts a Stripe trial of the partner's length
+  --    on the regular Flock plan. billing_trial_context offers it to the server.
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
   set local role authenticated;
   select count(*) into n from public.admin_rescue_redemptions('pending') x where x.redemption_id in (r1, r2);
@@ -139,57 +142,51 @@ begin
   msg := null;
   begin perform public.admin_rescue_review(r1, 'decline'); exception when others then msg := sqlerrm; end;
   reset role;
-  select * into e from public.entitlements where id = (select entitlement_id from public.rescue_redemptions where id = r1);
-  if n = 2 and msg = 'already_reviewed' and e.source = 'rescue' and e.plan = 'comp' and e.status = 'active'
-     and e.starts_at is null and e.current_period_end is null and e.free_until is null and e.external_ref is null
+  if n = 2 and msg = 'already_reviewed'
+     and (select status = 'approved' and entitlement_id is null and subscription_id is null from public.rescue_redemptions where id = r1)
+     and not exists (select 1 from public.entitlements where user_id = a1)
      and not private.is_flock_member(a1)
-  then passed := passed + 1; else failed := array_append(failed, 'approved before opening: no dates, no access'); end if;
+     and (select rescue_redemption_id = r1 and rescue_months = 6 from public.billing_trial_context(a1))
+  then passed := passed + 1; else failed := array_append(failed, 'approved: no row, a 6-month trial offered'); end if;
 
-  -- 10) Opening day set (still ahead): six months from the free season's end.
-  update public.flock_settings set flock_opens_at = now() + interval '10 days' where id;
-  perform private.reschedule_pending_grants(null);
-  select * into e from public.entitlements where id = e.id;
-  if e.starts_at = season_end
-     and e.current_period_end = timestamp '2028-01-06 00:00:00' at time zone 'America/New_York'
-     and not private.is_flock_member(a1)
-  then passed := passed + 1; else failed := array_append(failed, 'starts at the season end, six months'); end if;
+  -- 10) A partner's trial length is configurable (admins only).
+  perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  perform public.admin_rescue_partner_trial(bb, 3);
+  reset role;
+  ok := (select rescue_months = 3 from public.billing_trial_context(a1));
+  perform set_config('request.jwt.claims', json_build_object('sub', a2, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  msg := null;
+  begin perform public.admin_rescue_partner_trial(bb, 12); exception when others then msg := sqlstate; end;
+  reset role;
+  update public.rescue_partners set trial_months = 6 where id = bb;
+  if ok and msg is not null then passed := passed + 1; else failed := array_append(failed, 'per-partner trial length, admins only'); end if;
 
-  -- 11) A gift the adopter redeems afterwards queues behind the six months.
-  insert into public.gift_purchases (plan, buyer_email, recipient_name, amount_paid_cents, stripe_checkout_session_id, gift_code)
-  values ('flock_half_year', 'b@checks.invalid', 'R', 15000, 'cs_rsc_' || tag, private.new_gift_code()) returning id into gp;
-  update public.gift_purchases set status = 'redeemed', redeemed_by = a1, redeemed_at = now() where id = gp;
-  select * into g from public.entitlements where gift_purchase_id = gp;
-  if g.starts_at = e.current_period_end then passed := passed + 1; else failed := array_append(failed, 'a later gift queues behind'); end if;
+  -- 11) The trial starts: the Stripe row gives access, and the approval is used once.
+  perform public.billing_record_stripe_subscription(a1, 'cus_rsc_' || tag, 'sub_rsc_' || tag, 'monthly', 'trialing', null,
+    now() + interval '6 months', false, true, false, now() + interval '6 months');
+  perform public.billing_link_rescue_trial(r1, 'sub_rsc_' || tag);
+  perform public.billing_link_rescue_trial(r1, 'sub_other_' || tag);
+  if private.is_flock_member(a1)
+     and (select subscription_id from public.rescue_redemptions where id = r1) = 'sub_rsc_' || tag
+     and (select rescue_redemption_id is null from public.billing_trial_context(a1))
+  then passed := passed + 1; else failed := array_append(failed, 'trial starts once, from the approval'); end if;
 
-  -- 12) Moving the free season's end moves the unstarted six months (and the gift behind it).
-  update public.flock_settings set free_season_ends_at = season_end + interval '7 days' where id;
-  perform private.reschedule_pending_grants(null);
-  select * into e from public.entitlements where id = e.id;
-  select * into g from public.entitlements where gift_purchase_id = gp;
-  ok := e.starts_at = season_end + interval '7 days' and g.starts_at = e.current_period_end;
-  update public.flock_settings set free_season_ends_at = season_end where id;
-  perform private.reschedule_pending_grants(null);
-  select * into e from public.entitlements where id = e.id;
-  if ok and e.starts_at = season_end then passed := passed + 1; else failed := array_append(failed, 'season end moves it'); end if;
+  -- 12) The trial ends with no card: paused, no access, nothing charged.
+  perform public.billing_record_stripe_subscription(a1, 'cus_rsc_' || tag, 'sub_rsc_' || tag, 'monthly', 'paused', null,
+    now() - interval '1 minute', false, false, false, now() - interval '1 minute');
+  if not private.is_flock_member(a1) then passed := passed + 1; else failed := array_append(failed, 'paused rescue trial: no access'); end if;
 
-  -- 13) After the free season: approval starts the six months right away.
+  -- 13) After the free season, approval works the same way.
   update public.flock_settings set flock_opens_at = now() - interval '200 days', free_season_ends_at = now() - interval '3 days' where id;
-  perform private.reschedule_pending_grants(null);
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
   set local role authenticated;
   perform public.admin_rescue_review(r2, 'approve');
   reset role;
-  select * into e from public.entitlements where id = (select entitlement_id from public.rescue_redemptions where id = r2);
-  if e.starts_at = (select reviewed_at from public.rescue_redemptions where id = r2)
-     and e.current_period_end = ((e.starts_at at time zone 'America/New_York') + interval '6 months') at time zone 'America/New_York'
-     and private.is_flock_member(a2)
-  then passed := passed + 1; else failed := array_append(failed, 'after the season: starts on approval, member now'); end if;
-
-  -- 14) A started rescue membership keeps its dates when settings move.
-  update public.flock_settings set free_season_ends_at = now() - interval '1 day' where id;
-  perform private.reschedule_pending_grants(null);
-  if (select starts_at from public.entitlements where id = e.id) = e.starts_at then passed := passed + 1;
-  else failed := array_append(failed, 'started: keeps its dates'); end if;
+  if not exists (select 1 from public.entitlements where user_id = a2)
+     and (select rescue_redemption_id = r2 and rescue_months = 6 from public.billing_trial_context(a2))
+  then passed := passed + 1; else failed := array_append(failed, 'after the season: approval offers the trial'); end if;
 
   -- 15) Declined: no membership, and the adopter may try again.
   perform set_config('request.jwt.claims', json_build_object('sub', a5, 'role', 'authenticated')::text, true);
@@ -236,16 +233,16 @@ begin
   reset role;
   if n = 2 then passed := passed + 1; else failed := array_append(failed, 'partner counts and pause'); end if;
 
-  -- 18) No payment, ever: a rescue row that isn't a free comp is refused.
+  -- 18) Rescue rows are retired: nothing can write one, comp or otherwise.
   begin
     insert into public.entitlements (user_id, plan, status, source) values (a3, 'annual', 'active', 'rescue');
-    failed := array_append(failed, 'rescue shape: annual refused');
-  exception when check_violation then passed := passed + 1;
+    failed := array_append(failed, 'rescue rows refused (annual)');
+  exception when others then if sqlerrm like '%retired%' or sqlstate = '23514' then passed := passed + 1; else failed := array_append(failed, 'rescue rows refused (annual): ' || sqlerrm); end if;
   end;
   begin
-    insert into public.entitlements (user_id, plan, status, source, free_until) values (a3, 'comp', 'trialing', 'rescue', now());
-    failed := array_append(failed, 'rescue shape: trial refused');
-  exception when check_violation then passed := passed + 1;
+    insert into public.entitlements (user_id, plan, status, source) values (a3, 'comp', 'active', 'rescue');
+    failed := array_append(failed, 'rescue rows refused (comp)');
+  exception when others then if sqlerrm like '%retired%' then passed := passed + 1; else failed := array_append(failed, 'rescue rows refused (comp): ' || sqlerrm); end if;
   end;
 
   raise exception 'FLOCK RESCUE CODES CHECKS: % passed, % failed%', passed, coalesce(array_length(failed, 1), 0),
