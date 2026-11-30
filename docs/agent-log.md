@@ -20,6 +20,13 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-30 03:33 EST · 2.9 Delete the `_to_delete/` folder
+- **Built:** checked, without changing anything, that `~/perch-perfect-plan/_to_delete/` still holds only one empty file (`index.lock.stale`, 0 bytes). Put the one-line delete command under "Held for Brittany" in the review queue for Brittany to run, and moved 2.9 to Done. Docs only.
+- **Open agent PRs checked first:** #621 (CR14), #622 (2.6), #623 (2.7) and #624 (2.8) are all up to date with `main`, every check passing, and stay held. #612 isn't an agent PR, so it was left alone.
+- **PR:** [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625)
+- **Outcome:** Merged (docs only; the item may merge on its own), once checks pass. If they're still running at the end of the run, waiting on checks.
+- **Problems:** `gh pr create` with an inline `--body` failed with a certificate error; the same command with `--body-file` worked.
+
 ### 2026-11-30 02:16 EST · 2.8 iPad landscape polish
 - **Built:** nothing in the app. Checked the open agent PRs first: #621, #622 and #623 are held, up to date with `main` and passing every check, so nothing to do there. Picked 2.8 (the highest item with no open PR) and tried `npm run screens:duo` for the "before" screenshots: all 375 screens failed because Chromium can't start in the job's sandbox (its files are in `~/Library/Caches/ms-playwright`, which the job can't read). The item can't be done without seeing the iPad screens, so the PR holds the item with the question for Brittany.
 - **PR:** [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624)

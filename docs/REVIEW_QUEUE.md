@@ -2578,6 +2578,9 @@ Format:
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
 
+### [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625) · 2.9 Delete the `_to_delete/` folder (a command for you, not a held PR)
+- **Needs:** you to run one command on the Mac: `rm -r ~/perch-perfect-plan/_to_delete`. Checked read-only on Nov 30, 2026 at 03:35 EST: the folder holds exactly one file, `index.lock.stale`, 0 bytes, dated Sep 21, 2026, and nothing else. The `.gitignore` line stays. The PR itself is docs only and merged on its own (the item allows it).
+
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish (not started: no screenshots in the hourly job)
 - **Needs:** a way to see the iPad screens. Browsers can't start in the hourly job's sandbox (Playwright's browsers are in `~/Library/Caches/ms-playwright`, which the job can't read), so `npm run screens:duo` fails on every screen and the item's before and after screenshots can't be made. Either let the job read that folder, or run `npm run screens:duo` yourself and put the iPad screenshots in the PR, or say the run should build the changes without seeing them. Until then no run picks 2.8; 2.9 is next.
 
