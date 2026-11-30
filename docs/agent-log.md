@@ -20,6 +20,29 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-30 17:19 EST · CD1 Groundwork: desktop layout rule, installed-PWA helper (no visible change)
+- **Built:** the groundwork for the Community on desktop, with nothing on screen changing. The layout rule now knows about desktop windows: under 1024px wide nothing changes; 1024–1279px will get the left tab column (CD2); 1280px and wider will get the sidebar (CD3). It only counts a window as "desktop" when it's mouse-first and has no touch screen, so iPads (with or without a trackpad), the iPhone Duo and phones keep today's layout. CSS knows the same rule (`desk:` and `desk-wide:`), so later items can draw the desktop layout before any script runs, with no flicker. A shared "installed web app" check, used by push in place of its own copy, and the app's "which surface am I on" answer now says `installed-web` for an installed web app (the "Get the app" card in CD9 needs it); every screen that asks behaves exactly as before. New unit tests (`npm run test:desktop-layout`, 19 checks, also run by `npm run test:duo` so CI runs them) and two desktop sizes (1440×900 and 1024×768, a mouse) in the e2e Community check, which assert today's layout there.
+- **Open agent PRs checked first:** `main` moved (#628, trial-first billing, merged). #622 (2.6) and #624 (2.8) then conflicted with `main` only in `docs/REVIEW_QUEUE.md`; merged `main` into each branch, kept both sides' entries, and pushed so their checks run again. Both stay held. #623 (2.7) merges cleanly; not touched. No new comments from Brittany on any of the three. #612, #630 and #631 aren't agent PRs, so they were left alone. No abandoned drafts; no PRs closed.
+- **Picking:** 2.6 has its held PR. 2.7 is still blocked (`@react-pdf/renderer` isn't on `main`, and the job allows only `npm ci --ignore-scripts`). 2.8 is still blocked (`ls ~/Library/Caches/ms-playwright`: "Operation not permitted"). So CD1, the next "Overnight alone: yes" item.
+- **PR:** [#633](https://github.com/the-kya-project/perch-perfect-plan/pull/633)
+- **Outcome:** Held: the item asks for before and after screenshots at phone, Duo, 1024 and 1440, and the job's sandbox can't start the browsers to take them. Brittany either takes them (or lets a run that can), or merges on the e2e check's evidence. Also one decision for her: touch-screen laptops count as touch, not desktop.
+- **Problems:** the browsers can't start (as for 2.8). The new unit test script can't be added to the iPhone hydration workflow (runs can't push workflow changes), so `scripts/duo.test.ts`, which CI already runs, runs it too. A chained shell command (a loop over the three PR branches) was refused; single commands worked. Moved twelve entries from `~/.kya-agent/pending-log.md` below, in time order.
+
+### 2026-11-30 16:18 EST · No item: 2.7 and 2.8 still blocked; held PRs unchanged
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved since the last run (still #627). The three open agent PRs, #622 (2.6), #623 (2.7) and #624 (2.8), merge cleanly with `main` and every check passes on each; no new comments or reviews from Brittany since the 15:07 run, so all three stay held and weren't touched. #612, #628 and #629 aren't agent PRs, so they were left alone (#629 adds CD1–CD9 to the backlog but isn't merged, so those items aren't on `main` yet). No abandoned drafts; no PRs closed.
+- **Picking:** 2.6 has its held PR. 2.7: `@react-pdf/renderer` still isn't in `main`'s `package.json`, and the job still allows only `npm ci --ignore-scripts`, so it can't be added. 2.8: `ls ~/Library/Caches/ms-playwright` still says "Operation not permitted" inside the job's sandbox, so the browsers can't start; #624 already has a comment explaining this (from the 15:07 run), so no new one was added.
+- **PR:** none
+- **Outcome:** Stopped: 2.7 needs the package on `main` (or the job allowing that one install); 2.8 needs `~/Library/Caches/ms-playwright` added to the sandbox's filesystem read allowlist.
+- **Problems:** none new. The clone `~/.kya-agent/work/agent-2026-11-30-1618` has nothing uncommitted or unpushed.
+
+### 2026-11-30 15:07 EST · 2.8 iPad landscape polish: still blocked, browsers can't start; two held PRs brought up to date with main
+- **Built:** nothing new. No lock was present; took the lock. `main` moved: #626 (Brittany's decisions on #621, #623, #624) and #627 (runs may use the Mac's installed Playwright browsers; 2.8 to be built on #624) merged. #622 (2.6) and #624 (2.8) conflicted with `main` only in the record files (#622: `docs/BACKLOG.md`, `docs/REVIEW_QUEUE.md`; #624: `docs/REVIEW_QUEUE.md`). Merged `main` into each branch in this run's clone, kept both sides' entries (dropped only the #621 "Held" entries that `main` had already cleared; CR14 stays in Done; for #624, kept `main`'s rewritten entry and added a "still blocked" line), and pushed so their checks run again. #623 (2.7) merges cleanly and every check passes; not touched. All three stay held. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** 2.7 is highest and the backlog now approves `npm install @react-pdf/renderer@^4`, but this job's instructions still allow only `npm ci --ignore-scripts` and say not to add packages, so it wasn't attempted. 2.7 stays blocked until the job's rules allow that one install, or the package is added on `main`. Took 2.8 on #624, as #627 says.
+- **What happened:** the job's sandbox still can't read `~/Library/Caches/ms-playwright` (`ls`: "Operation not permitted"), and `npm run screens:duo -- -g ipad-air-sideways` failed at browser launch ("icudtl.dat not found in bundle"), the same as this morning. Per the backlog, didn't build blind. Said so in a comment on #624 ([comment](https://github.com/the-kya-project/perch-perfect-plan/pull/624#issuecomment-7290695841)): the folder needs to go in the sandbox's filesystem read allowlist, not just the command rules.
+- **PR:** [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) (held; only the merge from `main`)
+- **Outcome:** Stopped: 2.8 blocked on the sandbox reading the Playwright browsers; 2.7 blocked on the package install.
+- **Problems:** a `node -e` browser launch probe and a multi-step `sed` edit were refused by the job's command rules; used `npm run screens:duo` and the Edit tool instead. The clone `~/.kya-agent/work/agent-2026-11-30-1507` has nothing uncommitted or unpushed (`test-results/` is gitignored).
+
 ### 2026-11-30 EST · 2.8 unblocked: runs may use the Mac's installed browsers (asked for by Brittany)
 - **Built:** a CLAUDE.md rule that runs may use the Playwright browsers already on the Mac and never download new ones; backlog 2.8 and the review queue now say the next run builds 2.8 on #624's branch, with screenshots, still held for Brittany's review. Brittany is changing the hourly job's settings on the Mac herself (letting it read `~/Library/Caches/ms-playwright`, run Playwright and add the approved 2.7 package), since a cloud session can't reach them. Docs only.
 - **PR:** see the PR for this change
@@ -34,6 +57,77 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 - **PR:** see the PR for this change
 - **Outcome:** Merged (docs only, on Brittany's word)
 - **Problems:** none.
+
+### 2026-11-30 14:07 EST · No item: nothing left to build alone; held PRs unchanged
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved (still #621). The three open agent PRs, #622 (2.6), #623 (2.7) and #624 (2.8), merge cleanly with `main` and every check passes on each. None has a new comment or review from Brittany since the last run, so all three stay held and weren't touched. #612 isn't an agent PR, so it was left alone. New since the last run: #626 ("Record Brittany's decisions on #621, #623 and #624"), opened by a non-agent session, docs only and not merged; not an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** the only "Overnight alone: yes" items (2.6, 2.7, 2.8) each already have an open held PR. 2.7 is still blocked: `@react-pdf/renderer` isn't in `main`'s `package.json`, and the job can't add it (see #623). #626 records the approval but doesn't add the package.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany adds `@react-pdf/renderer` on `main` (or allows that install), answers #622/#624, or adds items.
+- **Problems:** none. The clone `~/.kya-agent/work/agent-2026-11-30-1406` has nothing uncommitted or unpushed.
+
+### 2026-11-30 13:05 EST · No item: nothing left to build alone; held PRs unchanged
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved (still #621). The three open agent PRs, #622 (2.6), #623 (2.7) and #624 (2.8), merge cleanly with `main` and every check passes on each. None has a new comment or review from Brittany since the last run, so all three stay held and weren't touched. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** the only "Overnight alone: yes" items (2.6, 2.7, 2.8) each already have an open held PR. 2.7 is still blocked: `@react-pdf/renderer` isn't on `main`, and the job can't add it (see #623).
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany adds `@react-pdf/renderer` on `main` (or allows that install), answers #622/#624, or adds items.
+- **Problems:** none. The clone `~/.kya-agent/work/agent-2026-11-30-1305` has nothing uncommitted or unpushed.
+
+### 2026-11-30 12:04 EST · No item: nothing left to build alone; held PRs unchanged
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved (still #621). The three open agent PRs, #622 (2.6), #623 (2.7) and #624 (2.8), merge cleanly with `main` and every check passes on each. They have no new comments or reviews since the 11:02 run, so all three stay held and weren't touched. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** the only "Overnight alone: yes" items (2.6, 2.7, 2.8) each already have an open held PR. 2.7 is still blocked: `@react-pdf/renderer` isn't on `main` yet, and the job can't add it (see #623).
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany adds `@react-pdf/renderer` on `main` (or allows that install), answers #622/#624, or adds items.
+- **Problems:** none. The clone `~/.kya-agent/work/agent-2026-11-30-1204` has nothing uncommitted or unpushed.
+
+### 2026-11-30 11:02 EST · 2.7 Vet summary PDF that works in the native apps: blocked, the job can't add the approved package
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved (still #621). #622 (2.6) and #624 (2.8) merge cleanly and every check passes on each; they stay held and weren't touched. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** Brittany approved adding `@react-pdf/renderer` for 2.7 in a comment on #623 (Nov 30, 07:16 EST). The 07:58, 09:00 and 10:02 runs missed that comment. This run took 2.7 forward on #623.
+- **What happened:** `npm install @react-pdf/renderer@^4.5.1 --ignore-scripts --package-lock-only` was refused by the job's command rules. The only install allowed is `npm ci --ignore-scripts`, which can't add a package. The run didn't hand-edit `package-lock.json` to get around that. It left a comment on #623 explaining the block and updated the PR's "Needs Brittany": add the package on `main` herself, or allow that one `npm install` in the job settings. No code was pushed. The review queue entry for #623 already offers "add it on `main` yourself", so it wasn't changed.
+- **PR:** [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) (held; no new commits)
+- **Outcome:** Stopped: blocked on adding a package. Once `@react-pdf/renderer` is on `main`, the next run builds 2.7 on #623.
+- **Problems:** the first `gh pr comment` with a multi-line `--body` failed with the certificate error; `--body-file` worked. The scratch file `~/.kya-agent/pr-623-body.md` (left by an earlier run) was overwritten with the updated PR description. The clone `~/.kya-agent/work/agent-2026-11-30-1102` has nothing uncommitted or unpushed.
+
+### 2026-11-30 10:02 EST · No item: nothing left to build alone; held PRs unchanged
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved since the last run (still #621). The three open agent PRs, #622 (2.6), #623 (2.7) and #624 (2.8), merge cleanly with `main` and every check passes on each; all three stay held for Brittany and weren't touched. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** the only "Overnight alone: yes" items (2.6, 2.7, 2.8) each already have an open held PR; everything else is "no" or waiting on Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany answers #622–#624 or adds items.
+- **Problems:** none. The clone `~/.kya-agent/work/agent-2026-11-30-1002` has nothing uncommitted or unpushed.
+
+### 2026-11-30 09:00 EST · No item: nothing left to build alone; held PRs unchanged
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved since the last run (still #621). The three open agent PRs, #622 (2.6), #623 (2.7) and #624 (2.8), merge cleanly with `main` and every check passes on each; all three stay held for Brittany and weren't touched. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** the only "Overnight alone: yes" items (2.6, 2.7, 2.8) each already have an open held PR; everything else is "no" or waiting on Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany answers #622–#624 or adds items.
+- **Problems:** none. The clone `~/.kya-agent/work/agent-2026-11-30-0900` has nothing uncommitted or unpushed.
+
+### 2026-11-30 07:58 EST · No item: nothing left to build alone; two held PRs brought up to date with main
+- **Built:** nothing new. No lock was present; took the lock. Brittany merged #621 (CR14) at 07:16, which put #622 (2.6) and #624 (2.8) out of step with `main`, with conflicts only in the record files (#622: `docs/BACKLOG.md`, `docs/REVIEW_QUEUE.md`; #624: `docs/REVIEW_QUEUE.md`). Merged `main` into each branch, kept both sides' entries (newest first; CR14 stays in Done), and pushed so their checks run again. #623 (2.7) merges cleanly and every check passes; not touched. All three stay held for Brittany. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** every "Overnight alone: yes" item in Ready to build (2.6, 2.7, 2.8) already has an open held PR; everything else is "no" or waiting on Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany answers #622–#624 or adds items.
+- **Problems:** chained shell loops were refused by the job's command rules again; single commands worked. The clone `~/.kya-agent/work/agent-2026-11-30-0758` has nothing uncommitted or unpushed.
+
+### 2026-11-30 06:57 EST · No item: nothing left to build alone; held PRs unchanged
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved since the last run (still #625). The four open agent PRs, #621 (CR14), #622 (2.6), #623 (2.7) and #624 (2.8), merge cleanly with `main` and every check passes on each; all four stay held for Brittany and weren't touched. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** every "Overnight alone: yes" item (CR14, 2.6, 2.7, 2.8) already has an open held PR; everything else is "no" or waiting on Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany answers #621–#624 or adds items.
+- **Problems:** none. The clone `~/.kya-agent/work/agent-2026-11-30-0657` has nothing uncommitted or unpushed.
+
+### 2026-11-30 05:56 EST · No item: nothing left to build alone; held PRs unchanged
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved since the last run (still #625). The four open agent PRs, #621 (CR14), #622 (2.6), #623 (2.7) and #624 (2.8), merge cleanly with `main` and every check passes on each; all four stay held for Brittany, so none was touched or merged. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** every "Overnight alone: yes" item in Ready to build (CR14, 2.6, 2.7, 2.8) already has an open held PR; everything else is "no" or waiting on Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany answers #621–#624 or adds items.
+- **Problems:** none. The clone `~/.kya-agent/work/agent-2026-11-30-0556` has nothing uncommitted or unpushed.
+
+### 2026-11-30 04:53 EST · No item: nothing left to build alone; four held PRs brought up to date with main
+- **Built:** nothing new. No lock was present; took the lock. `pending-log.md` was empty. #625 (2.9) had already merged. All four open agent PRs, #621 (CR14), #622 (2.6), #623 (2.7) and #624 (2.8), had gone out of step with `main` after #625 merged, with conflicts only in the record files (`docs/agent-log.md`, `docs/REVIEW_QUEUE.md`, `docs/BACKLOG.md`). Merged `main` into each branch, kept both sides' entries (newest first; 2.9 stays in Done), and pushed so their checks run again. All four stay held for Brittany. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** every "Overnight alone: yes" item in Ready to build (CR14, 2.6, 2.7, 2.8) already has an open held PR, and every other item is "no" or waiting on Brittany, so there was nothing this run could build.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany answers the held PRs (#621–#624) or adds items.
+- **Problems:** a single chained shell command (fetch + merge-tree in a loop) was refused by the job's command rules; the same steps run one at a time worked. The clone `~/.kya-agent/work/agent-2026-11-30-0453` has nothing uncommitted or unpushed.
 
 ### 2026-11-30 03:33 EST · 2.9 Delete the `_to_delete/` folder
 - **Built:** checked, without changing anything, that `~/perch-perfect-plan/_to_delete/` still holds only one empty file (`index.lock.stale`, 0 bytes). Put the one-line delete command under "Held for Brittany" in the review queue for Brittany to run, and moved 2.9 to Done. Docs only.

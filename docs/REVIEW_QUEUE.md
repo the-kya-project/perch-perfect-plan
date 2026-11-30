@@ -1715,6 +1715,12 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#633](https://github.com/the-kya-project/perch-perfect-plan/pull/633) · CD1 Groundwork for the Community on desktop
+- **Decision for you: touch-screen laptops count as touch, not desktop.** The rule needs a hovering, fine main pointer **and no touch screen at all** (`not (any-pointer: coarse)`). That's what guarantees iPads keep today's layout: iPadOS can report a hovering, fine main pointer once a trackpad is attached, but its touch screen always counts. The cost is that a Windows laptop with a touch screen keeps the phone-style layout (today's right-hand column until CD2 removes it, then the bottom bar). The other way round (drop the touch check) would give touch laptops the desktop layout but risk iPads with a trackpad getting it too. Say if you want that instead.
+- **Decision:** the rule is plain CSS media queries used both by CSS (`desk:` and `desk-wide:` in `src/styles.css`) and by `useDesktopLayout()`, character for character (a unit test checks). A browser too old for `not (…)` inside a media query ignores the whole query and keeps today's layout.
+- **Decision:** `useAppSurface` gained `phoneWeb` ("a phone or tablet browser, installed or not"), which is exactly what `mobile-web` meant before. The two callers that checked `mobile-web` (the Home checklist's reminders step, Account's "Get the app") now check `phoneWeb`, so someone who added the web app to their iPhone's home screen still sees the store link, and an installed desktop web app still gets the desktop row.
+- **Decision:** the new test script isn't in the iPhone hydration workflow (runs can't push workflow changes); `scripts/duo.test.ts`, which the workflow already runs, runs it at the end. Add `npm run test:desktop-layout` to `.github/workflows/hydration.yml` if you'd rather it had its own line.
+
 ### [#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628) · Trial-first billing
 - **Brittany, Nov 30, 2026:** Kya's Crew switch stays **on**; she makes the final call at opening. Stripe's built-in 7-day trial email stays **off**; the app's own 7-day reminder replaces it. Founders whose trial ends with no card keep the $15 price while paused and lose it only if they cancel (as built). The reminder email copy stays open in "Copy that merged" for her separate review.
 - **Resolved (Brittany, Nov 30): on, final call at opening.** Kya's Crew in the opening free season. Built as a switch, on by default (`billing_trial_settings.crew_in_season`). Off, Crew joiners get the standard trial (14 days) instead. This replaces the earlier rule that Crew gets no trial. `select public.admin_set_billing_trials('{"crew_in_season": false}');`
@@ -2630,6 +2636,9 @@ Format:
 ### <PR link> · <item ID> <item title>
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
+
+### [#633](https://github.com/the-kya-project/perch-perfect-plan/pull/633) · CD1 Groundwork for the Community on desktop
+- **Needs:** the before and after screenshots at phone (iPhone 13), Duo (951×669), 1024×768 and 1440×900 that CD items must show. The hourly job's sandbox can't start the Mac's Playwright browsers (the same block as 2.8), so none were taken. Either take them (or let a run that can), or merge on the e2e Community check's evidence: it now opens the Community at 1440×900 and 1024×768 with a mouse and asserts today's layout there. Also the touch-screen laptop decision under "Decisions agents made". Nothing else needs you: it's invisible to everyone.
 
 ### [#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628) · Trial-first billing (replaces "free now, bill later")
 - **Needs:** your review and your word to merge (billing, so I didn't merge it). The migration changes existing objects (the entitlements status check, `join_flock`, rescue approval, the founding claim trigger) and deletes the one undated founding row in production, so merging is a production schema change. Before you merge: read the draft copy above ("Copy that merged" will move once you approve), look over the Apple note under "Decisions agents made". The Crew switch, the Stripe trial email and the founder rule are decided (Nov 30). Then the test-mode walkthrough results on the PR.

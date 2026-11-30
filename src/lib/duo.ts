@@ -83,6 +83,71 @@ export function useDuoLayout(): DuoLayout {
   return useSyncExternalStore(subscribe, () => snapshot(resolveDuoLayout(getNativeDuo(), readRoom())), () => NONE);
 }
 
+/**
+ * The desktop branch (Community on desktop, backlog CD1–CD3;
+ * docs/desktop-audit/DESIGN_SPEC.md, "Layout rule"). A mouse-first window:
+ *   - under 1024px: none (today's phone layout and bottom bar);
+ *   - 1024–1279px: "column", the 104px tab column on the left (CD2);
+ *   - 1280px and wider: "sidebar", the permanent 260px sidebar (CD3).
+ * Mouse-first means the main pointer hovers and is fine, and the device has
+ * no touch screen at all. iPadOS can report a hovering, fine main pointer
+ * once a trackpad is attached, but its touch screen still counts as a coarse
+ * pointer, so iPads (with or without a trackpad) and touch-screen laptops keep
+ * today's layout. The Duo rule above needs a touch-first screen, so the two
+ * never both match.
+ *
+ * The queries are what CSS uses too (the `desk:` and `desk-wide:` variants in
+ * styles.css), so the server's HTML is right before any script runs: nothing
+ * flickers and hydration matches. A browser too old for `not (…)` inside a
+ * media query drops the whole query and keeps today's layout.
+ */
+export const DESKTOP_MIN_WIDTH = 1024;
+export const DESKTOP_SIDEBAR_MIN_WIDTH = 1280;
+const MOUSE_FIRST = "(hover: hover) and (pointer: fine) and (not (any-pointer: coarse))";
+export const DESKTOP_QUERY = `(min-width: ${DESKTOP_MIN_WIDTH}px) and ${MOUSE_FIRST}`;
+export const DESKTOP_SIDEBAR_QUERY = `(min-width: ${DESKTOP_SIDEBAR_MIN_WIDTH}px) and ${MOUSE_FIRST}`;
+
+export type DesktopLayout = "column" | "sidebar" | null;
+
+/** What the window reports, as the media queries above read it. */
+export type DesktopWindow = {
+  width: number;
+  /** (hover: hover) */
+  hover: boolean;
+  /** (pointer: fine) */
+  finePointer: boolean;
+  /** (any-pointer: coarse): any touch screen at all. */
+  anyCoarsePointer: boolean;
+};
+
+export function resolveDesktopLayout(w: DesktopWindow): DesktopLayout {
+  if (!w.hover || !w.finePointer || w.anyCoarsePointer) return null;
+  if (w.width >= DESKTOP_SIDEBAR_MIN_WIDTH) return "sidebar";
+  if (w.width >= DESKTOP_MIN_WIDTH) return "column";
+  return null;
+}
+
+function readDesktop(): DesktopLayout {
+  if (typeof window === "undefined" || !window.matchMedia) return null;
+  if (window.matchMedia(DESKTOP_SIDEBAR_QUERY).matches) return "sidebar";
+  if (window.matchMedia(DESKTOP_QUERY).matches) return "column";
+  return null;
+}
+
+function subscribeDesktop(onChange: () => void): () => void {
+  if (typeof window === "undefined" || !window.matchMedia) return () => {};
+  const lists = [window.matchMedia(DESKTOP_QUERY), window.matchMedia(DESKTOP_SIDEBAR_QUERY)];
+  for (const l of lists) l.addEventListener("change", onChange);
+  return () => { for (const l of lists) l.removeEventListener("change", onChange); };
+}
+
+/** The desktop layout here, for what CSS can't decide alone. Null on the
+ *  server and during hydration, so the first render always matches; draw
+ *  the layout itself with the CSS variants. */
+export function useDesktopLayout(): DesktopLayout {
+  return useSyncExternalStore(subscribeDesktop, readDesktop, () => null);
+}
+
 export type DuoMode = "sideways" | null;
 
 /** "sideways" when the two-pane layouts apply, else null. */

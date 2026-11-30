@@ -146,7 +146,7 @@ export function HomeChecklist() {
                     catch { /* the row stays open; Settings can retry */ }
                   },
           }
-      : surface.surface === "mobile-web"
+      : surface.phoneWeb
         ? {
             // A phone browser cannot see whether the app is installed, so the
             // honest signal is whether this ACCOUNT has ever registered a
