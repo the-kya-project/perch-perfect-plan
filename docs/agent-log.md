@@ -39,6 +39,78 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 - **Outcome:** Merged (docs only, on Brittany's word)
 - **Problems:** `_to_delete/` exists only in the main folder on the Mac, which runs never touch, so 2.9 hands her the delete command instead (review queue, "Decisions agents made").
 
+### 2026-11-29 22:03 EST · CR14 Dutch for the redesign
+- **Built:** Dutch for every line the community redesign added (77) or changed (5, "Learn together" becoming "Flock talk"), in the voice of the Flock's existing Dutch, and removed 11 old Dutch lines whose English is gone. English next to Dutch for a native speaker in `docs/translations/nl-2026-11-29-community-redesign.md`. CR14 became pickable because Brittany merged #608 (CR10). Checked: `npm run i18n:check`, `npm run test:flock-shell` (127 passed), `npm run build`, both locale files parse, the Dutch and stamp key sets match, and every placeholder is kept.
+- **PR:** [#621](https://github.com/the-kya-project/perch-perfect-plan/pull/621)
+- **Outcome:** Held: a native speaker's read and Brittany's OK, as the item asks.
+- **Problems:** `npm run i18n:translate` (even `--check`) isn't on the hourly job's allowed list, so I wrote the Dutch and its `.i18n-meta.json` stamps by hand in the script's format, using the script's own hash, and checked the method against existing stamps. #620 (Brittany's) merged during the run and conflicted with this branch only in the three record files, so I merged `main` in and kept both sides' entries. Open PR #612 comes from Brittany's session, so I left it alone. There were no drafts and I closed no PRs. Moved eleven entries from `~/.kya-agent/pending-log.md` below. Their order against the untimed entries from Brittany's sessions further down is approximate.
+
+### 2026-11-29 21:03 EST · none (nothing to build)
+- **Built:** nothing. Agent PR #608 (CR10, held) can merge cleanly with `main` (main hasn't changed since #609) and every check passes, so it needed no update. It stays held for Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PR #612 (conflicting with `main`) alone because it comes from Brittany's session. There were no drafts and I closed no PRs. The clone `~/.kya-agent/work/agent-run-20261129-2103` has nothing changed.
+
+### 2026-11-29 20:02 EST · none (nothing to build)
+- **Built:** nothing. Agent PR #608 (CR10, held) can merge cleanly with `main` (main hasn't changed since #609) and every check passes, so it needed no update. It stays held for Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PR #612 (conflicting with `main`) alone because it comes from Brittany's session. There were no drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-2002` has nothing changed.
+
+### 2026-11-29 19:01 EST · none (nothing to build)
+- **Built:** nothing. Agent PR #608 (CR10, held) can merge cleanly with `main` (main hasn't changed since #609) and every check passes, so it needed no update. It stays held for Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PR #612 (conflicting with `main`) alone because it comes from Brittany's session. There were no drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-1901` has nothing changed.
+
+### 2026-11-29 18:00 EST · none (nothing to build)
+- **Built:** nothing. Agent PR #608 (CR10, held) is mergeable with `main` (main unchanged since #609) and every check passes, so it needed no update. It stays held for Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PR #612 (conflicting with `main`) alone because it comes from Brittany's session. There were no drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-1800` has nothing changed.
+
+### 2026-11-29 16:59 EST · none (nothing to build)
+- **Built:** nothing. Agent PR #608 (CR10, held) is mergeable with `main` (main unchanged since #609) and every check passes, so it needed no update. It stays held for Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PR #612 (conflicting with `main`) alone because it comes from Brittany's session. There were no drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-1659` has nothing changed.
+
+### 2026-11-29 15:58 EST · none (nothing to build)
+- **Built:** nothing new. Agent PR #608 (CR10, held) conflicted with `main` again after #609 merged, only in `docs/BACKLOG.md` ("Done"). In a separate copy I merged `main` into its branch, kept CR10's Done line and took main's updated #606 line ("Merged on Brittany's word") in place of the branch's older "Held for Brittany" one, then pushed (`dc4d8bb9`). Its checks are running again, and it stays held for Brittany.
+- **PR:** none (updated [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608))
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PR #612 (conflicting with `main`) alone because it comes from Brittany's session. There were no drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-1558` has nothing unpushed.
+
+### 2026-11-29 14:56 EST · none (nothing to build)
+- **Built:** nothing new. Agent PR #608 (CR10, held) conflicted with `main` again after #619 merged, only in `docs/BACKLOG.md` ("Done"). In a separate copy I merged `main` into its branch, kept both entries (main's "Share card customization" line, then CR10's) and pushed (`747bf4c5`). Its checks are running again, and it stays held for Brittany.
+- **PR:** none (updated [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608))
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PR #612 (conflicting with `main`) alone because it comes from Brittany's session. There were no drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-1456` has nothing unpushed. Note: main's "Share card customization" Done line still calls #619 "held for Brittany", though #619 has merged; I left that line as it is.
+
+### 2026-11-29 13:56 EST · none (nothing to build)
+- **Built:** nothing. Agent PR #608 (CR10, held) is mergeable with `main` and every check passes, so it needed no update. It stays held for Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PRs #609, #612 (both conflicting with `main`) and #618 alone because they come from Brittany's sessions. There were no drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-1356` has nothing changed.
+
+### 2026-11-29 12:54 EST · none (nothing to build)
+- **Built:** nothing new. Agent PR #608 (CR10, held) conflicted with `main` again after #615 merged, only in `docs/REVIEW_QUEUE.md` ("Held for Brittany"). In a separate copy I merged `main` into its branch, kept both entries (#608's, then #615's update) and pushed (`6ad3ffc7`). Its checks are running again, and it stays held for Brittany.
+- **PR:** none (updated [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608))
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PRs #609, #612 and #618 alone because they come from Brittany's sessions. There were no abandoned drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-1254` has nothing unpushed.
+
+### 2026-11-29 11:52 EST · none (nothing to build)
+- **Built:** nothing new. Agent PR #608 (CR10, held) conflicted with `main` again, only in `docs/REVIEW_QUEUE.md` and `docs/agent-log.md` (after #616 merged). In a separate copy I merged `main` into its branch, kept both sides' entries (#616's log entry and decisions above #608's) and pushed (`5e839d90`). The push went through even though the merge brings in #616's change to `.github/workflows/hydration.yml`. Its checks are running again, and it stays held for Brittany.
+- **PR:** none (updated [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608))
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. 1.21, 1.22 and every other item are "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PRs #609, #612, #615 and #617 alone because they come from Brittany's sessions. There were no abandoned drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-1152` has nothing unpushed.
+
+### 2026-11-29 10:48 EST · none (nothing to build)
+- **Built:** nothing new. Agent PR #608 (CR10, held) conflicted with `main` only in `docs/REVIEW_QUEUE.md` and `docs/agent-log.md`, so I merged `main` into its branch in a separate copy. I kept both sides' entries (#608's and #610's/#613's) and pushed. It's mergeable again and its checks are running again. It stays held for Brittany.
+- **PR:** none (updated [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608))
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is marked "Overnight alone: no" or is deferred.
+- **Problems:** my first merge commit on #608 left one `<<<<<<< HEAD` line under "Decisions agents made" in the review queue. A follow-up commit on the same branch removed it. Open PRs #609, #612 and #615 come from Brittany's sessions and I left them alone. There were no abandoned drafts and I closed no PRs.
+
 ### 2026-11-29 EST · #619 merged; #609 brought up to date with main
 - **Built:**
   - **#619 merged** on Brittany's word ("Merge when checks pass"), every check passing; live as build `b18ef65`. All four share card PRs are in.
