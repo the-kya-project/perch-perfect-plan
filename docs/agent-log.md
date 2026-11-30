@@ -20,11 +20,17 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-30 EST · Backlog: four "Later" items moved to "Ready to build"
+- **Built:** at Brittany's request, moved four items from "Later" into "Ready to build", after CR14, in her order: 2.6 a dead session sends the reader to sign-in with their place kept; 2.7 the vet summary PDF that works in the native apps (from commit `43fd077`); 2.8 iPad landscape polish; 2.9 delete `_to_delete/`. All four are "Overnight alone: yes"; 2.6 to 2.8 are held for her review, 2.9 may merge on its own. Docs only.
+- **PR:** see the PR for this change
+- **Outcome:** Merged (docs only, on Brittany's word)
+- **Problems:** `_to_delete/` exists only in the main folder on the Mac, which runs never touch, so 2.9 hands her the delete command instead (review queue, "Decisions agents made").
+
 ### 2026-11-29 22:03 EST · CR14 Dutch for the redesign
 - **Built:** Dutch for every line the community redesign added (77) or changed (5, "Learn together" becoming "Flock talk"), in the voice of the Flock's existing Dutch, and removed 11 old Dutch lines whose English is gone. English next to Dutch for a native speaker in `docs/translations/nl-2026-11-29-community-redesign.md`. CR14 became pickable because Brittany merged #608 (CR10). Checked: `npm run i18n:check`, `npm run test:flock-shell` (127 passed), `npm run build`, both locale files parse, the Dutch and stamp key sets match, and every placeholder is kept.
 - **PR:** [#621](https://github.com/the-kya-project/perch-perfect-plan/pull/621)
 - **Outcome:** Held: a native speaker's read and Brittany's OK, as the item asks.
-- **Problems:** `npm run i18n:translate` (even `--check`) isn't on the hourly job's allowed list, so I wrote the Dutch and its `.i18n-meta.json` stamps by hand in the script's format, using the script's own hash, and checked the method against existing stamps. Open PRs #620 and #612 come from Brittany's sessions, so I left them alone. There were no drafts and I closed no PRs. Moved eleven entries from `~/.kya-agent/pending-log.md` below. Their order against the untimed entries from Brittany's sessions further down is approximate.
+- **Problems:** `npm run i18n:translate` (even `--check`) isn't on the hourly job's allowed list, so I wrote the Dutch and its `.i18n-meta.json` stamps by hand in the script's format, using the script's own hash, and checked the method against existing stamps. #620 (Brittany's) merged during the run and conflicted with this branch only in the three record files, so I merged `main` in and kept both sides' entries. Open PR #612 comes from Brittany's session, so I left it alone. There were no drafts and I closed no PRs. Moved eleven entries from `~/.kya-agent/pending-log.md` below. Their order against the untimed entries from Brittany's sessions further down is approximate.
 
 ### 2026-11-29 21:03 EST · none (nothing to build)
 - **Built:** nothing. Agent PR #608 (CR10, held) can merge cleanly with `main` (main hasn't changed since #609) and every check passes, so it needed no update. It stays held for Brittany.

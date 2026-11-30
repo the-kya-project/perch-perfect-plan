@@ -1695,6 +1695,11 @@ No new strings: every line reuses existing wording, in new places (admins only).
 - **Decision:** I removed the 11 Dutch lines whose English CR1–CR5 deleted (the old "Today", "Chapter", "Spaces", "You" and the old idea and ring labels), as the translate script would. `flock.libraryAdmin.problemUrl` also has no English any more but didn't come from the redesign, so I left it.
 - **How:** the hourly job can't run `npm run i18n:translate`, so I wrote the Dutch and its `.i18n-meta.json` stamps by hand, in the script's format. Each stamp is the script's hash of the current English, and I checked the method against existing stamps. The next translate run treats these lines as up to date and won't machine-translate over them.
 
+### Backlog: four "Later" items moved to "Ready to build" (Nov 30, 2026)
+- **Decision:** numbered them 2.6 to 2.9, after 2.5, because they're app and housekeeping work like 2.1 to 2.5.
+- **Decision:** 2.9 can't delete `_to_delete/` itself: the folder is untracked, so it exists only in the main folder on the Mac, which runs never change. The item has the run check the folder (read-only) and hand Brittany the one-line delete command in "Held for Brittany". If she wants a run to delete it, the item needs her say-so as an exception to that rule.
+- **Decision:** 2.7 fetches commit `43fd077` by its branch's last commit (`git fetch origin 638ac05…`, which works today) instead of pushing the deleted `today-wip-backup` branch back to GitHub.
+
 ### [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619) · Share card: edit the card's words
 - **Decision:** one "Card title" field under the name switches, filled with the card's own title, so editing starts from the words already there. Nothing is saved; leaving the screen goes back to the card's own words.
 - **Decision:** an empty field puts the card's own title back on the card (no blank cards); Reset appears only once the field has been changed.
