@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-30 EST · 2.8 unblocked: runs may use the Mac's installed browsers (asked for by Brittany)
+- **Built:** a CLAUDE.md rule that runs may use the Playwright browsers already on the Mac and never download new ones; backlog 2.8 and the review queue now say the next run builds 2.8 on #624's branch, with screenshots, still held for Brittany's review. Brittany is changing the hourly job's settings on the Mac herself (letting it read `~/Library/Caches/ms-playwright`, run Playwright and add the approved 2.7 package), since a cloud session can't reach them. Docs only.
+- **PR:** see the PR for this change
+- **Outcome:** Merged (docs only, on Brittany's word)
+- **Problems:** until the Mac's settings change, a run that picks 2.8 will still find the browsers blocked; the backlog tells it to say so in #624 and stop.
+
 ### 2026-11-30 EST · Brittany's decisions on #621, #623 and #624 (asked for by Brittany)
 - **Built:**
   - **#621 (CR14) merged** on Brittany's word: she approved the Dutch, and "Flock talk" stays in English in Dutch, like "Do good". The branch was up to date with `main` and every check passed. Cleared from "Held for Brittany"; CR14 is in Done.
