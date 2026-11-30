@@ -151,6 +151,7 @@ import { Route as ApiPublicHooksOnboardingEmailsRouteImport } from './routes/api
 import { Route as ApiPublicHooksOnboardingWelcomeRouteImport } from './routes/api/public/hooks/onboarding-welcome'
 import { Route as ApiPublicHooksSaveErrorAlertsRouteImport } from './routes/api/public/hooks/save-error-alerts'
 import { Route as ApiPublicHooksSendEmailRouteImport } from './routes/api/public/hooks/send-email'
+import { Route as ApiPublicHooksTrialRemindersRouteImport } from './routes/api/public/hooks/trial-reminders'
 import { Route as ApiPublicHooksWeightBaselineShadowRouteImport } from './routes/api/public/hooks/weight-baseline-shadow'
 import { Route as ApiPublicStripeBillingRouteImport } from './routes/api/public/stripe/billing'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe/webhook'
@@ -969,6 +970,12 @@ const ApiPublicHooksSendEmailRoute = ApiPublicHooksSendEmailRouteImport.update({
   path: '/api/public/hooks/send-email',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksTrialRemindersRoute =
+  ApiPublicHooksTrialRemindersRouteImport.update({
+    id: '/api/public/hooks/trial-reminders',
+    path: '/api/public/hooks/trial-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksWeightBaselineShadowRoute =
   ApiPublicHooksWeightBaselineShadowRouteImport.update({
     id: '/api/public/hooks/weight-baseline-shadow',
@@ -1250,6 +1257,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/onboarding-welcome': typeof ApiPublicHooksOnboardingWelcomeRoute
   '/api/public/hooks/save-error-alerts': typeof ApiPublicHooksSaveErrorAlertsRoute
   '/api/public/hooks/send-email': typeof ApiPublicHooksSendEmailRoute
+  '/api/public/hooks/trial-reminders': typeof ApiPublicHooksTrialRemindersRoute
   '/api/public/hooks/weight-baseline-shadow': typeof ApiPublicHooksWeightBaselineShadowRoute
   '/api/public/stripe/billing': typeof ApiPublicStripeBillingRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
@@ -1411,6 +1419,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/onboarding-welcome': typeof ApiPublicHooksOnboardingWelcomeRoute
   '/api/public/hooks/save-error-alerts': typeof ApiPublicHooksSaveErrorAlertsRoute
   '/api/public/hooks/send-email': typeof ApiPublicHooksSendEmailRoute
+  '/api/public/hooks/trial-reminders': typeof ApiPublicHooksTrialRemindersRoute
   '/api/public/hooks/weight-baseline-shadow': typeof ApiPublicHooksWeightBaselineShadowRoute
   '/api/public/stripe/billing': typeof ApiPublicStripeBillingRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
@@ -1581,6 +1590,7 @@ export interface FileRoutesById {
   '/api/public/hooks/onboarding-welcome': typeof ApiPublicHooksOnboardingWelcomeRoute
   '/api/public/hooks/save-error-alerts': typeof ApiPublicHooksSaveErrorAlertsRoute
   '/api/public/hooks/send-email': typeof ApiPublicHooksSendEmailRoute
+  '/api/public/hooks/trial-reminders': typeof ApiPublicHooksTrialRemindersRoute
   '/api/public/hooks/weight-baseline-shadow': typeof ApiPublicHooksWeightBaselineShadowRoute
   '/api/public/stripe/billing': typeof ApiPublicStripeBillingRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
@@ -1751,6 +1761,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/onboarding-welcome'
     | '/api/public/hooks/save-error-alerts'
     | '/api/public/hooks/send-email'
+    | '/api/public/hooks/trial-reminders'
     | '/api/public/hooks/weight-baseline-shadow'
     | '/api/public/stripe/billing'
     | '/api/public/stripe/webhook'
@@ -1912,6 +1923,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/onboarding-welcome'
     | '/api/public/hooks/save-error-alerts'
     | '/api/public/hooks/send-email'
+    | '/api/public/hooks/trial-reminders'
     | '/api/public/hooks/weight-baseline-shadow'
     | '/api/public/stripe/billing'
     | '/api/public/stripe/webhook'
@@ -2081,6 +2093,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/onboarding-welcome'
     | '/api/public/hooks/save-error-alerts'
     | '/api/public/hooks/send-email'
+    | '/api/public/hooks/trial-reminders'
     | '/api/public/hooks/weight-baseline-shadow'
     | '/api/public/stripe/billing'
     | '/api/public/stripe/webhook'
@@ -2156,6 +2169,7 @@ export interface RootRouteChildren {
   ApiPublicHooksOnboardingWelcomeRoute: typeof ApiPublicHooksOnboardingWelcomeRoute
   ApiPublicHooksSaveErrorAlertsRoute: typeof ApiPublicHooksSaveErrorAlertsRoute
   ApiPublicHooksSendEmailRoute: typeof ApiPublicHooksSendEmailRoute
+  ApiPublicHooksTrialRemindersRoute: typeof ApiPublicHooksTrialRemindersRoute
   ApiPublicHooksWeightBaselineShadowRoute: typeof ApiPublicHooksWeightBaselineShadowRoute
   ApiPublicStripeBillingRoute: typeof ApiPublicStripeBillingRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
@@ -3160,6 +3174,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksSendEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/trial-reminders': {
+      id: '/api/public/hooks/trial-reminders'
+      path: '/api/public/hooks/trial-reminders'
+      fullPath: '/api/public/hooks/trial-reminders'
+      preLoaderRoute: typeof ApiPublicHooksTrialRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/weight-baseline-shadow': {
       id: '/api/public/hooks/weight-baseline-shadow'
       path: '/api/public/hooks/weight-baseline-shadow'
@@ -3736,6 +3757,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksOnboardingWelcomeRoute: ApiPublicHooksOnboardingWelcomeRoute,
   ApiPublicHooksSaveErrorAlertsRoute: ApiPublicHooksSaveErrorAlertsRoute,
   ApiPublicHooksSendEmailRoute: ApiPublicHooksSendEmailRoute,
+  ApiPublicHooksTrialRemindersRoute: ApiPublicHooksTrialRemindersRoute,
   ApiPublicHooksWeightBaselineShadowRoute:
     ApiPublicHooksWeightBaselineShadowRoute,
   ApiPublicStripeBillingRoute: ApiPublicStripeBillingRoute,

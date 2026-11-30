@@ -130,7 +130,7 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
     access: { member_now: true, has_membership: true, agreed: true, is_admin: true, guidelines_version: "2026-12", opens_at: null, season_ends_at: "2027-07-06T04:00:00Z" },
     guidelinesAgreed: true,
     agreeFails: false,
-    joinResult: "joined",
+    joinResult: "member", // trial-first billing: flock_join answers member | trial_needed
     rescue: { mine: null, partners: [], pending: [] },
     pods: { canWait: true, journey: {}, pod: null, members: [], feed: [], mine: [], admin: [], adminMembers: [] },
   };

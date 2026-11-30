@@ -122,8 +122,9 @@ begin
   then passed := passed + 1; else failed := array_append(failed, 'six months, during the free season'); end if;
 
   -- 5) That gift holder joins the Flock (gate simulated open, rolled back):
-  --    free access now through the free season, and the gift row is exactly
-  --    the same before and after, including after rescheduling.
+  --    since trial-first billing (20261130150000) joining asks for a Stripe
+  --    trial (which the server makes no shorter than the gift: covered_until), and the gift
+  --    row is exactly the same before and after, including after rescheduling.
   select * into before_b from public.entitlements where gift_purchase_id = pb;
   create or replace function public.flock_enabled()
   returns boolean language sql stable security invoker set search_path = ''
@@ -137,10 +138,11 @@ begin
   reset role;
   perform private.reschedule_pending_grants(null);
   select * into e from public.entitlements where gift_purchase_id = pb;
-  if r.result = 'joined' and private.is_flock_member(gb)
+  if r.result = 'trial_needed'
      and row(e.*) is not distinct from row(before_b.*)
-     and (select current_period_end from public.entitlements where user_id = gb and source = 'free_season') = e.starts_at
-  then passed := passed + 1; else failed := array_append(failed, 'gift holder joins: free now, gift row unchanged, gift follows the free season'); end if;
+     and not exists (select 1 from public.entitlements where user_id = gb and source = 'free_season')
+     and (select covered_until = e.current_period_end from public.billing_trial_context(gb))
+  then passed := passed + 1; else failed := array_append(failed, 'gift holder joins: trial needed, gift row unchanged'); end if;
 
   -- The free season has ended (its end a day ago).
   update public.flock_settings set free_season_ends_at = now() - interval '1 day' where id;

@@ -79,17 +79,41 @@ Nothing right now.
 
 ## Before billing opens
 
-Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). Before it's turned on for anyone:
+Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Trial-first billing (1.24, Nov 30, 2026) replaces "free now, bill later":** every member is a Stripe subscription from the day they join, trialing with no card, and a trial that ends without a card pauses. Before it's turned on for anyone:
 
-- [ ] Build the founder release job.
+- [ ] Merge 1.24 (below), after Brittany's review of its copy and decisions.
+- [ ] Set the trial settings at opening (`admin_set_billing_trials`: rolling or fixed, the season's length or end, the standard trial, Kya's Crew in the season).
+- [ ] Add `payment_method.attached` to the test-mode billing webhook's events, and decide on Stripe's own 7-day trial email (1.24, REVIEW_QUEUE).
+- [ ] Test with a Stripe test clock: a no-card signup, the trial ending (paused), a card added (resumed and charged), a promotion code at signup, a founding signup.
+- [ ] Opening the Flock now needs billing on: with free-season rows retired, Flock access for new members comes only from their Stripe trial. Going live (a live Stripe key) is a code change Brittany approves.
+- [x] ~~Build the founder release job.~~ Not needed with trial-first billing: a founder's trial pauses, and the price is lost only if the membership is canceled (1.24).
 - [ ] Save the test-mode Customer Portal setup in Stripe.
-- [ ] Run two test checkouts: one normal, one in the free season's last 49 hours.
+- [x] ~~Run two test checkouts: one normal, one in the free season's last 49 hours.~~ The save-the-card checkout for the season's last 49 hours is gone (1.24).
 - [ ] Have a native speaker read the Dutch.
 - [ ] Run two test checkouts during a test free season, one with a "20% off for 3 months" promotion code and one with a "once" code, to see whether Stripe counts the months from when the card is added or from the first charge (1.17, #543).
-- [ ] Build 1.21: no card for rescue adopters and gift holders until their free months end (below).
+- [x] ~~Build 1.21~~: replaced by 1.24 (rescue codes are now a Stripe trial of the partner's length with no card; gift holders get a trial at least as long as the gift).
 - [ ] Build 1.22: membership in the iPhone and Android apps (below). It ships in the same release as web billing: Apple's rule 3.1.3(b) lets the iPhone app honor web memberships only while the same plans can also be bought through Apple.
 
-### 1.21 No card until the free months end: rescue adopters and gift holders
+### 1.24 Trial-first billing: a Stripe subscription from the day you join
+Brittany's decision (Nov 30, 2026). **Built, held for Brittany (payments).** Replaces the "free now, bill later" model (free-season rows converted to Stripe later, the card-collection step, the founder release job) with one path.
+- **The model:**
+  - Joining creates a Stripe customer and subscription at once, trialing, with no card (`startMembershipTrial`, `src/lib/billing.functions.ts`; no default payment method, `trial_settings.end_behavior.missing_payment_method = 'pause'`).
+  - A trial that ends with no card **pauses**. Adding a card (a card-only Checkout, or the Customer Portal) resumes the same subscription and charges that day.
+  - Flock access from billing comes only from the Stripe status the webhook writes: trialing or active yes; past_due until the period's end; paused, unpaid, canceled no. The care app is never gated.
+  - Trial settings are configuration (`public.billing_trial_settings`, `admin_set_billing_trials`): rolling (N months from each join, default 6) or fixed (one end for everyone) for the opening free season, a standard trial after it (default 14 days), and Kya's Crew in the season (default on, Brittany to confirm).
+  - Founding 50: the $15 price with the same opening trial and no card; only for open claims, at most 50; promotion codes never apply.
+  - Rescue codes: approval no longer creates a row; the adopter's trial is on the regular Flock plan for the partner's `trial_months` (default 6, `admin_rescue_partner_trial`).
+  - Promotion codes: at signup (`/flock/join?promo=`) or on Membership during the trial, regular Flock and Kya's Crew only; they stack with the trial and apply once paid billing starts. Stripe enforces "first-time order only" when the code is made that way in the Dashboard.
+  - Reminders 30 and 7 days before a trial ends with no card (the 30-day one skipped for trials under 30 days): in the app (Membership and the Feed) and by email from the daily hook `trial-reminders`.
+  - Every failed payment on a founding membership emails Brittany (once per invoice).
+- **Retired:** free-season rows from `flock_join()` (it now answers `member` or `trial_needed`), the founding claim's undated row (the one in production is deleted by the migration; it never granted anything), rescue rows on approval, the save-the-card checkout for the season's last 49 hours, the "add your card before the season ends" card step. A trigger refuses new `free_season`, `founding` or `rescue` rows. Gifts, comps and chapter leads are unchanged.
+- **Done means:** `20261130150000_billing_trial_first.sql`; `npm run test:billing` (no-card signup, rolling and fixed ends, pause and resume, founding cap and promo exclusion, rescue trials, promo stacking, access by status, reminders); `supabase/checks/billing_trials_checks.sql` plus the updated billing, opening, grants, rescue, gift and founding checks; docs updated (this file, `docs/flock/payments-plan.md`, CLAUDE.md).
+- **Size:** L
+- **Overnight alone:** no (payments)
+- **Needs Brittany:** the draft copy (reminder emails and screens, REVIEW_QUEUE), Kya's Crew in the season, Stripe's own trial email, the founder rule (paused keeps the price), the Apple note, and her word to merge.
+
+### 1.21 No card until the free months end: rescue adopters and gift holders (replaced by 1.24)
+**Replaced by 1.24 (Nov 30, 2026).** Trial-first billing covers it: rescue adopters get a no-card Stripe trial of their partner's length, gift holders a trial at least as long as their gift, and a trial that ends with no card pauses instead of a 7-day grace week. The approved copy below stays for reference; 1.24's screens reuse the card step and need their own read.
 Brittany's decisions: rescue adopters on Nov 28, 2026, gift holders and the follow-ups below on Nov 29, 2026.
 - **The rule:**
   - A member who joins with a rescue partner code (1.16) isn't asked for a card during their six free months.
@@ -241,7 +265,7 @@ No new screens either way.
 - **App Store Connect products and prices:**
   - a subscription group "The Flock" with four auto-renewing products: Flock monthly, Flock yearly, Crew monthly, Crew yearly;
   - US prices of $29.99 / $299.99 (or exact $30 / $300), Crew's matching prices, and Apple's local prices for the Netherlands (check the euro amounts shown);
-  - no introductory offer, now or later. The 14-day trial is card-free and runs on our side (Brittany, Nov 29, 2026), so Apple never needs a trial;
+  - no introductory offer, now or later. Trials are card-free Stripe trials on our side (Brittany, Nov 29, 2026; trial-first billing 1.24, Nov 30), so Apple never needs a trial;
   - the Billing Grace Period (3, 16 or 28 days);
   - Server Notifications V2 pointed at RevenueCat;
   - an In-App Purchase key;
