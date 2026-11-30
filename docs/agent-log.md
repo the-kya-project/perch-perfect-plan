@@ -20,6 +20,21 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-30 EST · 2.8 unblocked: runs may use the Mac's installed browsers (asked for by Brittany)
+- **Built:** a CLAUDE.md rule that runs may use the Playwright browsers already on the Mac and never download new ones; backlog 2.8 and the review queue now say the next run builds 2.8 on #624's branch, with screenshots, still held for Brittany's review. Brittany is changing the hourly job's settings on the Mac herself (letting it read `~/Library/Caches/ms-playwright`, run Playwright and add the approved 2.7 package), since a cloud session can't reach them. Docs only.
+- **PR:** see the PR for this change
+- **Outcome:** Merged (docs only, on Brittany's word)
+- **Problems:** until the Mac's settings change, a run that picks 2.8 will still find the browsers blocked; the backlog tells it to say so in #624 and stop.
+
+### 2026-11-30 EST · Brittany's decisions on #621, #623 and #624 (asked for by Brittany)
+- **Built:**
+  - **#621 (CR14) merged** on Brittany's word: she approved the Dutch, and "Flock talk" stays in English in Dutch, like "Do good". The branch was up to date with `main` and every check passed. Cleared from "Held for Brittany"; CR14 is in Done.
+  - **#623 (2.7):** Brittany approved adding `@react-pdf/renderer` (her comment is on #623). The backlog item now says the next run builds 2.7 on #623's branch, not in a new PR, as her one-off exception to "no open PR". Still held for her review and a phone check.
+  - **#624 (2.8):** Brittany wants the hourly job to use the Playwright browsers already on the Mac. That change is in the job's setup on the Mac, which this cloud session can't reach; see the PR for this change.
+- **PR:** see the PR for this change
+- **Outcome:** Merged (docs only, on Brittany's word)
+- **Problems:** none.
+
 ### 2026-11-30 03:33 EST · 2.9 Delete the `_to_delete/` folder
 - **Built:** checked, without changing anything, that `~/perch-perfect-plan/_to_delete/` still holds only one empty file (`index.lock.stale`, 0 bytes). Put the one-line delete command under "Held for Brittany" in the review queue for Brittany to run, and moved 2.9 to Done. Docs only.
 - **Open agent PRs checked first:** #621 (CR14), #622 (2.6), #623 (2.7) and #624 (2.8) are all up to date with `main`, every check passing, and stay held. #612 isn't an agent PR, so it was left alone.
