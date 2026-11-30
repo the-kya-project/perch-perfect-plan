@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-30 02:16 EST · 2.8 iPad landscape polish
+- **Built:** nothing in the app. Checked the open agent PRs first: #621, #622 and #623 are held, up to date with `main` and passing every check, so nothing to do there. Picked 2.8 (the highest item with no open PR) and tried `npm run screens:duo` for the "before" screenshots: all 375 screens failed because Chromium can't start in the job's sandbox (its files are in `~/Library/Caches/ms-playwright`, which the job can't read). The item can't be done without seeing the iPad screens, so the PR holds the item with the question for Brittany.
+- **PR:** [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624)
+- **Outcome:** Held: needs a way to see the iPad screenshots (let the job read the browser folder, run `screens:duo` herself, or say to build blind).
+- **Problems:** browsers can't start in the hourly job's sandbox (same as noted for #608 and the care badge screenshots).
+
 ### 2026-11-30 EST · Backlog: four "Later" items moved to "Ready to build"
 - **Built:** at Brittany's request, moved four items from "Later" into "Ready to build", after CR14, in her order: 2.6 a dead session sends the reader to sign-in with their place kept; 2.7 the vet summary PDF that works in the native apps (from commit `43fd077`); 2.8 iPad landscape polish; 2.9 delete `_to_delete/`. All four are "Overnight alone: yes"; 2.6 to 2.8 are held for her review, 2.9 may merge on its own. Docs only.
 - **PR:** see the PR for this change
