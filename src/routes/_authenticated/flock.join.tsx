@@ -162,7 +162,7 @@ function FlockJoin() {
           {t("flock.join.readGuidelines", "Read the community guidelines →")}
         </Link>
 
-        {error && <p role="alert" className="m-0 text-[15px]" style={{ color: K.red }}>{error}</p>}
+        {error && <p role="alert" data-testid="join-error" className="m-0 text-[15px]" style={{ color: K.red }}>{error}</p>}
         <button
           type="button"
           onClick={() => void join()}
