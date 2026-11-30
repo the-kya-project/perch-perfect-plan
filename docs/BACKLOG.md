@@ -50,6 +50,7 @@ Spec: [`docs/specs/community-navigation-redesign.md`](specs/community-navigation
 - **Depends on:** none
 - **Overnight alone:** yes
 - **Needs Brittany:** her review of the screenshots before merge. Held for her.
+- **Unblocked (Brittany, Nov 30, 2026):** runs may use the Playwright browsers already on the Mac (CLAUDE.md, "Building and testing"); she's changing the hourly job's settings so they can. **Build on #624's branch, not a new PR.** #624 is this item's held PR, opened when the browsers couldn't start. A run picks 2.8 even though #624 is open (Brittany's exception to "no open PR", for this item only): merge `main` into its branch `agent/2.8-ipad-landscape-20261130` in a separate copy, take the before screenshots, build, take the after screenshots at both iPad sizes, put them in #624, and keep it held for her review. If a browser still won't start, say so in #624 and stop; never build it blind. Never open a second PR for 2.8.
 
 ---
 

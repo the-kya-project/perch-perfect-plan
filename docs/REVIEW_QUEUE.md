@@ -2585,6 +2585,10 @@ Format:
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
 
+### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish
+- **Unblocked (Nov 30, 2026):** Brittany said the hourly job may use the Playwright browsers already on the Mac, and she's changing the job's settings so it can read `~/Library/Caches/ms-playwright`. The next run builds 2.8 on #624's branch with before and after screenshots (see the backlog item), not in a new PR.
+- **Needs, once it's built:** Brittany's review of the screenshots at both iPad sizes. Still held.
+
 ### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps
 - **Package approved (Nov 30, 2026):** Brittany said a run may add `@react-pdf/renderer`, loaded only when someone exports, never in the main bundle ([her comment](https://github.com/the-kya-project/perch-perfect-plan/pull/623#issuecomment-7278205374)). The next run builds 2.7 on #623's branch (see the backlog item), not in a new PR.
 - **Needs, once it's built:** Brittany's review and a check on a real phone. Still held.
