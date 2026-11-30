@@ -7,7 +7,12 @@
 1. **Sidebar on the left on desktop.** The Duo and iPad column stays on the right, as it is today.
 2. **Yes to a right-hand column at 1280px and wider.** It holds Today's idea, your chapter's next event, your journeys, and the "Get the app" card. Each card is hidden when it has no real data. Never show placeholder text.
 3. **Full-screen tasks and bottom sheets become centered dialogs on desktop.**
-4. **"Get the app" card copy:** title "Kya & Co. is best on your phone", body "Daily weigh-ins and reminders live in the app.", a QR code to `/get-app`, and a "Not now" button that hides it on that device. Desktop browsers only, never the native app or an installed PWA. This copy must be flagged in docs/REVIEW_QUEUE.md.
+4. **"Get the app" card (approved by Brittany, Nov 30, 2026; replaces the earlier "Kya & Co. is best on your phone" draft).** The Community works fine in a browser, so the card never suggests otherwise. Its job is to get desktop members to download the app for the care side (weigh-ins, health checks and reminders), which really is better on a phone.
+   - **Wording, exactly:** title "Get the Kya & Co. app for daily care", body "Weigh-ins, health checks, and reminders work best on your phone.", a QR code, and a "Not now" button.
+   - **Dismissal:** "Not now" hides the card on that device for 30 days. After that it can come back once. A second "Not now" hides it on that device for good.
+   - **Placement:** at 1280px and wider, the last card in the right-hand column. From 1024px to 1279px (no right-hand column), one small card at the bottom of the Feed. Never under 1024px, in the native app, or in an installed PWA.
+   - **Tracking:** the QR code links to `/get-app?utm_source=flock&utm_medium=desktop_card`.
+   - **Approved copy:** it doesn't need a review-queue entry. Any other new copy still goes to docs/REVIEW_QUEUE.md.
 5. **The care app is out of scope for now.** It gets the same treatment later as its own project.
 
 ## Layout rule (one source of truth)
