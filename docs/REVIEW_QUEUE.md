@@ -2540,6 +2540,10 @@ Format:
 
 PRs waiting on Brittany, and exactly what each one needs.
 
+### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps
+- **Needs, before any code:** Brittany's OK to add the package `@react-pdf/renderer` (the one commit `43fd077` used, `^4.5.1`; today's latest 4.x would be taken). It isn't in `package.json` or the lockfile on `main`, and the hourly runs can't add or install a new package. Either add it on `main` yourself (`npm install @react-pdf/renderer`, commit `package.json` and `package-lock.json`), or say in #623 that a run may, and how.
+- **Then:** a run builds the PDF on #623 (still held for your review and a check on a real phone).
+
 Format:
 
 ```

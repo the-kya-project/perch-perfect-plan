@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-30 01:14 EST · 2.7 Vet summary PDF that works in the native apps
+- **Built:** nothing yet. 2.7 needs the PDF package `@react-pdf/renderer`, which isn't installed on `main`, and runs may not add a package. Opened #623 and held it, asking Brittany to add the package or say how a run may. Checked first: #621 (CR14) and #622 (2.6) are held, every check passing, no conflicts; #612 is Brittany's docs PR, left alone.
+- **PR:** [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623)
+- **Outcome:** Held: needs Brittany's OK for the new package before the build starts.
+- **Problems:** none.
+
 ### 2026-11-30 EST · Backlog: four "Later" items moved to "Ready to build"
 - **Built:** at Brittany's request, moved four items from "Later" into "Ready to build", after CR14, in her order: 2.6 a dead session sends the reader to sign-in with their place kept; 2.7 the vet summary PDF that works in the native apps (from commit `43fd077`); 2.8 iPad landscape polish; 2.9 delete `_to_delete/`. All four are "Overnight alone: yes"; 2.6 to 2.8 are held for her review, 2.9 may merge on its own. Docs only.
 - **PR:** see the PR for this change
