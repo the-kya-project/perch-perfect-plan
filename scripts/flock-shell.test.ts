@@ -68,6 +68,7 @@ import {
   type JourneyTemplate,
 } from "@/lib/journeys";
 import { MOMENT_POST_SPACES, MOMENT_TITLE_FROM_BODY, momentTitleFor, offersSaveToMoments } from "@/lib/flockPostMoments";
+import { MOMENT_SHARE_SPACE, momentShareBody, offersMomentShare, stripJpegMetadata } from "@/lib/flockMomentShare";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -1637,6 +1638,64 @@ check("save a post to moments (CR8): additive column, owner-only insert as the c
   const composer = readFileSync("src/components/flock/PostCompose.tsx", "utf8");
   assert.match(composer, /useState\(true\)/, "the box starts checked");
   assert.match(composer, /noteServerFnError\(e, "flock_post_moment"\)/, "a failure records a save_errors row");
+});
+
+check("share a moment with the community (CR10): who's offered the switch, and the post's text", () => {
+  const member = { is_admin: false, member_now: true };
+  const base = { gateOn: true, access: member, editing: false, birdId: "b1", ownBirdIds: ["b1", "b2"], shown: new Map([["b1", true], ["b2", false]]) };
+  assert.equal(offersMomentShare(base), true, "a member adding a moment for a bird they own and show");
+  assert.equal(offersMomentShare({ ...base, access: { is_admin: true, member_now: false } }), true, "an admin");
+  assert.equal(offersMomentShare({ ...base, gateOn: false }), false, "never while the gate is off");
+  assert.equal(offersMomentShare({ ...base, gateOn: undefined }), false, "nor before it's known");
+  assert.equal(offersMomentShare({ ...base, access: null }), false, "no access answer, no switch");
+  assert.equal(offersMomentShare({ ...base, access: { is_admin: false, member_now: false } }), false, "not a member yet");
+  assert.equal(offersMomentShare({ ...base, editing: true }), false, "never when editing a moment");
+  assert.equal(offersMomentShare({ ...base, birdId: "b2" }), false, "a bird you don't show in the Flock");
+  assert.equal(offersMomentShare({ ...base, birdId: "b3", shown: new Map([["b3", true]]) }), false, "a bird you don't own (co-cared)");
+  assert.equal(offersMomentShare({ ...base, shown: undefined }), false, "shown choices still loading");
+  assert.equal(MOMENT_SHARE_SPACE, "learn", "posts to Flock talk");
+  assert.equal(momentShareBody("Echo", "  First   flight "), "Echo's First flight");
+  assert.equal(momentShareBody("Iris", "Gotcha party"), "Iris' Gotcha party");
+  assert.equal(momentShareBody("Max", "Eerste vlucht", "nl"), "Max' Eerste vlucht");
+  assert.equal(momentShareBody("Kiwi", "Eerste vlucht", "nl"), "Kiwi's Eerste vlucht");
+});
+
+check("share a moment with the community (CR10): the copied photo loses its metadata", () => {
+  const seg = (marker: number, payload: number[]) => [0xff, marker, (payload.length + 2) >> 8, (payload.length + 2) & 0xff, ...payload];
+  const exif = seg(0xe1, [0x45, 0x78, 0x69, 0x66, 0, 0, 1, 2, 3]);
+  const xmp = seg(0xe2, [9, 9, 9]);
+  const comment = seg(0xfe, [0x68, 0x69]);
+  const jfif = seg(0xe0, [0x4a, 0x46, 0x49, 0x46, 0]);
+  const dqt = seg(0xdb, [0, 1, 2]);
+  const sof = seg(0xc0, [8, 0, 30, 0, 40, 1, 1, 0x11, 0]);
+  const scan = [0xff, 0xda, 0, 4, 1, 2, 0x12, 0xff, 0x00, 0x34, 0xff, 0xd9];
+  const jpeg = new Uint8Array([0xff, 0xd8, ...jfif, ...exif, ...dqt, ...xmp, ...comment, ...sof, ...scan]);
+  const out = stripJpegMetadata(jpeg);
+  assert.ok(out, "a JPEG comes back");
+  assert.deepEqual([...out!], [0xff, 0xd8, ...jfif, ...dqt, ...sof, ...scan], "EXIF, other APP segments and comments gone; JFIF, tables, frame and scan kept byte for byte");
+  assert.deepEqual(jpegSize(out!), { width: 40, height: 30 }, "its size still reads");
+  assert.equal(stripJpegMetadata(new Uint8Array([0x89, 0x50, 0x4e, 0x47])), null, "not a JPEG");
+  assert.equal(stripJpegMetadata(new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x10, 0x00, 1])), null, "a cut-off segment");
+});
+
+check("share a moment with the community (CR10): free accounts load and fetch nothing new", () => {
+  const page = readFileSync("src/routes/_authenticated/birds/$birdId.moments.tsx", "utf8");
+  const flockImports = [...page.matchAll(/^import .* from "(@\/(?:lib\/flock[^"]*|components\/flock\/[^"]*))";$/gm)].map((m) => m[1]);
+  assert.deepEqual(flockImports, ["@/lib/flock"], "the moments page imports only the gate helper statically");
+  assert.match(page, /lazy\(\(\) => import\("@\/components\/flock\/MomentShareSwitch"\)/, "the switch is lazy-loaded");
+  assert.match(page, /useQuery\(\{ \.\.\.FLOCK_ENABLED_QUERY, enabled: false \}\)/, "the gate is read from the cache, never fetched from here");
+  assert.match(page, /!custom && flockOn === true && \(/, "rendered only for a new moment while the gate is on");
+  assert.match(page, /const \[share, setShare\] = useState\(false\)/, "off by default");
+  assert.match(page, /share && !custom \? await import\(/, "sharing code loads only when the switch is on");
+  const fn = readFileSync("src/lib/flockMomentShare.functions.ts", "utf8");
+  assert.match(fn, /caller\.from\("moments"\)/, "the moment is read as the caller");
+  assert.match(fn, /bird\.owner_id !== userId/, "only the bird's owner");
+  assert.match(fn, /caller\.rpc\("flock_post_create"/, "the post is created as the caller, so every Flock rule holds");
+  assert.match(fn, /stripJpegMetadata/, "the copied photo carries no metadata");
+  assert.match(fn, /auto_generated/, "never the automatic anchors");
+  const sw = readFileSync("src/components/flock/MomentShareSwitch.tsx", "utf8");
+  assert.match(sw, /noteServerFnError\(e, "flock_moment_share"\)/, "a failure records a save_errors row");
+  assert.match(sw, /role="switch"/);
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

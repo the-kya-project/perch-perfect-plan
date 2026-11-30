@@ -14,7 +14,7 @@
 //   Non-admins: every /flock URL sends them Home, and no Community code loads.
 import { test, expect, type Browser, type BrowserContext, type Page, type Route } from "@playwright/test";
 import { devices } from "@playwright/test";
-import { duoFixture } from "./duo-fixture";
+import { duoFixture, ECHO_ID } from "./duo-fixture";
 import { mockDuo } from "./duo-mock";
 import { readFileSync } from "node:fs";
 import { MOCK } from "./helpers";
@@ -2093,6 +2093,91 @@ test("everyone else: every /flock URL sends them Home and no Community code load
     expect(calls, `${size}: Community calls made`).toEqual([]);
     await context.close();
   }
+});
+
+test.describe("share a moment with the community (CR10, care side)", () => {
+  const MOMENT = "00000000-0000-4000-8000-00000000d1aa";
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+
+  test("an admin with a shown bird: the switch, off by default; the vet card; on, the saved moment posts to Flock talk", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: true });
+    state.shown.set(ECHO_ID, true);
+    const inserts: string[] = [];
+    await context.route(`${MOCK}/rest/v1/moments**`, async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      inserts.push(route.request().postData() ?? "");
+      return route.fulfill({ status: 201, contentType: "application/json", headers: cors, body: JSON.stringify({ id: MOMENT }) });
+    });
+    const shares: string[] = [];
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!body.includes("momentId")) return route.continue();
+      shares.push(body);
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { postId: "p1", status: "live" } }) });
+    });
+    await page.goto(`/birds/${ECHO_ID}/moments`);
+    await page.getByRole("button", { name: "Add a milestone" }).click();
+    const box = page.getByTestId("moment-share");
+    const sw = page.getByTestId("moment-share-switch");
+    await expect(box).toContainText("Also share with the community");
+    await expect(box).toContainText("Posts to the community Feed");
+    await expect(sw).toHaveAttribute("aria-checked", "false");
+
+    // Off: the moment saves exactly as before and nothing is shared.
+    await page.locator("#milestone-title").fill("New rope perch");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Milestone added.")).toBeVisible();
+    expect(inserts).toHaveLength(1);
+    expect(shares).toHaveLength(0);
+
+    // On, with words the vet nudge knows: the card first, then "Post anyway".
+    await page.getByRole("button", { name: "Add a milestone" }).click();
+    await sw.click();
+    await expect(sw).toHaveAttribute("aria-checked", "true");
+    await page.locator("#milestone-title").fill("Fluffed up all day");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByTestId("vet-nudge")).toBeVisible();
+    expect(inserts).toHaveLength(1);
+    await page.getByTestId("post-anyway").click();
+    await expect(page.getByText("Shared with the community.")).toBeVisible();
+    expect(inserts).toHaveLength(2);
+    expect(shares).toHaveLength(1);
+    expect(shares[0]).toContain(MOMENT);
+    expect(shares[0]).toMatch(/Echo(?:'|\\u0027|\\x27)s Fluffed up all day/);
+
+    // A failed share leaves the moment saved and says so.
+    await context.unroute("**/_serverFn/**");
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!body.includes("momentId")) return route.continue();
+      return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "nope" }) });
+    });
+    await page.getByRole("button", { name: "Add a milestone" }).click();
+    await sw.click();
+    await page.locator("#milestone-title").fill("First flight");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Your moment is saved. We couldn't share it with the community.")).toBeVisible();
+    expect(inserts).toHaveLength(3);
+    await context.close();
+  });
+
+  test("everyone else: the sheet is unchanged, and no Community code or call", async ({ browser, baseURL }) => {
+    const { context, page, flockChunks } = await open(browser, baseURL!, { admin: false });
+    const calls: string[] = [];
+    context.on("request", (r) => {
+      const m = r.url().match(/\/rpc\/((?:flock|journey)_\w+)/);
+      if (m && m[1] !== "flock_enabled") calls.push(m[1]);
+      if (/\/rest\/v1\/flock_|MomentShareSwitch/.test(r.url())) calls.push(r.url());
+    });
+    await page.goto(`/birds/${ECHO_ID}/moments`);
+    await page.getByRole("button", { name: "Add a milestone" }).click();
+    await expect(page.locator("#milestone-title")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+    await expect(page.getByTestId("moment-share")).toHaveCount(0);
+    expect(flockChunks, "Community code downloaded").toEqual([]);
+    expect(calls, "Community calls made").toEqual([]);
+    await context.close();
+  });
 });
 
 test.describe("posts, comments and reactions (admin, phone)", () => {
