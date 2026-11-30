@@ -1686,6 +1686,12 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) · 2.6 A dead session on an open screen goes to sign-in
+- **Decision:** a session only counts as dead when there's nothing live and no login saved on the device. A saved login that couldn't refresh (offline, a slow network) is left alone, as the route guard already does, so a bad connection never sends anyone to sign-in.
+- **Decision:** the session is checked when the auth client reports a sign-out and each time the screen comes back to the foreground. Nothing new runs on a timer.
+- **Decision:** sign-outs the person asked for (Settings → Sign out, Delete account, and the existing "this account no longer exists" sign-out) mark themselves first, so they still go where they did before (the home page, or sign-in with no return path).
+- **Decision:** the test kills the login the way an idle phone does: an expired token, the screen coming back to the foreground, and the server turning the refresh down. The mock Supabase now answers a refresh with `refresh_token_not_found` (it answered `flow_state_not_found` before, which also ends a login) and accepts a password sign-in for a seeded account.
+
 ### Backlog: four "Later" items moved to "Ready to build" (Nov 30, 2026)
 - **Decision:** numbered them 2.6 to 2.9, after 2.5, because they're app and housekeeping work like 2.1 to 2.5.
 - **Decision:** 2.9 can't delete `_to_delete/` itself: the folder is untracked, so it exists only in the main folder on the Mac, which runs never change. The item has the run check the folder (read-only) and hand Brittany the one-line delete command in "Held for Brittany". If she wants a run to delete it, the item needs her say-so as an exception to that rule.
@@ -2574,6 +2580,10 @@ Format:
 ### <PR link> · <item ID> <item title>
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
+
+### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) · 2.6 A dead session on an open screen goes to sign-in
+- **Needs:** your review and word to merge (the backlog holds 2.6 for you: it changes what current users see). When the login ends with a signed-in screen open, the app now goes to sign-in with the place kept and returns there after sign-in, instead of leaving the screen empty. Signing out from Settings and deleting the account still go to the home page as before. No new wording, no database change.
+- **Worth a look on a phone:** leave the app open on the dashboard, sign out of the same account somewhere else ("sign out everywhere" or a password change), wait over an hour, and come back to the app. It should land on sign-in and then back on the dashboard. Browsers can't start in the hourly job's sandbox, so the end-to-end test (`e2e/session-end.spec.ts`) ran only in CI.
 
 ### [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608) · CR10 Share a moment with the community (care side)
 - **Needs:** your OK to merge, since it touches the care app's Moments page (the backlog asks for this). For free accounts the Add a milestone sheet should look and work exactly as before: the page reads the Community gate from the cache only and loads the switch's code only when the gate says yes (CI's new e2e test checks no Community code or call for a non-admin). The spec asks for before/after screenshots of the sheet as the free staging account; browsers can't start in the hourly job's sandbox, so that look is yours (the Free-user regression doesn't open Moments). No database change.

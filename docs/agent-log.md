@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-29 23:44 EST · 2.6 A dead session on an open screen goes to sign-in
+- **Built:** when someone's login ends while a signed-in screen is open, the app now goes to sign-in with their place kept, and back to it after they sign in. Before, the screen stayed put and emptied (the dashboard showed no birds). The check runs when the login ends and whenever the screen comes back to the foreground. A login that only couldn't refresh because of a bad connection is left alone, and signing out from Settings or deleting the account work as before. Tests: `npm run test:session-end` and a new end-to-end test, `e2e/session-end.spec.ts`, which ends the login with the dashboard open and signs back in. The mock Supabase it runs against now accepts a password sign-in and turns refreshes down.
+- **PR:** [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622)
+- **Outcome:** Held: the backlog holds 2.6 for Brittany's review (it changes what current users see).
+- **Problems:** browsers can't start in the hourly job's sandbox, so the end-to-end test ran only in CI. At the start, the open PRs were #621 (CR14, held, every check passing; nothing to do) and #612 (Brittany's docs PR, not an agent PR; left alone). `pending-log.md` was empty. No PRs were closed.
+
 ### 2026-11-30 EST · Backlog: four "Later" items moved to "Ready to build"
 - **Built:** at Brittany's request, moved four items from "Later" into "Ready to build", after CR14, in her order: 2.6 a dead session sends the reader to sign-in with their place kept; 2.7 the vet summary PDF that works in the native apps (from commit `43fd077`); 2.8 iPad landscape polish; 2.9 delete `_to_delete/`. All four are "Overnight alone: yes"; 2.6 to 2.8 are held for her review, 2.9 may merge on its own. Docs only.
 - **PR:** see the PR for this change
