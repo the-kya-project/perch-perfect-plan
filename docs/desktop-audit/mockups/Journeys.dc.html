@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Journeys on a laptop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2d6a4f}a:hover{color:#1a3d2e}
+.jc:hover{box-shadow:0 2px 10px rgba(26,61,46,0.10)}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1000px; background: #f1f5f0; font-family: Inter, system-ui, sans-serif; color: #1a3d2e">
+  <dc-import name="Sidebar" active="journeys" hint-size="260px,1000px"></dc-import>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <div style="background: #1a3d2e; padding: 30px 32px 64px">
+      <div style="max-width: 1000px; margin: 0 auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+        <div>
+          <h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 36px; letter-spacing: -0.015em; color: #ffffff">Journeys</h1>
+          <p style="margin: 6px 0 0; font-size: 15px; color: #c7d8cf">What members are teaching their birds, and how they're doing it.</p>
+        </div>
+        <button style="height: 42px; padding: 0 20px; border-radius: 999px; border: 0; background: #cdeab0; color: #1a3d2e; font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer">Start a journey</button>
+      </div>
+    </div>
+    <div style="max-width: 1000px; width: 100%; margin: -40px auto 0; padding: 0 32px 48px; box-sizing: content-box">
+      <div style="background: #ffffff; border-radius: 20px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px">
+          <h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 20px">Your journeys</h2>
+          <a href="#" style="font-size: 14px; font-weight: 600; text-decoration: none">See all yours</a>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+          <div style="display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: 14px; background: #f1f5f0">
+            <span style="width: 64px; height: 64px; flex: none; border-radius: 12px; background: #cfe0c8; display: flex; align-items: center; justify-content: center; font-family: Fraunces, serif; font-size: 24px">K</span>
+            <span style="display: flex; flex-direction: column; gap: 2px; flex: 1"><span style="font-size: 15px; font-weight: 600">Kya is learning step up</span><span style="font-size: 13px; color: #5b6b61">Last update [date]</span></span>
+            <a href="#" style="font-size: 14px; font-weight: 600; text-decoration: none">Post an update</a>
+          </div>
+          <div style="display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: 14px; background: #f1f5f0">
+            <span style="width: 64px; height: 64px; flex: none; border-radius: 12px; background: #e6e1cf; display: flex; align-items: center; justify-content: center; font-family: Fraunces, serif; font-size: 24px">B</span>
+            <span style="display: flex; flex-direction: column; gap: 2px; flex: 1"><span style="font-size: 15px; font-weight: 600">Buzz is learning target training</span><span style="font-size: 13px; color: #5b6b61">Last update [date]</span></span>
+            <a href="#" style="font-size: 14px; font-weight: 600; text-decoration: none">Post an update</a>
+          </div>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin: 28px 0 14px; flex-wrap: wrap; gap: 12px">
+        <h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 20px">From the community</h2>
+        <div role="group" aria-label="Show" style="display: flex; gap: 6px; background: #ffffff; border-radius: 999px; padding: 4px">
+          <button style="border: 0; border-radius: 999px; padding: 7px 14px; background: #1a3d2e; color: #ffffff; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer">Following</button>
+          <button style="border: 0; border-radius: 999px; padding: 7px 14px; background: transparent; color: #1a3d2e; font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer">Everyone</button>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+        <sc-for list="{{cards}}" as="c" hint-placeholder-count="6">
+          <a href="#" class="jc" style="background: #ffffff; border-radius: 18px; overflow: hidden; text-decoration: none; color: #1a3d2e; display: flex; flex-direction: column">
+            <div style="{{c.cover}}">
+              <span style="position: absolute; left: 12px; top: 12px; background: rgba(26,61,46,0.82); color: #ffffff; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 4px 10px">{{c.skill}}</span>
+              <span style="font-size: 12px; color: #5b6b61">Video or photo</span>
+            </div>
+            <div style="padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 4px">
+              <span style="font-size: 15.5px; font-weight: 600">{{c.title}}</span>
+              <span style="font-size: 13px; color: #5b6b61">{{c.who}}</span>
+              <sc-if value="{{c.member}}" hint-placeholder-val="{{false}}"><span style="align-self: flex-start; margin-top: 6px; font-size: 11.5px; font-weight: 600; color: #854F0B; background: #f6e7c4; border-radius: 999px; padding: 3px 9px">Member journey</span></sc-if>
+            </div>
+          </a>
+        </sc-for>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tints = ['#d9e6d3', '#e6e1cf', '#d4e3e0', '#e9e4d6', '#d6e5d0', '#dfe4dc'];
+    const raw = [
+      { skill: 'Step up', title: 'Pepper is learning step up', who: 'Alex R. · green cheek conure' },
+      { skill: 'Recall', title: 'Kiwi is learning recall', who: 'Alex R. · Indian ringneck' },
+      { skill: 'Scale training', title: 'Mango is learning to sit on the scale', who: 'Priya S. · Quaker' },
+      { skill: 'Wave', title: 'Sunny is learning to wave', who: 'Jordan T. · cockatiel', member: true },
+      { skill: 'Carrier comfort', title: 'Biscuit is getting used to the carrier', who: 'Priya S. · budgie' },
+      { skill: 'Walking recall', title: 'Olive is learning walking recall', who: 'Sam L. · African grey' }
+    ];
+    return { cards: raw.map((c, i) => ({ ...c, member: !!c.member, cover: 'position: relative; aspect-ratio: 4 / 3; background: ' + tints[i] + '; display: flex; align-items: center; justify-content: center' })) };
+  }
+}
+</script>
+</body>
+</html>

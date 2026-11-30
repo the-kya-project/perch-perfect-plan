@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New post dialog on a laptop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 900px; overflow: hidden; background: #f1f5f0; font-family: Inter, system-ui, sans-serif; color: #1a3d2e">
+  <div aria-hidden="true" style="position: absolute; inset: 0; display: flex">
+    <div style="width: 260px; height: 100%; background: #1a3d2e"></div>
+    <div style="flex: 1; display: flex; flex-direction: column">
+      <div style="height: 136px; background: #1a3d2e"></div>
+      <div style="width: 640px; margin: -40px 0 0 120px; display: flex; flex-direction: column; gap: 14px">
+        <div style="height: 150px; border-radius: 20px; background: #ffffff"></div>
+        <div style="height: 130px; border-radius: 16px; background: #ffffff"></div>
+        <div style="height: 110px; border-radius: 16px; background: #ffffff"></div>
+        <div style="height: 130px; border-radius: 16px; background: #ffffff"></div>
+      </div>
+    </div>
+  </div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(14,32,24,0.55)"></div>
+  <div role="dialog" aria-modal="true" aria-labelledby="np-title" style="position: absolute; left: 50%; top: 60px; transform: translateX(-50%); width: 600px; background: #f1f5f0; border-radius: 24px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.25)">
+    <div style="background: #1a3d2e; color: #ffffff; padding: 14px 16px 14px 20px; display: flex; align-items: center; justify-content: space-between">
+      <button style="border: 0; background: transparent; color: #ffffff; font: inherit; font-size: 15px; font-weight: 500; padding: 8px 4px; cursor: pointer">Cancel</button>
+      <h2 id="np-title" style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 21px">New post</h2>
+      <button style="height: 38px; padding: 0 20px; border-radius: 999px; border: 0; background: #e8b44c; color: #1a3d2e; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Post</button>
+    </div>
+    <div style="padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+      <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #5a8c7a">POST TO</span>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: -6px">
+        <button aria-pressed="true" style="position: relative; text-align: left; border: 2px solid #1a3d2e; background: #e0eed1; border-radius: 14px; padding: 10px 12px; font: inherit; color: #1a3d2e; cursor: pointer"><span style="display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600"><span style="width: 7px; height: 7px; border-radius: 9px; background: #e8b44c"></span>Flock talk</span><span style="display: block; font-size: 12.5px; color: #5b6b61; margin-top: 2px">Questions, wins, and everyday life</span><span style="position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; border-radius: 999px; background: #1a3d2e; color: #ffffff; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></span></button>
+        <button aria-pressed="false" style="text-align: left; border: 1px solid #e3eae1; background: #ffffff; border-radius: 14px; padding: 11px 13px; font: inherit; color: #1a3d2e; cursor: pointer"><span style="display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600"><span style="width: 7px; height: 7px; border-radius: 9px; background: #cdeab0"></span>Start here</span><span style="display: block; font-size: 12.5px; color: #5b6b61; margin-top: 2px">Say hi and ask first questions</span></button>
+        <button aria-pressed="false" style="text-align: left; border: 1px solid #e3eae1; background: #ffffff; border-radius: 14px; padding: 11px 13px; font: inherit; color: #1a3d2e; cursor: pointer"><span style="display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600"><span style="width: 7px; height: 7px; border-radius: 9px; background: #9bcab8"></span>Do good</span><span style="display: block; font-size: 12.5px; color: #5b6b61; margin-top: 2px">Rescue needs and causes</span></button>
+        <button aria-pressed="false" style="text-align: left; border: 1px solid #e3eae1; background: #ffffff; border-radius: 14px; padding: 11px 13px; font: inherit; color: #1a3d2e; cursor: pointer"><span style="display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600"><span style="width: 7px; height: 7px; border-radius: 9px; background: #2d6a4f"></span>Great Lakes chapter</span><span style="display: block; font-size: 12.5px; color: #5b6b61; margin-top: 2px">Members near you</span></button>
+      </div>
+      <div style="background: #ffffff; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 10px"><span style="width: 34px; height: 34px; border-radius: 999px; background: #1a3d2e; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">B</span><span style="font-size: 15px; font-weight: 600">Brittany K.</span></div>
+        <input aria-label="Title (optional)" placeholder="Title (optional)" style="border: 0; outline: none; font-family: Fraunces, Georgia, serif; font-size: 18px; color: #1a3d2e; padding: 4px 0">
+        <textarea aria-label="Post" placeholder="Ask a question, share what worked, or say hello." style="border: 0; outline: none; resize: none; height: 120px; font: inherit; font-size: 15px; line-height: 1.5; color: #1a3d2e; padding: 0"></textarea>
+        <div style="display: flex; gap: 8px; border-top: 1px solid #eef2ec; padding-top: 12px">
+          <button style="flex: 1; height: 42px; border-radius: 12px; border: 0; background: #f1f5f0; color: #1a3d2e; font: inherit; font-size: 14.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>Add photos</button>
+          <button style="flex: 1; height: 42px; border-radius: 12px; border: 0; background: #f1f5f0; color: #1a3d2e; font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer">Attach a bird</button>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+        <span style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #5b6b61"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Photos lose their location data when you post.</span>
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500"><input type="checkbox" style="accent-color: #1a3d2e; margin: 0">Save as a moment</label>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
