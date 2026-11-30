@@ -22,7 +22,7 @@ Format:
   - After: "<new wording>"
 ```
 
-### PR_LINK · Trial-first billing: reminder email and billing screens · **draft, held, not merged; switched off**
+### [#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628) · Trial-first billing: reminder email and billing screens · **draft, held, not merged; switched off**
 English only (Dutch after your read). Every line below is agent wording waiting for your read.
 - **Reminder email, 30 days out** (sent by the app; `src/lib/billingEmails.ts`):
   - Subject: "Your free Flock membership runs until {date}" · preview "A month to go. Add a card whenever suits you."
@@ -1715,7 +1715,7 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
-### PR_LINK · Trial-first billing
+### [#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628) · Trial-first billing
 - **Decision for you: Kya's Crew in the opening free season.** Built as a switch, on by default (`billing_trial_settings.crew_in_season`). Off, Crew joiners get the standard trial (14 days) instead. This replaces the earlier rule that Crew gets no trial. `select public.admin_set_billing_trials('{"crew_in_season": false}');`
 - **Decision for you: the app now sends email.** You asked for the 30- and 7-day reminders to go through the app's email setup, so the daily hook sends them through Brevo. This is the first Flock email the app sends itself (until now the payments plan said you'd send every member email from Brevo). They only go out while `BILLING_ENABLED` is on, and never from a preview.
 - **Decision for you: Stripe's own trial reminder email.** Stripe can't switch it on through its API. The setting: Stripe Dashboard (test mode) → Settings → Billing → Subscriptions and emails → "Manage free trial messaging" → "Send a reminder email 7 days before a free trial ends", plus "Link to a Stripe-hosted page" for the add-a-card link. The payments plan had Stripe's customer emails switched off; turning this one on means members get two emails 7 days out (ours and Stripe's). My recommendation is to leave Stripe's off and rely on ours, but it's your call.
@@ -2630,7 +2630,7 @@ Format:
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
 
-### PR_LINK · Trial-first billing (replaces "free now, bill later")
+### [#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628) · Trial-first billing (replaces "free now, bill later")
 - **Needs:** your review and your word to merge (billing, so I didn't merge it). The migration changes existing objects (the entitlements status check, `join_flock`, rescue approval, the founding claim trigger) and deletes the one undated founding row in production, so merging is a production schema change. Before you merge: read the draft copy above ("Copy that merged" will move once you approve), decide the Crew switch, the Stripe trial email and the founder rule under "Decisions agents made", and look over the Apple note there.
 - **Before billing is turned on** (after merge): set the trial settings at opening (`select public.admin_set_billing_trials('{"trial_mode": "fixed", "season_fixed_end": "<end> America/New_York"}');` or rolling with `season_joins_until`), add the `payment_method.attached` event to the test-mode billing webhook, and run a test signup, a trial ending with no card (Stripe test clock), adding a card to resume, and a promotion code at signup.
 

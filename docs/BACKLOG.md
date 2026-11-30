@@ -95,7 +95,7 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
 - [ ] Build 1.22: membership in the iPhone and Android apps (below). It ships in the same release as web billing: Apple's rule 3.1.3(b) lets the iPhone app honor web memberships only while the same plans can also be bought through Apple.
 
 ### 1.24 Trial-first billing: a Stripe subscription from the day you join
-Brittany's decision (Nov 30, 2026). **Built, held for Brittany (payments).** Replaces the "free now, bill later" model (free-season rows converted to Stripe later, the card-collection step, the founder release job) with one path.
+Brittany's decision (Nov 30, 2026). **Built, held for Brittany (payments): #628.** Replaces the "free now, bill later" model (free-season rows converted to Stripe later, the card-collection step, the founder release job) with one path.
 - **The model:**
   - Joining creates a Stripe customer and subscription at once, trialing, with no card (`startMembershipTrial`, `src/lib/billing.functions.ts`; no default payment method, `trial_settings.end_behavior.missing_payment_method = 'pause'`).
   - A trial that ends with no card **pauses**. Adding a card (a card-only Checkout, or the Customer Portal) resumes the same subscription and charges that day.
