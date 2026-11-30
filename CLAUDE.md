@@ -176,6 +176,7 @@ Unattended agents (the hourly runs on Brittany's Mac, and any overnight run) bui
 - Every PR description has a plain-language summary, the item's "done means" line, how it was tested, and a link to its preview. Flock PRs also have the "Free-user impact" section.
 - **Every required check must pass, including the Free-user regression.** If one fails, fix it in the same PR. If checks are still running when the run has to end (it must finish well inside the 3-hour lock), mark the finished PR ready, leave it open and log it as "waiting on checks".
 - **When something isn't covered** by the backlog, the item's spec or this file, leave the question in the PR under "Needs Brittany", hold the PR, and stop. Don't guess.
+- **Screenshots use the Mac's installed browsers.** Runs may run Playwright (`npm run screens:duo`, `npx playwright test`) with the browsers already in `~/Library/Caches/ms-playwright`. Never run `npx playwright install` or download browsers. If a browser still won't start, say so in the PR and hold it.
 - **If a run stops early or fails before the work is done,** it leaves the draft open with a short note in the PR saying what happened, and logs it as "Stopped". Because a draft may later be closed, that log entry goes in `~/.kya-agent/pending-log.md`, not only on the draft's branch.
 
 **5. When a run may merge its own PR**
