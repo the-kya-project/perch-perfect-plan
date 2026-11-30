@@ -6,6 +6,7 @@
  */
 import type { SubscriptionLike } from "./billing";
 import { handleBillingEvent, type BillingDeps, type BillingEventLike } from "./billingWebhook";
+import { resumeAndCharge } from "./billingStripeOps";
 
 export async function handleStripeBillingEvent(event: BillingEventLike) {
   const { getBillingStripe, billingPrices } = await import("./stripe.server");
@@ -63,8 +64,8 @@ export async function handleStripeBillingEvent(event: BillingEventLike) {
       await stripe.customers.update(customerId, { invoice_settings: { default_payment_method: paymentMethodId } });
       await stripe.subscriptions.update(subscriptionId, { default_payment_method: paymentMethodId });
     },
-    resume: async (id) =>
-      (await stripe.subscriptions.resume(id, { billing_cycle_anchor: "now", proration_behavior: "none" })) as unknown as SubscriptionLike,
+    // Resumes the paused subscription and pays its first invoice now.
+    resume: async (id) => (await resumeAndCharge(stripe, id)) as unknown as SubscriptionLike,
     alertFoundingFailure: async ({ invoiceId, userId, subscriptionId }) => {
       const { error: insErr } = await db.from("billing_founding_alerts")
         .upsert({ invoice_id: invoiceId, user_id: userId, subscription_id: subscriptionId }, { onConflict: "invoice_id", ignoreDuplicates: true });

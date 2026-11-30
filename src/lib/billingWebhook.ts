@@ -48,7 +48,7 @@ export type BillingDeps = {
   liveSubscriptions(customerId: string): Promise<SubscriptionLike[]>;
   /** Puts the card on the customer (default for invoices) and the subscription. */
   setCard(customerId: string, subscriptionId: string, paymentMethodId: string): Promise<void>;
-  /** Resumes a paused subscription, billing from today. */
+  /** Resumes a paused subscription, billing from today, and pays its first invoice now (billingStripeOps.ts). */
   resume(subscriptionId: string): Promise<SubscriptionLike>;
   /** Emails Brittany about a failed founding payment, once per invoice. */
   alertFoundingFailure(input: { invoiceId: string; userId: string; subscriptionId: string }): Promise<void>;

@@ -35,6 +35,7 @@ import {
   STRIPE_MAX_TRIAL_MS, trialEndFor, trialPlan, trialSubscriptionParams, type TrialSettings,
 } from "@/lib/billingTrials";
 import { runTrialReminders, type EndingTrial } from "@/lib/billingReminders";
+import { resumeAndCharge } from "@/lib/billingStripeOps";
 import { buildFoundingFailureEmail, buildTrialReminderEmail, foundingAlertTo, trialReminderCopy } from "@/lib/billingEmails";
 
 let passed = 0;
@@ -756,6 +757,35 @@ await check("the migration retires the deferred-billing rows and keeps billing d
   assert.match(sql, /billing customers own or admin read/);
   assert.match(sql, /'20 14 \* \* \*'/);
   assert.doesNotMatch(sql, /entitlements admin read" on public\.entitlements\s+for select/, "no admin policy on entitlements (app reads rely on own-rows RLS)");
+});
+
+
+await check("resume after a pause pays the first invoice now; a declined card leaves it paused (found in the #628 walkthrough)", async () => {
+  const calls: string[] = [];
+  const fake = (invoiceStatus: string, payFails = false) => ({
+    subscriptions: {
+      resume: async (id: string) => { calls.push(`resume ${id}`); return { id, status: "paused", latest_invoice: "in_1" }; },
+      retrieve: async (id: string) => ({ id, status: calls.includes("pay in_1") && !payFails ? "active" : "paused" }),
+    },
+    invoices: {
+      retrieve: async () => ({ id: "in_1", status: invoiceStatus }),
+      finalizeInvoice: async () => { calls.push("finalize in_1"); },
+      pay: async (id: string) => { calls.push(`pay ${id}`); if (payFails) throw new Error("card_declined"); },
+    },
+  }) as never;
+  const a = await resumeAndCharge(fake("open"), "sub_1");
+  assert.equal(a.status, "active");
+  assert.deepEqual(calls, ["resume sub_1", "pay in_1"]);
+  calls.length = 0;
+  await resumeAndCharge(fake("draft"), "sub_1");
+  assert.deepEqual(calls, ["resume sub_1", "finalize in_1", "pay in_1"], "a draft invoice is finalized, then paid");
+  calls.length = 0;
+  const b = await resumeAndCharge(fake("open", true), "sub_1");
+  assert.equal(b.status, "paused", "declined: still paused, no throw");
+  calls.length = 0;
+  await resumeAndCharge(fake("paid"), "sub_1");
+  assert.deepEqual(calls, ["resume sub_1"], "an invoice already paid isn't charged twice");
+  assert.match(readFileSync("src/lib/billingWebhook.server.ts", "utf8"), /resume: async \(id\) => \(await resumeAndCharge\(stripe, id\)\)/);
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);
