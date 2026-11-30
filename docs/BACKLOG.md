@@ -49,13 +49,6 @@ Spec: [`docs/specs/community-navigation-redesign.md`](specs/community-navigation
 - **Overnight alone:** yes
 - **Needs Brittany:** her review of the screenshots before merge. Held for her.
 
-### 2.9 Delete the `_to_delete/` folder
-- **Done means:** `_to_delete/` (one 0-byte stray file) is gone. It's untracked and gitignored, so it exists only in the main folder on Brittany's Mac (`~/perch-perfect-plan`), which runs never change (CLAUDE.md, "A separate copy, never the main folder"). So the run checks, read-only, that the folder still holds only that one 0-byte file, puts the command to delete it (`rm -r ~/perch-perfect-plan/_to_delete`) under "Held for Brittany" in the review queue, and moves this item to Done. If the folder holds anything else, it lists what's there instead and deletes nothing. The `.gitignore` line stays.
-- **Size:** S
-- **Depends on:** none
-- **Overnight alone:** yes
-- **Needs Brittany:** nothing; may merge on its own when the merge rules pass.
-
 ---
 
 ## Needs Brittany before work starts
@@ -377,6 +370,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 
 ## Done
 
+- **2.9** Delete the `_to_delete/` folder: checked read-only (Nov 30, 2026) that it still holds only `index.lock.stale`, 0 bytes; the delete command (`rm -r ~/perch-perfect-plan/_to_delete`) is under "Held for Brittany" in the review queue for her to run on the Mac, since runs never change the main folder. The `.gitignore` line stays: [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625).
 - **CR14** Dutch for the redesign: Dutch in `src/locales/nl.jsonc` for the 77 lines CR1–CR10 added and the 5 CR1 changed ("Learn together" → "Flock talk", in the space, its line, its empty state and the guidelines), in the Flock's existing Dutch ("Flock", "Flock talk" and "Do good" stay as names; "afdeling", "traject", "bron"), stamped in `.i18n-meta.json` the way `npm run i18n:translate` stamps them, so the next translate run keeps them. The 11 old Dutch lines for English CR1–CR5 removed are gone. Listed English next to Dutch in `docs/translations/nl-2026-11-29-community-redesign.md`. Held for a native speaker's read and Brittany's OK: [#621](https://github.com/the-kya-project/perch-perfect-plan/pull/621).
 - **Share card customization** (asked for by Brittany; plan `docs/share-card-customization.md`, #612): change the picture (#616), adjust framing (#617), save as a video (#618), all merged and behind the Flock gate; edit the card's words, held for Brittany: #619. Provisional English, no Dutch yet.
 - **CR10** Share a moment with the community (care side; behind `flock_enabled()`, admins only): the Add a milestone sheet on a bird's Moments page gets "Also share with the community" (off by default) above Save, only for a new moment, while the cached gate is on, for a Flock member or admin (`flock_my_access()`) who owns the bird and shows it in the Flock (`offersMomentShare`, `src/lib/flockMomentShare.ts`). The switch is Flock code, lazy-loaded (`src/components/flock/MomentShareSwitch.tsx`); the page imports only `FLOCK_ENABLED_QUERY` and reads it from the cache without fetching, so free accounts load and call nothing new. On, the vet nudge runs on the words first; after the moment saves, `shareMomentToFlock` (`src/lib/flockMomentShare.functions.ts`) reads the moment as the caller, checks they own the bird, copies its photo into their `flock-posts` folder with the metadata taken out (`stripJpegMetadata`), and creates the post as the caller through `flock_post_create` in Flock talk: the moment's title, "[Bird]'s [title]", the photo and the bird. A failure keeps the moment, says "Your moment is saved. We couldn't share it with the community." and records a `save_errors` row (`flock_moment_share`). No database change. Pinned by `npm run test:flock-shell` and `e2e/flock.shell.ts`. Held for Brittany's merge (shared care code): [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608).

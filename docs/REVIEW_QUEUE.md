@@ -2584,6 +2584,9 @@ Format:
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
 
+### [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625) · 2.9 Delete the `_to_delete/` folder (a command for you, not a held PR)
+- **Needs:** you to run one command on the Mac: `rm -r ~/perch-perfect-plan/_to_delete`. Checked read-only on Nov 30, 2026 at 03:35 EST: the folder holds exactly one file, `index.lock.stale`, 0 bytes, dated Sep 21, 2026, and nothing else. The `.gitignore` line stays. The PR itself is docs only and merged on its own (the item allows it).
+
 ### [#621](https://github.com/the-kya-project/perch-perfect-plan/pull/621) · CR14 Dutch for the redesign
 - **Needs:** a native Dutch speaker's read of the 82 lines in [`docs/translations/nl-2026-11-29-community-redesign.md`](translations/nl-2026-11-29-community-redesign.md) (English next to Dutch, by CR item), then your OK to merge (the item's own "Needs Brittany" line). The lines are in the Flock (admins only) and CR10's switch on the Moments sheet (admins only). One word choice to confirm: "Flock talk" stays in English, like "Do good".
 
