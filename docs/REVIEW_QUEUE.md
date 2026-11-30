@@ -1686,6 +1686,11 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### Backlog: four "Later" items moved to "Ready to build" (Nov 30, 2026)
+- **Decision:** numbered them 2.6 to 2.9, after 2.5, because they're app and housekeeping work like 2.1 to 2.5.
+- **Decision:** 2.9 can't delete `_to_delete/` itself: the folder is untracked, so it exists only in the main folder on the Mac, which runs never change. The item has the run check the folder (read-only) and hand Brittany the one-line delete command in "Held for Brittany". If she wants a run to delete it, the item needs her say-so as an exception to that rule.
+- **Decision:** 2.7 fetches commit `43fd077` by its branch's last commit (`git fetch origin 638ac05…`, which works today) instead of pushing the deleted `today-wip-backup` branch back to GitHub.
+
 ### [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619) · Share card: edit the card's words
 - **Decision:** one "Card title" field under the name switches, filled with the card's own title, so editing starts from the words already there. Nothing is saved; leaving the screen goes back to the card's own words.
 - **Decision:** an empty field puts the card's own title back on the card (no blank cards); Reset appears only once the field has been changed.
