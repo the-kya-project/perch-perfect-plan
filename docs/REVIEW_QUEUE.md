@@ -1692,6 +1692,15 @@ No new strings: every line reuses existing wording, in new places (admins only).
 - **Decision:** sign-outs the person asked for (Settings → Sign out, Delete account, and the existing "this account no longer exists" sign-out) mark themselves first, so they still go where they did before (the home page, or sign-in with no return path).
 - **Decision:** the test kills the login the way an idle phone does: an expired token, the screen coming back to the foreground, and the server turning the refresh down. The mock Supabase now answers a refresh with `refresh_token_not_found` (it answered `flow_state_not_found` before, which also ends a login) and accepts a password sign-in for a seeded account.
 
+### [#621](https://github.com/the-kya-project/perch-perfect-plan/pull/621) · CR14 Dutch for the redesign
+- **Decision:** "Flock talk" stays in English in Dutch, like "Flock" and "Do good" already do. It replaces "Samen leren", so Dutch members now see "Flock talk" where they saw "Samen leren".
+- **Decision:** "Weigh & check your flock" is "Je vogels wegen en checken", following the glossary ("flock" → "je vogels").
+- **Decision:** "Feed" is the tab and title in Dutch too, and lowercase "feed" inside a sentence ("Toon de hele feed", "in de feed van de community"), as in the flag sheets' "Terug naar de feed".
+- **Decision:** journey circles read "{{skill}} van {{name}}", the order the old journey rings used in Dutch.
+- **Decision:** scope is only the lines CR1–CR10 added or changed. 139 other lines still have no Dutch (most from the library videos and series, journeys and share cards). They aren't part of CR14 and show in English for now.
+- **Decision:** I removed the 11 Dutch lines whose English CR1–CR5 deleted (the old "Today", "Chapter", "Spaces", "You" and the old idea and ring labels), as the translate script would. `flock.libraryAdmin.problemUrl` also has no English any more but didn't come from the redesign, so I left it.
+- **How:** the hourly job can't run `npm run i18n:translate`, so I wrote the Dutch and its `.i18n-meta.json` stamps by hand, in the script's format. Each stamp is the script's hash of the current English, and I checked the method against existing stamps. The next translate run treats these lines as up to date and won't machine-translate over them.
+
 ### Backlog: four "Later" items moved to "Ready to build" (Nov 30, 2026)
 - **Decision:** numbered them 2.6 to 2.9, after 2.5, because they're app and housekeeping work like 2.1 to 2.5.
 - **Decision:** 2.9 can't delete `_to_delete/` itself: the folder is untracked, so it exists only in the main folder on the Mac, which runs never change. The item has the run check the folder (read-only) and hand Brittany the one-line delete command in "Held for Brittany". If she wants a run to delete it, the item needs her say-so as an exception to that rule.
@@ -2587,6 +2596,9 @@ Format:
 ### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) · 2.6 A dead session on an open screen goes to sign-in
 - **Needs:** your review and word to merge (the backlog holds 2.6 for you: it changes what current users see). When the login ends with a signed-in screen open, the app now goes to sign-in with the place kept and returns there after sign-in, instead of leaving the screen empty. Signing out from Settings and deleting the account still go to the home page as before. No new wording, no database change.
 - **Worth a look on a phone:** leave the app open on the dashboard, sign out of the same account somewhere else ("sign out everywhere" or a password change), wait over an hour, and come back to the app. It should land on sign-in and then back on the dashboard. Browsers can't start in the hourly job's sandbox, so the end-to-end test (`e2e/session-end.spec.ts`) ran only in CI.
+
+### [#621](https://github.com/the-kya-project/perch-perfect-plan/pull/621) · CR14 Dutch for the redesign
+- **Needs:** a native Dutch speaker's read of the 82 lines in [`docs/translations/nl-2026-11-29-community-redesign.md`](translations/nl-2026-11-29-community-redesign.md) (English next to Dutch, by CR item), then your OK to merge (the item's own "Needs Brittany" line). The lines are in the Flock (admins only) and CR10's switch on the Moments sheet (admins only). One word choice to confirm: "Flock talk" stays in English, like "Do good".
 
 ### [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608) · CR10 Share a moment with the community (care side)
 - **Needs:** your OK to merge, since it touches the care app's Moments page (the backlog asks for this). For free accounts the Add a milestone sheet should look and work exactly as before: the page reads the Community gate from the cache only and loads the switch's code only when the gate says yes (CI's new e2e test checks no Community code or call for a non-admin). The spec asks for before/after screenshots of the sheet as the free staging account; browsers can't start in the hourly job's sandbox, so that look is yours (the Free-user regression doesn't open Moments). No database change.
