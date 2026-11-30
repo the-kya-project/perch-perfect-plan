@@ -6,7 +6,8 @@
 // open) for this run only, and checks what the same free account sees then:
 // the Community button, the guidelines walk-through, the "Part of the Flock"
 // sheet with no prices, the join step's chapter, 18+ and agree,
-// and that joining lets them in (or tells them when it opens). The workflow
+// and that joining lets them in (or tells them when it opens, or, with billing
+// switched off as on staging, that the Flock isn't open to new members yet). The workflow
 // turns staging back afterwards, whatever happens here.
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { IPHONE, closeWelcome, dismissOpenInApp, newContext, nextFlockGate, requireEnv, signIn } from "./helpers";
@@ -73,7 +74,18 @@ test("3. the join step: a link to the guidelines (agreed in the walk-through); J
   await expect(submit).toBeEnabled();
 });
 
-test("4. joining: in the Flock (or told when it opens)", async () => {
+// Since trial-first billing (#628) joining starts the member's Stripe trial,
+// and Flock access comes only from it. Previews and staging run with billing
+// switched off (BILLING_ENABLED unset), so there the join step records the
+// agreement and then says the Flock isn't open to new members yet, and the
+// account stays outside. With billing on, the member lands in the Flock.
+test("4. joining: in the Flock, told when it opens, or (billing off) told it isn't open yet", async () => {
   await page.getByTestId("join-submit").click();
-  await expect(page.getByTestId("flock-welcome").or(page.getByTestId("flock-join-waiting"))).toBeVisible({ timeout: 45_000 });
+  const inside = page.getByTestId("flock-welcome").or(page.getByTestId("flock-join-waiting"));
+  const notOpen = page.getByTestId("join-error").filter({ hasText: "isn't open to new members yet" });
+  await expect(inside.or(notOpen)).toBeVisible({ timeout: 45_000 });
+  if (await notOpen.isVisible()) {
+    // Billing off: nothing let them in, and nothing was charged or created in Stripe.
+    await expect(page).toHaveURL(/\/flock\/join/);
+  }
 });
