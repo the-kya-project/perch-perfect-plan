@@ -36,6 +36,8 @@ import {
 } from "@/lib/billingTrials";
 import { runTrialReminders, type EndingTrial } from "@/lib/billingReminders";
 import { resumeAndCharge } from "@/lib/billingStripeOps";
+import { runMembershipTrial, type StartTrialDeps } from "@/lib/billingStart";
+import { finishJoin } from "@/lib/flockJoin";
 import { buildFoundingFailureEmail, buildTrialReminderEmail, foundingAlertTo, trialReminderCopy } from "@/lib/billingEmails";
 
 let passed = 0;
@@ -661,7 +663,7 @@ await check("promotion codes never apply to the founding price, at signup or lat
   const p = trialSubscriptionParams({ customerId: "cus_1", priceId: "price_founding", plan: "founding", userId: "user_1", trialEnd: new Date("2027-09-01T15:00:00Z"), promotionCodeId: "promo_bf" });
   assert.equal("discounts" in p, false, "a code passed with the founding price is dropped");
   const fns = readFileSync("src/lib/billing.functions.ts", "utf8");
-  assert.match(fns, /if \(data\.promo && promoAllowedFor\(plan\)\)/, "signup looks a code up only for plans it can apply to");
+  assert.match(readFileSync("src/lib/billingStart.ts", "utf8"), /if \(input\.promo && promoAllowedFor\(plan\)\)/, "signup looks a code up only for plans it can apply to");
   assert.match(fns, /if \(!promoAllowedFor\(live\.plan\)\) return \{ ok: false, reason: "founding" \}/, "a code added later is refused on founding");
 });
 await check("promo codes stack with the trial: the discount goes on now and applies once paid billing starts", () => {
@@ -786,6 +788,101 @@ await check("resume after a pause pays the first invoice now; a declined card le
   await resumeAndCharge(fake("paid"), "sub_1");
   assert.deepEqual(calls, ["resume sub_1"], "an invoice already paid isn't charged twice");
   assert.match(readFileSync("src/lib/billingWebhook.server.ts", "utf8"), /resume: async \(id\) => \(await resumeAndCharge\(stripe, id\)\)/);
+});
+
+
+// ── Joining with billing ON: the whole path, Stripe and the database stubbed ──
+// (Staging and previews run with billing off, so the Free-user regression only
+// sees "isn't open yet"; these keep the billing-on join covered automatically.)
+function trialDeps(over: Partial<StartTrialDeps> = {}) {
+  const created: { params: ReturnType<typeof import("@/lib/billingTrials").trialSubscriptionParams>; key: string }[] = [];
+  const recorded: SubscriptionLike[] = [];
+  const linked: [string, string][] = [];
+  const deps: StartTrialDeps = {
+    allowed: async () => true,
+    stripeRows: async () => [],
+    trialContext: async () => ({ settings: { ...DEFAULT_TRIAL_SETTINGS, seasonJoinsUntil: "2027-06-01T04:00:00Z" }, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: null, rescueMonths: null, coveredUntil: null }),
+    findPromotionCode: async (code) => (code === "BLACKFRIDAY" ? "promo_bf" : null),
+    priceId: (plan) => ({ founding: "price_founding", monthly: "price_monthly", annual: "price_yearly", crew_monthly: "price_crew_monthly", crew_annual: "price_crew_yearly" })[plan],
+    customerFor: async () => "cus_join",
+    customerSubscriptions: async () => [],
+    createSubscription: async (params, key) => {
+      created.push({ params, key });
+      return sub({ id: "sub_join", status: "trialing", trial_end: params.trial_end, price: params.items[0].price, metadata: params.metadata });
+    },
+    recordRow: async (s) => { recorded.push(s); },
+    linkRescue: async (r, s) => { linked.push([r, s]); },
+    now: () => new Date("2027-03-01T15:00:30Z"),
+    ...over,
+  };
+  return { deps, created, recorded, linked };
+}
+await check("billing on: joining starts a no-card Stripe trial, writes the row, and the member is in", async () => {
+  const t = trialDeps();
+  const r = await runMembershipTrial(t.deps, { userId: "user_join", choice: "monthly" });
+  assert.deepEqual(r, { ok: true, status: "trialing", trialEnd: "2027-09-01T15:00:00.000Z", plan: "monthly", promoApplied: false });
+  assert.equal(t.created.length, 1);
+  const p = t.created[0].params;
+  assert.equal("default_payment_method" in p, false, "no card asked for");
+  assert.deepEqual(p.trial_settings, { end_behavior: { missing_payment_method: "pause" } });
+  assert.equal(p.customer, "cus_join");
+  assert.equal(t.created[0].key, "flock-trial-user_join-" + Date.parse("2027-03-01T15:00:00Z"), "idempotent per minute");
+  assert.equal(t.recorded.length, 1, "the row is written at once, before the webhook");
+  const row = subscriptionRow(t.recorded[0], PRICES, NOW);
+  assert.ok(row.ok && grantsAccess(row.row.status, row.row.currentPeriodEnd, NOW), "that row gives Flock access");
+});
+await check("billing on: the join screen goes in after a successful trial; a bad code retries without it", async () => {
+  const calls: { choice: string; promo?: string }[] = [];
+  const start = async (i: { choice: string; promo?: string }) => { calls.push(i); return i.promo === "NOPE" ? { ok: false as const, reason: "bad_promo" } : { ok: true as const }; };
+  assert.equal(await finishJoin("trial_needed", start, {}), "in");
+  assert.deepEqual(calls.pop(), { choice: "monthly", promo: undefined });
+  assert.equal(await finishJoin("trial_needed", start, { plan: "crew_annual", promo: "NOPE" }), "in");
+  assert.deepEqual(calls, [{ choice: "crew_annual", promo: "NOPE" }, { choice: "crew_annual" }]);
+  assert.equal(await finishJoin("member", async () => { throw new Error("not called"); }, {}), "in", "already a member: no trial");
+});
+await check("billing on: founders, rescue codes and promo codes through the join path", async () => {
+  const f = trialDeps({ trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: true, foundingTaken: 3, rescueRedemptionId: null, rescueMonths: null, coveredUntil: null }) });
+  const fr = await runMembershipTrial(f.deps, { userId: "u", choice: "annual", promo: "BLACKFRIDAY" });
+  assert.ok(fr.ok && fr.plan === "founding" && !fr.promoApplied, "founder: $15 price, the code ignored");
+  assert.equal(f.created[0].params.items[0].price, "price_founding");
+  assert.equal("discounts" in f.created[0].params, false);
+  const r = trialDeps({ trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: "red_1", rescueMonths: 6, coveredUntil: null }) });
+  const rr = await runMembershipTrial(r.deps, { userId: "u", choice: "crew_annual" });
+  assert.ok(rr.ok && rr.plan === "monthly" && rr.trialEnd === "2027-09-01T15:00:00.000Z", "rescue: 6 months on the regular plan");
+  assert.deepEqual(r.linked, [["red_1", "sub_join"]], "the approval is linked to the trial");
+  const p = trialDeps();
+  const pr = await runMembershipTrial(p.deps, { userId: "u", choice: "crew_monthly", promo: "BLACKFRIDAY" });
+  assert.ok(pr.ok && pr.promoApplied);
+  assert.deepEqual(p.created[0].params.discounts, [{ promotion_code: "promo_bf" }]);
+  const bad = trialDeps();
+  assert.deepEqual(await runMembershipTrial(bad.deps, { userId: "u", choice: "monthly", promo: "NOPE" }), { ok: false, reason: "bad_promo" });
+  assert.equal(bad.created.length, 0);
+});
+await check("the join path never makes a second subscription, and does nothing with billing off", async () => {
+  const off = trialDeps({ allowed: async () => false });
+  assert.deepEqual(await runMembershipTrial(off.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "off" });
+  assert.equal(off.created.length + off.recorded.length, 0, "billing off: nothing in Stripe, nothing written");
+  assert.equal(await finishJoin("trial_needed", async () => ({ ok: false, reason: "off" }), {}), "not_open");
+  const live = trialDeps({ stripeRows: async () => [{ status: "paused", current_period_end: null }] });
+  assert.deepEqual(await runMembershipTrial(live.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "on_file" });
+  assert.equal(await finishJoin("trial_needed", async () => ({ ok: false, reason: "on_file" }), {}), "in", "a paused one goes on to the access check (then Membership)");
+  const stripeOnly = trialDeps({ customerSubscriptions: async () => [{ status: "trialing" }] });
+  assert.deepEqual(await runMembershipTrial(stripeOnly.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "on_file" }, "the webhook hasn't written the row yet: still no second one");
+  const used = trialDeps({ stripeRows: async () => [{ status: "canceled", current_period_end: "2026-01-01T00:00:00Z" }] });
+  assert.deepEqual(await runMembershipTrial(used.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "trial_used" });
+  assert.equal(await finishJoin("trial_needed", async () => ({ ok: false, reason: "trial_used" }), {}), "trial_used");
+  const noPrice = trialDeps({ priceId: () => null });
+  assert.deepEqual(await runMembershipTrial(noPrice.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "unavailable" });
+  const boom = trialDeps({ createSubscription: async () => { throw new Error("stripe down"); } });
+  assert.deepEqual(await runMembershipTrial(boom.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "error" });
+  assert.equal(await finishJoin("trial_needed", async () => ({ ok: false, reason: "error" }), {}), "error");
+});
+await check("the server function and the join screen use these, not their own copies", () => {
+  const fns = readFileSync("src/lib/billing.functions.ts", "utf8");
+  assert.match(fns, /return runMembershipTrial\(/);
+  assert.doesNotMatch(fns, /trialSubscriptionParams\(/, "the trial's settings are built only in runMembershipTrial");
+  const join = readFileSync("src/routes/_authenticated/flock.join.tsx", "utf8");
+  assert.match(join, /await finishJoin\(result,/);
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

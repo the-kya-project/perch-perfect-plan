@@ -8,7 +8,7 @@ import { FlockSection, RegionSheet } from "@/components/flock/FlockPeople";
 import { chapterLine } from "@/lib/flockNav";
 import { defaultDisplayName } from "@/lib/flockProfile";
 import { useCareName, useRegions } from "@/lib/flockData";
-import { FLOCK_ACCESS_QUERY, agreeAndJoin, joinErrorKind } from "@/lib/flockJoin";
+import { FLOCK_ACCESS_QUERY, agreeAndJoin, finishJoin, joinErrorKind } from "@/lib/flockJoin";
 import { useServerFn } from "@tanstack/react-start";
 import { startMembershipTrial } from "@/lib/billing.functions";
 import { CHECKOUT_CHOICES, type CheckoutChoice } from "@/lib/billing";
@@ -84,19 +84,16 @@ function FlockJoin() {
     setError(null);
     try {
       const result = await agreeAndJoin({ region, displayName: defaultDisplayName(care?.first_name, care?.full_name), adult, source });
-      if (result === "trial_needed") {
-        let trial = await trialFn({ data: { choice: plan ?? "monthly", promo } });
-        if (!trial.ok && trial.reason === "bad_promo") trial = await trialFn({ data: { choice: plan ?? "monthly" } });
-        if (!trial.ok && trial.reason !== "on_file") {
-          setError(trial.reason === "off"
-            ? t("flock.join.notOpen", "The Flock isn't open to new members yet.")
-            : trial.reason === "trial_used"
-              ? t("flock.join.trialUsed", "You've had a free trial before. Add a card on Membership and billing to join again.")
-              : t("flock.join.error", "We couldn't save that. Check your connection and try again."));
-          setSaving(false);
-          if (trial.reason === "trial_used") void navigate({ to: "/flock/you/membership" });
-          return;
-        }
+      const outcome = await finishJoin(result, (input) => trialFn({ data: input as { choice: CheckoutChoice; promo?: string } }), { plan, promo });
+      if (outcome !== "in") {
+        setError(outcome === "not_open"
+          ? t("flock.join.notOpen", "The Flock isn't open to new members yet.")
+          : outcome === "trial_used"
+            ? t("flock.join.trialUsed", "You've had a free trial before. Add a card on Membership and billing to join again.")
+            : t("flock.join.error", "We couldn't save that. Check your connection and try again."));
+        setSaving(false);
+        if (outcome === "trial_used") void navigate({ to: "/flock/you/membership" });
+        return;
       }
       await qc.invalidateQueries({ queryKey: ["flock"] });
       const next = await qc.fetchQuery({ ...FLOCK_ACCESS_QUERY, staleTime: 0 });
