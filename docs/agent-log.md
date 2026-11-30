@@ -20,6 +20,13 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-30 03:33 EST · 2.9 Delete the `_to_delete/` folder
+- **Built:** checked, without changing anything, that `~/perch-perfect-plan/_to_delete/` still holds only one empty file (`index.lock.stale`, 0 bytes). Put the one-line delete command under "Held for Brittany" in the review queue for Brittany to run, and moved 2.9 to Done. Docs only.
+- **Open agent PRs checked first:** #621 (CR14), #622 (2.6), #623 (2.7) and #624 (2.8) are all up to date with `main`, every check passing, and stay held. #612 isn't an agent PR, so it was left alone.
+- **PR:** [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625)
+- **Outcome:** Merged (docs only; the item may merge on its own), once checks pass. If they're still running at the end of the run, waiting on checks.
+- **Problems:** `gh pr create` with an inline `--body` failed with a certificate error; the same command with `--body-file` worked.
+
 ### 2026-11-30 01:14 EST · 2.7 Vet summary PDF that works in the native apps
 - **Built:** nothing yet. 2.7 needs the PDF package `@react-pdf/renderer`, which isn't installed on `main`, and runs may not add a package. Opened #623 and held it, asking Brittany to add the package or say how a run may. Checked first: #621 (CR14) and #622 (2.6) are held, every check passing, no conflicts; #612 is Brittany's docs PR, left alone.
 - **PR:** [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623)
