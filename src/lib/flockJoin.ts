@@ -5,8 +5,10 @@
 // The database decides everything (20261122100000_flock_open_to_members.sql):
 // flock_enabled() says whether the door is open to you, flock_my_access()
 // where you stand, flock_agree() records your chapter and "I'm 18 or older"
-// (the guidelines themselves are agreed in the walk-through, src/flock/guidelines/), and flock_join() (build B) gives you the free season unless
-// you already have a membership (founders, chapter leads, members).
+// (the guidelines themselves are agreed in the walk-through, src/flock/guidelines/), and flock_join() answers 'member' (you can use the
+// Flock now) or 'trial_needed'. Trial-first billing (Nov 30, 2026): the join
+// step then starts your Stripe trial (startMembershipTrial, no card). There
+// are no free-season rows any more.
 import { supabase } from "@/integrations/supabase/client";
 import { FLOCK_GUIDELINES_VERSION } from "./flockGuidelines";
 import { joinSource, trackFlockJoined, type JoinSource } from "./flockAnalytics";
@@ -37,9 +39,12 @@ export const FLOCK_ACCESS_QUERY = {
 };
 
 /** Paths a person who hasn't finished joining may open inside /flock: the
- *  join step, the guidelines and the rescue code form (backlog 1.16). */
+ *  join step, the guidelines, the rescue code form (backlog 1.16) and
+ *  Membership and billing. */
 export function isJoinPath(pathname: string): boolean {
-  return pathname === "/flock/join" || pathname.startsWith("/flock/join/") || pathname === "/flock/guidelines" || isRescuePath(pathname);
+  // Membership and billing too: a paused membership (trial ended with no card)
+  // adds its card there (trial-first billing, Nov 30, 2026).
+  return pathname === "/flock/you/membership" || pathname === "/flock/join" || pathname.startsWith("/flock/join/") || pathname === "/flock/guidelines" || isRescuePath(pathname);
 }
 
 /** The rescue code form, which always renders without the member chrome. */
@@ -56,7 +61,7 @@ export function joinRedirect(access: FlockAccess | null, pathname: string): "/fl
   return isJoinPath(pathname) ? null : "/flock/join";
 }
 
-export type JoinResult = "joined" | "already_joined" | "founder" | "chapter_lead" | "member";
+export type JoinResult = "member" | "trial_needed";
 
 export type JoinError = "adult_required" | "guidelines_outdated" | "unknown_region" | "not_open" | "season_over" | "closed" | "other";
 
@@ -90,5 +95,5 @@ export async function agreeAndJoin(input: {
   if (j.error) throw j.error;
   const row = (Array.isArray(j.data) ? j.data[0] : j.data) as { result: JoinResult } | undefined;
   void trackFlockJoined(source);
-  return row?.result ?? "joined";
+  return row?.result ?? "trial_needed";
 }

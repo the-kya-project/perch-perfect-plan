@@ -1,4 +1,5 @@
--- Verification for 20261123180000_billing_foundation (backlog 1.14).
+-- Verification for 20261123180000_billing_foundation (backlog 1.14), as
+-- changed by 20261130150000_billing_trial_first (own-row reads, retired rows).
 --
 -- Self-contained and leaves nothing behind: it creates a founder and a regular
 -- member, runs Stripe subscriptions through the webhook's functions the way the
@@ -106,21 +107,24 @@ begin
   if not public.billing_claim_event('stripe', 'evt_' || tag, 'customer.subscription.updated', 'sub_r_' || tag) and n = 1
   then passed := passed + 1; else failed := array_append(failed, 'finished event is skipped'); end if;
 
-  -- 11) Free-season rows are untouched by billing: shape constraint still holds.
+  -- 11) Free-season rows can't be written any more (trial-first billing,
+  -- 20261130150000): the retired-source trigger refuses them.
   begin
     insert into public.entitlements (user_id, plan, status, source, external_ref)
-    values (reg, 'comp', 'trialing', 'free_season', null);
+    values (reg, 'comp', 'active', 'free_season', null);
     ok := false;
-  exception when check_violation then ok := true;
+  exception when others then ok := sqlerrm like '%retired%';
   end;
-  if ok then passed := passed + 1; else failed := array_append(failed, 'free-season shape unchanged'); end if;
+  if ok then passed := passed + 1; else failed := array_append(failed, 'free-season rows refused'); end if;
 
   -- 12) App users can't read the billing tables or call the functions.
   perform set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', reg)::text, true);
   set local role authenticated;
   ok := true;
-  begin perform 1 from public.billing_customers; ok := false; exception when insufficient_privilege then null; end;
-  begin perform 1 from public.billing_events; ok := false; exception when insufficient_privilege then null; end;
+  -- Since 20261130150000 a member reads their own customer row (and admins
+  -- every row); billing_events is admins only. reg has one customer row.
+  if (select count(*) from public.billing_customers) <> 1 or (select count(*) from public.billing_customers where user_id <> reg) <> 0 then ok := false; end if;
+  if (select count(*) from public.billing_events) <> 0 then ok := false; end if;
   begin perform public.billing_record_stripe_subscription(reg, 'cus_x', 'sub_x', 'monthly', 'active', null, null, false, true); ok := false; exception when insufficient_privilege then null; end;
   begin perform public.billing_claim_event('stripe', 'evt_x', 't', null); ok := false; exception when insufficient_privilege then null; end;
   begin perform public.billing_finish_event('stripe', 'evt_x', 'x'); ok := false; exception when insufficient_privilege then null; end;
