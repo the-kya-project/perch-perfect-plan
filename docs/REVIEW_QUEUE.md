@@ -1715,6 +1715,14 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#637](https://github.com/the-kya-project/perch-perfect-plan/pull/637) · CD2 The 1024–1279px left tab column
+- **Decision:** until CD3 builds the sidebar, the left column also shows at 1280px and wider (the item names 1024–1279px). Removing the old right-hand column without it would have left those windows with no navigation at all; CD3 swaps it for the sidebar there.
+- **Decision:** an iPad held upright at 1024px or wider (and a touch tablet in a browser) keeps the right-hand column it had, drawn by the same component now. Only a desktop window (the CD1 rule) gets the left column, so "iPads look exactly as today" holds there too.
+- **Decision:** in a desktop window the header's menu tile is hidden, since the column's menu button opens the same drawer (the mockup's header has none). The column's button has its own test id (`flock-column-menu-button`) and isn't in the page under 1024px.
+- **Decision:** the column's spacing and tab sizes come from the Duo column's existing tab classes (13px labels, 8px gaps), not the mockup's 12.5px and 10px, so both columns stay one look. Hover is the mockup's `#eef4ea`; the focus ring is a 2px `#2d6a4f` outline.
+- **Decision:** the wide column rides on its own context (`WideRailSlots`), not the Duo one, so screens that send Back or Close into the Duo column (`RailBack`, `RailClose`) never send them into a column that's hidden on phones.
+- **No new copy.** The column reuses "Community" (its label), "Menu" / "Menu, new activity" and the tab names.
+
 ### [#633](https://github.com/the-kya-project/perch-perfect-plan/pull/633) · CD1 Groundwork for the Community on desktop
 - **Brittany, Nov 30, 2026 (on #633): touch-screen laptops get the desktop design** ("Give desktop design"). A desktop window is now `(min-width: 1024px) and (hover: hover) and (pointer: fine)` (1280px for the sidebar), with no touch check. iPads (with or without a trackpad) stay out because the rule also needs `-webkit-touch-callout` to be unsupported, which only iOS and iPadOS WebKit support (every iPad browser; not desktop Safari on a Mac): `@supports not (-webkit-touch-callout: none)` in CSS, `CSS.supports` in `useDesktopLayout()`. The native apps stay out too (`html.native-app` in CSS, `isNativeApp()` in code), so an Android tablet app with a trackpad keeps today's layout. **Known gap, accepted by Brittany:** an Android tablet in a *browser*, with a trackpad, gets the desktop layout.
 - **Decision:** I couldn't check desktop Safari on a Mac directly (the job's sandbox can't start browsers). `-webkit-touch-callout` is documented as iOS-only and is the usual way to target iOS in CSS; the e2e Community check asserts the desktop rule matches at 1440 and 1024 in its WebKit and Chromium runs, which would catch an engine that supports it on desktop.
@@ -2637,6 +2645,12 @@ Format:
 ### <PR link> · <item ID> <item title>
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
+
+### [#637](https://github.com/the-kya-project/perch-perfect-plan/pull/637) · CD2 The 1024–1279px left tab column
+- **Needs:** the before and after screenshots at phone, Duo, 1024×768 and 1440×900 that the CD items ask for. The hourly job still can't start a browser: Playwright's browsers crash at launch in the sandbox (SIGTRAP), and `~/Library/Caches/ms-playwright` can't be read. Either take them from your session (as for #633), or say "merge on the e2e evidence" on the PR. The e2e Community check in CI covers the column at both desktop sizes and checks that phone and Duo are unchanged. Merges under the normal policy after that.
+
+### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) and [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · `main` merged in again (19:42 run)
+- **Update:** both conflicted with `main` only in `docs/REVIEW_QUEUE.md` again (after #633). The 19:42 run merged `main` into each, which also brings in #632's Free-user fix, kept both sides' entries, and pushed, so their checks ran again. Every check now passes on both, including #624's Free-user regression. Both stay held for your review.
 
 ### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) and [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · checks to run again after #632
 - **Needs:** fresh checks. The 17:19 run merged `main` (#628) into both branches (record-file conflicts only). #624's Free-user regression then failed at sign-in, in the window when #628 had broken that check for every PR; #632 fixed it on `main` minutes later. #622's GitHub checks didn't start at all on that push (only Vercel ran). Runs leave a branch with a failing check as it is, so neither was touched again. Merging `main` into each (no conflicts) would run them again with #632's fix. Both stay held for your review as before.

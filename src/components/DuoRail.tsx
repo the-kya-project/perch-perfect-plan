@@ -36,6 +36,30 @@ export function useDuoRail(): DuoRailSlots | null {
   return useContext(RailContext);
 }
 
+/**
+ * The wide column (Community on desktop, backlog CD2): the same column on
+ * /flock when there's no Duo column. The authenticated layout draws it only
+ * while the Flock shell claims it, and CSS decides where it shows (styles.css,
+ * "the wide column"): 1024px and wider on the right, as before CD2, and in a
+ * desktop window on the left with the menu button at the top. Null off /flock
+ * and whenever the Duo column is on screen.
+ */
+export type WideRailSlots = {
+  /** The Flock shell asks for the column (false on its full-screen tasks). */
+  claim: (on: boolean) => void;
+  /** The column's top: the menu button (desktop windows only). */
+  top: HTMLElement | null;
+  /** The column's tab group. */
+  tabs: HTMLElement | null;
+};
+
+const WideRailContext = createContext<WideRailSlots | null>(null);
+export const WideRailProvider = WideRailContext.Provider;
+
+export function useWideRail(): WideRailSlots | null {
+  return useContext(WideRailContext);
+}
+
 const FOREST = "#1a3d2e";
 
 /** 52px forest circle for the column's top slot. */
@@ -81,11 +105,16 @@ export function RailClose({ onClose }: { onClose: () => void }) {
 
 /** The column itself. `setTop` is a callback ref for the Back / Close slot.
  *  `setTabs` (Community mode only) swaps the care tabs for an empty slot that
- *  the Flock shell fills; without it the column is exactly as before. */
-export function DuoRail({ setTop, setTabs }: { setTop: (el: HTMLElement | null) => void; setTabs?: (el: HTMLElement | null) => void }) {
+ *  the Flock shell fills; without it the column is exactly as before. `wide`
+ *  is the Community's wide column (WideRailSlots), named like the column it
+ *  replaced. */
+export function DuoRail({ setTop, setTabs, wide }: { setTop: (el: HTMLElement | null) => void; setTabs?: (el: HTMLElement | null) => void; wide?: boolean }) {
   const { t } = useTranslation();
   return (
-    <nav aria-label={t("ownerTabs.navAria", "Primary")} className="duo-rail">
+    <nav
+      aria-label={wide ? t("flock.nav.aria", "Community") : t("ownerTabs.navAria", "Primary")}
+      className={wide ? "duo-rail duo-rail-wide" : "duo-rail"}
+    >
       <div ref={setTop} className="flex shrink-0 flex-col items-center gap-2" />
       <div className="duo-rail-spacer" />
       {setTabs ? <div ref={setTabs} className="duo-rail-tabs flex flex-col items-center gap-2" data-fit="comfortable" /> : <RailTabs />}
