@@ -22,6 +22,29 @@ Format:
   - After: "<new wording>"
 ```
 
+### PR_LINK · 1.22 Membership in the apps (Apple and Google in-app purchase) · **draft, held, not merged; switched off**
+English only (Dutch after your read). Lines already approved in `docs/flock/specs/app-billing-copy.md` (sections 4 and 9) are used as written: "Pick your membership", "Start with your Apple ID. Apple charges your first payment today.", "Your membership renews automatically at the same price until you cancel.", the iPhone "cancel anytime" line, "Continue with Apple", "You'll pay {price} a year, and it renews automatically until you cancel.", "You'll pay with your Apple ID.", "Restore purchases", "Terms of Use", "Privacy Policy", "You pay through Apple.", "Manage in Settings", the Apple-handles-it line, "Please update the app to join the Flock from your iPhone.", both founder lines, the web-member line, both Restore results (Apple), the Ask to Buy line, and the failed-purchase line. **New, for your read:**
+- **The purchase screen, with a trial:**
+  - "{count} months free" / "{count} days free" (on each plan, from the store's own trial)
+  - "{price}/yr", "{price}/mo"
+  - "Start your free trial with your Apple ID. Apple won't charge you until it ends." and "Start your free trial with your Google Play account. Google won't charge you until it ends."
+  - Under the button, the disclosure: "6 months free, then $299.99 a year. It renews automatically until you cancel, and you can cancel anytime before the trial ends to pay nothing." (and the monthly version)
+  - Monthly without a trial: "You'll pay {price} a month, and it renews automatically until you cancel."
+  - "We couldn't load the plans from the store. Check your connection and try again."
+  - After buying: "Welcome to the Flock." (the approved line, without the renewal date, which the app doesn't know at that moment)
+- **Android versions:**
+  - "Start with your Google Play account. Google charges your first payment today."
+  - "You can cancel anytime in the Play Store. Tap your profile picture, then Payments and subscriptions, at least a day before it renews."
+  - "Continue with Google Play", "You'll pay with your Google Play account."
+  - "You pay through Google Play.", "Manage in Google Play", "Google Play handles your payment, so you can change your plan or cancel in the Play Store."
+  - "Please update the app to join the Flock from your phone."
+  - "We couldn't find a Flock membership on this Google account. If you joined on the website, sign in with the same account."
+- **Paid through the other store** (an Apple member on Android, or the reverse): "Your membership is with Apple, so you can change your plan or cancel in Settings on your iPhone or iPad." / "Your membership is with Google Play, so you can change your plan or cancel in the Play Store on your Android phone."
+- **On the web, for store members** (Membership and billing):
+  - "You pay for your membership through Apple. To change your plan or cancel, open Settings on your iPhone, tap your name, then Subscriptions."
+  - "You pay for your membership through Google Play. To change your plan or cancel, open the Play Store app, tap your profile picture, then Payments and subscriptions."
+
+
 ### [#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628) · Trial-first billing: reminder email and billing screens · **draft, held, not merged; switched off**
 English only (Dutch after your read). Every line below is agent wording waiting for your read.
 - **Reminder email, 30 days out** (sent by the app; `src/lib/billingEmails.ts`):
@@ -1715,6 +1738,35 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### PR_LINK · 1.22 Membership in the apps
+- **Your direction (Dec 1, 2026), which replaces earlier decisions:**
+  - **No web-checkout links in the apps**, US included. This replaces 1.22a's US link-out to Safari.
+  - **Google Play billing on Android.** This replaces 1.22c's recommendation of no payment in the Android app; Play takes 15% on subscriptions.
+- **Price points.**
+  - **Google** takes exact prices: $300.00, $30.00, $444.00 and $45.00 all match.
+  - **Apple** only offers its own price points. Apple's documentation doesn't list the US points between $200 and $1,000, so I couldn't confirm them. Your checklist (B4) says to pick the exact price if App Store Connect lists it, otherwise the nearest .99 below (the payments plan's rule): $300.00 or $299.99, $30.00 or $29.99, $45.00 or $44.99, and for Crew yearly $444.00, else $443.99, else the nearest price below. **$444 is the one most likely not to exist**, so tell me what you pick.
+  - The app always shows the store's own price text, so the screens are right whatever you choose.
+- **Decision:** trials are the stores' introductory offers, so their length is set in App Store Connect and Play Console, not in `billing_trial_settings`.
+  - **Apple** can schedule them: a 6-month free offer from opening day to the season's end, then a 2-week one after it.
+  - **Google** can't schedule them: you deactivate the 6-month `season` offer on the day the season ends.
+  - App members always get a **rolling** trial, from the day they buy. The stores have no fixed end date, and each Apple ID or Google account gets one introductory offer per group.
+- **Decision:** one membership per person.
+  - **In the app:** a web (Stripe) member sees "You pay for your membership on the Kya & Co. website…" (the approved line, plain text, no link) and can't buy. A store member sees "Manage in Settings" or "Manage in Google Play".
+  - **On the web:** a store member sees where to manage it in their phone's settings, and the Stripe trial, card and checkout functions refuse them (`store_member`).
+  - **Not covered:** someone who buys in the app first and on the web the same minute could still end up with two. Each path checks the other's records, but there's no lock across them. Very unlikely while the Flock is small; worth knowing.
+- **Decision:** store members can't reach the no-card "paused" state, because the store always holds their payment method.
+  - Their rows have `has_payment_method = true`.
+  - The trial reminders read Stripe rows only, and the "Add a card" screens don't show for them.
+  - Their states come from the store: billing retry (past due, with access through Apple's or Google's grace period), refund (access ends then), expiration, and Google's member pause (no access until it resumes).
+- **Decision:** store billing is **sandbox only in code** (`STORE_SANDBOX_ONLY`): real store purchases and production-environment webhook events are refused. Going live is a code change you approve, like Stripe's test-mode lock.
+- **Decision:** a separate **RevenueCat sandbox project**, with its keys in Vercel's **Preview** scope only. Sandbox testing on a phone then uses a test build pointed at a preview (`KYA_CAP_SERVER_URL`, never archived), so production's settings and secrets aren't touched. The production RevenueCat project and keys come with going live.
+- **Decision:** the RevenueCat app user id is the Supabase user id, set only after sign-in. An existing member signs in on the app and gets access whichever way they paid; "Restore purchases" re-links a store purchase to the signed-in account.
+- **Not built yet, needed before App Store submission:** Apple's 5.1.1(v) line on account deletion for store subscribers. The approved copy is section 9: "Deleting your account doesn't cancel your Apple subscription…". It belongs on the shared Settings → Delete account screen, which current users see, so I left it for its own small change rather than touch a care-app screen here.
+- **Recommendation: Apple offer codes and Google Play promo codes. Not now; add them for the first campaign that needs app buyers.**
+  - **How they'd work:** both stores support custom codes (for example BLACKFRIDAY) for free or discounted periods on new subscriptions. Apple's are redeemed in the App Store or through RevenueCat's redemption sheet; Google's through the Play Store's redeem screen.
+  - **Why wait:** each Stripe promo would have to be recreated by hand in both stores. Apple codes come in fixed lengths and are limited per quarter. Codes are separate from introductory trials (Apple decides who can combine them). And the build would only be a small "Redeem a code" button, cheap to add when it's needed.
+  - **For now:** web promotions keep working, and app members can join on the web with a code if they prefer.
+
 ### [#633](https://github.com/the-kya-project/perch-perfect-plan/pull/633) · CD1 Groundwork for the Community on desktop
 - **Brittany, Nov 30, 2026 (on #633): touch-screen laptops get the desktop design** ("Give desktop design"). A desktop window is now `(min-width: 1024px) and (hover: hover) and (pointer: fine)` (1280px for the sidebar), with no touch check. iPads (with or without a trackpad) stay out because the rule also needs `-webkit-touch-callout` to be unsupported, which only iOS and iPadOS WebKit support (every iPad browser; not desktop Safari on a Mac): `@supports not (-webkit-touch-callout: none)` in CSS, `CSS.supports` in `useDesktopLayout()`. The native apps stay out too (`html.native-app` in CSS, `isNativeApp()` in code), so an Android tablet app with a trackpad keeps today's layout. **Known gap, accepted by Brittany:** an Android tablet in a *browser*, with a trackpad, gets the desktop layout.
 - **Decision:** I couldn't check desktop Safari on a Mac directly (the job's sandbox can't start browsers). `-webkit-touch-callout` is documented as iOS-only and is the usual way to target iOS in CSS; the e2e Community check asserts the desktop rule matches at 1440 and 1024 in its WebKit and Chromium runs, which would catch an engine that supports it on desktop.
@@ -2637,6 +2689,10 @@ Format:
 ### <PR link> · <item ID> <item title>
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
+
+### PR_LINK · 1.22 Membership in the iPhone and Android apps (Apple and Google in-app purchase)
+- **Needs:** your review and your word to merge (billing and the native apps). First, your setup checklist in `docs/BACKLOG.md` ("Before billing opens"); then a sandbox test on your iPhone and an Android phone, which I'll walk you through; then your go-ahead before anything is archived for TestFlight or uploaded to Play. Read the new copy above, confirm the Apple price points you pick, and decide on the offer-code recommendation.
+
 
 ### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) and [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · checks to run again after #632
 - **Needs:** fresh checks. The 17:19 run merged `main` (#628) into both branches (record-file conflicts only). #624's Free-user regression then failed at sign-in, in the window when #628 had broken that check for every PR; #632 fixed it on `main` minutes later. #622's GitHub checks didn't start at all on that push (only Vercel ran). Runs leave a branch with a failing check as it is, so neither was touched again. Merging `main` into each (no conflicts) would run them again with #632's fix. Both stay held for your review as before.
