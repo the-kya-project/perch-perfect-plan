@@ -1753,6 +1753,14 @@ No new strings: every line reuses existing wording, in new places (admins only).
 - **Text:** body sizes up 10% and headings up 6%, by listing each fixed pixel class (`text-[15px]` → 16.5px and so on) inside the iPad block. Sizes set inline in `style` (65 places, mostly big serif headings) and the column's own labels keep theirs.
 - **Weight page:** the log card stops at 460px, so the chart and history take the rest. On an iPad there's no fold, so the gap no longer sits on the middle of the screen; the test now checks the card's width there instead.
 - **Column:** tabs sit 28px under Back (or at the top on Home) instead of at the bottom, so the tall iPad column has no empty middle. Top-aligned like iPad sidebars, rather than centered.
+### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps
+- **Decision:** the website keeps print exactly as today; only the iPhone and Android apps get the generated PDF. The PR asked for your call on this; keeping print means no change on the web.
+- **Decision:** the button shows in an app only where its share can take a PDF (the iOS share sheet; Android's share menu in builds with the file-sharer plugin). An older Android build without that plugin keeps no button, as today; Share (as text) still works there.
+- **Decision:** the PDF goes to the share sheet ("Save to Files", Mail, AirDrop…), not straight to Photos: a PDF isn't a photo.
+- **Decision:** the PDF has the page's sections in the page's order (identity, weight, diet, meds, flagged checks, handling) and the weight log, which starts on its own page with its column headings repeated on every page, one line per weigh-in (date and time, then meal, who logged it and any note, then grams), so a few months fit on a page or two. The old version's emergency contacts and journal are left out, since today's page has neither.
+- **Decision:** US Letter paper when the app is in English, A4 in Dutch.
+- **Decision:** no page numbers: react-pdf 4.9 draws page-number text blank, and it broke long weight logs (200 entries) when tried. Instead every page ends with "Kiwi — vet summary · Generated Dec 1, 2026", so a loose page still says whose it is.
+- **Decision:** the PDF uses the built-in Helvetica font, which only has Western European letters; anything else (an emoji in a note, a name in another script) is left out rather than printed as a wrong glyph (`pdfSafe`). Dutch accents print.
 
 ### [#639](https://github.com/the-kya-project/perch-perfect-plan/pull/639) · CD3 The permanent sidebar at 1280px and wider
 - **Decision:** the sidebar needs the same claim as the CD2 column (`html.duo-wide` with `data-duo-rail="left"`), so it shows exactly where the left column would, and the full-screen tasks (writing a post, comments) keep their own screen with no sidebar until CD5. Narrowing the window under 1280px brings the column back at once (CSS only).
@@ -2697,9 +2705,6 @@ Format:
 
 PRs waiting on Brittany, and exactly what each one needs.
 
-Format:
-
-```
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish, built (Dec 1)
 - **Needs:** your review of the before and after screenshots in the PR (both iPad sizes), and your word to merge. iPad owners see the change once it merges.
 - **What changed:** see the PR. Phones, the iPhone Duo (951px) and desktop windows are untouched; the full `screens:duo` run (486 screens) passes.
@@ -2762,10 +2767,6 @@ Format:
 - **Unblocked (Nov 30, 2026):** Brittany said the hourly job may use the Playwright browsers already on the Mac, and she's changing the job's settings so it can read `~/Library/Caches/ms-playwright`. The next run builds 2.8 on #624's branch with before and after screenshots (see the backlog item), not in a new PR.
 - **Needs, once it's built:** Brittany's review of the screenshots at both iPad sizes. Still held.
 - **Still blocked (Nov 30, 2026, 15:16 EST run):** the job still can't read `~/Library/Caches/ms-playwright` ("Operation not permitted"), and `npm run screens:duo` fails the same way as before ("icudtl.dat not found in bundle", then the browser closes). Nothing was built. Needs that folder in the job's sandbox read allowlist (next to `~/.kya-agent`), not only in its command rules.
-
-### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps
-- **Package approved (Nov 30, 2026):** Brittany said a run may add `@react-pdf/renderer`, loaded only when someone exports, never in the main bundle ([her comment](https://github.com/the-kya-project/perch-perfect-plan/pull/623#issuecomment-7278205374)). The next run builds 2.7 on #623's branch (see the backlog item), not in a new PR.
-- **Needs, once it's built:** Brittany's review and a check on a real phone. Still held.
 
 ### [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625) · 2.9 Delete the `_to_delete/` folder (a command for you, not a held PR)
 - **Needs:** you to run one command on the Mac: `rm -r ~/perch-perfect-plan/_to_delete`. Checked read-only on Nov 30, 2026 at 03:35 EST: the folder holds exactly one file, `index.lock.stale`, 0 bytes, dated Sep 21, 2026, and nothing else. The `.gitignore` line stays. The PR itself is docs only and merged on its own (the item allows it).

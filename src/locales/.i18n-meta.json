@@ -16761,6 +16761,9 @@
     "vetSummary.make": {
       "stamp": "0945faa7e86409df"
     },
+    "vetSummary.makingPdf": {
+      "stamp": "08d97e72fd04e04a"
+    },
     "vetSummary.medicationsLine": {
       "stamp": "1e71cb2c9b711de7"
     },
@@ -16814,6 +16817,12 @@
     },
     "vetSummary.origin": {
       "stamp": "d8511d5921012052"
+    },
+    "vetSummary.pdfFailed": {
+      "stamp": "aa7197aba0568659"
+    },
+    "vetSummary.pdfFileName": {
+      "stamp": "e73bd43090ee9978"
     },
     "vetSummary.pulledFrom": {
       "stamp": "5d08b066efd3bc2e"
