@@ -5,8 +5,10 @@
 // The database decides everything (20261122100000_flock_open_to_members.sql):
 // flock_enabled() says whether the door is open to you, flock_my_access()
 // where you stand, flock_agree() records your chapter and "I'm 18 or older"
-// (the guidelines themselves are agreed in the walk-through, src/flock/guidelines/), and flock_join() (build B) gives you the free season unless
-// you already have a membership (founders, chapter leads, members).
+// (the guidelines themselves are agreed in the walk-through, src/flock/guidelines/), and flock_join() answers 'member' (you can use the
+// Flock now) or 'trial_needed'. Trial-first billing (Nov 30, 2026): the join
+// step then starts your Stripe trial (startMembershipTrial, no card). There
+// are no free-season rows any more.
 import { supabase } from "@/integrations/supabase/client";
 import { FLOCK_GUIDELINES_VERSION } from "./flockGuidelines";
 import { joinSource, trackFlockJoined, type JoinSource } from "./flockAnalytics";
@@ -37,9 +39,12 @@ export const FLOCK_ACCESS_QUERY = {
 };
 
 /** Paths a person who hasn't finished joining may open inside /flock: the
- *  join step, the guidelines and the rescue code form (backlog 1.16). */
+ *  join step, the guidelines, the rescue code form (backlog 1.16) and
+ *  Membership and billing. */
 export function isJoinPath(pathname: string): boolean {
-  return pathname === "/flock/join" || pathname.startsWith("/flock/join/") || pathname === "/flock/guidelines" || isRescuePath(pathname);
+  // Membership and billing too: a paused membership (trial ended with no card)
+  // adds its card there (trial-first billing, Nov 30, 2026).
+  return pathname === "/flock/you/membership" || pathname === "/flock/join" || pathname.startsWith("/flock/join/") || pathname === "/flock/guidelines" || isRescuePath(pathname);
 }
 
 /** The rescue code form, which always renders without the member chrome. */
@@ -56,7 +61,7 @@ export function joinRedirect(access: FlockAccess | null, pathname: string): "/fl
   return isJoinPath(pathname) ? null : "/flock/join";
 }
 
-export type JoinResult = "joined" | "already_joined" | "founder" | "chapter_lead" | "member";
+export type JoinResult = "member" | "trial_needed";
 
 export type JoinError = "adult_required" | "guidelines_outdated" | "unknown_region" | "not_open" | "season_over" | "closed" | "other";
 
@@ -90,5 +95,30 @@ export async function agreeAndJoin(input: {
   if (j.error) throw j.error;
   const row = (Array.isArray(j.data) ? j.data[0] : j.data) as { result: JoinResult } | undefined;
   void trackFlockJoined(source);
-  return row?.result ?? "joined";
+  return row?.result ?? "trial_needed";
+}
+
+/** What the join step does after flock_join() (trial-first billing, #628).
+ *  "in": check access and go into the Flock (or to Membership if they're still
+ *  outside, e.g. a paused membership); otherwise show the matching message. */
+export type JoinOutcome = "in" | "not_open" | "trial_used" | "error";
+type TrialAnswer = { ok: true } | { ok: false; reason: string };
+
+/** After flock_join(): a member goes straight in; "trial_needed" starts the
+ *  Stripe trial (a code that doesn't work starts it without the code). An
+ *  existing subscription ("on_file") goes in too: the access check sends a
+ *  paused one to Membership. Pinned by npm run test:billing. */
+export async function finishJoin(
+  result: JoinResult,
+  startTrial: (input: { choice: string; promo?: string }) => Promise<TrialAnswer>,
+  link: { plan?: string; promo?: string },
+): Promise<JoinOutcome> {
+  if (result !== "trial_needed") return "in";
+  const choice = link.plan ?? "monthly";
+  let trial = await startTrial({ choice, promo: link.promo });
+  if (!trial.ok && trial.reason === "bad_promo") trial = await startTrial({ choice });
+  if (trial.ok || trial.reason === "on_file") return "in";
+  if (trial.reason === "off") return "not_open";
+  if (trial.reason === "trial_used") return "trial_used";
+  return "error";
 }

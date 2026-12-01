@@ -4,7 +4,8 @@ import { Loader2, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { K, KyaBackRow, KyaBody, KyaField, KyaHeader, KyaPage, KyaPrimaryButton, KyaSecondaryButton, KyaTitle } from "@/components/kya";
 import { AdminOnly } from "@/components/flock/AdminOnly";
-import { CoverRow, OrderButtons, SmallButton, TextBox } from "@/components/flock/LibraryAdminParts";
+import { CoverRow, FocusPicker, OrderButtons, SmallButton, TextBox } from "@/components/flock/LibraryAdminParts";
+import { FocusImg } from "@/components/flock/LibraryParts";
 import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
 import { useIsAdmin } from "@/lib/flockData";
 import {
@@ -52,7 +53,7 @@ function SeriesLoader() {
       </KyaPage>
     );
   }
-  const blank: AdminSeries = { id: "", title: "", summary: "", description: "", cover_path: null, sort_order: newSortOrder(list), chapters: [] };
+  const blank: AdminSeries = { id: "", title: "", summary: "", description: "", cover_path: null, cover_focus_x: null, cover_focus_y: null, sort_order: newSortOrder(list), chapters: [] };
   return <SeriesEditor key={found?.id ?? "new"} initial={found ?? blank} resources={(resources ?? []).filter((r) => found && r.series_id === found.id)} />;
 }
 
@@ -65,6 +66,8 @@ function SeriesEditor({ initial, resources }: { initial: AdminSeries; resources:
   const [summary, setSummary] = useState(initial.summary);
   const [description, setDescription] = useState(initial.description);
   const [cover, setCover] = useState<string | null>(initial.cover_path);
+  const [fx, setFx] = useState<number | null>(initial.cover_focus_x);
+  const [fy, setFy] = useState<number | null>(initial.cover_focus_y);
   const savedCover = useRef<string | null>(initial.cover_path);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState<null | "save" | "cover" | "delete" | "move">(null);
@@ -84,21 +87,22 @@ function SeriesEditor({ initial, resources }: { initial: AdminSeries; resources:
     try {
       const path = await uploadCover(f);
       if (cover && cover !== savedCover.current) await removeLibraryFiles([cover]);
-      setCover(path); touch();
+      // A new photo starts with its middle in view.
+      setCover(path); setFx(null); setFy(null); touch();
     } catch (e) {
       setError(e instanceof LibraryFileError ? e.message : t("flock.review.error", "That didn't save. Try again."));
     } finally { setBusy(null); }
   };
   const removeCover = async () => {
     if (cover && cover !== savedCover.current) await removeLibraryFiles([cover]);
-    setCover(null); touch();
+    setCover(null); setFx(null); setFy(null); touch();
   };
 
   const save = async () => {
     if (!title.trim()) { setError(t("flock.libraryAdmin.seriesNeedsTitle", "Give the series a title first.")); return; }
     setBusy("save"); setError(null);
     try {
-      const id = await saveSeries({ id: initial.id || null, title, summary, description, cover_path: cover, sort_order: initial.sort_order });
+      const id = await saveSeries({ id: initial.id || null, title, summary, description, cover_path: cover, cover_focus_x: fx, cover_focus_y: fy, sort_order: initial.sort_order });
       if (savedCover.current && savedCover.current !== cover) await removeLibraryFiles([savedCover.current]);
       savedCover.current = cover;
       setDirty(false);
@@ -156,8 +160,12 @@ function SeriesEditor({ initial, resources }: { initial: AdminSeries; resources:
             onChange={(v) => { setDescription(v); touch(); }} testId="series-description-input" />
           <div className="flex flex-col gap-1.5">
             <span className="text-[13.5px] font-[700]" style={{ color: K.forest }}>{t("flock.libraryAdmin.coverOptional", "Cover photo (optional)")}</span>
-            <CoverRow url={cover ? urls?.[cover] : undefined} has={!!cover} busy={busy === "cover"} disabled={busy !== null}
+            <CoverRow url={cover ? urls?.[cover] : undefined} x={fx} y={fy} has={!!cover} busy={busy === "cover"} disabled={busy !== null}
               onPick={(f) => void pickCover(f)} onRemove={() => void removeCover()} testId="series-cover" />
+            {cover && urls?.[cover] && (
+              <FocusPicker url={urls[cover]} x={fx} y={fy} onChange={(x, y) => { setFx(x); setFy(y); touch(); }}
+                wideLabel={t("flock.libraryAdmin.focusTile", "In the Library")} testId="series-focus" />
+            )}
             <p className="m-0 px-1 text-[13px] leading-[1.4]" style={{ color: K.quiet }}>
               {t("flock.libraryAdmin.seriesCoverHint", "Without one, the series uses its first chapter's picture, then its first episode's.")}
             </p>
@@ -186,8 +194,8 @@ function SeriesEditor({ initial, resources }: { initial: AdminSeries; resources:
                         <div className="flex items-center gap-2">
                           <button type="button" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}
                             className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 text-left" style={{ color: K.forest }} data-testid="chapter-row">
-                            <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-[12px] text-[15px] font-[700]" style={{ background: K.mist }}>
-                              {c.cover_path && urls?.[c.cover_path] ? <img src={urls[c.cover_path]} alt="" className="size-full object-cover" /> : i + 1}
+                            <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-[12px] text-[15px] font-[700]" style={{ background: K.mist }}>
+                              {c.cover_path && urls?.[c.cover_path] ? <FocusImg url={urls[c.cover_path]} x={c.cover_focus_x} y={c.cover_focus_y} className="absolute inset-0 size-full object-cover" /> : i + 1}
                             </span>
                             <span className="flex min-w-0 flex-1 flex-col">
                               <span className="truncate text-[15px] font-[700]" data-testid="chapter-row-title">{c.title}</span>
@@ -276,6 +284,8 @@ function ChapterForm({ seriesId, chapter, sortOrder, episodeCount, urls, onDone 
   const [title, setTitle] = useState(chapter?.title ?? "");
   const [summary, setSummary] = useState(chapter?.summary ?? "");
   const [cover, setCover] = useState<string | null>(chapter?.cover_path ?? null);
+  const [fx, setFx] = useState<number | null>(chapter?.cover_focus_x ?? null);
+  const [fy, setFy] = useState<number | null>(chapter?.cover_focus_y ?? null);
   const saved = chapter?.cover_path ?? null;
   const [busy, setBusy] = useState<null | "save" | "cover" | "delete">(null);
   const [error, setError] = useState<string | null>(null);
@@ -289,14 +299,14 @@ function ChapterForm({ seriesId, chapter, sortOrder, episodeCount, urls, onDone 
     try {
       const path = await uploadCover(f);
       if (cover && cover !== saved) await removeLibraryFiles([cover]);
-      setCover(path); setDirty(true);
+      setCover(path); setFx(null); setFy(null); setDirty(true);
     } catch (e) {
       setError(e instanceof LibraryFileError ? e.message : t("flock.review.error", "That didn't save. Try again."));
     } finally { setBusy(null); }
   };
   const removeCover = async () => {
     if (cover && cover !== saved) await removeLibraryFiles([cover]);
-    setCover(null); setDirty(true);
+    setCover(null); setFx(null); setFy(null); setDirty(true);
   };
   const cancel = async () => {
     if (cover && cover !== saved) await removeLibraryFiles([cover]);
@@ -306,7 +316,7 @@ function ChapterForm({ seriesId, chapter, sortOrder, episodeCount, urls, onDone 
     if (!title.trim()) { setError(t("flock.libraryAdmin.chapterNeedsTitle", "Give the chapter a title first.")); return; }
     setBusy("save"); setError(null);
     try {
-      await saveChapter({ id: chapter?.id ?? null, series_id: seriesId, title, summary, cover_path: cover, sort_order: sortOrder });
+      await saveChapter({ id: chapter?.id ?? null, series_id: seriesId, title, summary, cover_path: cover, cover_focus_x: fx, cover_focus_y: fy, sort_order: sortOrder });
       if (saved && saved !== cover) await removeLibraryFiles([saved]);
       setDirty(false);
       await invalidate();
@@ -340,8 +350,12 @@ function ChapterForm({ seriesId, chapter, sortOrder, episodeCount, urls, onDone 
         onChange={(e) => { setTitle(e.target.value); setDirty(true); }} data-testid="chapter-title-input" />
       <TextBox id={ids.summary} label={t("flock.libraryAdmin.chapterSummaryLabel", "Short summary (optional)")} value={summary} max={300} rows={2}
         onChange={(v) => { setSummary(v); setDirty(true); }} testId="chapter-summary-input" />
-      <CoverRow url={coverUrl} has={!!cover} busy={busy === "cover"} disabled={busy !== null}
+      <CoverRow url={coverUrl} x={fx} y={fy} has={!!cover} busy={busy === "cover"} disabled={busy !== null}
         onPick={(f) => void pickCover(f)} onRemove={() => void removeCover()} testId="chapter-cover" />
+      {coverUrl && (
+        <FocusPicker url={coverUrl} x={fx} y={fy} onChange={(x, y) => { setFx(x); setFy(y); setDirty(true); }}
+          wideLabel={t("flock.libraryAdmin.focusChapter", "Chapter picture")} testId="chapter-focus" />
+      )}
       <p className="-mt-1 m-0 px-1 text-[13px] leading-[1.4]" style={{ color: K.quiet }}>
         {t("flock.libraryAdmin.chapterCoverHint", "Without a cover, the chapter uses its first episode's picture.")}
       </p>

@@ -8,7 +8,10 @@ import { FlockSection, RegionSheet } from "@/components/flock/FlockPeople";
 import { chapterLine } from "@/lib/flockNav";
 import { defaultDisplayName } from "@/lib/flockProfile";
 import { useCareName, useRegions } from "@/lib/flockData";
-import { FLOCK_ACCESS_QUERY, agreeAndJoin, joinErrorKind } from "@/lib/flockJoin";
+import { FLOCK_ACCESS_QUERY, agreeAndJoin, finishJoin, joinErrorKind } from "@/lib/flockJoin";
+import { useServerFn } from "@tanstack/react-start";
+import { startMembershipTrial } from "@/lib/billing.functions";
+import { CHECKOUT_CHOICES, type CheckoutChoice } from "@/lib/billing";
 import { joinSource } from "@/lib/flockAnalytics";
 import { rescueStep, useMyRescue, type MyRescue } from "@/lib/flockRescue";
 
@@ -29,10 +32,20 @@ import { rescueStep, useMyRescue, type MyRescue } from "@/lib/flockRescue";
 // "Have a rescue code?" (backlog 1.16) sits under the sheet's button and at
 // the bottom of the step, and opens /flock/rescue. Once a code is sent, the
 // card says where it stands instead. Founders don't see it.
-type Search = { source?: string };
+// Trial-first billing (Nov 30, 2026): after the agreement, joining starts the
+// member's Stripe trial with no card (startMembershipTrial). A link may carry
+// ?plan= (monthly, annual, crew_monthly, crew_annual) and ?promo= (a Stripe
+// promotion code, e.g. from a Black Friday email). Founders get the founding
+// price whatever the link says; a code that doesn't work starts the trial
+// without it.
+type Search = { source?: string; plan?: CheckoutChoice; promo?: string };
 
 export const Route = createFileRoute("/_authenticated/flock/join")({
-  validateSearch: (s: Record<string, unknown>): Search => (typeof s.source === "string" ? { source: joinSource(s.source) } : {}),
+  validateSearch: (s: Record<string, unknown>): Search => ({
+    ...(typeof s.source === "string" ? { source: joinSource(s.source) } : {}),
+    ...(typeof s.plan === "string" && (CHECKOUT_CHOICES as readonly string[]).includes(s.plan) ? { plan: s.plan as CheckoutChoice } : {}),
+    ...(typeof s.promo === "string" && s.promo.length <= 60 ? { promo: s.promo } : {}),
+  }),
   component: FlockJoin,
 });
 
@@ -40,7 +53,8 @@ function FlockJoin() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { source } = Route.useSearch();
+  const { source, plan, promo } = Route.useSearch();
+  const trialFn = useServerFn(startMembershipTrial);
   const { data: access, isLoading } = useQuery(FLOCK_ACCESS_QUERY);
   const { data: regions } = useRegions();
   const { data: care } = useCareName();
@@ -69,11 +83,23 @@ function FlockJoin() {
     setSaving(true);
     setError(null);
     try {
-      await agreeAndJoin({ region, displayName: defaultDisplayName(care?.first_name, care?.full_name), adult, source });
+      const result = await agreeAndJoin({ region, displayName: defaultDisplayName(care?.first_name, care?.full_name), adult, source });
+      const outcome = await finishJoin(result, (input) => trialFn({ data: input as { choice: CheckoutChoice; promo?: string } }), { plan, promo });
+      if (outcome !== "in") {
+        setError(outcome === "not_open"
+          ? t("flock.join.notOpen", "The Flock isn't open to new members yet.")
+          : outcome === "trial_used"
+            ? t("flock.join.trialUsed", "You've had a free trial before. Add a card on Membership and billing to join again.")
+            : t("flock.join.error", "We couldn't save that. Check your connection and try again."));
+        setSaving(false);
+        if (outcome === "trial_used") void navigate({ to: "/flock/you/membership" });
+        return;
+      }
       await qc.invalidateQueries({ queryKey: ["flock"] });
       const next = await qc.fetchQuery({ ...FLOCK_ACCESS_QUERY, staleTime: 0 });
       if (next?.member_now) void navigate({ to: "/flock", replace: true });
-      else setSaving(false);
+      // A paused membership (or one that's had its trial) adds a card there.
+      else void navigate({ to: "/flock/you/membership", replace: true });
     } catch (e) {
       const kind = joinErrorKind(e);
       setError(
@@ -133,7 +159,7 @@ function FlockJoin() {
           {t("flock.join.readGuidelines", "Read the community guidelines →")}
         </Link>
 
-        {error && <p role="alert" className="m-0 text-[15px]" style={{ color: K.red }}>{error}</p>}
+        {error && <p role="alert" data-testid="join-error" className="m-0 text-[15px]" style={{ color: K.red }}>{error}</p>}
         <button
           type="button"
           onClick={() => void join()}

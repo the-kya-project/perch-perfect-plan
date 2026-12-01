@@ -138,12 +138,25 @@ jobs:
           npm run test:account-files
           npm run test:storage-orphans
 
+      # Save to Photos and Share (share cards): which way each device goes,
+      # what the iOS and Android plugins are sent, and a guard that fails if a
+      # plugin update or a native file change could move where cards are
+      # saved or ask to read people's photos. docs/share-card-save-to-photos.md.
+      - name: Save to Photos routes and native guard
+        run: |
+          npm run test:share-file
+          npm run test:native-media
+
       # The Community (Flock) shell, same build: the five tabs, redirects,
       # chips, the Spaces sheet (focus, Escape, swipe), the Duo column, and
       # that everyone but admins is sent Home with no Community code loaded.
       # A made-up session against e2e/duo-mock-server.ts; nothing real.
       - name: Community shell (admin and non-admin)
         run: |
+          npm run test:share-card-media
+          npm run test:card-framing
+          npm run test:card-video
+          npm run test:card-words
           npm run test:flock-shell
           npm run test:flock-analytics
           npx playwright test -c e2e/flock.config.ts

@@ -2,6 +2,31 @@
 @source "../src";
 @import "tw-animate-css";
 
+/* Community on desktop (lib/duo.ts, "The desktop branch"): a mouse-first
+   window 1024px and wider (desk:) and 1280px and wider (desk-wide:), never an
+   iPad (-webkit-touch-callout exists only in iOS and iPadOS WebKit) and never
+   the native shell (html.native-app). The queries are DESKTOP_QUERY,
+   DESKTOP_SIDEBAR_QUERY and IOS_WEBKIT_SUPPORTS, character for character;
+   npm run test:desktop-layout checks they match. */
+@custom-variant desk {
+  @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+    @supports not (-webkit-touch-callout: none) {
+      :where(html:not(.native-app)) & {
+        @slot;
+      }
+    }
+  }
+}
+@custom-variant desk-wide {
+  @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
+    @supports not (-webkit-touch-callout: none) {
+      :where(html:not(.native-app)) & {
+        @slot;
+      }
+    }
+  }
+}
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -384,6 +409,64 @@ html.duo.duo-two-pane .duo-task-footer {
 .duo-rail-signed-out {
   background: #10291e;
   border-color: #10291e;
+}
+/* The wide column (Community on desktop, backlog CD2; DuoRail's `wide`): the
+   same column on /flock with no Duo column, while the Flock shell claims it
+   (html.duo-wide). 1024px and wider, on the right exactly as the Community
+   drew it before CD2 (an iPad held upright, a touch tablet). In a desktop
+   window (lib/duo.ts, the desktop branch, which also sets
+   data-duo-rail="left"), on the left with the menu button at the top, hover
+   states and focus rings (docs/desktop-audit/mockups/Compact.dc.html). */
+.duo-rail.duo-rail-wide {
+  display: none;
+}
+@media (min-width: 1024px) {
+  html.duo-wide {
+    --duo-left: 0px;
+    --duo-right: 104px;
+  }
+  html.duo-wide .duo-rail.duo-rail-wide {
+    display: flex;
+    z-index: 40;
+    width: 104px;
+    padding: 24px 0 20px;
+    font-family: inherit;
+  }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  @supports not (-webkit-touch-callout: none) {
+    html.duo-wide[data-duo-rail="left"]:not(.native-app) {
+      --duo-left: 104px;
+      --duo-right: 0px;
+    }
+    /* Bars pinned to the bottom stop at the column. */
+    html.duo-wide[data-duo-rail="left"]:not(.native-app) .duo-content .fixed.inset-x-0 {
+      left: var(--duo-left);
+      right: var(--duo-right);
+    }
+    html.duo-wide[data-duo-rail="left"]:not(.native-app) .duo-rail.duo-rail-wide {
+      right: auto;
+      left: 0;
+      padding: 18px 0;
+      border-left: 0;
+      border-right: 1px solid #e3eae1;
+    }
+    /* Tabs straight under the menu button, not at the bottom. */
+    html.duo-wide[data-duo-rail="left"]:not(.native-app) .duo-rail-wide .duo-rail-spacer {
+      flex: 0 0 26px;
+      min-height: 26px;
+    }
+    html.duo-wide[data-duo-rail="left"]:not(.native-app) .duo-rail-wide :is(a, button) {
+      cursor: pointer;
+    }
+    html.duo-wide[data-duo-rail="left"]:not(.native-app) .duo-rail-wide a.duo-rail-tab:not([aria-current="page"]):hover {
+      background: #eef4ea;
+    }
+    html.duo-wide[data-duo-rail="left"]:not(.native-app) .duo-rail-wide :is(a, button):focus-visible {
+      outline: 2px solid #2d6a4f;
+      outline-offset: 2px;
+    }
+  }
 }
 /* Side-by-side panes, each scrolling on its own. The content starts after
    --duo-left (the left safe area, plus the column when it's on the left), so a

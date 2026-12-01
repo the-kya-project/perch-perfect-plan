@@ -61,6 +61,16 @@ function current(e: EntitlementRow, now: number): boolean {
 export function membershipSummary(rows: EntitlementRow[], isAdmin: boolean, now: Date = new Date()): { title: string; line: string } {
   const t = now.getTime();
   const live = rows.filter((e) => !(e.status === "canceled" && e.current_period_end && new Date(e.current_period_end).getTime() <= t));
+  // Trial-first billing (Nov 30, 2026): a Stripe subscription says where the
+  // member stands, from its status.
+  const stripe = live.find((e) => e.source === "stripe" && e.status !== "canceled");
+  if (stripe) {
+    const title = stripe.plan === "founding" ? "Founding member" : stripe.plan === "crew_monthly" || stripe.plan === "crew_annual" ? "Kya's Crew" : "Flock member";
+    if (stripe.status === "paused") return { title, line: "Paused · add a card to pick up where you left off" };
+    if (stripe.status === "trialing") return { title, line: stripe.current_period_end ? `Free trial until ${day(stripe.current_period_end)}` : "Free trial" };
+    if (stripe.status === "past_due" || stripe.status === "unpaid") return { title, line: "Your last payment didn't go through" };
+    return { title, line: stripe.plan === "founding" ? "Founding · $15/mo for life" : title };
+  }
   const founding = live.find((e) => e.plan === "founding");
   if (founding) {
     // Before opening day is set the grant has no dates yet, and there's no

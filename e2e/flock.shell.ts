@@ -11,16 +11,33 @@
 //   follows unread notifications); the sheet's focus, Escape and Close, and
 //   its three rows (CR6: Weigh & check, Post to the community, journey update).
 //   Duo / wide: the five Community items sit in the side column, no care tabs.
+//   Desktop (1440×900 and 1024×768, a mouse): the layout rule's desktop branch
+//   matches there and never on touch (CD1); the left tab column with the menu
+//   button at the top, hover and the drawer, none on full-screen tasks (CD2).
 //   Non-admins: every /flock URL sends them Home, and no Community code loads.
 import { test, expect, type Browser, type BrowserContext, type Page, type Route } from "@playwright/test";
 import { devices } from "@playwright/test";
-import { duoFixture } from "./duo-fixture";
+import { duoFixture, ECHO_ID } from "./duo-fixture";
 import { mockDuo } from "./duo-mock";
 import { readFileSync } from "node:fs";
 import { MOCK } from "./helpers";
 
 const { defaultBrowserType: _d, ...IPHONE } = devices["iPhone 13"];
 const DUO = { viewport: { width: 951, height: 669 }, screen: { width: 951, height: 669 }, isMobile: true, hasTouch: true };
+// Desktop windows (backlog CD1): a mouse, no touch.
+const DESKTOP_WIDE = { viewport: { width: 1440, height: 900 }, screen: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 };
+const DESKTOP_NARROW = { viewport: { width: 1024, height: 768 }, screen: { width: 1024, height: 768 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 };
+const SIZES = { phone: IPHONE, duo: DUO, "desktop-wide": DESKTOP_WIDE, "desktop-narrow": DESKTOP_NARROW };
+// DESKTOP_QUERY, DESKTOP_SIDEBAR_QUERY and IOS_WEBKIT_SUPPORTS in src/lib/duo.ts.
+const MOUSE_FIRST = "(hover: hover) and (pointer: fine)";
+const DESKTOP_QUERY = `(min-width: 1024px) and ${MOUSE_FIRST}`;
+const DESKTOP_SIDEBAR_QUERY = `(min-width: 1280px) and ${MOUSE_FIRST}`;
+const IOS_WEBKIT_SUPPORTS = "(-webkit-touch-callout: none)";
+// The rule as readDesktop applies it: the query, not iOS/iPadOS WebKit, not the native shell.
+const desktopRule = (page: Page) => page.evaluate(([a, b, ios]) => {
+  const ok = !CSS.supports(ios) && !document.documentElement.classList.contains("native-app");
+  return [ok && matchMedia(a).matches, ok && matchMedia(b).matches];
+}, [DESKTOP_QUERY, DESKTOP_SIDEBAR_QUERY, IOS_WEBKIT_SUPPORTS]);
 
 const REGIONS = [
   { slug: "california", name: "California", states: ["CA"], sort_order: 1 },
@@ -130,7 +147,7 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
     access: { member_now: true, has_membership: true, agreed: true, is_admin: true, guidelines_version: "2026-12", opens_at: null, season_ends_at: "2027-07-06T04:00:00Z" },
     guidelinesAgreed: true,
     agreeFails: false,
-    joinResult: "joined",
+    joinResult: "member", // trial-first billing: flock_join answers member | trial_needed
     rescue: { mine: null, partners: [], pending: [] },
     pods: { canWait: true, journey: {}, pod: null, members: [], feed: [], mine: [], admin: [], adminMembers: [] },
   };
@@ -480,9 +497,9 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
   return state;
 }
 
-async function open(browser: Browser, baseURL: string, opts: { admin: boolean; membersOpen?: boolean; size?: "phone" | "duo"; setupDone?: boolean; region?: string; storagePhotos?: boolean; journeys?: JourneyMockOpts }): Promise<{ context: BrowserContext; page: Page; flockChunks: string[]; state: FlockState; journeys: JourneyState }> {
+async function open(browser: Browser, baseURL: string, opts: { admin: boolean; membersOpen?: boolean; size?: keyof typeof SIZES; setupDone?: boolean; region?: string; storagePhotos?: boolean; journeys?: JourneyMockOpts }): Promise<{ context: BrowserContext; page: Page; flockChunks: string[]; state: FlockState; journeys: JourneyState }> {
   const context = await browser.newContext({
-    ...(opts.size === "duo" ? DUO : IPHONE),
+    ...SIZES[opts.size ?? "phone"],
     locale: "en-US", serviceWorkers: "block", baseURL,
   });
   const fx = duoFixture(baseURL, Date.now());
@@ -1144,6 +1161,99 @@ test("as an admin, Duo / wide: the five Community items sit in the side column",
   await expect(rail.locator("[data-coach='owner-tab-home']")).toBeVisible();
   await expect(rail.locator("[data-flock-tab]")).toHaveCount(0);
   await context.close();
+});
+
+// Desktop windows (backlog CD1, CD2): the layout rule's desktop branch
+// matches, and the Community's column is the Duo column's component
+// (DuoRail's wide column) on the left: the menu button at the top (the header
+// has none), then Feed, Journeys, the gold +, Library, My birds, right under
+// it. No bottom bar, no Duo column, and the content starts after the column.
+// CD3 replaces it with the sidebar at 1280px and wider.
+for (const [size, width, sidebar] of [["desktop-wide", 1440, true], ["desktop-narrow", 1024, false]] as const) {
+  test(`as an admin, desktop ${width}px: the left tab column, and the desktop rule matches`, async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true, size });
+    await page.goto("/flock/library");
+    await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
+    expect(await desktopRule(page)).toEqual([true, sidebar]);
+    const html = page.locator("html");
+    // Not the Duo's html.duo (whose rules are for the Duo only).
+    await expect(html).not.toHaveClass(/(^|\s)duo(\s|$)/);
+    await expect(html).toHaveClass(/(^|\s)duo-wide(\s|$)/);
+    await expect(html).toHaveAttribute("data-duo-rail", "left");
+    await expect(page.locator("nav.fixed.bottom-0:visible")).toHaveCount(0);
+    const column = page.locator("nav[aria-label='Community']:visible");
+    await expect(column).toHaveCount(1);
+    await expect(column).toHaveClass(/\bduo-rail-wide\b/);
+    const box = await column.boundingBox();
+    expect(box && [Math.round(box.x), Math.round(box.width)]).toEqual([0, 104]);
+    await expect(column.locator("[data-flock-tab]")).toHaveText(["Feed", "Journeys", "Library", "My birds"]);
+    const items = column.locator("[data-flock-tab], [data-flock-add]");
+    await expect(items).toHaveCount(5);
+    await expect(items.nth(2)).toHaveAttribute("data-flock-add");
+    await expect(column.locator("[data-flock-tab='library']")).toHaveAttribute("aria-current", "page");
+    // The menu button at the top, the tabs straight under it (not at the bottom).
+    const menuButton = column.getByTestId("flock-column-menu-button");
+    await expect(menuButton).toBeVisible();
+    const menuBox = (await menuButton.boundingBox())!;
+    const feedBox = (await column.locator("[data-flock-tab='feed']").boundingBox())!;
+    expect(menuBox.y).toBeLessThan(40);
+    expect(feedBox.y).toBeGreaterThan(menuBox.y + menuBox.height);
+    expect(feedBox.y).toBeLessThan(menuBox.y + menuBox.height + 60);
+    // The header has no menu tile; its wordmark and bell stay.
+    const header = page.locator("header").first();
+    await expect(header.getByRole("button", { name: /^Menu/ })).toBeHidden();
+    await expect(header.getByTestId("flock-updates")).toBeVisible();
+    // The content starts after the column.
+    const headerBox = (await header.boundingBox())!;
+    expect(Math.round(headerBox.x)).toBe(104);
+    // Hover tints a tab that isn't lit.
+    const journeys = column.locator("[data-flock-tab='journeys']");
+    await journeys.hover();
+    await expect(journeys).toHaveCSS("background-color", "rgb(238, 244, 234)");
+    // The menu button opens today's drawer; closing it puts focus back on it.
+    await menuButton.click();
+    const menu = page.getByRole("dialog", { name: "Kya & Co." });
+    await expect(menu).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(menuButton).toBeFocused();
+    // The + opens Add something.
+    await column.locator("[data-flock-add]").click();
+    await expect(page.getByRole("dialog", { name: "Add something" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    // A full-screen task keeps today's screen: no column (until CD5).
+    await page.goto("/flock/post/new");
+    await expect(page.getByTestId("post-to")).toBeVisible();
+    await expect(page.locator("nav.duo-rail-wide")).toHaveCount(0);
+    await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
+    await expect(html).not.toHaveClass(/(^|\s)duo-wide(\s|$)/);
+    await context.close();
+  });
+}
+
+// Under 1024px on a desktop, a phone, and the Duo: no wide column on screen
+// and no column menu button in the page (CD2 changes nothing there).
+for (const size of ["phone", "duo"] as const) {
+  test(`as an admin, ${size}: no left column, the header keeps its menu tile`, async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true, size });
+    await page.goto("/flock/library");
+    await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
+    await expect(page.locator("nav.duo-rail-wide:visible")).toHaveCount(0);
+    await expect(page.getByTestId("flock-column-menu-button")).toHaveCount(0);
+    await expect(page.locator("html")).not.toHaveAttribute("data-duo-rail", "left");
+    await expect(page.locator("header").first().getByTestId("flock-menu-button")).toBeVisible();
+    await context.close();
+  });
+}
+
+test("the desktop rule never matches a phone or the Duo (touch)", async ({ browser, baseURL }) => {
+  for (const size of ["phone", "duo"] as const) {
+    const { context, page } = await open(browser, baseURL!, { admin: true, size });
+    await page.goto("/flock/library");
+    await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
+    expect(await desktopRule(page), size).toEqual([false, false]);
+    await context.close();
+  }
 });
 
 test.describe("journeys: start a journey (admin, phone)", () => {
@@ -2093,6 +2203,91 @@ test("everyone else: every /flock URL sends them Home and no Community code load
     expect(calls, `${size}: Community calls made`).toEqual([]);
     await context.close();
   }
+});
+
+test.describe("share a moment with the community (CR10, care side)", () => {
+  const MOMENT = "00000000-0000-4000-8000-00000000d1aa";
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+
+  test("an admin with a shown bird: the switch, off by default; the vet card; on, the saved moment posts to Flock talk", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: true });
+    state.shown.set(ECHO_ID, true);
+    const inserts: string[] = [];
+    await context.route(`${MOCK}/rest/v1/moments**`, async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      inserts.push(route.request().postData() ?? "");
+      return route.fulfill({ status: 201, contentType: "application/json", headers: cors, body: JSON.stringify({ id: MOMENT }) });
+    });
+    const shares: string[] = [];
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!body.includes("momentId")) return route.continue();
+      shares.push(body);
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { postId: "p1", status: "live" } }) });
+    });
+    await page.goto(`/birds/${ECHO_ID}/moments`);
+    await page.getByRole("button", { name: "Add a milestone" }).click();
+    const box = page.getByTestId("moment-share");
+    const sw = page.getByTestId("moment-share-switch");
+    await expect(box).toContainText("Also share with the community");
+    await expect(box).toContainText("Posts to the community Feed");
+    await expect(sw).toHaveAttribute("aria-checked", "false");
+
+    // Off: the moment saves exactly as before and nothing is shared.
+    await page.locator("#milestone-title").fill("New rope perch");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Milestone added.")).toBeVisible();
+    expect(inserts).toHaveLength(1);
+    expect(shares).toHaveLength(0);
+
+    // On, with words the vet nudge knows: the card first, then "Post anyway".
+    await page.getByRole("button", { name: "Add a milestone" }).click();
+    await sw.click();
+    await expect(sw).toHaveAttribute("aria-checked", "true");
+    await page.locator("#milestone-title").fill("Fluffed up all day");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByTestId("vet-nudge")).toBeVisible();
+    expect(inserts).toHaveLength(1);
+    await page.getByTestId("post-anyway").click();
+    await expect(page.getByText("Shared with the community.")).toBeVisible();
+    expect(inserts).toHaveLength(2);
+    expect(shares).toHaveLength(1);
+    expect(shares[0]).toContain(MOMENT);
+    expect(shares[0]).toMatch(/Echo(?:'|\\u0027|\\x27)s Fluffed up all day/);
+
+    // A failed share leaves the moment saved and says so.
+    await context.unroute("**/_serverFn/**");
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!body.includes("momentId")) return route.continue();
+      return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "nope" }) });
+    });
+    await page.getByRole("button", { name: "Add a milestone" }).click();
+    await sw.click();
+    await page.locator("#milestone-title").fill("First flight");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Your moment is saved. We couldn't share it with the community.")).toBeVisible();
+    expect(inserts).toHaveLength(3);
+    await context.close();
+  });
+
+  test("everyone else: the sheet is unchanged, and no Community code or call", async ({ browser, baseURL }) => {
+    const { context, page, flockChunks } = await open(browser, baseURL!, { admin: false });
+    const calls: string[] = [];
+    context.on("request", (r) => {
+      const m = r.url().match(/\/rpc\/((?:flock|journey)_\w+)/);
+      if (m && m[1] !== "flock_enabled") calls.push(m[1]);
+      if (/\/rest\/v1\/flock_|MomentShareSwitch/.test(r.url())) calls.push(r.url());
+    });
+    await page.goto(`/birds/${ECHO_ID}/moments`);
+    await page.getByRole("button", { name: "Add a milestone" }).click();
+    await expect(page.locator("#milestone-title")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+    await expect(page.getByTestId("moment-share")).toHaveCount(0);
+    expect(flockChunks, "Community code downloaded").toEqual([]);
+    expect(calls, "Community calls made").toEqual([]);
+    await context.close();
+  });
 });
 
 test.describe("posts, comments and reactions (admin, phone)", () => {
@@ -3572,6 +3767,310 @@ test.describe("share cards (admin, phone)", () => {
     await context.close();
   });
 
+  test("in the iOS app before 1.3.0 (no photo permission, so no Save Image), only Share shows; 1.3.0 shows both", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a5";
+    for (const hasMedia of [false, true]) {
+      const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+      await context.addInitScript((media: boolean) => {
+        const w = window as unknown as { __shared: unknown[]; Capacitor?: unknown };
+        w.__shared = [];
+        Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KyaApp" });
+        Object.defineProperty(navigator, "canShare", { value: (d: ShareData) => !!d.files?.length });
+        Object.defineProperty(navigator, "share", { value: async (d: ShareData) => { w.__shared.push(Object.keys(d)); } });
+        // Only what the share card reads: platform and which plugins this build has.
+        // @capacitor/core fills these in on window.Capacitor when it loads, so the stub ignores writes to them.
+        const fixed: Record<string, unknown> = { isNativePlatform: () => true, getPlatform: () => "ios", isPluginAvailable: (n: string) => media && n === "Media" };
+        const cap = {};
+        for (const [k, v] of Object.entries(fixed)) Object.defineProperty(cap, k, { get: () => v, set: () => {}, enumerable: true });
+        Object.defineProperty(window, "Capacitor", { get: () => cap, set: () => {}, configurable: true });
+      }, hasMedia);
+      await page.goto(`/flock/journeys/${id}/card?kind=moment&u=00000000-0000-4000-8000-000000009001`);
+      await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+      await expect(page.getByTestId("card-share")).toHaveText("Share");
+      if (!hasMedia) {
+        await expect(page.getByTestId("card-save")).toHaveCount(0);
+        await expect(page.getByTestId("card-hint")).toHaveCount(0);
+        await page.getByTestId("card-share").click();
+        await expect.poll(() => page.evaluate(() => (window as unknown as { __shared: string[][] }).__shared)).toEqual([["files"]]);
+      } else {
+        await expect(page.getByTestId("card-save")).toHaveText("Save to Photos");
+      }
+      await context.close();
+    }
+  });
+
+  // Share card customization, PR 1: change the card's picture.
+  const MOMENT = "00000000-0000-4000-8000-000000009001";
+  const mediaItems = () => [
+    { key: "journal:j-new", kind: "photo", source: "journal", at: "2026-11-28T10:00:00Z", thumb: svgPhoto(300, 300), skill: null },
+    { key: `journey:${MOMENT}`, kind: "clip", source: "journey", at: "2026-11-27T10:00:00Z", thumb: svgPhoto(270, 480), skill: "Step up" },
+    { key: "care_plan:clip_step_up_path", kind: "clip", source: "care_plan", at: "2026-08-01T10:00:00Z", thumb: null, skill: null },
+    { key: "profile:photo", kind: "photo", source: "profile", at: "2025-01-01T10:00:00Z", thumb: svgPhoto(300, 300), skill: null },
+  ];
+  const mockCardMedia = async (context: BrowserContext, items: () => unknown[], stills: string[]) => {
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!body.includes("shareCardBirdId")) return route.fallback();
+      if (body.includes("shareCardItem")) {
+        stills.push(/(journey|journal|care_plan|profile|moment|anchor|attachment):[A-Za-z0-9_-]+/.exec(body)?.[0] ?? "?");
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { url: PNG } }) });
+      }
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: items() }) });
+    });
+  };
+
+  test("change the picture: starts with the big moment's own clip, picks from the record or the camera roll", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a6";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    const stills: string[] = [];
+    await mockCardMedia(context, mediaItems, stills);
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    const row = page.getByTestId("card-image-row");
+    // The moment's own clip, although a journal photo is newer.
+    await expect(row).toContainText("Echo's clip");
+    await expect(row).toContainText("Step up ·");
+    await expect.poll(() => stills).toEqual([`journey:${MOMENT}`]);
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    // The sheet: newest first, labels, the camera roll.
+    await page.getByTestId("card-image-change").click();
+    const sheet = page.getByTestId("card-image-sheet");
+    await expect(page.getByRole("dialog")).toContainText("Choose a photo or clip");
+    await expect(sheet).toContainText("Echo's photos and clips, newest first");
+    await expect(page.getByTestId("card-image-item")).toHaveCount(4);
+    await expect(page.getByTestId("card-image-item").first()).toHaveAttribute("data-key", "journal:j-new");
+    for (const label of ["Journal", "Care plan", "Profile"]) await expect(sheet.getByText(label, { exact: true })).toBeVisible();
+    await expect(page.getByTestId("card-image-item").nth(1)).toHaveAttribute("aria-pressed", "true");
+    await page.locator('[data-key="journal:j-new"]').click();
+    await expect(sheet).toHaveCount(0);
+    await expect(row).toContainText("Echo's photo");
+    await expect(row).toContainText("Journal ·");
+    await expect.poll(() => stills).toEqual([`journey:${MOMENT}`, "journal:j-new"]);
+    // The camera roll: the file stays on the phone (no server call for it).
+    await page.getByTestId("card-image-change").click();
+    await page.getByTestId("card-image-file").setInputFiles({ name: "kiwi.png", mimeType: "image/png", buffer: Buffer.from(PNG.split(",")[1], "base64") });
+    await expect(row).toContainText("Camera roll");
+    expect(stills).toHaveLength(2);
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    await context.close();
+  });
+
+  test("adjust framing: drag and zoom, Post and Story each keep their own, Reset, and a new picture starts fresh", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a8";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    const stills: string[] = [];
+    // A 1200x800 still, so there's room to move it.
+    const wide = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="100%" height="100%" fill="#5a8c7a"/><circle cx="300" cy="400" r="120" fill="#f2c94c"/></svg>')}`;
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!body.includes("shareCardBirdId")) return route.fallback();
+      if (body.includes("shareCardItem")) { stills.push("x"); return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { url: wide } }) }); }
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: mediaItems() }) });
+    });
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    const preview = page.getByTestId("card-preview");
+    await expect(preview).toHaveAttribute("src", /^blob:/);
+    const first = await preview.getAttribute("src");
+    await expect(page.getByTestId("card-framing-open")).toContainText("Move and zoom so Echo isn't cut off");
+    await page.getByTestId("card-framing-open").click();
+    const screen = page.getByTestId("card-framing");
+    await expect(screen).toContainText("Adjust framing");
+    await expect(screen).toContainText("Drag to move, pinch to zoom");
+    const frameEl = page.getByTestId("framing-frame");
+    await expect(frameEl).toHaveAttribute("data-zoom", "1.00");
+    // Zoom with the slider, then drag left: the picture moves right of centre's view.
+    await page.getByTestId("framing-zoom").fill("2");
+    await expect(frameEl).toHaveAttribute("data-zoom", "2.00");
+    const box = (await frameEl.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2, { steps: 6 });
+    await page.mouse.up();
+    const x = Number(await frameEl.getAttribute("data-x"));
+    expect(x).toBeGreaterThan(0);
+    // Story has its own framing, untouched.
+    await page.getByTestId("framing-size-story").click();
+    await expect(frameEl).toHaveAttribute("data-zoom", "1.00");
+    await page.getByTestId("framing-size-post").click();
+    await expect(frameEl).toHaveAttribute("data-zoom", "2.00");
+    // Done: back to the card, redrawn with the new framing.
+    await page.getByTestId("framing-done").click();
+    await expect(screen).toHaveCount(0);
+    await expect(page.getByTestId("share-card")).toHaveAttribute("data-size", "post");
+    await expect.poll(() => preview.getAttribute("src")).not.toBe(first);
+    // Reset puts the default back.
+    await page.getByTestId("card-framing-open").click();
+    await page.getByTestId("framing-reset").click();
+    await expect(frameEl).toHaveAttribute("data-zoom", "1.00");
+    await expect(frameEl).toHaveAttribute("data-y", "-0.30");
+    await page.getByTestId("framing-zoom").fill("3");
+    await page.getByTestId("framing-done").click();
+    // A different picture starts with the default framing again.
+    await page.getByTestId("card-image-change").click();
+    await page.locator('[data-key="profile:photo"]').click();
+    await page.getByTestId("card-framing-open").click();
+    await expect(frameEl).toHaveAttribute("data-zoom", "1.00");
+    await context.close();
+  });
+
+  // Share card customization, PR 4: edit the card's words.
+  test("edit the card's words: up to 60 characters, an empty field shows the card's own title, Reset", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074ab";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    await mockCardMedia(context, mediaItems, []);
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    const preview = page.getByTestId("card-preview");
+    const input = page.getByTestId("card-title-input");
+    // The field starts with the card's own words, and there's nothing to reset.
+    await expect(page.getByTestId("card-words")).toContainText("Card title");
+    await expect(input).toHaveValue("A big moment for Echo!");
+    await expect(preview).toHaveAttribute("alt", "A big moment for Echo!");
+    await expect(page.getByTestId("card-title-reset")).toHaveCount(0);
+    await expect(page.getByTestId("card-title-count")).toHaveText("22 of 60");
+    // Their own words go on the card.
+    const first = await preview.getAttribute("src");
+    await input.fill("Echo finally stepped up for Dad!");
+    await expect(preview).toHaveAttribute("alt", "Echo finally stepped up for Dad!");
+    await expect.poll(() => preview.getAttribute("src")).not.toBe(first);
+    await expect(page.getByTestId("card-title-count")).toHaveText("32 of 60");
+    // The bird's-name switch changes only the card's own title, never theirs.
+    await page.getByTestId("card-show-bird").getByRole("switch").click();
+    await expect(input).toHaveValue("Echo finally stepped up for Dad!");
+    await page.getByTestId("card-show-bird").getByRole("switch").click();
+    // 60 at most, and one very long word still draws.
+    await input.fill("x".repeat(75));
+    await expect(input).toHaveValue("x".repeat(60));
+    await expect(page.getByTestId("card-title-count")).toHaveText("60 of 60");
+    await expect(preview).toHaveAttribute("alt", "x".repeat(60));
+    // Cleared: the card shows its own title again; Reset fills the field back in.
+    await input.fill("");
+    await expect(preview).toHaveAttribute("alt", "A big moment for Echo!");
+    await page.getByTestId("card-title-reset").click();
+    await expect(input).toHaveValue("A big moment for Echo!");
+    await expect(page.getByTestId("card-title-reset")).toHaveCount(0);
+    // Story size keeps the same words.
+    await input.fill("Step up day");
+    await page.getByTestId("card-size-story").click();
+    await expect(preview).toHaveAttribute("alt", "Step up day");
+    await context.close();
+  });
+
+  test("save as a video @video: a camera-roll clip and a clip from the record make MP4s with the card around them", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a9";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    const clipBytes = readFileSync("e2e/fixtures/card-clip.mp4");
+    let clipAsks = 0;
+    // Like Cloudflare: answers byte ranges (206), with CORS.
+    await context.route("https://videodelivery.net/test-token/downloads/default.mp4", (route) => {
+      const cors = { "access-control-allow-origin": "*", "access-control-expose-headers": "content-range, content-length, accept-ranges", "accept-ranges": "bytes" };
+      const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers()["range"] ?? "");
+      if (!range) return route.fulfill({ status: 200, contentType: "video/mp4", body: clipBytes, headers: cors });
+      const start = Number(range[1]);
+      const end = range[2] ? Math.min(Number(range[2]), clipBytes.length - 1) : clipBytes.length - 1;
+      return route.fulfill({ status: 206, contentType: "video/mp4", body: clipBytes.subarray(start, end + 1),
+        headers: { ...cors, "content-range": `bytes ${start}-${end}/${clipBytes.length}` } });
+    });
+    await context.route("**/_serverFn/**", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (!body.includes("shareCardBirdId")) return route.fallback();
+      if (body.includes("shareCardClip")) {
+        clipAsks++;
+        const result = clipAsks === 1 ? { status: "preparing", percent: 40 } : { status: "ready", url: "https://videodelivery.net/test-token/downloads/default.mp4" };
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result }) });
+      }
+      if (body.includes("shareCardItem")) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { url: PNG } }) });
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: mediaItems() }) });
+    });
+    // Catch what goes to the share sheet (WebKit here acts like an iPhone, so Save opens it).
+    await context.addInitScript(() => {
+      const w = window as unknown as { __shared: { name: string; type: string; size: number; head: string }[] };
+      w.__shared = [];
+      Object.defineProperty(navigator, "canShare", { value: (d: ShareData) => !!d.files?.length });
+      Object.defineProperty(navigator, "share", {
+        value: async (d: ShareData) => {
+          for (const f of d.files ?? []) {
+            const head = new TextDecoder().decode(new Uint8Array(await f.slice(4, 8).arrayBuffer()));
+            w.__shared.push({ name: f.name, type: f.type, size: f.size, head });
+          }
+        },
+      });
+    });
+    const shared = () => page.evaluate(() => (window as unknown as { __shared: { name: string; type: string; size: number; head: string }[] }).__shared);
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    const canEncode = await page.evaluate(async () => typeof VideoEncoder !== "undefined"
+      && (await VideoEncoder.isConfigSupported({ codec: "avc1.42001f", width: 540, height: 960, bitrate: 1e6, framerate: 30 })).supported === true);
+    test.skip(!canEncode, "This browser can't encode H.264 (WebCodecs), so a phone like it would save the card as a picture.");
+
+    // The moment's own clip: Video is on, Cloudflare's MP4 is "preparing" first, then ready.
+    await expect(page.getByTestId("card-format")).toBeVisible();
+    await expect(page.getByTestId("card-format-video")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("card-video-limit")).toHaveText("Videos use up to 30 seconds of the clip.", { timeout: 15_000 });
+    expect(clipAsks).toBeGreaterThanOrEqual(2);
+    await expect(page.getByTestId("card-video-badge")).toContainText("▶ 0:03");
+    await page.getByTestId("card-save").click();
+    await expect(page.getByTestId("card-video-making")).toBeVisible();
+    await expect.poll(shared, { timeout: 60_000 }).toHaveLength(1);
+    const [mp4] = await shared();
+    expect(mp4).toMatchObject({ name: "echo-step-up-post.mp4", type: "video/mp4", head: "ftyp" });
+    expect(mp4.size).toBeGreaterThan(20_000);
+    await expect(page.getByTestId("card-video-ready")).toHaveText("Your video is ready.");
+    // A second tap hands over the same video at once (no new export).
+    await page.getByTestId("card-share").click();
+    await expect.poll(shared).toHaveLength(2);
+    await expect(page.getByTestId("card-video-making")).toHaveCount(0);
+
+    // Picture still works for a clip.
+    await page.getByTestId("card-format-picture").click();
+    await page.getByTestId("card-save").click();
+    await expect.poll(shared).toHaveLength(3);
+    expect((await shared())[2]).toMatchObject({ name: "echo-step-up-post.png", type: "image/png" });
+
+    // A camera-roll clip, Story size, sound switch off.
+    await page.getByTestId("card-image-change").click();
+    await page.getByTestId("card-image-file").setInputFiles("e2e/fixtures/card-clip.mp4");
+    await expect(page.getByTestId("card-image-row")).toContainText("Camera roll");
+    await page.getByTestId("card-size-story").click();
+    await expect(page.getByTestId("card-format-video")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("card-video-limit")).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId("card-share").click();
+    await expect.poll(shared, { timeout: 60_000 }).toHaveLength(4);
+    expect((await shared())[3]).toMatchObject({ name: "echo-step-up-story.mp4", type: "video/mp4", head: "ftyp" });
+    await context.close();
+  });
+
+  test("save as a video: a phone that can't make video shows no Video option and saves a picture", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074aa";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } });
+    await context.addInitScript(() => {
+      const VE = (window as unknown as { VideoEncoder?: { isConfigSupported: unknown } }).VideoEncoder;
+      if (VE) VE.isConfigSupported = async () => ({ supported: false });
+    });
+    await mockCardMedia(context, mediaItems, []);
+    await page.goto(`/flock/journeys/${id}/card?kind=moment&u=${MOMENT}`);
+    await expect(page.getByTestId("card-image-row")).toContainText("Echo's clip");
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    await expect(page.getByTestId("card-format")).toHaveCount(0);
+    const download = page.waitForEvent("download");
+    await page.getByTestId("card-save").click();
+    expect((await download).suggestedFilename()).toBe("echo-step-up-post.png");
+    await context.close();
+  });
+
+  test("change the picture: a bird with nothing yet keeps the profile photo and offers the camera roll", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a7";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Echo", slug: "spin", done: 5, status: "finished" }] } });
+    const stills: string[] = [];
+    await mockCardMedia(context, () => [], stills);
+    await page.goto(`/flock/journeys/${id}/card?kind=finished`);
+    await expect(page.getByTestId("card-preview")).toHaveAttribute("src", /^blob:/);
+    await expect(page.getByTestId("card-image-row")).toContainText("Echo's photo");
+    await page.getByTestId("card-image-change").click();
+    await expect(page.getByTestId("card-image-empty")).toHaveText("No photos or clips for Echo yet. Choose one from your camera roll.");
+    await expect(page.getByTestId("card-image-roll")).toBeVisible();
+    expect(stills).toEqual([]);
+    await context.close();
+  });
+
   test("a finished journey: the card from the journey page", async ({ browser, baseURL }) => {
     const id = "00000000-0000-4000-8000-0000000074a2";
     const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Willow", slug: "spin", done: 5, status: "finished" }] } });
@@ -3668,6 +4167,9 @@ async function mockLibrary(context: BrowserContext, rows: Record<string, any>[] 
       series_title: se?.title ?? null, series_cover_path: se?.cover_path ?? null, series_sort_order: se?.sort_order ?? null,
       series_first_chapter_cover_path: firstChapter?.cover_path ?? null, series_first_episode_id: eps[0]?.id ?? null,
       series_first_episode_cover_path: eps[0]?.cover_path ?? null, series_first_episode_has_video: !!eps[0]?.video_ref,
+      series_cover_focus_x: se?.cover_focus_x ?? null, series_cover_focus_y: se?.cover_focus_y ?? null,
+      series_first_chapter_cover_focus_x: firstChapter?.cover_focus_x ?? null, series_first_chapter_cover_focus_y: firstChapter?.cover_focus_y ?? null,
+      series_first_episode_cover_focus_x: eps[0]?.cover_focus_x ?? null, series_first_episode_cover_focus_y: eps[0]?.cover_focus_y ?? null,
       chapter_title: chapterRows.find((c) => c.id === r.chapter_id)?.title ?? null,
     };
   };
@@ -4081,6 +4583,59 @@ test.describe("the library (admin, phone)", () => {
     // Back to the default: saved as "no choice".
     await frame.getByTestId("video-frame-reset").click();
     await expect(frame.getByTestId("video-frame-time")).toHaveText("At 0:03");
+    await context.close();
+  });
+
+  /** Where a cover's focus point lands in its frame, as fractions of the
+   *  frame's width and height (0.5, 0.5 = the middle), from the photo's real
+   *  size, the frame's size and the object-position the page applied. */
+  const focusLanding = (img: ReturnType<Page["locator"]>) => img.evaluate((el: HTMLImageElement) => {
+    const [fx, fy] = (el.dataset.focus ?? "50,50").split(",").map(Number);
+    const r = el.getBoundingClientRect();
+    const scale = Math.max(r.width / el.naturalWidth, r.height / el.naturalHeight);
+    const sw = el.naturalWidth * scale, sh = el.naturalHeight * scale;
+    const [px, py] = getComputedStyle(el).objectPosition.split(" ").map((v) => parseFloat(v) / 100);
+    return { x: (px * (r.width - sw) + (fx / 100) * sw) / r.width, y: (py * (r.height - sh) + (fy / 100) * sh) / r.height };
+  });
+
+  test("cover focus: tap the photo to choose what stays in view; members see it in every crop", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true });
+    const SERIES = "00000000-0000-4000-8000-0000000099b1";
+    const lib = await mockLibrary(context, [
+      { id: "00000000-0000-4000-8000-0000000099a1", title: "Kya's fear of the dark", summary: "Night light.", resource_type: "guide", topics: ["training"],
+        series_id: SERIES, episode_number: 1, status: "published", published_at: "2026-11-22T12:00:00Z" },
+    ], { series: [{ id: SERIES, title: "Kya's journey", sort_order: 1, cover_path: "covers/00000000-0000-4000-8000-00000000c0f1.jpg", cover_focus_x: 50, cover_focus_y: 40 }] });
+    // Members: the chosen spot sits in the middle of the Library's short, wide
+    // tile (plain CSS would leave it at 40% of the frame), and of the series header.
+    await page.goto("/flock/library");
+    const tile = page.getByTestId("series-picture");
+    await expect(tile).toHaveAttribute("data-focus", "50,40");
+    // The photo fills its frame exactly (it used to render at its own height
+    // and be clipped in the middle, so no focus point could move it).
+    const fit = await tile.evaluate((el) => ({ img: el.getBoundingClientRect().height, frame: el.parentElement!.getBoundingClientRect().height }));
+    expect(Math.abs(fit.img - fit.frame)).toBeLessThan(1);
+    await expect.poll(async () => Math.round((await focusLanding(tile)).y * 100)).toBe(50);
+    await page.locator("[data-series]").click();
+    await expect.poll(async () => Math.round((await focusLanding(page.getByTestId("series-hero"))).y * 100)).toBe(50);
+    // Admin: the picker shows the saved point; a tap moves it, and the previews follow.
+    await page.goto(`/admin/library/series/${SERIES}`);
+    const focus = page.getByTestId("series-focus");
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "50,40");
+    await focus.getByTestId("series-focus-photo").scrollIntoViewIfNeeded();
+    const box = (await focus.getByTestId("series-focus-photo").boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.75);
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "25,75");
+    // Low in the photo: the preview tile shows as low as it can go, never past the photo's edge.
+    await expect(focus.getByTestId("series-focus-preview")).toHaveCSS("object-position", "50% 100%");
+    // Arrow keys nudge it too.
+    await focus.getByTestId("series-focus-photo").focus();
+    await page.keyboard.press("ArrowUp");
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "25,70");
+    await page.getByRole("button", { name: "Save series" }).click();
+    await expect.poll(() => lib.writes.find((w) => w.url.includes("library_series") && w.method === "PATCH")?.body).toMatchObject({ cover_focus_x: 25, cover_focus_y: 70 });
+    // Back to the middle clears it.
+    await focus.getByTestId("series-focus-reset").click();
+    await expect(focus.getByTestId("series-focus-photo")).toHaveAttribute("data-focus", "50,50");
     await context.close();
   });
 

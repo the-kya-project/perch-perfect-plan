@@ -1,6 +1,6 @@
 # The Flock: payments plan
 
-Status: **plan of record, for Brittany's review.** Nothing in code, settings, App Store Connect, Stripe or the database was changed to write it.
+Status: **plan of record, for Brittany's review.** Nothing in code, settings, App Store Connect, Stripe or the database was changed to write it. **Since Nov 30, 2026 billing is trial-first (the next section), which replaces the "free now, bill later" parts below.**
 
 **There is no opening date (decided Nov 21, 2026).** Brittany opens the Flock when the waitlist is full and everything in `docs/BACKLOG.md` is done, and she'll say when. When she decides, she also sets **the free season's length** and **the payments timeline**. Until then, nothing in code, copy, docs or the backlog names an opening date, a code-freeze date, a free-season end or a payments date. This plan describes the order of things relative to those three moments:
 
@@ -11,6 +11,40 @@ Status: **plan of record, for Brittany's review.** Nothing in code, settings, Ap
 History, short: written Nov 17, 2026. Rewritten Nov 18 for the free-season decisions. Changed Nov 19: no founding deadline; the yearly plan offered from opening day; no automatic emails to members; app premium removed (#482); Kya's Crew priced. Changed Nov 21: the fixed opening, free-season and payments dates were removed. Earlier versions with those dates are in git history.
 
 ---
+
+## Trial-first billing (Nov 30, 2026): how billing works now
+
+**This replaces "free now, bill later"** (free-season rows tracked in the app, then a card step that converted members to Stripe before the season ended). Where the sections below say otherwise, this section wins. Built switched off (`BILLING_ENABLED`) and Stripe test mode only, backlog 1.24.
+
+**A member's path, in plain words:**
+
+1. **Signup.** They join the Flock (the join step, after the guidelines). The app creates a Stripe customer and a subscription for them straight away. It's **trialing**, and no card is asked for. They're in the Flock at once.
+2. **The trial.** Its length comes from the trial settings Brittany sets at opening (`public.billing_trial_settings`):
+   - during the opening free season, **rolling** (six months from the day each person joins, by default) or **fixed** (everyone's trial ends on one date);
+   - after the free season, a **standard trial** (14 days by default);
+   - Kya's Crew gets the season trial while `crew_in_season` is on (on; Brittany's final call at opening);
+   - founders get the same trial, on the $15 founding price;
+   - a rescue code gives a trial of the partner's length (6 months by default), on the regular Flock plan;
+   - a trial is never shorter than a gift or comp they already have.
+3. **Reminders.** 30 days before the trial ends (skipped for trials shorter than 30 days) and again 7 days before, a member with no card gets a reminder in the app (Membership and the top of the Feed) and an email, linking to the screen where they add a card.
+4. **Adding a card.** Any time during the trial: nothing is charged until the trial ends, then they're billed on their plan. A promotion code (regular Flock and Kya's Crew only, never founding) added at signup or during the trial applies once paid billing starts.
+5. **No card when the trial ends.** The subscription **pauses** (never cancels). They lose Flock access; their posts, journeys and profile stay saved, and the care app is untouched. A founder keeps the founding price while paused.
+6. **Coming back.** Adding a card resumes the same subscription and charges that day. No new signup.
+7. **Paid.** Renewals, failed payments (past due: access while Stripe retries; unpaid: none) and cancellation (access ends; a founder's price is forfeited) follow Stripe's status. Every failed payment on a founding membership emails Brittany.
+
+**Where it lives:** rules in `src/lib/billingTrials.ts`; signup, add-a-card, promotion codes and returning members in `src/lib/billing.functions.ts`; the webhook in `src/lib/billingWebhook.ts` (trial start, trial ending soon, card added, paused, resumed, canceled, payment failed); reminders in `src/lib/billingReminders.ts` and the daily hook `/api/public/hooks/trial-reminders` (job `billing-trial-reminders-daily`, 14:20 UTC); the database in `20261130150000_billing_trial_first.sql`.
+
+**What it retired:** free-season rows (`flock_join()` now answers `member` or `trial_needed`), the founding claim's own row, rescue rows on approval, the save-the-card checkout for the season's last 49 hours, the end-of-season founder release job (decision 16), and the "add your card" emails Brittany would send (decision 5 and section d's "Emails"). Gifts, comps and chapter leads are unchanged.
+
+**Opening now depends on billing:** with free-season rows gone, a new member's Flock access comes only from their Stripe trial, so billing has to be on (and live, a code change Brittany approves) before the Flock opens to members.
+
+**Changed decisions:** 5 (no card before or at opening: still true, but there are no card emails or release; trials pause), 16 (no grace week or release), pricing answer 7 (trials for everyone, Crew included while the switch is on; the trial is a Stripe trial with no card, not a row on our side), and section d's emails (the app sends the two reminders).
+
+**Decided by Brittany (Nov 30, 2026):**
+- **Kya's Crew in the opening trial:** the switch (`crew_in_season`) stays on. She makes the final call at opening.
+- **Stripe's built-in 7-day trial email:** off. The app's own 7-day reminder replaces it. (For reference, it lives at Stripe Dashboard → Settings → Billing → Subscriptions and emails → "Manage free trial messaging"; it can't be set through the API.)
+- **Founders whose trial ends with no card:** they keep the $15 price while paused and lose it only if they cancel.
+- The reminder email wording is still under her review (REVIEW_QUEUE).
 
 ## The decisions
 
@@ -166,7 +200,7 @@ Why this split:
   - after the end, "your free season ended" (regular) or "your founding spot was released" (founder).
   - The app's part is the lists: `/admin/members` and `/admin/founding` export, as CSV, who has a card on file and who doesn't (founders and everyone else separately), with first names and emails, so she can upload a list to Brevo and send. The card step's own screen shows "card on file, first charge on {date}" instead of a confirmation email.
   - **Stripe's own customer emails are turned off** (Stripe Dashboard → Settings → Customer emails), so Stripe doesn't email members either. Apple and Google send their own purchase receipts for app-store subscriptions; those can't be turned off.
-- **End of the free season:** a database job runs once, just after `free_season_ends_at`. For every founder without a subscription, it sets `released_at`. **It sends no email**; the "founding spot released" list appears in `/admin/founding` for Brittany to email. Free-season rows end on their own date. The job never releases a founder who has a subscription, even a `past_due` one.
+- **End of the free season:** a database job runs once, just after `free_season_ends_at` plus the 7 days' grace (backlog 1.21, Nov 29, 2026). For every founder without a subscription, it sets `released_at`. **It sends no email**; the "founding spot released" list appears in `/admin/founding` for Brittany to email. Free-season rows end on their own date. The job never releases a founder who has a subscription, even a `past_due` one.
 - **Founders who add a card and then cancel before the season ends:** the subscription ends at the trial end, and the price is forfeited then.
 - **Cancelling:** through the Stripe Customer Portal. **Turning off auto-renew is reversible until the period ends; the founding price is forfeited only when the subscription actually ends.**
 
@@ -273,7 +307,7 @@ Every PR follows the Flock safety rules: database changes are additive only (any
    - 6b. **Deleting a post keeps it hidden for 180 days** (legal draft D10): backlog 1.3.
    - 6c. **Removed content and reports deleted after 180 days** (legal draft D9): backlog 1.4.
    - 6d. **Kya's Crew** (backlog 1.15): `crew_monthly` / `crew_annual` (an `entitlements` check change, which needs Brittany's approval), counted by `is_flock_member()`, 25% giving, no trial (sponsored seats aren't tracked: Brittany, Nov 23, 2026); Stripe and App Store products.
-   - 6f. **14-day free trial** after the free season, for new subscribers only.
+   - 6f. **14-day free trial** after the free season, for new members only. **Card-free** (Brittany, Nov 29, 2026): a server-side row like the free-season one gives 14 days of access with no card or Apple purchase. Then the 1.23 reminder, grace week and pause apply. There is no Stripe or Apple trial. Copy: "Try it free for 14 days. No card needed." (`docs/flock/specs/app-billing-copy.md`).
    - 6g. **Cancel online** in Membership and billing.
    - 6h. **Yearly renewal reminder** list for Brittany to send (ask the lawyer whether a reminder sent by hand meets California's automatic renewal law).
 7. **iOS:** native plugin build (`@revenuecat/purchases-capacitor`, guarded by `nativePluginAvailable("Purchases")`), RevenueCat webhook and `syncMyPurchases`, the iOS paywall inside `/flock`, and account deletion and settings text for subscriptions. Ship the plugin build early enough that most people have it before payments go live.
@@ -315,7 +349,7 @@ Every PR follows the Flock safety rules: database changes are additive only (any
 | 13 | Giving share | **20% of every membership and gift, 25% for Kya's Crew, 40% of gifts on double-giving days.** |
 | 14 | Android | **Web-only payment for now.** Confirm Google Play's current US billing rules before anything paid appears in the Android app. |
 | 15 | App premium | **Removed (PR #482).** |
-| 16 | Missed card deadline (founders) | **No automatic grace;** you can restore a released founder by hand within 14 days of the free season's end. |
+| 16 | Missed card deadline (founders) | **7 days' grace with full access, then released** (changed Nov 29, 2026, backlog 1.21; it was no automatic grace). You can still restore a released founder by hand within 14 days of the free season's end, so 7 days remain after grace. |
 | 17 | Opening day | **Chosen by Brittany when the waitlist is full and the build list is done** (Nov 21). |
 | 18 | Founders' card flow | **No card before or at opening;** add a card in the month before the free season ends, or the spot is released. No closing date for claims. |
 | 19 | Yearly plan | **$25 a month billed annually ($300 a year) from opening day, alongside $30 month to month;** both billed from the free season's end. |

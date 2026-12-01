@@ -168,7 +168,7 @@ export function noteSaveError(err: unknown): void {
  *  Flock post to the bird's moments, backlog CR8). Its errors are messages our
  *  own code wrote, which noteSaveError ignores, so this records "server" for
  *  them; a request that never got an answer is still "network". */
-export function noteServerFnError(err: unknown, target: "flock_post_moment"): void {
+export function noteServerFnError(err: unknown, target: "flock_post_moment" | "flock_moment_share"): void {
   try {
     if (!recorder) return;
     const shape = classifySaveError(err);

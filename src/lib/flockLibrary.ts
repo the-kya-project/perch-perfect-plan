@@ -16,6 +16,7 @@ export {
   LIBRARY_VIDEO_MAX_BYTES, LIBRARY_VIDEO_MAX_SECONDS, type PublishProblem, type VideoFileProblem, type LibraryListItem,
   groupLibraryList, seriesSections, readingOrder, nextInSeries, firstPicture, byDisplayOrder, moveInOrder, nextSortOrder,
   thumbnailAt, thumbSeconds, clockTime, LIBRARY_THUMB_DEFAULT_SECONDS, type LibraryListEntry, type SeriesSection,
+  focusPosition, pic, firstPic, focusFromPoint, nudgeFocus, type LibraryPic,
 } from "@/lib/flockLibraryRules";
 import { moveInOrder as moveInOrderRule, nextSortOrder as nextSortOrderRule } from "@/lib/flockLibraryRules";
 export type { LibraryVideo } from "@/lib/libraryVideo.functions";
@@ -46,12 +47,18 @@ export type LibraryCard = {
   series_title?: string | null; series_cover_path?: string | null; series_sort_order?: number | null;
   series_first_chapter_cover_path?: string | null; series_first_episode_id?: string | null;
   series_first_episode_cover_path?: string | null; series_first_episode_has_video?: boolean;
+  /** Cover focus points, 0–100 across and down; null = the middle
+   *  (20261129160000_flock_library_cover_focus). */
+  cover_focus_x?: number | null; cover_focus_y?: number | null;
+  series_cover_focus_x?: number | null; series_cover_focus_y?: number | null;
+  series_first_chapter_cover_focus_x?: number | null; series_first_chapter_cover_focus_y?: number | null;
+  series_first_episode_cover_focus_x?: number | null; series_first_episode_cover_focus_y?: number | null;
 };
 
 /** A series record. */
-export type LibrarySeries = { id: string; title: string; summary: string; description: string; cover_path: string | null; sort_order: number };
+export type LibrarySeries = { id: string; title: string; summary: string; description: string; cover_path: string | null; sort_order: number; cover_focus_x: number | null; cover_focus_y: number | null };
 /** A chapter of a series. */
-export type LibraryChapter = { id: string; series_id: string; title: string; summary: string; cover_path: string | null; sort_order: number };
+export type LibraryChapter = { id: string; series_id: string; title: string; summary: string; cover_path: string | null; sort_order: number; cover_focus_x: number | null; cover_focus_y: number | null };
 /** A series page: the series, its chapters (readers get only those with a
  *  published episode), and its published episodes. */
 export type LibrarySeriesDetail = { series: LibrarySeries; chapters: LibraryChapter[]; episodes: LibraryCard[] };
@@ -64,6 +71,7 @@ export type LibraryResource = {
   published_at: string | null; updated_at: string | null;
   has_video: boolean; series_name: string | null; episode_number: number | null;
   series_id: string | null; chapter_id: string | null; chapter_title: string | null;
+  cover_focus_x: number | null; cover_focus_y: number | null;
 };
 
 /** What the admin editor holds; also previewed with the member view. */
@@ -102,13 +110,16 @@ const cleanCard = (r: any): LibraryCard => ({
   series_sort_order: Number.isInteger(r.series_sort_order) ? r.series_sort_order : null,
   series_first_episode_has_video: r.series_first_episode_has_video === true,
 });
+const focus = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const cleanSeries = (r: any): LibrarySeries => ({
   id: r.id, title: r.title ?? "", summary: r.summary ?? "", description: r.description ?? "",
   cover_path: r.cover_path ?? null, sort_order: Number.isInteger(r.sort_order) ? r.sort_order : 0,
+  cover_focus_x: focus(r.cover_focus_x), cover_focus_y: focus(r.cover_focus_y),
 });
 const cleanChapter = (r: any, seriesId: string): LibraryChapter => ({
   id: r.id, series_id: r.series_id ?? seriesId, title: r.title ?? "", summary: r.summary ?? "",
   cover_path: r.cover_path ?? null, sort_order: Number.isInteger(r.sort_order) ? r.sort_order : 0,
+  cover_focus_x: focus(r.cover_focus_x), cover_focus_y: focus(r.cover_focus_y),
 });
 
 // ---- Members ----------------------------------------------------------------
@@ -215,6 +226,7 @@ export function useLibraryResource(id: string) {
       return {
         ...row, body: row.body ?? "", has_video, series_name, episode_number, resource_type, topics, species,
         series_id: series_id ?? null, chapter_id: chapter_id ?? null, chapter_title: (row as any).chapter_title ?? null,
+        cover_focus_x: focus((row as any).cover_focus_x), cover_focus_y: focus((row as any).cover_focus_y),
       };
     },
   });
@@ -250,7 +262,7 @@ export function saveTicks(id: string, ticks: number[]): void {
 
 // ---- Admin --------------------------------------------------------------------------
 
-const ADMIN_COLUMNS = "id, title, summary, body, resource_type, topics, species, cover_path, external_url, attachment_path, status, vet_reviewed, vet_reviewer, vet_reviewed_on, published_at, updated_at, video_ref, series_name, episode_number, series_id, chapter_id, video_thumb_seconds";
+const ADMIN_COLUMNS = "id, title, summary, body, resource_type, topics, species, cover_path, external_url, attachment_path, status, vet_reviewed, vet_reviewer, vet_reviewed_on, published_at, updated_at, video_ref, series_name, episode_number, series_id, chapter_id, video_thumb_seconds, cover_focus_x, cover_focus_y";
 
 const toDraft = (r: any): ResourceDraft => ({
   ...r, summary: r.summary ?? "", body: r.body ?? "", resource_type: cleanType(r.resource_type),
@@ -258,6 +270,7 @@ const toDraft = (r: any): ResourceDraft => ({
   video_ref: r.video_ref ?? null, series_name: r.series_name ?? null, episode_number: Number.isInteger(r.episode_number) ? r.episode_number : null,
   series_id: r.series_id ?? null, chapter_id: r.chapter_id ?? null,
   video_thumb_seconds: r.video_thumb_seconds == null ? null : Number(r.video_thumb_seconds),
+  cover_focus_x: focus(r.cover_focus_x), cover_focus_y: focus(r.cover_focus_y),
 });
 
 export function emptyDraft(): ResourceDraft {
@@ -265,6 +278,7 @@ export function emptyDraft(): ResourceDraft {
     id: null, title: "", summary: "", body: "", resource_type: "guide", topics: [], species: [], cover_path: null, external_url: null,
     attachment_path: null, status: "draft", vet_reviewed: false, vet_reviewer: null, vet_reviewed_on: null, published_at: null, updated_at: null,
     video_ref: null, series_name: null, episode_number: null, series_id: null, chapter_id: null, video_thumb_seconds: null,
+    cover_focus_x: null, cover_focus_y: null,
   };
 }
 
@@ -297,7 +311,8 @@ export function useInvalidateLibrary() {
 export async function saveResource(d: ResourceDraft): Promise<string> {
   const row = {
     title: d.title.trim(), summary: d.summary.trim(), body: d.body, resource_type: d.resource_type, topics: d.topics, species: d.species,
-    cover_path: d.cover_path, external_url: d.external_url?.trim() || null, attachment_path: d.attachment_path, status: d.status,
+    cover_path: d.cover_path, external_url: d.external_url?.trim() || null,
+    cover_focus_x: d.cover_path ? d.cover_focus_x : null, cover_focus_y: d.cover_path ? d.cover_focus_y : null, attachment_path: d.attachment_path, status: d.status,
     vet_reviewed: d.vet_reviewed, vet_reviewer: d.vet_reviewer?.trim() || null, vet_reviewed_on: d.vet_reviewed_on || null,
     video_ref: d.video_ref, video_thumb_seconds: d.video_ref ? d.video_thumb_seconds : null,
     // The series record decides the series name (a trigger mirrors its title).
@@ -431,7 +446,7 @@ export function useAdminSeries(enabled: boolean) {
     enabled,
     queryFn: async (): Promise<AdminSeries[]> => {
       const rows = asArray<any>(must(await sb.from("library_series")
-        .select("id, title, summary, description, cover_path, sort_order, library_chapters(id, series_id, title, summary, cover_path, sort_order, created_at)")
+        .select("id, title, summary, description, cover_path, cover_focus_x, cover_focus_y, sort_order, library_chapters(id, series_id, title, summary, cover_path, cover_focus_x, cover_focus_y, sort_order, created_at)")
         .order("sort_order").order("created_at")));
       return rows.map((r) => ({
         ...cleanSeries(r),
@@ -443,12 +458,15 @@ export function useAdminSeries(enabled: boolean) {
   });
 }
 
-export type SeriesInput = { id: string | null; title: string; summary: string; description: string; cover_path: string | null; sort_order: number };
-export type ChapterInput = { id: string | null; series_id: string; title: string; summary: string; cover_path: string | null; sort_order: number };
+export type SeriesInput = { id: string | null; title: string; summary: string; description: string; cover_path: string | null; cover_focus_x: number | null; cover_focus_y: number | null; sort_order: number };
+export type ChapterInput = { id: string | null; series_id: string; title: string; summary: string; cover_path: string | null; cover_focus_x: number | null; cover_focus_y: number | null; sort_order: number };
 
 /** Create (no id) or update a series. Returns its id. */
 export async function saveSeries(d: SeriesInput): Promise<string> {
-  const row = { title: d.title.trim(), summary: d.summary.trim(), description: d.description.trim(), cover_path: d.cover_path, sort_order: d.sort_order };
+  const row = {
+    title: d.title.trim(), summary: d.summary.trim(), description: d.description.trim(), cover_path: d.cover_path, sort_order: d.sort_order,
+    cover_focus_x: d.cover_path ? d.cover_focus_x : null, cover_focus_y: d.cover_path ? d.cover_focus_y : null,
+  };
   if (d.id) { must(await sb.from("library_series").update(row).eq("id", d.id)); return d.id; }
   const created = asArray<{ id: string }>(must(await sb.from("library_series").insert(row).select("id")))[0];
   if (!created) throw new Error("not saved");
@@ -457,7 +475,10 @@ export async function saveSeries(d: SeriesInput): Promise<string> {
 
 /** Create (no id) or update a chapter. Returns its id. */
 export async function saveChapter(d: ChapterInput): Promise<string> {
-  const row = { title: d.title.trim(), summary: d.summary.trim(), cover_path: d.cover_path, sort_order: d.sort_order };
+  const row = {
+    title: d.title.trim(), summary: d.summary.trim(), cover_path: d.cover_path, sort_order: d.sort_order,
+    cover_focus_x: d.cover_path ? d.cover_focus_x : null, cover_focus_y: d.cover_path ? d.cover_focus_y : null,
+  };
   if (d.id) { must(await sb.from("library_chapters").update(row).eq("id", d.id)); return d.id; }
   const created = asArray<{ id: string }>(must(await sb.from("library_chapters").insert({ ...row, series_id: d.series_id }).select("id")))[0];
   if (!created) throw new Error("not saved");

@@ -22,24 +22,104 @@ Where these items came from, with the detail behind each: `docs/flock/opening-sc
 
 ## Ready to build
 
+**Community on desktop (CD1–CD9).**
+
+**First in the queue (Brittany, Nov 30, 2026).** CD1–CD9 come before everything else in this list, in order, one at a time. That includes 2.6–2.8 below: their "a run picks this even though its PR is open" notes now apply only after CD9 is done. When CD1–CD9 moved here, nothing in 2.6–2.8 was mid-build (2.6 is built and held for review; 2.7 and 2.8 have no code yet), so nothing was left unfinished.
+
+Spec: [`docs/desktop-audit/DESIGN_SPEC.md`](desktop-audit/DESIGN_SPEC.md) (approved by Brittany, Nov 30, 2026). Background: [`docs/desktop-audit/REPORT.md`](desktop-audit/REPORT.md). Approved mockups: [`docs/desktop-audit/mockups/`](desktop-audit/mockups/) (open the `.dc.html` files as HTML for exact colors, sizes and spacing). Build in this order, one PR per item. Match the mockups visually but build with the existing components and `K` tokens, never the mockup HTML.
+
+Rules for every CD item:
+- **Behind the Flock gate.** The desktop layout applies only on `/flock` paths while `flock_enabled()` is true. Free users, the care app, phones, the native apps, the iPhone Duo and iPads look and behave exactly as they do on `main` (a CD item never changes them; 2.8's iPad polish is its own held PR, and if it merges first, "as on `main`" includes it). Every PR shows screenshots at phone (iPhone 13), Duo (951×669, touch), 1024×768 and 1440×900, before and after, and has the "Free-user impact" section.
+- **Agents may merge** under the normal merge policy (CLAUDE.md, "When a run may merge its own PR"): it's invisible to current users.
+- **No placeholder content from the mockups:** nothing in [brackets], no sample bird names, no sample library items, no sample counts. Use real data or hide the element.
+- **No new backend.** If part of the spec needs backend work that isn't already built, leave that part out and say so in the PR (and in the review queue's "Decisions agents made"). Known case: the Feed's header search (there is no post search yet).
+- **New copy** goes in the review queue's "Copy that merged", before and after, as usual.
+- **The e2e Community check** (`e2e/flock.shell.ts`) gets 1440×900 and 1024×768 desktop sizes (mouse, no touch) in CD1, and each later item adds its own desktop assertions there.
+
+### CD3 The permanent sidebar at 1280px and wider
+- **Mockup:** `Sidebar.dc.html`
+- **Done means:** at 1280px+, a permanent 260px forest sidebar on the left replaces the column, the bottom bar, the menu tile and the drawer. Top to bottom: the wordmark with the bell (its badge from `flock_notifications_unread()`, hidden at zero), a gold full-width Add button (the same three options as today's +, as a popover or dialog), Community guidelines (outlined, "How we take care of each other"), Feed, the Spaces group with descriptions and badges, Journeys, your chapter (hidden with no chapter), Library, Events, a divider, MY BIRDS (Home, Sits), and the account row at the bottom (avatar, name, "Profile, membership, settings"). Badges come from the existing `flock_menu_counts()`, the same rules as the drawer. The active item uses lime-light (#d6ebc4) with forest text. Content moves over by the sidebar's width.
+- **Size:** M
+- **Depends on:** CD2
+- **Overnight alone:** yes
+- **Needs Brittany:** nothing (merge under the normal policy).
+
+### CD4 The Feed's desktop layout and right-hand column
+- **Mockup:** `Main.dc.html`
+- **Done means:** on desktop, the forest header band holds the page title, lined up with the content; the feed column is about 640px wide and overlaps the band; under the journey story circles, an "Ask a question, share what worked, or say hello" prompt opens New post. At 1280px+, a right-hand column with Today's idea (`flock_todays_idea()`), your chapter's next event, and your journeys, each card hidden when it has no real data (the "Get the app" card comes in CD9). The spaces (`?space=`) use the same layout. **Header search is left out**: there is no post search backend; say so in the PR.
+- **Size:** M
+- **Depends on:** CD3
+- **Overnight alone:** yes
+- **Needs Brittany:** nothing (merge under the normal policy).
+
+### CD5 Tasks and sheets as centered dialogs on desktop
+- **Mockup:** `NewPost.dc.html`
+- **Done means:** on desktop (1024px+, mouse), New post opens as a 600px centered dialog over the dimmed page, with Cancel, the title and Post inside its own forest header, and the same fields as today (post to, optional title, body, Add photos, attach a bird, the location note, the moments switch). Escape and Cancel close it, and focus returns to what opened it; a direct link to `/flock/post/new` still works. The same dialog treatment for Post an update, journey setup and the bottom sheets (Add something, Flag, Spaces). Phones, Duo and iPad keep today's full screens and sheets.
+- **Size:** L
+- **Depends on:** CD3
+- **Overnight alone:** yes
+- **Needs Brittany:** nothing (merge under the normal policy).
+
+### CD6 The Journeys grid page
+- **Mockup:** `Journeys.dc.html`
+- **Done means:** on desktop, the header with the description line and a lime "Start a journey" button; "Your journeys" at the top, two across, each with "Post an update"; below, a three-column grid of journey cards (cover, skill tag, "[Bird] is learning [skill]" from real data, member and species), with "Member journey" kept on member-supplied skills. The Following / Everyone switch uses the existing `journey_following` and `journey_feed` reads; if either can't serve the grid as designed, leave the switch out and note it in the PR. Free-account limits and the "Part of the Flock" sheet work as today.
+- **Size:** M
+- **Depends on:** CD3
+- **Overnight alone:** yes
+- **Needs Brittany:** nothing (merge under the normal policy).
+
+### CD7 The Library filter panel and grid
+- **Mockup:** `Library.dc.html`
+- **Done means:** on desktop, search moves into the header; the Filters sheet becomes a left-hand checkbox panel (multi-select type and subject, plus sort) using the app's existing `LIBRARY_SUBJECTS` and types, never the mockup's samples; the chosen filters show as removable tags above a three-column card grid. The same URL parameters and `flock_library_search_many` as today, so links and the phone's Filters sheet keep working.
+- **Size:** M
+- **Depends on:** CD3
+- **Overnight alone:** yes
+- **Needs Brittany:** nothing (merge under the normal policy).
+
+### CD8 The widened frame for every other Community screen
+- **Done means:** every other Community screen (post detail, comments, journey pages, member profiles, events, library items and series, places, pods, challenges, votes, settings and the rest) uses the same widened desktop frame and the sidebar or column, so nothing stays phone-width on desktop. Hover states on cards and nav items, visible focus rings, pointer cursors. A list in the PR of every screen checked at 1024 and 1440.
+- **Size:** L
+- **Depends on:** CD3
+- **Overnight alone:** yes
+- **Needs Brittany:** nothing (merge under the normal policy).
+
+### CD9 The "Get the app" card (desktop browsers only)
+- **Approved (Brittany, Nov 30, 2026):** decision 4 in `docs/desktop-audit/DESIGN_SPEC.md`. The card's job is getting desktop members to download the app for daily care; it never suggests the Community doesn't work in a browser.
+- **Done means:** a card titled exactly "Get the Kya & Co. app for daily care", body exactly "Weigh-ins, health checks, and reminders work best on your phone.", a QR code, and a "Not now" button. **Placement:** at 1280px and wider, the last card in the right-hand column (CD4); from 1024px to 1279px, one small card at the bottom of the Feed; never under 1024px. **Dismissal:** "Not now" hides it on that device for 30 days; after that it can come back once; a second "Not now" hides it on that device for good (local storage, wrapped so a blocked store just shows the card; the rule unit-tested). **Tracking:** the QR code links to `/get-app?utm_source=flock&utm_medium=desktop_card`. Shown only when `useAppSurface` says `desktop` (never `native`, `installed-web` or a phone browser). The QR code is generated in the app with `qrcode-generator`, the library `/get-app`'s own chooser page already uses (`src/lib/storeChooserPage.server.ts`), so there's no third-party request; if it's a server-only import today, load it lazily so it adds nothing to the bundle for non-admins. The card's wording is pre-approved, so it needs no review-queue entry as long as it matches exactly; any other new copy in CD9 still goes in `docs/REVIEW_QUEUE.md` ("Copy that merged").
+- **Size:** S
+- **Depends on:** CD1, CD4
+- **Overnight alone:** yes
+- **Needs Brittany:** nothing (merge under the normal policy, like CD1–CD8, as long as the card uses exactly the approved wording).
+
 **Community navigation redesign (CR1–CR14).**
 
 Spec: [`docs/specs/community-navigation-redesign.md`](specs/community-navigation-redesign.md). Approved mockups: [`docs/specs/mockups/community-redesign-mockups.html`](specs/mockups/community-redesign-mockups.html) (screens Final-01 to Final-11). Build in this order. Match the mockups visually but build with the existing components and `K` tokens, never the mockup HTML; names, counts and bracketed titles in them are samples. Each PR shows its screen next to the mockup. Everything is behind `flock_enabled()` (admins only) except CR10, which adds one switch to the care side's moment sheet under the shared-code rule. Every item lists its new copy in the review queue; CR11 and CR12 were replaced by the guidelines walk-through (#584, Done), and so is CR13 (#591, Done): Brittany chose flagging, built from the walk-through's mockups 04–06.
 
-### CR10 Share a moment with the community (care side)
-- **Mockup:** Final-09-Moment (the switch only; the sheet itself stays as it is)
-- **Done means:** the existing add-milestone sheet shows "Also share with the community" (off by default) only to an owner who can use the Flock, for a bird shown in the Flock, while the gate is on, and posts the moment to Flock talk; free accounts see and fetch nothing new (before/after screenshots as the free staging account; the free-user regression passing). Spec §8.
-- **Size:** M
-- **Depends on:** CR7
-- **Overnight alone:** yes
-- **Needs Brittany:** merge (it touches shared care code).
+**From "Later" (Brittany, Nov 30, 2026).** Build in this order, after CR14. 2.6 to 2.8 are held for Brittany's review, whatever the merge rules would allow; 2.9 may merge on its own when the merge rules pass.
 
-### CR14 Dutch for the redesign
-- **Done means:** every string added by CR1–CR10 has Dutch in `src/locales/nl.jsonc`, in the same voice as the Join screen's Dutch (#575). Placeholder guidelines copy waits for the final English.
-- **Size:** S
-- **Depends on:** CR1–CR10
+### 2.6 A dead session on an open screen goes to sign-in
+- **Done means:** when the session dies while a signed-in screen is open (the dashboard today empties its bird cards and stays put), the reader is sent to `/auth` with the path they were on kept, and lands back on it after signing in. Covered by a test that ends the session on an open screen.
+- **Size:** S–M
+- **Depends on:** none
 - **Overnight alone:** yes
-- **Needs Brittany:** a native speaker's read; merge on her OK.
+- **Needs Brittany:** her review before merge (it changes what current users see). Held for her.
+
+### 2.7 Vet summary PDF that works in the native apps
+- **Done means:** the vet summary's export button works in the iPhone and Android apps, using the react-pdf version from commit `43fd077` (`src/lib/vetSummaryPdf.tsx` and its part of `birds/$birdId.vet-summary.tsx`; `@react-pdf/renderer`), brought up to date with today's vet summary, so the button is no longer hidden there. The commit is still fetchable by its branch's last commit, without restoring the branch: `git fetch origin 638ac057448b3ba0901ec8ee00d7a59e4ea526e3` (checked Nov 30, 2026). Take only the PDF parts; the rest of that commit is old work. The PDF loads only when someone exports, never in the main bundle.
+- **Size:** M
+- **Depends on:** none
+- **Overnight alone:** yes
+- **Needs Brittany:** her review before merge (a care-app screen), and a check on a real phone. Held for her.
+- **Package approved (Brittany, Nov 30, 2026, [on #623](https://github.com/the-kya-project/perch-perfect-plan/pull/623#issuecomment-7278205374)):** a run may add `@react-pdf/renderer` for 2.7 (`npm install @react-pdf/renderer@^4`, committing `package.json` and `package-lock.json`). Load it only when someone exports (a dynamic `import()`), never in the main bundle.
+- **Build it on #623, not a new PR.** #623 is this item's held PR, opened before the package was approved. The next run picks 2.7 even though #623 is open (Brittany's exception to "no open PR", for this item only): merge `main` into its branch `agent/2.7-vet-summary-pdf-20261130` in a separate copy, build there, update #623's description, and keep it held for her review and a phone check. Never open a second PR for 2.7.
+
+### 2.8 iPad landscape polish
+- **Done means:** the `screens:duo` pages look intentional at both iPad sizes (`ipad-air-sideways`, 1180 × 820, and `ipad-pro-sideways`, 1366 × 1024, in `e2e/duo.screens.ts`): the weight log card no longer stretches too wide, there's no empty space beside the Home list, the side column has no long empty middle on tall screens, and text is no longer phone-sized. Before and after screenshots at both sizes in the PR. Phones and the Duo look exactly as before.
+- **Size:** M
+- **Depends on:** none
+- **Overnight alone:** yes
+- **Needs Brittany:** her review of the screenshots before merge. Held for her.
+- **Unblocked (Brittany, Nov 30, 2026):** runs may use the Playwright browsers already on the Mac (CLAUDE.md, "Building and testing"); she's changing the hourly job's settings so they can. **Build on #624's branch, not a new PR.** #624 is this item's held PR, opened when the browsers couldn't start. A run picks 2.8 even though #624 is open (Brittany's exception to "no open PR", for this item only): merge `main` into its branch `agent/2.8-ipad-landscape-20261130` in a separate copy, take the before screenshots, build, take the after screenshots at both iPad sizes, put them in #624, and keep it held for her review. If a browser still won't start, say so in #624 and stop; never build it blind. Never open a second PR for 2.8.
 
 ---
 
@@ -75,13 +155,211 @@ Nothing right now.
 
 ## Before billing opens
 
-Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). Before it's turned on for anyone:
+Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Trial-first billing (1.24, Nov 30, 2026) replaces "free now, bill later":** every member is a Stripe subscription from the day they join, trialing with no card, and a trial that ends without a card pauses. Before it's turned on for anyone:
 
-- [ ] Build the founder release job.
+- [x] ~~Merge 1.24~~: merged Nov 30, 2026 (#628), switched off and in Stripe test mode. The migration applied to production on merge.
+- [ ] Approve the trial reminder email copy (and the new billing screen wording) in `docs/REVIEW_QUEUE.md`, "Copy that merged", #628. Brittany is reviewing it separately; it stays English only until then, with Dutch after.
+- [ ] Answer the Apple checkout question in `docs/REVIEW_QUEUE.md`, "Decisions agents made", #628: how iPhone signups fit trial-first billing, and whether the US storefront may still link to web checkout (and at what fee) before the iPhone paywall (1.22) is built.
+- [ ] Set the trial settings at opening (`admin_set_billing_trials`: rolling or fixed, the season's length or end, the standard trial, Kya's Crew in the season).
+- [ ] Add `payment_method.attached` to the test-mode billing webhook's events. Keep Stripe's own 7-day trial email off (Brittany, Nov 30).
+- [x] ~~Test with a Stripe test clock~~: done in #628's test-mode walkthrough, all ten cases passing (`scripts/billing-walkthrough.ts`). It found and fixed one bug: resuming a paused membership left its first invoice unpaid.
+- [ ] Before the Flock opens: an end-to-end test where Stripe itself delivers webhook events to the deployed app. A test-mode webhook endpoint pointed at a preview (with Vercel's Protection Bypass for Automation) or production URL, with real signature verification (`STRIPE_BILLING_WEBHOOK_SECRET`), confirming that trial start (`customer.subscription.created`), the trial ending soon (`customer.subscription.trial_will_end`), card added (`checkout.session.completed` in setup mode and `payment_method.attached`), paused, resumed and payment failed (`invoice.payment_failed`) all reach `/api/public/stripe/billing` and update access correctly. The #628 walkthrough called the handler directly with real Stripe test objects, so it didn't cover Stripe's delivery or the signature check against a real endpoint.
+- [ ] Opening the Flock now needs billing on: with free-season rows retired, Flock access for new members comes only from their Stripe trial. Going live (a live Stripe key) is a code change Brittany approves.
+- [x] ~~Build the founder release job.~~ Not needed with trial-first billing: a founder's trial pauses, and the price is lost only if the membership is canceled (1.24).
+- **Decided (Brittany, Nov 30, 2026): no production read-only test account.** Brittany tests in the live app herself. Don't add a checklist item for the `PROD_READONLY_EMAIL` / `PROD_READONLY_PASSWORD` secrets. The read-only production check in `.github/workflows/free-user-regression.yml` stays in place but unused; don't delete it.
+- [x] ~~**Confirm the daily trial-reminder job is scheduled in production**~~ Confirmed by Brittany (Nov 30, 2026): `billing-trial-reminders-daily` is scheduled and active in production, daily at 14:20 UTC. Original note: (`billing-trial-reminders-daily`, 14:20 UTC, from `20261130150000_billing_trial_first.sql`). The read-only role can't see `cron`, so check in the Supabase SQL editor on project `koyqdyamazuuwvqbttnj`: `select jobname, schedule, active from cron.job where jobname = 'billing-trial-reminders-daily';` (expect one active row, `20 14 * * *`). If it's missing, the migration's schedule block found no `onboarding-emails-daily` job; schedule it with `select cron.schedule('billing-trial-reminders-daily', '20 14 * * *', $$select private.call_cron_hook('/api/public/hooks/trial-reminders', '{}'::jsonb)$$);`. It does nothing while `BILLING_ENABLED` is off.
 - [ ] Save the test-mode Customer Portal setup in Stripe.
-- [ ] Run two test checkouts: one normal, one in the free season's last 49 hours.
+- [x] ~~Run two test checkouts: one normal, one in the free season's last 49 hours.~~ The save-the-card checkout for the season's last 49 hours is gone (1.24).
 - [ ] Have a native speaker read the Dutch.
 - [ ] Run two test checkouts during a test free season, one with a "20% off for 3 months" promotion code and one with a "once" code, to see whether Stripe counts the months from when the card is added or from the first charge (1.17, #543).
+- [x] ~~Build 1.21~~: replaced by 1.24 (rescue codes are now a Stripe trial of the partner's length with no card; gift holders get a trial at least as long as the gift).
+- [ ] Build 1.22: membership in the iPhone and Android apps (below). It ships in the same release as web billing: Apple's rule 3.1.3(b) lets the iPhone app honor web memberships only while the same plans can also be bought through Apple.
+
+### 1.24 Trial-first billing: a Stripe subscription from the day you join
+Brittany's decision (Nov 30, 2026). **Merged Nov 30, 2026 (#628), switched off with `BILLING_ENABLED` and Stripe test mode only.** Replaces the "free now, bill later" model (free-season rows converted to Stripe later, the card-collection step, the founder release job) with one path.
+- **The model:**
+  - Joining creates a Stripe customer and subscription at once, trialing, with no card (`startMembershipTrial`, `src/lib/billing.functions.ts`; no default payment method, `trial_settings.end_behavior.missing_payment_method = 'pause'`).
+  - A trial that ends with no card **pauses**. Adding a card (a card-only Checkout, or the Customer Portal) resumes the same subscription and charges that day.
+  - Flock access from billing comes only from the Stripe status the webhook writes: trialing or active yes; past_due until the period's end; paused, unpaid, canceled no. The care app is never gated.
+  - Trial settings are configuration (`public.billing_trial_settings`, `admin_set_billing_trials`): rolling (N months from each join, default 6) or fixed (one end for everyone) for the opening free season, a standard trial after it (default 14 days), and Kya's Crew in the season (default on, Brittany to confirm).
+  - Founding 50: the $15 price with the same opening trial and no card; only for open claims, at most 50; promotion codes never apply.
+  - Rescue codes: approval no longer creates a row; the adopter's trial is on the regular Flock plan for the partner's `trial_months` (default 6, `admin_rescue_partner_trial`).
+  - Promotion codes: at signup (`/flock/join?promo=`) or on Membership during the trial, regular Flock and Kya's Crew only; they stack with the trial and apply once paid billing starts. Stripe enforces "first-time order only" when the code is made that way in the Dashboard.
+  - Reminders 30 and 7 days before a trial ends with no card (the 30-day one skipped for trials under 30 days): in the app (Membership and the Feed) and by email from the daily hook `trial-reminders`.
+  - Every failed payment on a founding membership emails Brittany (once per invoice).
+- **Retired:** free-season rows from `flock_join()` (it now answers `member` or `trial_needed`), the founding claim's undated row (the one in production is deleted by the migration; it never granted anything), rescue rows on approval, the save-the-card checkout for the season's last 49 hours, the "add your card before the season ends" card step. A trigger refuses new `free_season`, `founding` or `rescue` rows. Gifts, comps and chapter leads are unchanged.
+- **Done means:** `20261130150000_billing_trial_first.sql`; `npm run test:billing` (no-card signup, rolling and fixed ends, pause and resume, founding cap and promo exclusion, rescue trials, promo stacking, access by status, reminders); `supabase/checks/billing_trials_checks.sql` plus the updated billing, opening, grants, rescue, gift and founding checks; docs updated (this file, `docs/flock/payments-plan.md`, CLAUDE.md).
+- **Size:** L
+- **Overnight alone:** no (payments)
+- **Decided (Brittany, Nov 30, 2026):** Kya's Crew switch on (final call at opening); Stripe's own 7-day trial email off; founders keep the $15 price while paused.
+- **Still open (in "Before billing opens" above):** approval of the reminder email copy and screen wording, the Apple checkout question, and the end-to-end test with Stripe delivering signed webhooks to a deployed app.
+
+### 1.21 No card until the free months end: rescue adopters and gift holders (replaced by 1.24)
+**Replaced by 1.24 (Nov 30, 2026).** Trial-first billing covers it: rescue adopters get a no-card Stripe trial of their partner's length, gift holders a trial at least as long as their gift, and a trial that ends with no card pauses instead of a 7-day grace week. The approved copy below stays for reference; 1.24's screens reuse the card step and need their own read.
+Brittany's decisions: rescue adopters on Nov 28, 2026, gift holders and the follow-ups below on Nov 29, 2026.
+- **The rule:**
+  - A member who joins with a rescue partner code (1.16) isn't asked for a card during their six free months.
+  - A member who redeems a gift isn't asked for a card when they redeem it. They're asked only when the gift is about to end.
+  - About 7 days before the free months end, both get a friendly reminder to add a card so they keep their Flock membership.
+  - If no card is on file when the free months end, they get 7 days' grace with full access and a gentle reminder. After that the membership pauses. Their birds, posts, journeys and badges stay saved, and adding a card turns everything back on. The free care app works the whole time.
+  - Nothing here ever charges anyone without a card they added themselves. It must work for founders, rescue codes and gifts, and never combine with a founding spot.
+  - **Follow-ups (Nov 29, 2026):** founders get the same 7-day grace. The reminder also goes out as an email. A card added after the free months end is charged right away, with no 14-day trial. Adding a card has to work in the iPhone and Android apps too, which is its own full build (1.22). `is_flock_member()` may change to count the grace days. The 14-day hand restore for founders still counts from the free season's end.
+  - **Later on Nov 29, 2026 (#615):**
+    - The 14-day trial for new members after the free season is card-free: 14 days of access on our side, then the same reminder, grace week and pause (payments plan, 6f). There's no Stripe or Apple trial.
+    - Brittany approved the mockups and the copy (round 2, complete sentences). The copy is in [`docs/flock/specs/app-billing-copy.md`](flock/specs/app-billing-copy.md). The mockups are `Gift-*`, `Rescue-CardStep` and `New-*` in [`docs/flock/mockups/billing/v2/`](flock/mockups/billing/v2/), shown next to the approved originals on [`compare-app-billing.html`](flock/mockups/billing/compare-app-billing.html).
+    - Every "[free season end]" on the card step, checkout, "You're all set" and Membership becomes the member's own end date.
+- **Done means:**
+  - The card step and "Add your card" prompts never appear for a member whose current access comes from a rescue row (`source = 'rescue'`) or a redeemed gift, until 7 days before that row ends.
+  - From 7 days before the end, a reminder card shows on Membership and on the Feed, with "Add a card" and "Not now". "Not now" hides it for 2 days.
+  - A card added before the end starts the subscription at $0 today, with the first charge on the day the free months end (`trial_end` = the row's end, the same pattern as the free season).
+  - A card added after the free months end (during grace or while paused) is charged right away. There's no 14-day trial, gift holders included.
+  - With no card at the end there are 7 days' grace with full access and the grace banner. Day 8 onwards is the paused screen. Nothing is deleted or hidden from the member's own view of their data, and adding a card restores access at once. The paused member can still read their own posts and journeys and keep using the care app.
+  - No code path creates a Stripe subscription, invoice or charge without a card the member added in the card step. A check proves it: a rescue or gift member with no card, run past the end and through grace, has no Stripe customer, subscription or charge.
+  - Founders get the same 7-day grace after the free season ends: full access, the founding spot held, and the grace banner. The founder release job runs when the grace ends instead of at the free season's end, and releases only founders who still have no card. Brittany can still restore a released founder by hand within 14 days of the free season's end, so 7 days remain after grace (decided Nov 29, 2026). A founding claim never gets rescue months (already refused by `place_rescue_grant`). A gift held by a founder never extends, replaces or re-opens the founding price.
+  - Grace is counted by `is_flock_member()` (approved by Brittany, Nov 29, 2026): it counts a rescue row, a redeemed gift or a founding membership with no card for 7 days past its end. A `supabase/checks/*_checks.sql` block proves care flows are unchanged and nothing else about who counts as a member moves.
+  - **Email:** at the same time as the reminder card, the people it goes to show up on a no-card list in `/admin/members` and `/admin/founding` (CSV with first name and email; rescue, gift and founder separately), so Brittany can send the reminder from Brevo herself. The app sends no email (see the payments plan, "Emails").
+  - In the iPhone and Android apps, the reminder, grace banner and paused screen show too. Their button opens the in-app purchase from 1.22 once that build is live. Until then, phones show the same screens with the web link.
+  - Everything stays behind `BILLING_ENABLED` and Stripe test mode. English wording below (approved by Brittany first), Dutch later in a separate pass. Pinned by `npm run test:billing` and a new `supabase/checks/*_checks.sql` block.
+- **Wording:** approved (round 2, Nov 29, 2026) in [`docs/flock/specs/app-billing-copy.md`](flock/specs/app-billing-copy.md), sections 1, 2 and 6–9: the gift and rescue card step, checkout, "You're all set" and Membership lines, the reminder, the grace period, the paused screen and the Feed banners, in English with a Dutch draft. It replaces the earlier draft reminder, grace and paused wording from #613. Still draft, from #613, not covered by round 2:
+  - **Card step line after the free months have ended:** "You'll be charged {price} today. You can cancel any time."
+  - **Grace banner, founders:** "Your free season has ended. Add a card by {date} to keep your founding spot and your $15 price. You haven't been charged."
+  - **Reminder email (Brittany sends it from Brevo; rescue and gift versions):** subject "Your free months in the Flock end on {date}" (gift: "Your gift membership ends on {date}"). Body "Hi {first name}, your free months in the Flock end on {date}. Add a card to keep the Flock going for you: your journeys, your chapter and everything you've shared. You won't be charged before {date}, and you can cancel any time." Button "Add a card". Last line "If you'd rather not, there's nothing to do. Your birds and the care app stay free."
+  - **On phones, before 1.22:** "Add a card at app.thekyaproject.com to keep your membership."
+- **Size:** L
+- **Depends on:** 1.14 and 1.14a (billing and the card step), 1.16 (rescue codes), gifts (done). The in-app button depends on 1.22.
+- **Overnight alone:** no (payments)
+- **Needs Brittany:**
+  - The main wording is approved (round 2). Still to approve: the four #613 lines above (the card step line after the free months, the founder grace banner, the email, the phone line).
+  - A native speaker's read of the Dutch.
+  - Her OK to merge.
+
+### 1.22 Membership in the iPhone and Android apps (full build)
+Brittany's decision (Nov 29, 2026): adding a card has to work in the apps, not only on the web (#613). Later the same day she set the direction below and approved its mockups and copy (#615). Today the card step never runs in the native apps (CLAUDE.md, "Flock billing"). That line is updated as part of this build, which also needs a new App Store and Play Store build, archived after `npx cap sync` (see CLAUDE.md, "Conventions and gotchas") and shipped early enough that most people have it before billing opens. The same rules apply as on the web: no charge without the member starting it, free months and grace counted the same, and nothing combined with a founding spot.
+
+**Direction (Brittany, Nov 29, 2026):** app members see the same billing screens she approved for the web (the 1.14a card step and checkout, and the 1.15a Kya's Crew options), not a separate paywall. Only how the screens end differs:
+
+| Where | How the screens end | Allowed? (rules checked Nov 29, 2026) |
+|---|---|---|
+| Web | Stripe Checkout, as today | Yes |
+| iPhone, US storefront | **"Add my card" opens our web checkout in Safari.** From the day the member's free time ends, "Pay with Apple" sits beside it at the same size. | The link is allowed while the court order stands, but **Apple still expects its own purchase to be offered too** (3.1.1, 3.1.3(b)). Apple made Patreon add in-app purchase next to web checkout (deadline Nov 1, 2026). Apple may also stop the link being more prominent than its own button. |
+| iPhone, every other storefront (the Netherlands) | **Apple's payment sheet** | Yes. An EU web link is also allowed (Apple's EU terms since Oct 1, 2026: 10% in the Small Business Program, Apple's disclosure sheet, a 12-month commitment, iOS 26.2+), but the mockups don't use it. |
+| Android, US | **No pay button:** a "Finish on the website" note with the address as plain text | Linking out means enrolling in Google's external content links program: 10% on every subscription and renewal, the Play Billing Library in the app, Google's information screen, and reporting each purchase and renewal to Google. **Not worth it yet.** A "consumption-only" app may say where to buy as long as nothing is a link or button (Google's Payments policy FAQ). |
+| Android, everywhere else | The same note | Yes, with no link or button. In the EEA, Google's external offers program would allow a link (10%), with the same native work. |
+
+**Rules checked Nov 29, 2026:**
+- **Apple:**
+  - The App Review Guidelines were updated Oct 16, 2026; 3.1.1(a), 3.1.3 and 3.1.3(b) are as above.
+  - The paywall has to show the plan's name and length, the full price billed (most prominent; a monthly breakdown smaller), what it provides, the trial terms if any, a way to restore purchases, a way to manage or cancel, and links to Terms of Use and the Privacy Policy, on our own screen. Apple's sheet alone isn't enough.
+  - Free trials come in fixed lengths from the purchase day (3 days, 1–2 weeks, 1, 2, 3 or 6 months, 1 year), once per subscription group, so Apple can't charge on a date we choose.
+  - Apple's billing grace period for failed renewals is 3, 16 or 28 days (not 7).
+- **The US court case:**
+  - The Ninth Circuit (Dec 11, 2025) upheld the contempt finding but reversed the ban on any fee for web-link sales, and sent the fee question back to the trial court.
+  - The Supreme Court took Apple's appeal on June 30, 2026 (No. 25-1311, limited to the contempt standard). Argument is Jan 11, 2027, and there's no stay.
+  - In August 2026 Apple asked the trial court for 15% on US web-link sales (10% on renewals, 5% in the Small Business Program). There's no ruling, and no fee applies until there is.
+- **Google:**
+  - Since Oct 29, 2025, Play Billing isn't required for US users. The external content links and alternative billing programs started Dec 9, 2025, with reporting and fees from Oct 1, 2026.
+  - The March 2026 Epic–Google request to change the injunction was withdrawn in July 2026. The original injunction still applies.
+  - Since June 30, 2026, in the US, UK and EEA, Play Billing costs 15% on subscriptions (10% service + 5% billing), and web links cost 10%.
+  - Outside the US and EEA, Section 4 of the Payments policy still bars links or buttons to other payment methods.
+
+**Fallback if Apple wins its appeal:** the US web link is a per-storefront setting from the start (on for the US only).
+- A fee comes back near the Small Business rate (about 5%): keep the link. It still costs less than Apple's 15%, and we report web sales to Apple as required.
+- The link is restricted again or the fee nears Apple's own cut: switch the US setting off. US iPhone members then get the Netherlands screens (Apple's sheet only). Members already paying on the web keep paying there.
+
+No new screens either way.
+
+#### 1.22a App billing screens: mockups and spec
+- **Status:** mockups and copy approved by Brittany (Nov 29, 2026); the copy is round 2: every line in [`docs/flock/specs/app-billing-copy.md`](flock/specs/app-billing-copy.md), word choices as written), and the mockups match it. The Dutch is drafted in the same file and waits for a native speaker's read. Draft mockups in [`docs/flock/mockups/billing/v2/`](flock/mockups/billing/v2/), each shown next to its approved original on [`compare-app-billing.html`](flock/mockups/billing/compare-app-billing.html). Every changed screen is a copy of the approved one with only wording or the pay button swapped. Held for Brittany's OK.
+- **What's in them:**
+  - **iPhone US:** the approved card step, with "Opens our checkout in Safari" under the button. Back in the app, the approved "Confirming your card" screen, unchanged.
+  - **iPhone outside the US:**
+    - the card step with Apple's prices in the local currency, the yearly price shown first ("€299.99/yr", then "About €25 a month"), as Apple requires;
+    - How it works: "Start with your Apple ID. Apple charges your first payment today", then "After that", then "Cancel anytime" in iPhone Settings;
+    - "Continue with Apple" instead of "Add my card · $0 today";
+    - "Paid with your Apple ID · Restore purchases · Terms of Use · Privacy Policy" instead of "Secure checkout with Stripe";
+    - Apple's sheet (drawn for reference), "You're all set", and Membership with "Manage in Settings".
+  - **Android:** the same screens, ending with "Finish on the website" and the address as plain text.
+  - **Gift holders and rescue adopters (all platforms):** every "[free season end]" becomes "[your free months end]" on the card step, checkout, "You're all set" and Membership. See 1.21.
+  - **Apple and dates:** "$0 until [date]" isn't possible with Apple. So outside the US the Apple button opens on the day the member's free time ends (the reminder shows a greyed-out "Start with Apple on [end date]"), and the 7-day grace period gives them a week to start. The alternative, a one-month Apple trial offered a month ahead, charges each person on their own date and uses up their one Apple introductory offer, so it's not recommended.
+  - **New screens:** the reminder 7 days before free time ends, the 7-day grace period, and the paused membership. Each comes in versions for the web, iPhone in the US, iPhone elsewhere and Android (1.21).
+- **Done means:**
+  - Brittany approves the mockups.
+  - A short spec (`docs/flock/specs/app-billing.md`) records the per-storefront rules above, the copy in English and Dutch, and the states: founders, gift and rescue, free season, subscribed on the web, subscribed through Apple, past due, restore found nothing, purchase cancelled, Ask to Buy pending.
+  - The approved screens replace the drafts.
+- **Size:** M
+- **Overnight alone:** no
+- **Needs Brittany:**
+  - the mockups and copy are approved (Nov 29);
+  - in the US, whether "Pay with Apple" appears only once free time ends (as drawn) or from the start, with "Apple charges today";
+  - outside the US: decided, the Apple button waits for the end date. The 14-day trial is card-free on our side, so there's no Apple trial;
+  - whether to try Apple's EU web link in the Netherlands later.
+
+#### 1.22b App billing: build, switched off and sandbox only
+- **Done means:**
+  - **The screens:** the approved 1.14a/1.15a screens show inside `/flock` in the iPhone and Android apps (Membership only, never the care app), with the 1.22a endings. The ending is chosen by the App Store storefront (StoreKit's storefront country, not the account's address) on iPhone, and by platform on Android.
+  - **The US web link:** opens our checkout in the system browser (never an in-app web view) with a short-lived sign-in hand-off, then returns to "Confirming your card". It's a per-storefront setting (`IAP_LINK_OUT_STOREFRONTS`, default `US`).
+  - **Apple in-app purchase through RevenueCat:** `@revenuecat/purchases-capacitor`, guarded by `nativePluginAvailable("Purchases")`. Older builds without it show "Update the app to join from your iPhone". RevenueCat is configured only after sign-in, with `app_user_id` = the Supabase user id.
+  - **The RevenueCat webhook:** `/api/public/revenuecat/webhook`, with its own secret and a 503 while off. It re-reads the customer on every event and records each event once in `billing_events`. It writes the **same `entitlements` records as Stripe**:
+    - `source = 'apple'`, `external_ref` = the original transaction id;
+    - the plan from the product;
+    - `giving_rate`;
+    - `will_renew`, `cancel_at_period_end`, `current_period_end`;
+    - status as in the payments plan's events table.
+  - **`syncMyPurchases`** after a purchase and a restore.
+  - **Account deletion and settings:** the line telling iPhone subscribers to cancel in Apple's settings (5.1.1(v)).
+  - **Who sees the Apple button:**
+    - the free season, gift holders and rescue adopters: from the day their free time ends (Brittany's rule; Apple can't wait for a date);
+    - founders: never (web only, decision h7);
+    - Kya's Crew: no trial.
+  - **Android:** sells nothing and links nowhere; the "Finish on the website" note only.
+- **Off and sandbox only:**
+  - Nothing runs unless `IAP_ENABLED` is exactly `true` **and** `BILLING_ENABLED` is on.
+  - The webhook refuses any event that isn't from the `SANDBOX` environment, in every deployment. Going live is a code change Brittany approves.
+- **Tests:**
+  - `npm run test:iap`: storefront → ending (US link, others Apple, Android note); the Apple button's dates for the free season, gift and rescue; founders get nothing; event fixtures.
+  - `supabase/checks/iap_checks.sql`: an Apple row and a Stripe row behave the same in `is_flock_member()`; free-season, gift and rescue rows are untouched.
+  - A sandbox purchase, restore, cancel and refund on a real iPhone, recorded in the PR.
+- **Free-user impact:** none. Everything is inside `/flock`, and the plugin loads only there.
+- **Size:** L
+- **Depends on:** 1.22a approved, 1.21, and Brittany's setup (below)
+- **Overnight alone:** no
+- **Needs Brittany:**
+  - the setup below;
+  - a sandbox test on her own iPhone;
+  - her go-ahead to merge, since it ships in a native build;
+  - which Apple billing grace period to use for failed renewals: 3, 16 (the plan's choice) or 28 days.
+
+#### 1.22c Android: Google Play's rules and a recommendation
+- **Recommendation: no in-app payment and no Google enrollment for now, in any country.**
+  - The Android app shows the approved screens ending with "Finish on the website" and the address as plain text, which Google allows everywhere.
+  - Members who pay on the web use the Flock in the app.
+- **Revisit when** Android members are a real share of paying members. Then compare:
+  - Play Billing through the same RevenueCat project (15%, `source = 'google'`, already allowed);
+  - the US external content links program (10%, Play Billing Library 8.2.1+ via a native plugin, Google's information screen, reporting every purchase and renewal to Google);
+  - in the EEA, the external offers program (10%).
+- **Done means:** this recommendation, or Brittany's alternative, is written into `docs/flock/payments-plan.md`, replacing h14's "confirm Google Play's rules".
+- **Size:** S
+- **Overnight alone:** no
+- **Needs Brittany:** the decision.
+
+### What Brittany sets up herself (for 1.21 and 1.22)
+- **App Store Connect agreements:** the Paid Apps agreement, banking and tax forms (1–3 business days to verify the bank). Small Business Program enrollment, for 15% (about 2 weeks). It also lowers any future US web-link fee.
+- **App Store Connect products and prices:**
+  - a subscription group "The Flock" with four auto-renewing products: Flock monthly, Flock yearly, Crew monthly, Crew yearly;
+  - US prices of $29.99 / $299.99 (or exact $30 / $300), Crew's matching prices, and Apple's local prices for the Netherlands (check the euro amounts shown);
+  - no introductory offer, now or later. Trials are card-free Stripe trials on our side (Brittany, Nov 29, 2026; trial-first billing 1.24, Nov 30), so Apple never needs a trial;
+  - the Billing Grace Period (3, 16 or 28 days);
+  - Server Notifications V2 pointed at RevenueCat;
+  - an In-App Purchase key;
+  - sandbox tester accounts, one for the US storefront and one for the Netherlands.
+- **RevenueCat account:**
+  - a project and the iOS app (bundle id, the In-App Purchase key);
+  - the four products, entitlement `flock`, one offering;
+  - the webhook URL and its secret in Vercel (`REVENUECAT_WEBHOOK_SECRET`), and the public SDK key (`REVENUECAT_IOS_KEY`), sandbox only until going live.
+- **Offer codes**, made in App Store Connect to mirror the Stripe codes in use (the table in the payments plan, section d): free months on all four plans, reduced monthly on the monthly plans, a reduced first year on the yearly plans. There's no founding code. Lengths are fixed and whole months only.
+- **Legal:** the Terms of Use (EULA) link (Apple's standard EULA or our own `/terms`) in App Store Connect and on the screens, and the privacy line about payment processors (part of 1.5).
+- **Google Play:** nothing for now. Enrolling in a program is only needed if 1.22c changes.
+- **Release:** submit the iOS build with the products attached. Allow a week for a first-subscription rejection and resubmission.
 
 ---
 
@@ -151,7 +429,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 - **Duplicate notifications with both the PWA and the store app installed.** Simplest fix: remove the PWA. Only write code if real users hit it.
 
 ### Native app
-- **Share cards: save straight to Photos (images and MP4) and share in the Android app.** Planned in `docs/share-card-save-to-photos.md`: iPhone `@capacitor-community/media` ("Add Photos Only" access); Android `@capgo/capacitor-file-sharer` (shared Pictures and Movies folders, kept after uninstall, no permission on Android 10+, plus the share menu; the share menu instead on Android 9 and below); `@capacitor/filesystem` for the hand-off; the web side turns on only in builds with the plugins; routing and native guard tests; new App Store (1.3.0) and Play Store builds. **Needs Brittany:** approve the plan, then do the archive and upload steps with help. Nothing installed yet.
+- **Share cards: save straight to Photos (images and MP4) and share in the Android app.** Built in [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) (held): iPhone `@capacitor-community/media` ("Add Photos Only" access); Android `@capgo/capacitor-file-sharer` (shared Pictures and Movies folders, kept after uninstall, no permission on Android 10+, the share menu on 9 and below); storage permissions removed; iOS 1.3.0 (14), Android 5 / 1.3.0; `test:share-file` and `test:native-media`. **Needs Brittany:** merge after #606, then the archive, TestFlight, Play upload and submission steps with help.
 - **Deep links for email links.** The code is built. Still to do, in order:
   1. Android app-signing SHA-256 into `ANDROID_APP_SIGNING_SHA256`.
   2. Associated Domains on the Apple identifier, then regenerate the profiles.
@@ -181,16 +459,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 - **1.12 Flock insights.** On hold (Brittany, Nov 28, 2026): a later idea, not on the build list. Spec: [Flock insights](flock/specs/feature-specs.md#flock-insights-112) · Mockup: [`SpecInsights.dc.html`](flock/mockups/SpecInsights.dc.html). Already decided: Diet conversion shows no typical length, anywhere (no number, no range and no "usually takes" line), because it could read as health guidance (Brittany, Nov 24, 2026). Nothing is to be built until she reopens it; then it needs her before work starts.
 - **1.10a Short clips as challenge entries.** Decided (Brittany, Nov 24, 2026, on #547): not now. Challenge entries are a few sentences plus up to four photos. Clips would need clip support on Flock posts first (Cloudflare Stream uploads, the clip limits, playback and the "never the player's own error" handling, as journey clips have). Not to be built until she asks for it; then it needs her before work starts.
 - **1.9 Pre-approval for more spaces.** Decided (Brittany, Nov 22, 2026): pre-approval stays on Do good only, as it works today. No other space waits for review, and nothing here is to be built unless she reopens it.
-- **iPad landscape polish:**
-  - the weight log card stretches too wide;
-  - there's empty space beside the Home list;
-  - the side column has a long empty middle on tall screens;
-  - text stays phone-sized.
-
-  Done when the `screens:duo` pages look intentional at both iPad sizes.
-- **The vet summary PDF export was never merged.** `window.print()` does nothing inside the native apps, so the button is hidden there. A working react-pdf version is commit `43fd077`, inside the deleted branch `today-wip-backup`. To bring the branch back, use its last commit in `docs/branch-cleanup-2026-11-20.md`: `git push origin 638ac057448b3ba0901ec8ee00d7a59e4ea526e3:refs/heads/today-wip-backup`.
 - **The onboarding quickstart is shelved.** Finished work is parked on `origin/redesign/onboarding-quickstart`. Don't resume it without asking.
-- **Dead session on an open screen.** When the session dies on an open screen, the dashboard empties its bird cards but stays put. Send the reader to `/auth` with the path kept.
 
 ### Release / store
 - **Android still shows "Kya" on the launcher.** The fix is committed in `strings.xml` and rides along with the next Android build. Bump `versionName` to match iOS then.
@@ -199,7 +468,6 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 ### Housekeeping
 - **Run `test:no-home-screen` in CI** once QA credentials can be stored as a secret.
 - **`appstore-screenshots/` is untracked.** Decide: commit, Git LFS, or keep out. It's left undecided on purpose.
-- **`_to_delete/` holds one 0-byte stray file.** Delete the folder.
 
 ---
 
@@ -211,6 +479,14 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 
 ## Done
 
+- **CD2** The Community's left tab column in desktop windows (behind `flock_enabled()`, admins only; PR [#637](https://github.com/the-kya-project/perch-perfect-plan/pull/637)): FlockShell's `DesktopColumn` is gone and the authenticated layout draws `DuoRail`'s wide column on `/flock` (no Duo column) while the Flock shell claims it (`WideRailSlots`, `html.duo-wide`). 1024px and wider it's on the right exactly as before (an iPad held upright, a touch tablet); in a desktop window (`data-duo-rail="left"`, `--duo-left`) it's a 104px column on the left: the menu button at the top (today's drawer), then Feed, Journeys, the gold +, Library, My birds, with hover tint, focus rings and pointer cursors; the header drops its menu tile there. Until CD3 the column also shows at 1280px and wider. Full-screen tasks keep their own screen. The Duo column, phones and non-admins unchanged. e2e: desktop 1440/1024 assertions, plus phone and Duo.
+- **CD1** Groundwork for the Community on desktop, nothing on screen changed: the desktop branch of the layout rule in `src/lib/duo.ts` (`resolveDesktopLayout`, `useDesktopLayout`, `DESKTOP_QUERY` / `DESKTOP_SIDEBAR_QUERY`: none under 1024px, `column` at 1024–1279px, `sidebar` at 1280px+, only for a mouse-first window, `(hover: hover) and (pointer: fine)`, touch laptops included (Brittany, Nov 30, 2026), never iOS/iPadOS WebKit (`-webkit-touch-callout`, so iPads with or without a trackpad keep today's layout) and never the native shell), the same rule as the CSS variants `desk:` and `desk-wide:` in `src/styles.css`; `isInstalledPwa()` in `src/lib/nativeApp.ts` (push uses it); `useAppSurface` answers `installed-web`, and its callers switch on the new `phoneWeb` so they behave as before. Tests: `npm run test:desktop-layout` (also run by `test:duo`), and 1440×900 and 1024×768 in `e2e/flock.shell.ts` asserting today's layout. Screenshots taken from Brittany's session (no visible change); merged on her word once touch laptops got the desktop rule: [#633](https://github.com/the-kya-project/perch-perfect-plan/pull/633).
+- **1.24** Trial-first billing, switched off (`BILLING_ENABLED`) and Stripe test mode only: every Flock member is a Stripe subscription from signup, trialing with no card; a trial that ends with no card pauses and a card resumes it; access only from the Stripe status; trial settings as configuration; founding $15 with the same trial, capped at 50, no promo codes; rescue trials of the partner's length; promo codes stacking with the trial; 30- and 7-day reminders (in the app and by email); failed founding payments alert Brittany. Retired the free-season, founding-claim and rescue entitlement rows (the one undated founding row in production was deleted; the claim and its $15 price are kept). Stripe test-mode walkthrough: ten of ten. Open items are under "Before billing opens". Merged Nov 30, 2026: #628.
+- **2.9** Delete the `_to_delete/` folder: checked read-only (Nov 30, 2026) that it still holds only `index.lock.stale`, 0 bytes; the delete command (`rm -r ~/perch-perfect-plan/_to_delete`) is under "Held for Brittany" in the review queue for her to run on the Mac, since runs never change the main folder. The `.gitignore` line stays: [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625).
+- **CR14** Dutch for the redesign: Dutch in `src/locales/nl.jsonc` for the 77 lines CR1–CR10 added and the 5 CR1 changed ("Learn together" → "Flock talk", in the space, its line, its empty state and the guidelines), in the Flock's existing Dutch ("Flock", "Flock talk" and "Do good" stay as names; "afdeling", "traject", "bron"), stamped in `.i18n-meta.json` the way `npm run i18n:translate` stamps them, so the next translate run keeps them. The 11 old Dutch lines for English CR1–CR5 removed are gone. Listed English next to Dutch in `docs/translations/nl-2026-11-29-community-redesign.md`. Approved by Brittany (Nov 30, 2026), with "Flock talk" staying in English in Dutch, like "Do good"; merged on her word: [#621](https://github.com/the-kya-project/perch-perfect-plan/pull/621).
+- **Share card customization** (asked for by Brittany; plan `docs/share-card-customization.md`, #612): change the picture (#616), adjust framing (#617), save as a video (#618), all merged and behind the Flock gate; edit the card's words, held for Brittany: #619. Provisional English, no Dutch yet.
+- **CR10** Share a moment with the community (care side; behind `flock_enabled()`, admins only): the Add a milestone sheet on a bird's Moments page gets "Also share with the community" (off by default) above Save, only for a new moment, while the cached gate is on, for a Flock member or admin (`flock_my_access()`) who owns the bird and shows it in the Flock (`offersMomentShare`, `src/lib/flockMomentShare.ts`). The switch is Flock code, lazy-loaded (`src/components/flock/MomentShareSwitch.tsx`); the page imports only `FLOCK_ENABLED_QUERY` and reads it from the cache without fetching, so free accounts load and call nothing new. On, the vet nudge runs on the words first; after the moment saves, `shareMomentToFlock` (`src/lib/flockMomentShare.functions.ts`) reads the moment as the caller, checks they own the bird, copies its photo into their `flock-posts` folder with the metadata taken out (`stripJpegMetadata`), and creates the post as the caller through `flock_post_create` in Flock talk: the moment's title, "[Bird]'s [title]", the photo and the bird. A failure keeps the moment, says "Your moment is saved. We couldn't share it with the community." and records a `save_errors` row (`flock_moment_share`). No database change. Pinned by `npm run test:flock-shell` and `e2e/flock.shell.ts`. Held for Brittany's merge (shared care code): [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608).
+- **Share cards: Save to Photos** (asked for by Brittany): the share sheet gets the PNG alone (no title), so iOS offers Save Image; the share card screen has Save to Photos (the share sheet on iOS, a download as "Save image" elsewhere) and Share, for Post and Story, through `src/lib/shareFile.ts` (any file type, ready for video). The Moments cards get the same share fix. Pinned by `e2e/flock.shell.ts`. Merged on Brittany's word: [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606).
 - **Share cards: Share only in the iOS app until 1.3.0** (asked for by Brittany): today's iOS app has no photo permission text, so iOS leaves Save Image out of the share sheet; builds without the media plugin show one Share button and no Save hint. Pinned by `e2e/flock.shell.ts`: [#610](https://github.com/the-kya-project/perch-perfect-plan/pull/610).
 - **Share cards: Save to Photos** (asked for by Brittany): the share sheet gets the PNG alone (no title), so iOS offers Save Image; the share card screen has Save to Photos (the share sheet on iOS, a download as "Save image" elsewhere) and Share, for Post and Story, through `src/lib/shareFile.ts` (any file type, ready for video). The Moments cards get the same share fix. Pinned by `e2e/flock.shell.ts`. Held for Brittany: [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606).
 - **CR9** Library search and filters (behind `flock_enabled()`, admins only), from Final-06-Library and Final-07-Filters: the two chip rows are gone; a search field and a forest Filters button with a lime count of the filters on; the sort line ("Newest first", "Oldest first", "A to Z"); the Filters sheet (Type and Subject as multi-select chips, Sort as one choice, Clear all, "Show N resources" with a live count, applied only on Show; Escape, Close, a tap outside or a swipe down close it without applying); the filters on as removable chips with Clear all; a two-column grid of tiles (cover or the type's pale color, the small vet badge on the cover, TYPE · SUBJECT, the title up to two lines; series fold into one tile as before). The URL holds lists (`?type=guides,videos&subject=diet&sort=oldest`) and old single values still read. New `flock_library_search_many(p_q, p_types, p_topics, p_sort)` (SECURITY INVOKER; `flock_library_search` kept; `20261129073000_flock_library_search_many.sql`). Pinned by `supabase/checks/flock_library_search_many_checks.sql`, `npm run test:flock-shell`, `e2e/flock.shell.ts` and the free-user regression's direct reads: [#603](https://github.com/the-kya-project/perch-perfect-plan/pull/603).

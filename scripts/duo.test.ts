@@ -197,3 +197,8 @@ check("a blank or missing content_html is not a body (the post opens on the webs
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);
+
+// The desktop branch of the same rule (backlog CD1), run here too so the
+// iPhone hydration job, which runs this file, covers it.
+console.log("\nThe desktop branch (npm run test:desktop-layout)");
+await import("./desktop-layout.test");

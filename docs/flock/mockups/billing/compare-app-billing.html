@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flock billing in the apps</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Newsreader:opsz,wght@6..72,700&display=swap">
+<style>
+:root{--bg:#f1f5f0;--card:#ffffff;--ink:#1a3d2e;--muted:#4f5f56;--line:#d6e2d8;--accent:#f2b33d;--leaf:#2d6a4f;--pale:#cdeab0;
+--display:'Newsreader',Georgia,serif;--text:'DM Sans',system-ui,sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f1f18;--card:#16291f;--ink:#e6f0e8;--muted:#a9bdb0;--line:#2b4537;--accent:#f2b33d;--leaf:#9bcab8;--pale:#2d6a4f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1f18;--card:#16291f;--ink:#e6f0e8;--muted:#a9bdb0;--line:#2b4537;--accent:#f2b33d;--leaf:#9bcab8;--pale:#2d6a4f;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--text);font-size:15px;line-height:1.55;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--display);font-size:clamp(30px,5vw,44px);line-height:1.08;margin:0 0 10px;text-wrap:balance}
+h2{font-family:var(--display);font-size:28px;margin:0 0 8px;text-wrap:balance}
+h3{font-size:16px;margin:0 0 6px}
+p,li{max-width:72ch}
+.lede{color:var(--muted);font-size:16px}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 8px}
+nav.toc a{padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}
+nav.toc a:focus-visible,a.open:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.part{margin-top:44px;padding-top:28px;border-top:2px solid var(--line)}
+.row{margin-top:26px}
+.notes{margin:4px 0 12px;padding-left:20px;color:var(--muted)}
+.strip{display:flex;gap:18px;overflow-x:auto;padding-bottom:10px;align-items:flex-start}
+.shot{margin:0;flex-shrink:0;display:flex;flex-direction:column;gap:8px}
+.shot figcaption{display:flex;flex-direction:column;gap:3px;max-width:242px}
+.tag{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--ink)}
+.changed .tag,.new .tag{background:var(--accent);color:#1a3d2e}
+.where{font-size:13px;color:var(--muted);line-height:1.35}
+.viewport{overflow:hidden;border-radius:18px;border:1px solid var(--line);background:#1a3d2e}
+.viewport iframe{border:0;transform-origin:0 0;display:block}
+.approved .viewport{opacity:.92}
+a.open{font-size:13px;color:var(--leaf)}
+.table-wrap{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;min-width:720px;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{border-top:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;font-size:14px}
+th{background:var(--pale);font-size:13px}
+.ok{color:var(--leaf);font-weight:700}
+.no{color:#b5541a;font-weight:700}
+.cal{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--accent);color:#1a3d2e;font-weight:700;font-size:12px}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Flock billing in the apps</h1>
+    <p class="lede">The app billing mockups (backlog 1.21 and 1.22), each next to the approved screen it came from. App members see the screens approved for the web (the 1.14a card step and checkout, and the 1.15a Kya's Crew options). Only the pay button and the wording that has to change for Apple or Google differ. Held for Brittany's OK. Rules checked Nov 29, 2026. Placeholders in brackets, like [end date], are filled in by the app.</p>
+    <nav class="toc" aria-label="Sections"><a href="#rules">Rules by country</a><a href="#gift">Gift and rescue dates</a><a href="#apple">Apple's payment sheet</a><a href="#links">Links out</a><a href="#new">New screens</a></nav>
+  </header>
+  
+  <section class="part" id="rules">
+    <h2>Where your preference is and isn't allowed</h2>
+    
+<div class="table-wrap"><table>
+<thead><tr><th>Where</th><th>What you asked for</th><th>Allowed today?</th><th>What the mockups do</th></tr></thead>
+<tbody>
+<tr><td><strong>Web</strong>, anywhere</td><td>The approved screens, with Stripe</td><td class="ok">Yes</td><td>Unchanged, apart from the gift and rescue dates and the three new screens.</td></tr>
+<tr><td><strong>iPhone, US</strong></td><td>The pay button opens our web checkout in Safari</td><td><span class="ok">Yes, with one condition.</span> Since May 2025 Apple lets US apps link to web checkout with no fee. <span class="no">But Apple still expects its own purchase to be offered for the same membership</span> (guidelines 3.1.1 and 3.1.3(b)). In 2026 Apple made Patreon add in-app purchase next to its web checkout. Apple may also stop the web link from being more prominent than Apple's button.</td><td>From the day free time ends, "Add my card" (Safari) and "Pay with Apple" sit side by side at the same size. Before that day only the web link shows, because only the web can wait until [end date] to charge.</td></tr>
+<tr><td><strong>iPhone, outside the US</strong> (the Netherlands)</td><td>The same screens, ending with Apple's payment sheet</td><td class="ok">Yes</td><td>The same screens, with Apple's prices in euros and the yearly price shown first (Apple requires the amount billed to be the biggest price). The button opens Apple's sheet. In the EU a web link is also possible (10% to Apple in the Small Business Program, a 12-month commitment, Apple's own warning sheet, iOS 26.2 or later), but these mockups don't use it.</td></tr>
+<tr><td><strong>Android, US</strong></td><td>The pay button opens our web checkout, if enrolling with Google is reasonable</td><td><span class="ok">Allowed.</span> <span class="no">Enrolling isn't worth it for us yet:</span> it costs 10% on every subscription and renewal, plus Google's Play Billing Library in the app, Google's own screen before leaving, and reporting every purchase and renewal to Google. Google's own billing costs 15%, so the link saves about 2% after Stripe's fees.</td><td>No pay button. A "Finish on the website" note with the address as plain text, no link. Google allows this in any country for an app that sells nothing itself.</td></tr>
+<tr><td><strong>Android, outside the US</strong></td><td>The screens with a note to finish on the web</td><td class="ok">Yes, as long as the address isn't a link or button.</td><td>The same as the US. In the Netherlands, Google's EEA program would allow a link (10%), but it needs the same native work.</td></tr>
+</tbody></table></div>
+<p><strong>If Apple wins its appeal</strong> (Supreme Court No. 25-1311, argument Jan 11, 2027): the question there is the contempt finding, and the case would go back to the trial court. In August 2026 Apple asked that court for a 15% fee on US web-link sales (10% on renewals, 5% in the Small Business Program). Two settings cover it, with no new screens:</p>
+<ul>
+<li><strong>A fee comes back, at about the Small Business rate:</strong> keep the Safari button. 5% plus Stripe's fees still costs less than Apple's 15%. Members who pay on the web from then on are counted in Apple's monthly report.</li>
+<li><strong>The link is restricted again or the fee is close to Apple's own cut:</strong> one setting turns the US link off. US iPhone members then get the Netherlands screens (Apple's sheet only), and anyone who already pays on the web keeps paying on the web.</li>
+</ul>
+<p>The link should be a per-country setting from the start, so this is a setting change, not a new build.</p>
+    
+  </section>
+  <section class="part" id="gift">
+    <h2>1. Gift holders and rescue adopters see their own date</h2>
+    <p>Your rule: nobody is charged until their own free months are up. For a gift holder or rescue adopter, every "[free season end]" becomes "[your free months end]", the end of their gift or six rescue months. On the web, Stripe's first charge moves to that date as well (backlog 1.21).</p>
+    
+    <div class="row">
+      <h3>Card step, gift holder</h3>
+      <ul class="notes"><li>Header, timeline and first-charge date use their own end date; the middle step says the free season comes first, then the gift.</li></ul>
+      <div class="strip">
+      <figure class="shot approved">
+        <figcaption><span class="tag">Approved</span><span class="where">Approved: card step, free season</span></figcaption>
+        <div class="viewport" style="width:242px;height:930px">
+          <iframe src="CardStepSeasonMember.dc.html" title="Approved: card step, free season" loading="lazy" style="width:390px;height:1500px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="CardStepSeasonMember.dc.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot changed">
+        <figcaption><span class="tag">Changed</span><span class="where">Gift holder</span></figcaption>
+        <div class="viewport" style="width:242px;height:930px">
+          <iframe src="v2/Gift-CardStep.html" title="Gift holder" loading="lazy" style="width:390px;height:1500px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/Gift-CardStep.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      </div>
+    </div>
+    <div class="row">
+      <h3>Card step, rescue adopter</h3>
+      <ul class="notes"><li>"Your six free months for adopting a rescue parrot cover everything in the Flock."</li></ul>
+      <div class="strip">
+      <figure class="shot approved">
+        <figcaption><span class="tag">Approved</span><span class="where">Approved: card step, free season</span></figcaption>
+        <div class="viewport" style="width:242px;height:930px">
+          <iframe src="CardStepSeasonMember.dc.html" title="Approved: card step, free season" loading="lazy" style="width:390px;height:1500px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="CardStepSeasonMember.dc.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot changed">
+        <figcaption><span class="tag">Changed</span><span class="where">Rescue adopter</span></figcaption>
+        <div class="viewport" style="width:242px;height:930px">
+          <iframe src="v2/Rescue-CardStep.html" title="Rescue adopter" loading="lazy" style="width:390px;height:1500px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/Rescue-CardStep.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      </div>
+    </div>
+    <div class="row">
+      <h3>Checkout</h3>
+      
+      <div class="strip">
+      <figure class="shot approved">
+        <figcaption><span class="tag">Approved</span><span class="where">Approved: checkout</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="BillingCheckout.dc.html" title="Approved: checkout" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="BillingCheckout.dc.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot changed">
+        <figcaption><span class="tag">Changed</span><span class="where">Gift holder or rescue adopter</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/Gift-Checkout.html" title="Gift holder or rescue adopter" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/Gift-Checkout.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      </div>
+    </div>
+    <div class="row">
+      <h3>You're all set</h3>
+      
+      <div class="strip">
+      <figure class="shot approved">
+        <figcaption><span class="tag">Approved</span><span class="where">Approved: you&#x27;re all set</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="BillingWelcome.dc.html" title="Approved: you&#x27;re all set" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="BillingWelcome.dc.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot changed">
+        <figcaption><span class="tag">Changed</span><span class="where">Gift holder or rescue adopter</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/Gift-Welcome.html" title="Gift holder or rescue adopter" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/Gift-Welcome.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      </div>
+    </div>
+    <div class="row">
+      <h3>Membership and billing</h3>
+      <ul class="notes"><li>Not on your list, but it showed the same date, so it changes too. A rescue adopter sees "Your six free months cover you until [your free months end]."</li></ul>
+      <div class="strip">
+      <figure class="shot approved">
+        <figcaption><span class="tag">Approved</span><span class="where">Approved: membership and billing</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="BillingMembership.dc.html" title="Approved: membership and billing" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="BillingMembership.dc.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot changed">
+        <figcaption><span class="tag">Changed</span><span class="where">Gift holder or rescue adopter</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/Gift-Membership.html" title="Gift holder or rescue adopter" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/Gift-Membership.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      </div>
+    </div>
+  </section>
+  <section class="part" id="apple">
+    <h2>2. Where Apple's payment sheet takes over</h2>
+    
+<p><strong>Apple can't charge on a date we choose.</strong> Apple's free trials have fixed lengths (3 days, 1 or 2 weeks, 1, 2, 3 or 6 months, or a year) that start on the day someone buys. Apple has no equivalent of Stripe's "first charge on [date]". So "$0 until [date]" isn't possible with Apple. The honest closest wording:</p>
+<ul>
+<li>Before free time ends: no Apple button. The reminder says <em>"You can start your membership with your Apple ID that day"</em> and shows a greyed-out "Start with Apple on [end date]".</li>
+<li>From [end date], through the 7 days of grace: <em>"Start with your Apple ID. Apple charges your first payment today."</em> The button reads "Continue with Apple" (not "Add my card · $0 today"), and the footer reads "You'll pay with your Apple ID." above the Restore purchases, Terms of Use and Privacy Policy links (not "Secure checkout with Stripe").</li>
+<li>The other option is a one-month Apple trial offered a month ahead. Each person's trial starts when they buy, so most first charges would land a few days before or after [end date], and the screen would have to show Apple's date, not ours. It also uses up each person's one Apple introductory offer. Not recommended.</li>
+</ul>
+    
+    <div class="row">
+      <h3>Card step, iPhone outside the US</h3>
+      <ul class="notes"><li>Prices come from Apple in the local currency. Euros are samples.</li><li>The yearly tile shows €299.99/yr first and "That's about €25 a month." second, because Apple wants the amount billed to be the biggest price. The web keeps $25/mo first.</li><li>How it works: Today (Apple charges today), After that (renews automatically), Cancel anytime (iPhone Settings).</li></ul>
+      <div class="strip">
+      <figure class="shot approved">
+        <figcaption><span class="tag">Approved</span><span class="where">Approved: card step with Kya&#x27;s Crew</span></figcaption>
+        <div class="viewport" style="width:242px;height:1215px">
+          <iframe src="v2/Original-CrewCardStep.html" title="Approved: card step with Kya&#x27;s Crew" loading="lazy" style="width:390px;height:1960px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/Original-CrewCardStep.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot changed">
+        <figcaption><span class="tag">Changed</span><span class="where">iPhone, outside the US</span></figcaption>
+        <div class="viewport" style="width:242px;height:1215px">
+          <iframe src="v2/iPhoneNL-CardStep.html" title="iPhone, outside the US" loading="lazy" style="width:390px;height:1960px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/iPhoneNL-CardStep.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      </div>
+    </div>
+    <div class="row">
+      <h3>Apple's sheet replaces our checkout</h3>
+      <ul class="notes"><li>iOS draws this sheet, not us. It's shown here for reference only, and Apple's real wording may differ.</li></ul>
+      <div class="strip">
+      <figure class="shot approved">
+        <figcaption><span class="tag">Approved</span><span class="where">Approved: checkout (Stripe)</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="BillingCheckout.dc.html" title="Approved: checkout (Stripe)" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="BillingCheckout.dc.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot changed">
+        <figcaption><span class="tag">Changed</span><span class="where">Apple&#x27;s sheet</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/iPhoneNL-AppleSheet.html" title="Apple&#x27;s sheet" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/iPhoneNL-AppleSheet.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      </div>
+    </div>
+    <div class="row">
+      <h3>You're all set</h3>
+      
+      <div class="strip">
+      <figure class="shot approved">
+        <figcaption><span class="tag">Approved</span><span class="where">Approved</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="BillingWelcome.dc.html" title="Approved" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="BillingWelcome.dc.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot changed">
+        <figcaption><span class="tag">Changed</span><span class="where">Paid with Apple</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/iPhoneNL-Welcome.html" title="Paid with Apple" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/iPhoneNL-Welcome.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      </div>
+    </div>
+    <div class="row">
+      <h3>Membership and billing</h3>
+      <ul class="notes"><li>"Manage in Settings" opens Apple's subscription screen. We can't change an Apple subscription ourselves.</li></ul>
+      <div class="strip">
+      <figure class="shot approved">
+        <figcaption><span class="tag">Approved</span><span class="where">Approved</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="BillingMembership.dc.html" title="Approved" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="BillingMembership.dc.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot changed">
+        <figcaption><span class="tag">Changed</span><span class="where">Paid with Apple</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/iPhoneNL-Membership.html" title="Paid with Apple" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/iPhoneNL-Membership.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      </div>
+    </div>
+  </section>
+  <section class="part" id="links">
+    <h2>Where the button opens the web</h2>
+    <p>US iPhone (while the court order stands). After "Add my card" in Safari, the member comes back to the approved "Confirming your card" screen, unchanged.</p>
+    
+    <div class="row">
+      <h3>Card step, iPhone in the US</h3>
+      <ul class="notes"><li>Same as the web, with one line under the button: "This opens our secure checkout in Safari. If you'd rather pay with Apple, you can start on [free season end], when your free time ends."</li></ul>
+      <div class="strip">
+      <figure class="shot approved">
+        <figcaption><span class="tag">Approved</span><span class="where">Approved</span></figcaption>
+        <div class="viewport" style="width:242px;height:1215px">
+          <iframe src="v2/Original-CrewCardStep.html" title="Approved" loading="lazy" style="width:390px;height:1960px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/Original-CrewCardStep.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot changed">
+        <figcaption><span class="tag">Changed</span><span class="where">iPhone, US</span></figcaption>
+        <div class="viewport" style="width:242px;height:1215px">
+          <iframe src="v2/iPhoneUS-CardStep.html" title="iPhone, US" loading="lazy" style="width:390px;height:1960px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/iPhoneUS-CardStep.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot same">
+        <figcaption><span class="tag">Unchanged</span><span class="where">Back in the app (unchanged)</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="BillingConfirming.dc.html" title="Back in the app (unchanged)" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="BillingConfirming.dc.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      </div>
+    </div>
+    <div class="row">
+      <h3>Android, every country</h3>
+      <ul class="notes"><li>No button and no link. Google allows describing where to buy, as long as nothing in the app is a link or button that leads to payment.</li></ul>
+      <div class="strip">
+      <figure class="shot approved">
+        <figcaption><span class="tag">Approved</span><span class="where">Approved</span></figcaption>
+        <div class="viewport" style="width:242px;height:1215px">
+          <iframe src="v2/Original-CrewCardStep.html" title="Approved" loading="lazy" style="width:390px;height:1960px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/Original-CrewCardStep.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot changed">
+        <figcaption><span class="tag">Changed</span><span class="where">Android app</span></figcaption>
+        <div class="viewport" style="width:242px;height:1215px">
+          <iframe src="v2/Android-CardStep.html" title="Android app" loading="lazy" style="width:390px;height:1960px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/Android-CardStep.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      </div>
+    </div>
+  </section>
+  <section class="part" id="new">
+    <h2>3. New screens: the reminder, the grace period and the pause</h2>
+    <p>Shown in Membership and billing (and as a banner at the top of the Feed, linking there) to members with no card or Apple subscription. They're in the app and on the web only: no email or push. You send any emails yourself. "Free time" covers the free season, a gift or rescue months. These follow the approved past-due screen's layout.</p>
+    
+    <div class="row">
+      <h3>7 days before free time ends</h3>
+      
+      <div class="strip">
+      <figure class="shot new">
+        <figcaption><span class="tag">New</span><span class="where">Web</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/New-Reminder7-Web.html" title="Web" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/New-Reminder7-Web.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot new">
+        <figcaption><span class="tag">New</span><span class="where">iPhone, US</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/iPhoneUS-Reminder7.html" title="iPhone, US" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/iPhoneUS-Reminder7.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot new">
+        <figcaption><span class="tag">New</span><span class="where">iPhone, outside the US</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/iPhoneNL-Reminder7.html" title="iPhone, outside the US" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/iPhoneNL-Reminder7.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot new">
+        <figcaption><span class="tag">New</span><span class="where">Android</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/Android-Reminder7.html" title="Android" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/Android-Reminder7.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      </div>
+    </div>
+    <div class="row">
+      <h3>The 7-day grace period</h3>
+      <ul class="notes"><li>Access continues for 7 days after free time ends. Shown next to the approved past-due screen, whose layout it follows.</li></ul>
+      <div class="strip">
+      <figure class="shot approved">
+        <figcaption><span class="tag">Approved</span><span class="where">Approved: payment didn&#x27;t go through</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="BillingPastDue.dc.html" title="Approved: payment didn&#x27;t go through" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="BillingPastDue.dc.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot new">
+        <figcaption><span class="tag">New</span><span class="where">Web</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/New-Grace7-Web.html" title="Web" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/New-Grace7-Web.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot new">
+        <figcaption><span class="tag">New</span><span class="where">iPhone, US</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/iPhoneUS-Grace7.html" title="iPhone, US" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/iPhoneUS-Grace7.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot new">
+        <figcaption><span class="tag">New</span><span class="where">iPhone, outside the US</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/iPhoneNL-Grace7.html" title="iPhone, outside the US" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/iPhoneNL-Grace7.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot new">
+        <figcaption><span class="tag">New</span><span class="where">Android</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/Android-Grace7.html" title="Android" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/Android-Grace7.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      </div>
+    </div>
+    <div class="row">
+      <h3>Paused membership</h3>
+      <ul class="notes"><li>Everything is kept. The care app stays free and is never paused.</li></ul>
+      <div class="strip">
+      <figure class="shot new">
+        <figcaption><span class="tag">New</span><span class="where">Web</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/New-Paused-Web.html" title="Web" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/New-Paused-Web.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot new">
+        <figcaption><span class="tag">New</span><span class="where">iPhone, US</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/iPhoneUS-Paused.html" title="iPhone, US" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/iPhoneUS-Paused.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot new">
+        <figcaption><span class="tag">New</span><span class="where">iPhone, outside the US</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/iPhoneNL-Paused.html" title="iPhone, outside the US" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/iPhoneNL-Paused.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      <figure class="shot new">
+        <figcaption><span class="tag">New</span><span class="where">Android</span></figcaption>
+        <div class="viewport" style="width:242px;height:523px">
+          <iframe src="v2/Android-Paused.html" title="Android" loading="lazy" style="width:390px;height:844px;transform:scale(0.62)"></iframe>
+        </div>
+        <a class="open" href="v2/Android-Paused.html" target="_blank" rel="noopener">Open full size</a>
+      </figure>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

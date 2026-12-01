@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useState, type ComponentProps, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Camera, Plus, Share2, Loader2, CalendarHeart, Egg, House, Sparkles, Trash2 } from "lucide-react";
@@ -23,6 +23,12 @@ import { localDateISO } from "@/lib/localDay";
 import i18next from "i18next";
 import { useTranslation } from "react-i18next";
 import { BIRD_PHOTO_FOCUS } from "@/lib/birdPhotoFocus";
+import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
+
+// "Also share with the community" (backlog CR10): Flock code, loaded only once
+// the cached gate says yes, so free accounts never fetch it.
+const MomentShareSwitch = lazy(() => import("@/components/flock/MomentShareSwitch").catch(() => ({ default: () => null })));
+type ShareNudge = ComponentProps<typeof MomentShareSwitch>["nudge"];
 
 export const Route = createFileRoute("/_authenticated/birds/$birdId/moments")({
   head: () => ({ meta: [{ title: i18next.t("birdMoments.metaTitle", "Moments — Kya & Co.") }] }),
@@ -347,6 +353,7 @@ function MomentsFacet() {
           key={sheet.kind === "edit" ? sheet.custom.id : "new"}
           inline
           birdId={birdId}
+          birdName={bird?.name ?? ""}
           custom={sheet.kind === "edit" ? sheet.custom : null}
           photoUrl={sheet.kind === "edit" ? urlFor(sheet.custom.photo_path) : null}
           onClose={() => setSheet(null)}
@@ -557,6 +564,7 @@ function MomentsFacet() {
       {(sheet?.kind === "add" || sheet?.kind === "edit") && (
         <MilestoneSheet
           birdId={birdId}
+          birdName={bird?.name ?? ""}
           custom={sheet.kind === "edit" ? sheet.custom : null}
           photoUrl={sheet.kind === "edit" ? urlFor(sheet.custom.photo_path) : null}
           onClose={() => setSheet(null)}
@@ -656,8 +664,15 @@ function AnchorYears({ anchor, isOwner, busy, urlForYear, onAdd, onShare }: {
 }
 
 /** Add or edit one of the owner's own milestones. */
-function MilestoneSheet({ birdId, custom, photoUrl, onClose, onSaved, inline = false }: { birdId: string; custom: Custom | null; photoUrl: string | null; onClose: () => void; onSaved: () => void; /** iPhone Duo: the form as the right pane's card. */ inline?: boolean }) {
-  const { t } = useTranslation();
+function MilestoneSheet({ birdId, birdName, custom, photoUrl, onClose, onSaved, inline = false }: { birdId: string; birdName: string; custom: Custom | null; photoUrl: string | null; onClose: () => void; onSaved: () => void; /** iPhone Duo: the form as the right pane's card. */ inline?: boolean }) {
+  const { t, i18n } = useTranslation();
+  const qc = useQueryClient();
+  // The Community's gate, read from the cache only (never fetched from here):
+  // false or missing for everyone but admins while the Flock is closed.
+  const { data: flockOn } = useQuery({ ...FLOCK_ENABLED_QUERY, enabled: false });
+  const [share, setShare] = useState(false);
+  const [nudge, setNudge] = useState<ShareNudge>(null);
+  const changeShare = useCallback((on: boolean) => { setShare(on); setNudge(null); }, []);
   const [title, setTitle] = useState(custom?.title ?? "");
   const [date, setDate] = useState(custom?.on_date ?? localDateISO());
   const [photoData, setPhotoData] = useState<string | null>(null); // new pick
@@ -685,16 +700,30 @@ function MilestoneSheet({ birdId, custom, photoUrl, onClose, onSaved, inline = f
     finally { setPhotoBusy(false); }
   }
 
-  async function save() {
+  async function save(vetNudged = false) {
     if (!valid) return;
     setSaving(true);
     try {
+      // Sharing with the community (CR10): only reachable through the switch,
+      // which free accounts never load.
+      const flock = share && !custom ? await import("@/components/flock/MomentShareSwitch") : null;
+      if (flock && !vetNudged) {
+        const tier = await flock.momentShareNudge(qc, title.trim(), birdName, i18n.language);
+        if (tier) { setNudge(tier); return; }
+      }
       let photo_path: string | null = keepPhoto ? existingPhoto : null;
       if (photoData) photo_path = await uploadJournalPhoto(birdId, photoData);
       if (custom) {
         const { error } = await supabase.from("moments").update({ title: title.trim(), on_date: date, photo_path }).eq("id", custom.id);
         if (error) throw error;
         toast.success(t("birdMoments.milestoneUpdated", "Milestone updated."));
+      } else if (flock) {
+        const { data: row, error } = await supabase.from("moments").insert({
+          bird_id: birdId, kind: "custom", title: title.trim(), on_date: date, recurs: false, auto_generated: false, photo_path,
+        }).select("id").single();
+        if (error) throw error;
+        toast.success(t("birdMoments.milestoneAdded", "Milestone added."));
+        await flock.shareSavedMoment({ qc, momentId: row.id, title: title.trim(), birdName, lang: i18n.language, hasPhoto: !!photo_path, vetNudged, t });
       } else {
         const { error } = await supabase.from("moments").insert({
           bird_id: birdId, kind: "custom", title: title.trim(), on_date: date, recurs: false, auto_generated: false, photo_path,
@@ -740,7 +769,7 @@ function MilestoneSheet({ birdId, custom, photoUrl, onClose, onSaved, inline = f
       closeLabel={t("birdMoments.close", "Close")}
       title={<KyaHeading size={24}>{custom ? t("birdMoments.editMilestone", "Edit milestone") : t("birdMoments.addMilestone", "Add a milestone")}</KyaHeading>}
       footer={
-        <KyaPrimaryButton onClick={save} disabled={!valid || busy || photoBusy}>
+        <KyaPrimaryButton onClick={() => void save()} disabled={!valid || busy || photoBusy}>
           {saving ? t("birdMoments.saving", "Saving…") : t("birdMoments.save", "Save")}
         </KyaPrimaryButton>
       }
@@ -779,6 +808,12 @@ function MilestoneSheet({ birdId, custom, photoUrl, onClose, onSaved, inline = f
             </label>
           )}
         </div>
+        {!custom && flockOn === true && (
+          <Suspense fallback={null}>
+            <MomentShareSwitch birdId={birdId} birdName={birdName} hasPhoto={!!shownPhoto} on={share} onChange={changeShare}
+              nudge={nudge} busy={busy} onPostAnyway={() => void save(true)} />
+          </Suspense>
+        )}
         {custom && (
           <button
             type="button"
