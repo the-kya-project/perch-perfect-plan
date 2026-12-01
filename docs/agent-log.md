@@ -20,6 +20,13 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-01 07:30 EST · 2.8 iPad landscape polish
+- **Built (Brittany's own session, not an hourly run):** on iPads held sideways, Home's list now fills its half of the screen instead of sitting in a narrow phone column, the weight page's log card stops at a comfortable width and the chart and history take the rest, the side column's tabs sit near the top instead of at the bottom with nothing above them, and text is a little larger (body 10%, headings 6%). Two date columns that broke mid-word at the larger size ("Yesterda / y", "Nov / 30") stay on one line. Phones, the iPhone Duo and desktop windows don't change.
+- **PR:** [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) (built on its branch, as the backlog asked; `main` merged in first)
+- **Outcome:** Held: Brittany reviews the before and after screenshots.
+- **Checks:** before and after `npm run screens:duo` (486 screens) on this Mac, all passing after the test change; phone and Duo screenshots compared before and after.
+- **Problems:** none.
+
 ### 2026-12-01 07:19 EST · CD4 The Feed's desktop layout and right-hand column
 - **Built:** in a desktop browser window, the Community's Feed now follows the approved mockup. The forest band at the top is taller, with a larger title lined up with the posts; the feed is a column about 640px wide that overlaps the band; the Journeys row sits on a white card; and under it, "Ask a question, share what worked, or say hello." opens New post. In windows 1280px and wider there's a right-hand column with Today's idea, your chapter's next event and up to three of your open journeys (each with "Post an update"). A card with nothing real to show is left out, and Try today moves into that column instead of showing twice. The spaces get the same layout. Header search is left out because there's no post search yet. Phones, the iPhone Duo, iPads, the apps and everyone outside the Community see nothing new, and nothing new loads for them. Two new lines of wording, with Dutch. The e2e Community check covers the Feed at 1440 and 1100 pixels wide with and without data, and checks that phone and Duo are unchanged.
 - **Open agent PRs checked first:** `main` moved (#639 CD3 and #640 merged, then #623 2.7, all on Brittany's word). #622 (2.6) and #624 (2.8) conflicted with `main` only in the record files. This run merged `main` into each in separate copies, kept both sides (2.6 and 2.7 both stay in Done), and pushed. #624's merge brought in `main`'s workflow change, and GitHub accepted the push. Both stay held. No drafts were open and no PRs were closed. Removed #639's "Held for Brittany" entry because she cleared it on the PR. Moved two entries from `~/.kya-agent/pending-log.md` below.
@@ -191,6 +198,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 - **PR:** [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625)
 - **Outcome:** Merged (docs only; the item may merge on its own), once checks pass. If they're still running at the end of the run, waiting on checks.
 - **Problems:** `gh pr create` with an inline `--body` failed with a certificate error; the same command with `--body-file` worked.
+
+### 2026-11-30 02:16 EST · 2.8 iPad landscape polish
+- **Built:** nothing in the app. Checked the open agent PRs first: #621, #622 and #623 are held, up to date with `main` and passing every check, so nothing to do there. Picked 2.8 (the highest item with no open PR) and tried `npm run screens:duo` for the "before" screenshots: all 375 screens failed because Chromium can't start in the job's sandbox (its files are in `~/Library/Caches/ms-playwright`, which the job can't read). The item can't be done without seeing the iPad screens, so the PR holds the item with the question for Brittany.
+- **PR:** [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624)
+- **Outcome:** Held: needs a way to see the iPad screenshots (let the job read the browser folder, run `screens:duo` herself, or say to build blind).
+- **Problems:** browsers can't start in the hourly job's sandbox (same as noted for #608 and the care badge screenshots).
 
 ### 2026-11-30 01:14 EST · 2.7 Vet summary PDF that works in the native apps
 - **Built:** nothing yet. 2.7 needs the PDF package `@react-pdf/renderer`, which isn't installed on `main`, and runs may not add a package. Opened #623 and held it, asking Brittany to add the package or say how a run may. Checked first: #621 (CR14) and #622 (2.6) are held, every check passing, no conflicts; #612 is Brittany's docs PR, left alone.

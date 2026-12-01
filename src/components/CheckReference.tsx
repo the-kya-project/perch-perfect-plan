@@ -68,7 +68,7 @@ export function CheckReference({ birdId, name }: { birdId: string; name: string 
           <span className="text-[15px]" style={{ color: K.quiet }}>{data ? t("checkReference.noChecks", "No checks yet") : "…"}</span>
         ) : checks.map((c, i) => (
           <div key={c.id} className="flex gap-3.5 py-2 text-[15px]" style={{ borderTop: i === 0 ? undefined : `1px solid ${K.line}` }}>
-            <span className="w-[72px] shrink-0" style={{ color: "#5f6b66" }}>{dayLabel(t, c.created_at, lang)}</span>
+            <span className="min-w-[72px] shrink-0 whitespace-nowrap" style={{ color: "#5f6b66" }}>{dayLabel(t, c.created_at, lang)}</span>
             <span className="min-w-0 flex-1">
               {checkKindOf(c as any) === "full" ? t("checkReference.fullCheck", "Full health check") : t("checkReference.dailyCheck", "Daily check")}
               {" · "}{statusLabel(t, c.triage_status)}
