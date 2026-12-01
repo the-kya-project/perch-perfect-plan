@@ -1383,12 +1383,14 @@ for (const [size, width, room] of [["desktop-wide", 1440, 260], ["desktop-narrow
     await expect(back).toHaveCSS("cursor", "pointer");
     await back.hover();
     await expect(back).toHaveCSS("filter", "brightness(0.96)");
+    // From the comment box, Tab reaches the photo button (Send is disabled
+    // while the box is empty).
     await page.getByTestId("comment-box").focus();
     await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
-    const focused = page.locator("[data-testid='comment-composer'] :focus-visible");
-    await expect(focused).toHaveCount(1);
-    await expect(focused).toHaveCSS("outline-style", "solid");
+    const photo = page.getByTestId("comment-photo");
+    await expect(photo).toBeFocused();
+    await expect(photo).toHaveCSS("outline-style", "solid");
+    await expect(photo).toHaveCSS("outline-color", "rgb(45, 106, 79)");
     // Who reacted keeps the column or sidebar too; writing a post doesn't.
     await page.goto(`/flock/reactions/post/${CD8_POST}`);
     await expect(page.getByTestId("reactors")).toBeVisible();
