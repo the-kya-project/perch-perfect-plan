@@ -22,7 +22,7 @@ Format:
   - After: "<new wording>"
 ```
 
-### PR_LINK · 1.22 Membership in the apps (Apple and Google in-app purchase) · **draft, held, not merged; switched off**
+### [#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638) · 1.22 Membership in the apps (Apple and Google in-app purchase) · **draft, held, not merged; switched off**
 English only (Dutch after your read). Lines already approved in `docs/flock/specs/app-billing-copy.md` (sections 4 and 9) are used as written: "Pick your membership", "Start with your Apple ID. Apple charges your first payment today.", "Your membership renews automatically at the same price until you cancel.", the iPhone "cancel anytime" line, "Continue with Apple", "You'll pay {price} a year, and it renews automatically until you cancel.", "You'll pay with your Apple ID.", "Restore purchases", "Terms of Use", "Privacy Policy", "You pay through Apple.", "Manage in Settings", the Apple-handles-it line, "Please update the app to join the Flock from your iPhone.", both founder lines, the web-member line, both Restore results (Apple), the Ask to Buy line, and the failed-purchase line. **New, for your read:**
 - **The purchase screen, with a trial:**
   - "{count} months free" / "{count} days free" (on each plan, from the store's own trial)
@@ -1738,7 +1738,7 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
-### PR_LINK · 1.22 Membership in the apps
+### [#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638) · 1.22 Membership in the apps
 - **Your direction (Dec 1, 2026), which replaces earlier decisions:**
   - **No web-checkout links in the apps**, US included. This replaces 1.22a's US link-out to Safari.
   - **Google Play billing on Android.** This replaces 1.22c's recommendation of no payment in the Android app; Play takes 15% on subscriptions.
@@ -2690,7 +2690,7 @@ Format:
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
 
-### PR_LINK · 1.22 Membership in the iPhone and Android apps (Apple and Google in-app purchase)
+### [#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638) · 1.22 Membership in the iPhone and Android apps (Apple and Google in-app purchase)
 - **Needs:** your review and your word to merge (billing and the native apps). First, your setup checklist in `docs/BACKLOG.md` ("Before billing opens"); then a sandbox test on your iPhone and an Android phone, which I'll walk you through; then your go-ahead before anything is archived for TestFlight or uploaded to Play. Read the new copy above, confirm the Apple price points you pick, and decide on the offer-code recommendation.
 
 

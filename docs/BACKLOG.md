@@ -174,7 +174,7 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
 - [ ] Have a native speaker read the Dutch.
 - [ ] Run two test checkouts during a test free season, one with a "20% off for 3 months" promotion code and one with a "once" code, to see whether Stripe counts the months from when the card is added or from the first charge (1.17, #543).
 - [x] ~~Build 1.21~~: replaced by 1.24 (rescue codes are now a Stripe trial of the partner's length with no card; gift holders get a trial at least as long as the gift).
-- [ ] Build 1.22: membership in the iPhone and Android apps. **Built, held for Brittany (#PR_NUM)**: Apple and Google in-app purchase through RevenueCat, switched off (`IAP_ENABLED` + `BILLING_ENABLED`) and sandbox only in code. It ships in the same release as web billing: Apple's rule 3.1.3(b) lets the iPhone app honor web memberships only while the same plans can also be bought through Apple. Before submitting the build, add the account-deletion line for store subscribers (below).
+- [ ] Build 1.22: membership in the iPhone and Android apps. **Built, held for Brittany (#638)**: Apple and Google in-app purchase through RevenueCat, switched off (`IAP_ENABLED` + `BILLING_ENABLED`) and sandbox only in code. It ships in the same release as web billing: Apple's rule 3.1.3(b) lets the iPhone app honor web memberships only while the same plans can also be bought through Apple. Before submitting the build, add the account-deletion line for store subscribers (below).
 - [ ] **Your checklist for in-app membership (1.22).** Only you can do these. Never paste a key or secret into chat: each one goes straight into the dashboard named here. Product IDs must be typed exactly as written.
 
   **A. App Store Connect: agreements (appstoreconnect.apple.com)**
@@ -299,7 +299,7 @@ Brittany's decisions: rescue adopters on Nov 28, 2026, gift holders and the foll
   - Her OK to merge.
 
 ### 1.22 Membership in the iPhone and Android apps (full build)
-**Built Dec 1, 2026 (#PR_NUM), held for Brittany: switched off and sandbox only.** Brittany changed the direction (Dec 1, 2026), and it replaces two earlier decisions below:
+**Built Dec 1, 2026 (#638), held for Brittany: switched off and sandbox only.** Brittany changed the direction (Dec 1, 2026), and it replaces two earlier decisions below:
 - **No web-checkout links in the apps**, US included (this replaces 1.22a's US link-out).
 - **Google Play billing on Android** (this replaces 1.22c's "no payment in the Android app").
 
