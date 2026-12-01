@@ -23,6 +23,18 @@ export function isNativeApp(): boolean {
   return cap?.isNativePlatform?.() === true;
 }
 
+/**
+ * An installed web app: added to the home screen (iOS Safari reports
+ * `navigator.standalone`) or installed from a desktop or Android browser
+ * (`display-mode: standalone`). Never the native shell, whose WKWebView isn't
+ * standalone anyway; it's ruled out first so the answers can't overlap.
+ */
+export function isInstalledPwa(): boolean {
+  if (typeof window === "undefined" || isNativeApp()) return false;
+  if ((navigator as { standalone?: boolean }).standalone === true) return true;
+  return window.matchMedia?.("(display-mode: standalone)").matches ?? false;
+}
+
 /** "ios" | "android" | "web" — the shell platform. */
 export function nativePlatform(): string {
   if (typeof window === "undefined") return "web";

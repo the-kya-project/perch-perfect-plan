@@ -9,14 +9,32 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getLocalUser } from "@/integrations/supabase/currentUser";
-import { isNativeApp } from "./nativeApp";
-import { detectWebPlatform } from "./storeLinks";
+import { isInstalledPwa, isNativeApp } from "./nativeApp";
+import { detectWebPlatform, type WebPlatform } from "./storeLinks";
 import { nativePushPermission } from "./pushNative";
 
-export type AppSurface = "native" | "mobile-web" | "desktop";
+/** "installed-web" is a web app installed to the home screen or from a
+ *  browser, on any device (the "Get the app" card, CD9, stays off there). */
+export type AppSurface = "native" | "installed-web" | "mobile-web" | "desktop";
+
+export function resolveAppSurface(native: boolean, installed: boolean, webPlatform: WebPlatform): AppSurface {
+  if (native) return "native";
+  if (installed) return "installed-web";
+  return webPlatform === "desktop" ? "desktop" : "mobile-web";
+}
+
+/** A phone or tablet browser, installed or not: where the reminders step and
+ *  Settings point at the store. Exactly what "mobile-web" meant before
+ *  "installed-web" existed, so a home-screen install on a phone is treated as
+ *  it always was. */
+export function isPhoneWeb(native: boolean, webPlatform: WebPlatform): boolean {
+  return !native && webPlatform !== "desktop";
+}
 
 export interface SurfaceState {
   surface: AppSurface;
+  /** See isPhoneWeb. */
+  phoneWeb: boolean;
   /** Phone browsers only: which store to point at. */
   storePlatform: "ios" | "android";
   /** In the app: the real OS permission. "prompt" covers not-yet-asked. */
@@ -34,7 +52,8 @@ export interface SurfaceState {
 export function useAppSurface(): SurfaceState {
   const native = isNativeApp();
   const webPlatform = detectWebPlatform();
-  const surface: AppSurface = native ? "native" : webPlatform === "desktop" ? "desktop" : "mobile-web";
+  const surface = resolveAppSurface(native, isInstalledPwa(), webPlatform);
+  const phoneWeb = isPhoneWeb(native, webPlatform);
 
   const [nativePermission, setNativePermission] = useState<"granted" | "denied" | "prompt">("prompt");
   const [hasNativeDevice, setHasNativeDevice] = useState(false);
@@ -49,7 +68,7 @@ export function useAppSurface(): SurfaceState {
         // the same as Settings, so the owner gets a working button rather than
         // a silent row.
         if (!cancelled) setNativePermission(p === "granted" || p === "denied" ? p : "prompt");
-      } else if (surface === "mobile-web") {
+      } else if (phoneWeb) {
         const { data: u } = await getLocalUser();
         if (u.user) {
           // RLS limits this to the reader's own rows.
@@ -84,6 +103,7 @@ export function useAppSurface(): SurfaceState {
 
   return {
     surface,
+    phoneWeb,
     storePlatform: webPlatform === "android" ? "android" : "ios",
     nativePermission,
     hasNativeDevice,
