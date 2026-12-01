@@ -4,6 +4,7 @@ import { Gift, Loader2, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { K, KyaField, KyaHeading } from "@/components/kya";
 import { FLOCK_CONTACT_EMAIL } from "@/lib/flockGuidelines";
+import { FLOCK_DESK_PAGE } from "@/lib/flockNav";
 import {
   adoptionProblem, checkRescueCode, flockTodayIso, markRescueSeen, redeemRescueCode, rescueCodeLooksValid, rescueDate,
   rescueStep, RESCUE_LIMITS, useInvalidateRescue, useMyRescue, type MyRescue, type RescueReason,
@@ -52,7 +53,7 @@ function RescueHeader({ title, sub, onBack }: { title: string; sub?: string | nu
   const { t } = useTranslation();
   return (
     <header className="text-white" style={{ background: K.forest }}>
-      <div className="mx-auto max-w-md px-5 pb-[46px] pt-[calc(env(safe-area-inset-top)+18px)]">
+      <div className={`mx-auto max-w-md px-5 pb-[46px] pt-[calc(env(safe-area-inset-top)+18px)] ${FLOCK_DESK_PAGE}`}>
         {onBack ? (
           <button type="button" onClick={onBack} className="inline-flex min-h-[44px] items-center text-[15px] font-[700] underline underline-offset-4" style={{ color: "#fff" }}>
             {t("flock.rescue.back", "Back")}
@@ -71,7 +72,7 @@ function RescueHeader({ title, sub, onBack }: { title: string; sub?: string | nu
 
 function Body({ children }: { children: React.ReactNode }) {
   return (
-    <main className="relative mx-auto -mt-[26px] flex max-w-md flex-col gap-4 rounded-t-[26px] px-4 pb-[calc(env(safe-area-inset-bottom)+28px)] pt-5" style={{ background: K.mist }}>
+    <main className={`relative mx-auto -mt-[26px] flex max-w-md flex-col gap-4 rounded-t-[26px] px-4 pb-[calc(env(safe-area-inset-bottom)+28px)] pt-5 ${FLOCK_DESK_PAGE}`} style={{ background: K.mist }}>
       {children}
     </main>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { K, SERIF } from "@/components/kya";
+import { FLOCK_DESK_GUTTER } from "@/lib/flockNav";
 import {
   FLOCK_CONTACT_EMAIL, WALKTHROUGH_STEPS, questionsLine, walkthroughLabels, walkthroughProgress,
   walkthroughScreen1, walkthroughScreen2, walkthroughScreen3, type IconKey,
@@ -59,7 +60,7 @@ function Header({ step, title, line, onBack, onClose, titleSize, compact }: {
   const { t } = useTranslation();
   const labels = walkthroughLabels(t);
   return (
-    <div className="flex flex-col"
+    <div className={`flex flex-col ${FLOCK_DESK_GUTTER}`}
       style={{
         background: K.forest,
         gap: compact ? 12 : 10,
@@ -111,7 +112,7 @@ function PrimaryButton({ children, onClick, disabled, testId }: { children: Reac
 /** The pinned footer, clear of the home indicator. */
 function Footer({ children, divider }: { children: ReactNode; divider?: boolean }) {
   return (
-    <div className="flex flex-none flex-col bg-white"
+    <div className={`flex flex-none flex-col bg-white ${FLOCK_DESK_GUTTER}`}
       style={{
         gap: 10, paddingTop: 14, paddingLeft: 22, paddingRight: 22,
         paddingBottom: "max(26px, calc(env(safe-area-inset-bottom, 0px) + 12px))",
@@ -125,7 +126,7 @@ function Footer({ children, divider }: { children: ReactNode; divider?: boolean 
 /** The white sheet that overlaps the header by 24px with 22px top corners. */
 function Sheet({ children, scroll, gap, pad }: { children: ReactNode; scroll: boolean; gap: number; pad: number }) {
   return (
-    <div className={`flex flex-col bg-white ${scroll ? "" : "min-h-0 flex-1 overflow-y-auto"}`}
+    <div className={`flex flex-col bg-white ${scroll ? "" : "min-h-0 flex-1 overflow-y-auto"} ${FLOCK_DESK_GUTTER}`}
       style={{ marginTop: -24, borderRadius: "22px 22px 0 0", paddingTop: pad, paddingLeft: 22, paddingRight: 22, paddingBottom: scroll ? 28 : 8, gap }}>
       {children}
     </div>

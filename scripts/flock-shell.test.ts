@@ -18,7 +18,7 @@ import { rememberMode, rememberedMode } from "@/lib/flock";
 import { avatarInitial } from "@/lib/accountInitial";
 import {
   CHAPTER_TABS, FLOCK_BAR, FLOCK_DESTS, FLOCK_REDIRECTS, FLOCK_SPACES, JOURNEYS_FILTERS, LIBRARY_SUBJECTS, LIBRARY_TYPES, TODAY_FILTERS,
-  CHAPTER_NAMES, chapterLine, chapterName, destForPath, isFlockFullScreenPath, isFlockOnboardingPath, pick, pickOptional, pickQuery,
+  CHAPTER_NAMES, chapterLine, chapterName, destForPath, FLOCK_DESK_GUTTER, FLOCK_DESK_PAGE, isFlockFullScreenPath, isFlockOnboardingPath, isFlockReadingPath, pick, pickOptional, pickQuery,
   LIBRARY_RESOURCE_TYPES, resourceTypeFor, LIBRARY_FILTER_TYPES, LIBRARY_SORTS, pickList, listParam,
 } from "@/lib/flockNav";
 import { parseBody, parseInline, plainText, safeHref } from "@/lib/libraryMarkdown";
@@ -180,6 +180,21 @@ check("welcome and setup have no tab bar", () => {
   assert.ok(isFlockOnboardingPath("/flock/journeys/abc/finished"));
   assert.ok(!isFlockOnboardingPath("/flock/journeys/abc/postscript"));
   assert.ok(!isFlockOnboardingPath("/flock/you"));
+});
+check("the full screens you read keep the desktop column (CD8); writing a post doesn't", () => {
+  assert.ok(isFlockReadingPath("/flock/post/abc"));
+  assert.ok(isFlockReadingPath("/flock/comments/journey_update/abc"));
+  assert.ok(isFlockReadingPath("/flock/reactions/post/abc"));
+  assert.ok(!isFlockReadingPath("/flock/post/new"));
+  assert.ok(!isFlockReadingPath("/flock/post/new/"));
+  assert.ok(!isFlockReadingPath("/flock/post/abc/edit"));
+  assert.ok(!isFlockReadingPath("/flock/post"));
+  assert.ok(!isFlockReadingPath("/flock"));
+  assert.ok(!isFlockReadingPath("/flock/journeys/abc/post"));
+  // Every one of them is a full screen on a phone.
+  for (const p of ["/flock/post/abc", "/flock/comments/post/abc", "/flock/reactions/post/abc"]) assert.ok(isFlockFullScreenPath(p), p);
+  // Desktop windows only: the frame classes all use the desk: variant.
+  for (const c of `${FLOCK_DESK_PAGE} ${FLOCK_DESK_GUTTER}`.split(" ")) assert.ok(c.startsWith("desk:"), c);
 });
 check("old placeholder URLs redirect to a real tab", () => {
   assert.equal(FLOCK_REDIRECTS["/flock/spaces"], "/flock");

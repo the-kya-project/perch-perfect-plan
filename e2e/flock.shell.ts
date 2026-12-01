@@ -1336,6 +1336,91 @@ test("as an admin, desktop 1440px: the permanent sidebar", async ({ browser, bas
   await context.close();
 });
 
+// Every other Community screen in a desktop window (backlog CD8): the same
+// 672px frame as the Feed's column, centered in the room beside the column or
+// sidebar, never wider than the window; a post with its comments and who
+// reacted keep the column or sidebar beside them (writing a post still
+// doesn't); pointer cursors, a hover tint and a focus ring. Screenshots of
+// each go in the test's output folder.
+const CD8_SCREENS = ["/flock/you", "/flock/you/edit", "/flock/you/notifications", "/flock/you/membership", "/flock/you/privacy", "/flock/you/badges",
+  "/flock/you/blocked", "/flock/guidelines", "/flock/founders", "/flock/events", "/flock/chapter", "/flock/pods", "/flock/members/00000000-0000-4000-8000-00000000e001"];
+const CD8_POST = "00000000-0000-4000-8000-0000000079d1";
+for (const [size, width, room] of [["desktop-wide", 1440, 260], ["desktop-narrow", 1024, 104]] as const) {
+  test(`as an admin, desktop ${width}px: every other screen uses the desktop frame`, async ({ browser, baseURL }, info) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: true, size });
+    state.posts.push({ post_id: CD8_POST, author_id: "00000000-0000-4000-8000-00000000e001", author_name: "Alex R.", space: "learn", title: "Recall treats",
+      body: "What treat works best for recall?", status: "live", created_at: new Date(Date.now() - 3 * 3_600_000).toISOString(), great_job: 2, been_there: 1, mine: [] });
+    const viewport = page.viewportSize()!;
+    const center = room + (viewport.width - room) / 2;
+    const noSideways = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    for (const path of CD8_SCREENS) {
+      await page.goto(path);
+      const main = page.locator("main").first();
+      await expect(main, path).toBeVisible();
+      const box = (await main.boundingBox())!;
+      expect(Math.round(box.width), `${path} width`).toBe(672);
+      expect(Math.abs(box.x + box.width / 2 - center), `${path} centered`).toBeLessThan(2);
+      expect(await noSideways(), `${path} no sideways scroll`).toBe(true);
+      await page.screenshot({ path: info.outputPath(`${size}${path.replaceAll("/", "_")}.png`) });
+    }
+    // A post with its comments: the column or sidebar stays beside it, and
+    // the post, the comments and the composer share the frame.
+    await page.goto(`/flock/post/${CD8_POST}`);
+    await expect(page.getByTestId("comments")).toBeVisible();
+    await expect(page.locator("html")).toHaveClass(/(^|\s)duo-wide(\s|$)/);
+    await expect(width >= 1280 ? page.getByTestId("flock-sidebar") : page.locator("nav.duo-rail-wide")).toBeVisible();
+    for (const id of ["comments", "comment-composer"]) {
+      const box = (await page.getByTestId(id).boundingBox())!;
+      expect(box.x, id).toBeGreaterThanOrEqual(room - 1);
+    }
+    const thread = (await page.getByTestId("comments").boundingBox())!;
+    expect(Math.round(thread.width)).toBe(672);
+    expect(Math.abs(thread.x + thread.width / 2 - center)).toBeLessThan(2);
+    expect(await noSideways()).toBe(true);
+    await page.screenshot({ path: info.outputPath(`${size}_post.png`) });
+    // Pointer cursor, hover tint and focus ring on the screen's own buttons.
+    const back = page.locator("header").getByRole("button", { name: "Back" });
+    await expect(back).toHaveCSS("cursor", "pointer");
+    await back.hover();
+    await expect(back).toHaveCSS("filter", "brightness(0.96)");
+    // From the comment box, Tab reaches the photo button (Send is disabled
+    // while the box is empty).
+    await page.getByTestId("comment-box").focus();
+    await page.keyboard.press("Tab");
+    const photo = page.getByTestId("comment-photo");
+    await expect(photo).toBeFocused();
+    await expect(photo).toHaveCSS("outline-style", "solid");
+    await expect(photo).toHaveCSS("outline-color", "rgb(45, 106, 79)");
+    // Who reacted keeps the column or sidebar too; writing a post doesn't.
+    await page.goto(`/flock/reactions/post/${CD8_POST}`);
+    await expect(page.getByTestId("reactors")).toBeVisible();
+    await expect(page.locator("html")).toHaveClass(/(^|\s)duo-wide(\s|$)/);
+    await page.goto("/flock/post/new");
+    await expect(page.getByTestId("post-to")).toBeVisible();
+    await expect(page.locator("html")).not.toHaveClass(/(^|\s)duo-wide(\s|$)/);
+    await context.close();
+  });
+}
+
+// CD8 changes nothing on a phone or the Duo: inner screens keep their phone
+// width (448px at most), and a post with its comments keeps its own screen.
+for (const size of ["phone", "duo"] as const) {
+  test(`as an admin, ${size}: inner screens keep their width (CD8)`, async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: true, size });
+    state.posts.push({ post_id: CD8_POST, author_id: "00000000-0000-4000-8000-00000000e001", author_name: "Alex R.", space: "learn", title: "Recall treats",
+      body: "What treat works best for recall?", status: "live", created_at: new Date(Date.now() - 3 * 3_600_000).toISOString(), great_job: 2, been_there: 1, mine: [] });
+    await page.goto("/flock/you/notifications");
+    const main = page.locator("main").first();
+    await expect(main).toBeVisible();
+    expect((await main.boundingBox())!.width).toBeLessThanOrEqual(448);
+    await page.goto(`/flock/post/${CD8_POST}`);
+    await expect(page.getByTestId("comments")).toBeVisible();
+    expect((await page.getByTestId("comments").boundingBox())!.width).toBeLessThanOrEqual(576);
+    await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
+    await context.close();
+  });
+}
+
 // Under 1024px on a desktop, a phone, and the Duo: no wide column on screen
 // and no column menu button in the page (CD2 changes nothing there), and no
 // sidebar (CD3).

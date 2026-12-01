@@ -7,6 +7,7 @@ import { CommentThread, ThreadHeader } from "@/components/flock/CommentThread";
 import { PostMenus, usePostMedia } from "@/components/flock/PostFeed";
 import { PostCard } from "@/components/flock/PostParts";
 import { useFlockPost, usePostSavedToMoments, type FlockPost } from "@/lib/flockPostData";
+import { FLOCK_DESK_PAGE } from "@/lib/flockNav";
 
 // A post with its comments. ?focus=1 (from "Comment") opens with the box focused.
 export const Route = createFileRoute("/_authenticated/flock/post/$postId/")({
@@ -44,7 +45,7 @@ function PostPage() {
         top={(
           <>
             {header}
-            <div className="mx-auto w-full max-w-xl px-2 pt-2">
+            <div className={`mx-auto w-full max-w-xl px-2 pt-2 ${FLOCK_DESK_PAGE}`}>
               <PostCard post={post} full avatar={media.avatar(post)} photos={media.photos(post)} birdPhoto={media.bird(post)} onMenu={() => setMenuFor(post)} />
               {savedToMoments && post.bird_id && (
                 <p className="m-0 flex items-center gap-2 px-3 pt-2 text-[13.5px]" style={{ color: K.quiet }} data-testid="saved-to-moments">

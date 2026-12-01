@@ -5,7 +5,7 @@ import { ChevronRight, Gift, Loader2, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { K, KyaHeading, KyaLink, KyaPrimaryButton, KyaSheet } from "@/components/kya";
 import { FlockSection, RegionSheet } from "@/components/flock/FlockPeople";
-import { chapterLine } from "@/lib/flockNav";
+import { chapterLine, FLOCK_DESK_PAGE } from "@/lib/flockNav";
 import { defaultDisplayName } from "@/lib/flockProfile";
 import { useCareName, useRegions } from "@/lib/flockData";
 import { FLOCK_ACCESS_QUERY, agreeAndJoin, finishJoin, joinErrorKind } from "@/lib/flockJoin";
@@ -133,7 +133,7 @@ function FlockJoin() {
   return (
     <div className="min-h-[100dvh]" style={{ background: K.mist }} data-testid="flock-join">
       <header className="text-white" style={{ background: K.forest }}>
-        <div className="mx-auto max-w-md px-5 pb-[46px] pt-[calc(env(safe-area-inset-top)+18px)]">
+        <div className={`mx-auto max-w-md px-5 pb-[46px] pt-[calc(env(safe-area-inset-top)+18px)] ${FLOCK_DESK_PAGE}`}>
           <Link to="/dashboard" className="inline-flex min-h-[44px] items-center text-[15px] font-[700] underline underline-offset-4" style={{ color: "#fff" }}>
             {t("flock.join.back", "Back to my birds")}
           </Link>
@@ -145,7 +145,7 @@ function FlockJoin() {
           </p>
         </div>
       </header>
-      <main className="relative mx-auto -mt-[26px] flex max-w-md flex-col gap-4 rounded-t-[26px] px-4 pb-[calc(env(safe-area-inset-bottom)+28px)] pt-5" style={{ background: K.mist }}>
+      <main className={`relative mx-auto -mt-[26px] flex max-w-md flex-col gap-4 rounded-t-[26px] px-4 pb-[calc(env(safe-area-inset-bottom)+28px)] pt-5 ${FLOCK_DESK_PAGE}`} style={{ background: K.mist }}>
         <FlockSection title={t("flock.setup.chapter", "Your chapter")} hint={t("flock.setup.chapterHint", "Members see your region, never your address.")}>
           <div className="flex items-center justify-between gap-3">
             <span className="text-[16px] font-[700]" data-testid="join-region" style={{ color: K.forest }}>
