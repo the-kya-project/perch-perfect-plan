@@ -1748,6 +1748,15 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps
+- **Decision:** the website keeps print exactly as today; only the iPhone and Android apps get the generated PDF. The PR asked for your call on this; keeping print means no change on the web.
+- **Decision:** the button shows in an app only where its share can take a PDF (the iOS share sheet; Android's share menu in builds with the file-sharer plugin). An older Android build without that plugin keeps no button, as today; Share (as text) still works there.
+- **Decision:** the PDF goes to the share sheet ("Save to Files", Mail, AirDrop…), not straight to Photos: a PDF isn't a photo.
+- **Decision:** the PDF has the page's sections in the page's order (identity, weight, diet, meds, flagged checks, handling) and the weight log, which starts on its own page with its column headings repeated on every page, one line per weigh-in (date and time, then meal, who logged it and any note, then grams), so a few months fit on a page or two. The old version's emergency contacts and journal are left out, since today's page has neither.
+- **Decision:** US Letter paper when the app is in English, A4 in Dutch.
+- **Decision:** no page numbers: react-pdf 4.9 draws page-number text blank, and it broke long weight logs (200 entries) when tried. Instead every page ends with "Kiwi — vet summary · Generated Dec 1, 2026", so a loose page still says whose it is.
+- **Decision:** the PDF uses the built-in Helvetica font, which only has Western European letters; anything else (an emoji in a note, a name in another script) is left out rather than printed as a wrong glyph (`pdfSafe`). Dutch accents print.
+
 ### [#639](https://github.com/the-kya-project/perch-perfect-plan/pull/639) · CD3 The permanent sidebar at 1280px and wider
 - **Decision:** the sidebar needs the same claim as the CD2 column (`html.duo-wide` with `data-duo-rail="left"`), so it shows exactly where the left column would, and the full-screen tasks (writing a post, comments) keep their own screen with no sidebar until CD5. Narrowing the window under 1280px brings the column back at once (CSS only).
 - **Decision:** the header's top row (menu tile, wordmark, bell) is hidden next to the sidebar, which holds the wordmark and the bell; the header keeps its title, as in the mockups for Feed and Journeys. Its new desktop layout (title size, band) is CD4.
@@ -2688,9 +2697,6 @@ Format:
 
 PRs waiting on Brittany, and exactly what each one needs.
 
-Format:
-
-```
 ### [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619) · Share card customization PR 4: edit the card's words
 - **Needs:** Brittany's review and her word to merge. New wording, **provisional** (not in section 7, so it's agent wording): "Card title", "Reset", "{{count}} of {{max}}" (reads "22 of 60"). English only.
 - **After it merges:** all four PRs are in, so #609's conflict with `main` gets resolved, followed by the list of what to check before the 1.3.0 store steps.
@@ -2748,10 +2754,6 @@ Format:
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish
 - **Unblocked (Nov 30, 2026):** Brittany said the hourly job may use the Playwright browsers already on the Mac, and she's changing the job's settings so it can read `~/Library/Caches/ms-playwright`. The next run builds 2.8 on #624's branch with before and after screenshots (see the backlog item), not in a new PR.
 - **Needs, once it's built:** Brittany's review of the screenshots at both iPad sizes. Still held.
-
-### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps
-- **Package approved (Nov 30, 2026):** Brittany said a run may add `@react-pdf/renderer`, loaded only when someone exports, never in the main bundle ([her comment](https://github.com/the-kya-project/perch-perfect-plan/pull/623#issuecomment-7278205374)). The next run builds 2.7 on #623's branch (see the backlog item), not in a new PR.
-- **Needs, once it's built:** Brittany's review and a check on a real phone. Still held.
 
 ### [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625) · 2.9 Delete the `_to_delete/` folder (a command for you, not a held PR)
 - **Needs:** you to run one command on the Mac: `rm -r ~/perch-perfect-plan/_to_delete`. Checked read-only on Nov 30, 2026 at 03:35 EST: the folder holds exactly one file, `index.lock.stale`, 0 bytes, dated Sep 21, 2026, and nothing else. The `.gitignore` line stays. The PR itself is docs only and merged on its own (the item allows it).
