@@ -14,7 +14,7 @@ import { useDesktopLayout } from "@/lib/duo";
 import { trackFlockActive } from "@/lib/flockAnalytics";
 import { menuHasNews, useMenuCounts } from "@/lib/flockMenuCounts";
 import { useUnreadNotifications } from "@/lib/flockModeration";
-import { FLOCK_BAR, FLOCK_DESTS, destForPath, isFlockFullScreenPath, isFlockOnboardingPath, type FlockDest } from "@/lib/flockNav";
+import { FLOCK_BAR, FLOCK_DESTS, destForPath, isFlockFullScreenPath, isFlockOnboardingPath, isFlockReadingPath, type FlockDest } from "@/lib/flockNav";
 
 // The Community's own chrome (the Flock; admins only until launch, the /flock
 // route guard keeps everyone else out). Five items in the same order
@@ -184,12 +184,15 @@ export function FlockShell({ children }: { children: ReactNode }) {
   const wide = useWideRail();
   const desktop = useDesktopLayout();
   const claimWide = wide?.claim;
-  // The full-screen tasks keep their own screen (no column) until CD5.
+  // The full-screen tasks keep their own screen (no column) until CD5. In a
+  // desktop window, the ones you read (a post and its comments, who reacted)
+  // keep the column or sidebar beside them (CD8).
+  const chromeless = onboarding && !(desktop && isFlockReadingPath(pathname));
   useLayoutEffect(() => {
     if (!claimWide) return;
-    claimWide(!onboarding);
+    claimWide(!chromeless);
     return () => claimWide(false);
-  }, [claimWide, onboarding]);
+  }, [claimWide, chromeless]);
   const [addOpen, setAddOpen] = useState(false);
   const trigger = useRef<HTMLElement | null>(null);
   const api = useMemo<AddApi>(() => ({ open: (el) => { trigger.current = el; setAddOpen(true); } }), []);
@@ -210,9 +213,9 @@ export function FlockShell({ children }: { children: ReactNode }) {
   return (
     <AddContext.Provider value={api}>
       <MenuContext.Provider value={menuApi}>
-        <div className={`min-h-screen ${onboarding ? "" : "pb-nav"} ${rail || onboarding ? "" : "lg:pb-10"}`} style={{ background: K.mist, color: K.forest }}>
+        <div className={`flock-shell min-h-screen ${onboarding ? "" : "pb-nav"} ${rail || onboarding ? "" : "lg:pb-10"}`} style={{ background: K.mist, color: K.forest }}>
           {children}
-          {onboarding ? null : rail
+          {chromeless ? null : rail
             ? rail.tabs && <DuoColumnTabs slot={rail.tabs} current={current} />
             : (
               <>

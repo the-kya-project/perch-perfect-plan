@@ -1748,6 +1748,13 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#645](https://github.com/the-kya-project/perch-perfect-plan/pull/645) · CD8 The widened frame for every other Community screen
+- **How wide:** 672px, the Feed column's width with its padding (CD4's 640px column), for every inner screen, at 1024 and at 1440. Not the Feed's 1064px at 1280px+: these are single-column screens (forms, a post, settings), and a wider line would be hard to read. The screens built on the shared header (`FlockHeader`: Chapter, Events) were already 672px on desktop and weren't changed.
+- **A post with its comments, a comment thread and who reacted** were full screens with no navigation; in a desktop window they now keep the column or sidebar beside them, since the item asks for "the sidebar or column" on post detail and comments. Writing or editing a post, Post an update and starting a journey stay as they are here; CD5 (#642) makes them dialogs.
+- **Screens with no navigation on purpose keep none:** the join step, the rescue code form, the guidelines walk-through, welcome, setup, "learned it!", the story viewer and the share card. The forms and the walk-through get the 672px column (the walk-through's forest header and white sheet still run edge to edge, with their content in the middle); welcome and the share card were already narrow; the story viewer is a full-screen player.
+- **Hover:** one light tint (`brightness(0.96)`) on every link and button inside the Community's screens in a desktop window, rather than a design per card; CD4, CD6 and CD7's tiles keep their own shadows on top. Focus ring: forest (`#2d6a4f`, the setup screens' color) on the mist and white, lime (`#cdeab0`, the sidebar's) on the forest headers.
+- **No new wording.**
+
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish
 - **Where it starts:** 1024px and wider with the side column, as the 2.8 run suggested. It includes the test suite's 1100px "wider landscape" size, which isn't a real device; the Duo (951px) is below it.
 - **Text:** body sizes up 10% and headings up 6%, by listing each fixed pixel class (`text-[15px]` → 16.5px and so on) inside the iPad block. Sizes set inline in `style` (65 places, mostly big serif headings) and the column's own labels keep theirs.
@@ -2704,6 +2711,10 @@ Format:
 ## Held for Brittany
 
 PRs waiting on Brittany, and exactly what each one needs.
+
+### [#645](https://github.com/the-kya-project/perch-perfect-plan/pull/645) · CD8 The widened frame for every other Community screen (Dec 1)
+- **Screenshots, or "merge on e2e".** Like CD4–CD7 (#641–#644): the item asks for before and after screenshots at phone, Duo, 1024 and 1440, and Chromium still won't start inside the hourly job (the folder is readable now, but the browser stops at launch: "bootstrap_check_in … MachPortRendezvousServer: Permission denied"). The e2e check in CI measures the screens instead. Every other merge rule passes.
+- **Merge order with #641–#644:** any, but whichever merges second needs `main` merged in: #642 (CD5) changes the same lines in `FlockShell.tsx` (the claim) and `FlockSubPage.tsx`. The fix is to keep both: `chromeless` becomes `onboarding && !(desktop && (isFlockDialogPath(pathname) || isFlockReadingPath(pathname)))`, and FlockSubPage's classes `dialog ? "desk:max-w-none" : FLOCK_DESK_PAGE`.
 
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish, built (Dec 1)
 - **Needs:** your review of the before and after screenshots in the PR (both iPad sizes), and your word to merge. iPad owners see the change once it merges.
