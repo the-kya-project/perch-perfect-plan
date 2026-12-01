@@ -4905,9 +4905,10 @@ test.describe("the library (admin, desktop)", () => {
     await panel.getByRole("checkbox", { name: "Checklists" }).check();
     await panel.getByRole("checkbox", { name: "Hormones" }).check();
     await expect(page).toHaveURL(/subject=hormones/);
-    expect(lib.searches.at(-1)).toMatchObject({ p_types: ["video", "checklist"], p_topics: ["hormones"] });
+    // Types keep the app's order (LIBRARY_FILTER_TYPES), whatever order they were ticked in.
+    expect(lib.searches.at(-1)).toMatchObject({ p_types: ["checklist", "video"], p_topics: ["hormones"] });
     const active = page.getByTestId("library-active-filters");
-    await expect(active.locator("[data-chip]")).toHaveText(["Videos", "Checklists", "Hormones"]);
+    await expect(active.locator("[data-chip]")).toHaveText(["Checklists", "Videos", "Hormones"]);
     // The panel has the only Clear all.
     await expect(page.getByTestId("library-clear-filters")).toHaveCount(0);
     // Removing a tag unchecks its box.
