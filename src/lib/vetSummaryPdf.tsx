@@ -114,11 +114,12 @@ const s = StyleSheet.create({
 
   appendix: {},
   tHeader: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: C.forest, paddingBottom: 3, marginTop: 8 },
-  tRow: { flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: C.line, paddingVertical: 4 },
+  tRow: { flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: C.line, paddingVertical: 2.5 },
   th: { fontSize: 9, color: C.quiet, fontFamily: "Helvetica-Bold" },
-  colDate: { flex: 1, paddingRight: 8 },
+  colDate: { width: 150, paddingRight: 8 },
+  colContext: { flex: 1, paddingRight: 8 },
   colWeight: { width: 64, textAlign: "right" },
-  context: { fontSize: 9, color: C.quiet },
+  context: { fontSize: 9, color: C.quiet, paddingTop: 0.8 },
 
   footer: { position: "absolute", bottom: 22, left: 44, right: 44, fontSize: 8.5, color: C.quiet, textAlign: "center" },
 });
@@ -229,14 +230,15 @@ export function VetSummaryDocument({ data }: { data: VetPdfData }) {
             <Text style={s.meta}>{L.entries}</Text>
             <View style={s.tHeader} fixed>
               <Text style={[s.th, s.colDate]}>{L.colDate}</Text>
+              <Text style={[s.th, s.colContext]}> </Text>
               <Text style={[s.th, s.colWeight]}>{L.colWeight}</Text>
             </View>
             {data.weights.map((w, i) => (
               <View key={i} style={s.tRow} wrap={false}>
-                <View style={s.colDate}>
-                  <Text>{pdfSafe(w.when)}</Text>
-                  {w.context ? <Text style={s.context}>{pdfSafe(w.context)}</Text> : null}
-                </View>
+                {/* One line per weigh-in where it fits (date, then meal, who
+                    and note), so a vet reads a long log in a few pages. */}
+                <Text style={s.colDate}>{pdfSafe(w.when)}</Text>
+                <Text style={[s.colContext, s.context]}>{w.context ? pdfSafe(w.context) : ""}</Text>
                 <Text style={[s.colWeight, s.bold]}>{w.grams}</Text>
               </View>
             ))}
