@@ -1168,8 +1168,8 @@ test("as an admin, Duo / wide: the five Community items sit in the side column",
 // (DuoRail's wide column) on the left: the menu button at the top (the header
 // has none), then Feed, Journeys, the gold +, Library, My birds, right under
 // it. No bottom bar, no Duo column, and the content starts after the column.
-// CD3 replaces it with the sidebar at 1280px and wider.
-for (const [size, width, sidebar] of [["desktop-wide", 1440, true], ["desktop-narrow", 1024, false]] as const) {
+// At 1280px and wider the sidebar replaces it (CD3, the next test).
+for (const [size, width, sidebar] of [["desktop-narrow", 1024, false]] as const) {
   test(`as an admin, desktop ${width}px: the left tab column, and the desktop rule matches`, async ({ browser, baseURL }) => {
     const { context, page } = await open(browser, baseURL!, { admin: true, size });
     await page.goto("/flock/library");
@@ -1227,18 +1227,125 @@ for (const [size, width, sidebar] of [["desktop-wide", 1440, true], ["desktop-na
     await expect(page.locator("nav.duo-rail-wide")).toHaveCount(0);
     await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
     await expect(html).not.toHaveClass(/(^|\s)duo-wide(\s|$)/);
+    await expect(page.getByTestId("flock-sidebar")).toHaveCount(0);
     await context.close();
   });
 }
 
+// Desktop windows 1280px and wider (backlog CD3, mockup Sidebar.dc.html): a
+// permanent 260px forest sidebar on the left instead of the column, the bottom
+// bar, the menu tile and the drawer. Top to bottom: the wordmark and the bell
+// (unread count), Add, the guidelines, Feed, the three spaces, Journeys, your
+// chapter, Library, Events, My birds (Home, Sits) and the account row; the
+// drawer's badges; the lit item in lime-light with forest text. The header
+// keeps only its title. A narrower window goes back to the column.
+test("as an admin, desktop 1440px: the permanent sidebar", async ({ browser, baseURL }) => {
+  const { context, page, state } = await open(browser, baseURL!, { admin: true, size: "desktop-wide" });
+  state.menuCounts = { start: 0, learn: 12, good: 0, journeys: 2, chapter: 1 };
+  const note = { ids: ["n"], others: 0, detail: null, note: null, post_id: null, post_title: null, post_space: null, journey_id: null, bird_name: null, skill: null, milestone_title: null, region_name: null, unread: true, kind: "cheer", actor_name: "Sam T.", subject_type: "post", subject_id: "p1", created_at: new Date().toISOString() };
+  state.notifications.push({ ...note, ids: ["n1"] }, { ...note, ids: ["n2"] });
+  await page.goto("/flock/library");
+  await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
+  expect(await desktopRule(page)).toEqual([true, true]);
+  const html = page.locator("html");
+  await expect(html).toHaveClass(/(^|\s)duo-wide(\s|$)/);
+  await expect(html).toHaveAttribute("data-duo-rail", "left");
+
+  const sidebar = page.getByTestId("flock-sidebar");
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar).toHaveAttribute("aria-label", "Community");
+  const box = (await sidebar.boundingBox())!;
+  expect([Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)]).toEqual([0, 0, 260, 900]);
+  await expect(sidebar).toHaveCSS("background-color", "rgb(26, 61, 46)");
+  // The column, the bottom bar and the menu tile are gone: no way to the drawer.
+  await expect(page.locator("nav[aria-label='Community']:visible")).toHaveCount(1);
+  await expect(page.locator("nav.duo-rail-wide")).toBeHidden();
+  await expect(page.locator("nav.fixed.bottom-0:visible")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Menu/ })).toHaveCount(0);
+  await expect(page.locator("[data-testid='flock-menu-button']:visible, [data-testid='flock-column-menu-button']:visible")).toHaveCount(0);
+
+  // Top to bottom, in the mockup's order.
+  const order = await sidebar.locator("[data-flock-add], [data-testid='flock-sidebar-updates'], [data-sidebar], [data-sidebar-space]").evaluateAll((els) =>
+    els.map((e) => e.getAttribute("data-sidebar") ?? e.getAttribute("data-sidebar-space") ?? (e.hasAttribute("data-flock-add") ? "add" : "bell")));
+  expect(order).toEqual(["bell", "add", "guidelines", "feed", "start", "learn", "good", "journeys", "chapter", "library", "events", "home", "sits", "account"]);
+  await expect(sidebar.getByText("Kya & Co.", { exact: true })).toBeVisible();
+  await expect(sidebar.locator("[data-flock-add]")).toHaveText("Add");
+  await expect(sidebar.locator("[data-sidebar='guidelines']")).toContainText("How we take care of each other");
+  await expect(sidebar.locator("[data-sidebar='chapter']")).toContainText("Great Lakes chapter");
+  await expect(sidebar.locator("[data-sidebar='account']")).toContainText("Brittany K.");
+  await expect(sidebar.locator("[data-sidebar='account']")).toContainText("Profile, membership, settings");
+  await expect(sidebar.locator("[data-sidebar='account']")).toHaveAttribute("href", "/flock/you");
+
+  // The drawer's badges; the bell's unread count.
+  await expect(sidebar.locator("[data-menu-badge='learn'] [aria-hidden='true']")).toHaveText("9+");
+  await expect(sidebar.locator("[data-menu-badge='journeys'] [aria-hidden='true']")).toHaveText("2");
+  await expect(sidebar.locator("[data-menu-badge='chapter'] [aria-hidden='true']")).toHaveText("1");
+  await expect(sidebar.locator("[data-menu-badge='start'], [data-menu-badge='good']")).toHaveCount(0);
+  await expect(page.getByTestId("flock-sidebar-updates")).toHaveAttribute("aria-label", "Updates, new activity");
+  await expect(page.getByTestId("flock-sidebar-updates-badge")).toHaveText("2");
+
+  // Library is lit, in lime-light with forest text, and nothing else is.
+  const library = sidebar.locator("[data-sidebar='library']");
+  await expect(library).toHaveAttribute("aria-current", "page");
+  await expect(library).toHaveCSS("background-color", "rgb(214, 235, 196)");
+  await expect(library).toHaveCSS("color", "rgb(26, 61, 46)");
+  await expect(sidebar.locator("[aria-current='page']")).toHaveCount(1);
+
+  // The header keeps only its title, and the content starts after the sidebar.
+  const header = page.locator("header").first();
+  await expect(header.getByTestId("flock-updates")).toBeHidden();
+  expect(Math.round((await header.boundingBox())!.x)).toBe(260);
+
+  // Hover tints an item that isn't lit; the pointer cursor.
+  const journeys = sidebar.locator("[data-sidebar='journeys']");
+  await journeys.hover();
+  await expect(journeys).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(journeys).toHaveCSS("cursor", "pointer");
+
+  // Add opens Add something; closing it puts focus back on Add.
+  const add = sidebar.locator("[data-flock-add]");
+  await add.click();
+  await expect(page.getByRole("dialog", { name: "Add something" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Add something" })).toBeHidden();
+  await expect(add).toBeFocused();
+
+  // A space lights the space, not Feed; Feed lights on its own.
+  await sidebar.locator("[data-sidebar-space='good']").click();
+  await expect(page).toHaveURL(/\/flock\?space=good$/);
+  await expect(sidebar.locator("[data-sidebar-space='good']")).toHaveAttribute("aria-current", "page");
+  await expect(sidebar.locator("[aria-current='page']")).toHaveCount(1);
+  await sidebar.locator("[data-sidebar='feed']").click();
+  await expect(page).toHaveURL(/\/flock$/);
+  await expect(sidebar.locator("[data-sidebar='feed']")).toHaveAttribute("aria-current", "page");
+  await expect(sidebar.locator("[aria-current='page']")).toHaveCount(1);
+
+  // Narrower than 1280px, the column comes back with the header's top row.
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await expect(sidebar).toBeHidden();
+  await expect(page.locator("nav.duo-rail-wide")).toBeVisible();
+  await expect(page.getByTestId("flock-column-menu-button")).toBeVisible();
+  await expect(header.getByTestId("flock-updates")).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(sidebar).toBeVisible();
+
+  // A full-screen task keeps today's screen: no sidebar (until CD5).
+  await page.goto("/flock/post/new");
+  await expect(page.getByTestId("post-to")).toBeVisible();
+  await expect(page.getByTestId("flock-sidebar")).toHaveCount(0);
+  await context.close();
+});
+
 // Under 1024px on a desktop, a phone, and the Duo: no wide column on screen
-// and no column menu button in the page (CD2 changes nothing there).
+// and no column menu button in the page (CD2 changes nothing there), and no
+// sidebar (CD3).
 for (const size of ["phone", "duo"] as const) {
   test(`as an admin, ${size}: no left column, the header keeps its menu tile`, async ({ browser, baseURL }) => {
     const { context, page } = await open(browser, baseURL!, { admin: true, size });
     await page.goto("/flock/library");
     await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
     await expect(page.locator("nav.duo-rail-wide:visible")).toHaveCount(0);
+    await expect(page.locator("[data-testid='flock-sidebar']:visible")).toHaveCount(0);
     await expect(page.getByTestId("flock-column-menu-button")).toHaveCount(0);
     await expect(page.locator("html")).not.toHaveAttribute("data-duo-rail", "left");
     await expect(page.locator("header").first().getByTestId("flock-menu-button")).toBeVisible();
