@@ -22,6 +22,15 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#643](https://github.com/the-kya-project/perch-perfect-plan/pull/643) · CD6 The Journeys grid page (admins only, desktop windows; held for screenshots, so not merged yet)
+- **Where:** Journeys, the band under the title (only when the community's journeys are shown)
+  - Before: new
+  - After: "What members are teaching their birds, and how they're doing it." (the mockup's line; Dutch "Wat leden hun vogels leren, en hoe ze dat aanpakken.")
+- **Where:** Journeys, the titles in Your journeys and on the grid's cards
+  - Before: "[Bird] · [skill]" (the phone's, kept for finished journeys)
+  - After: "[Bird] is learning [skill]" for journeys still going (the mockup's; Dutch "[Bird] leert [skill]"). CD4 (#641) adds the same words under its own key for the Feed's right-hand column.
+- Reused, no new wording: "Start a journey" (Add something's), "Your journeys", "From the Flock", "Following", "Everyone", "Post an update", "Filter journeys" (the switch's label for screen readers), the phone's "Last posted…", "Paused" and "Learned it" lines.
+
 ### [#639](https://github.com/the-kya-project/perch-perfect-plan/pull/639) · CD3 The permanent sidebar at 1280px and wider (admins only, desktop windows)
 - **Where:** the sidebar's gold button
   - Before: new (the bar's + has only the label "Add something" for screen readers)
@@ -1748,6 +1757,17 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#643](https://github.com/the-kya-project/perch-perfect-plan/pull/643) · CD6 The Journeys grid page on desktop
+- **Decision:** built CD6 while CD4 (#641) and CD5 (#642) wait for screenshots, reading "in order, one at a time" as one item per PR, as the CD5 run did. CD6 depends only on CD3, which is merged.
+- **Decision:** CD6 needs the same taller band as the Feed, which CD4 adds (`FlockHeader wide`). Rather than a second version of it, this PR carries CD4's change to `FlockShell.tsx` and `JourneyParts.tsx` byte for byte, so #641 and #643 merge cleanly in either order (checked with a trial merge both ways, and with #642). The Journeys body is a new `FlockWideBody` placed away from the lines CD4 and CD5 touch. For the same reason CLAUDE.md's "Community shell" paragraph doesn't mention CD6 yet: #641 rewrites that one long line, so any edit here would conflict. The next run after #641 merges (or your session) can add a sentence.
+- **Decision:** widths follow the Feed's frame: 1000px of content at 1280px and wider (the mockup's), 640px from 1024 to 1279px, where the grid is two across instead of three.
+- **Decision:** "Start a journey" sits at the right of the band level with the description, as in the mockup. The description shows only when the community's journeys do (it describes them); the button always shows.
+- **Decision:** Your journeys lists all of yours (yours and your household's, the phone's order), not just two, so finished journeys stay reachable on desktop; there's no "See all yours" link because there's no page for it. Only active journeys (on a living bird) get "Post an update"; paused and finished ones show their line. Finished ones are titled "[Bird] · [skill]", since "is learning" would be wrong.
+- **Decision:** the switch: Everyone is `journey_feed('for_you')` (every community journey), Following is `journey_feed('following')`, the same reads and `?filter=` as the phone's chips. Everyone is lit by default (the mockup's Following is a sample state). A phone link with `?filter=tricks` or `basics` still narrows the grid, with neither lit.
+- **Decision:** species is left out of the cards: `journey_feed` doesn't return it, and CD items add no backend. Cards show the member and where the journey stands ("Alex R. · Day 17"); the phone's follower count is left off, as in the mockup.
+- **Decision:** the cover is the bird's round photo (or initial) on the phone card's forest gradient, as on the phone, rather than a full-bleed photo: there's no journey cover image, and other members' bird photos have no framing for a crop. A finished journey keeps the phone's "Learned it" pill, at the top right so it doesn't cover the skill tag.
+- **Decision:** the section keeps the phone's heading, "From the Flock", not the mockup's "From the community", so the two sizes say the same thing and no new wording is needed. The member label stays "Member-supplied journey" (CLAUDE.md's wording), not the mockup's "Member journey".
+
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish
 - **Where it starts:** 1024px and wider with the side column, as the 2.8 run suggested. It includes the test suite's 1100px "wider landscape" size, which isn't a real device; the Duo (951px) is below it.
 - **Text:** body sizes up 10% and headings up 6%, by listing each fixed pixel class (`text-[15px]` → 16.5px and so on) inside the iPad block. Sizes set inline in `style` (65 places, mostly big serif headings) and the column's own labels keep theirs.
@@ -2704,6 +2724,10 @@ Format:
 ## Held for Brittany
 
 PRs waiting on Brittany, and exactly what each one needs.
+
+### [#643](https://github.com/the-kya-project/perch-perfect-plan/pull/643) · CD6 The Journeys grid page on desktop
+- **Needs:** the CD items' before and after screenshots (phone, Duo, 1024×768, 1440×900), or "merge on e2e" as for #637 and #639. The hourly job still can't start a browser. Every other merge rule passes: behind the Flock gate, no backend, two new lines of wording (above). Phones, the Duo, iPads, the apps and free accounts see no change.
+- **Merge order:** any. It carries CD4's (#641) header change byte for byte, so whichever merges second has no code conflict (only the usual record files).
 
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish, built (Dec 1)
 - **Needs:** your review of the before and after screenshots in the PR (both iPad sizes), and your word to merge. iPad owners see the change once it merges.
