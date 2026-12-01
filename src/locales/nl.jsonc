@@ -6439,6 +6439,10 @@
   "flock.setup.saving": "Opslaan…",
   // A minute to set up
   "flock.setup.title": "Even instellen",
+  // Profile, membership, settings
+  "flock.sidebar.accountLine": "Profiel, lidmaatschap, instellingen",
+  // Add
+  "flock.sidebar.add": "Toevoegen",
   // Do good
   "flock.space.good": "Do good",
   // Rescue, conservation, and ways to help parrots beyond your own home.

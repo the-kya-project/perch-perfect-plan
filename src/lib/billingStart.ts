@@ -10,7 +10,7 @@ import { foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSubscr
 
 export type TrialResult =
   | { ok: true; status: "trialing"; trialEnd: string; plan: PaidPlan; promoApplied: boolean }
-  | { ok: false; reason: "off" | "on_file" | "trial_used" | "unavailable" | "bad_promo" | "error" };
+  | { ok: false; reason: "off" | "on_file" | "store_member" | "trial_used" | "unavailable" | "bad_promo" | "error" };
 
 export type TrialContext = {
   settings: TrialSettings;
@@ -24,6 +24,8 @@ export type TrialContext = {
 export type StartTrialDeps = {
   /** BILLING_ENABLED is on and the caller passes flock_enabled(). */
   allowed(): Promise<boolean>;
+  /** Already pays through Apple or Google (backlog 1.22): never a second, web membership. */
+  storeMember(): Promise<boolean>;
   /** The account's Stripe entitlement rows, newest first. */
   stripeRows(): Promise<Pick<BillingSubscription, "status" | "current_period_end">[]>;
   trialContext(): Promise<TrialContext>;
@@ -48,6 +50,7 @@ export async function runMembershipTrial(
 ): Promise<TrialResult> {
   if (!(await deps.allowed())) return { ok: false, reason: "off" };
   try {
+    if (await deps.storeMember()) return { ok: false, reason: "store_member" };
     const rows = await deps.stripeRows();
     if (liveSubscription(rows)) return { ok: false, reason: "on_file" };
     if (rows.length > 0) return { ok: false, reason: "trial_used" };

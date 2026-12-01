@@ -153,6 +153,7 @@ import { Route as ApiPublicHooksSaveErrorAlertsRouteImport } from './routes/api/
 import { Route as ApiPublicHooksSendEmailRouteImport } from './routes/api/public/hooks/send-email'
 import { Route as ApiPublicHooksTrialRemindersRouteImport } from './routes/api/public/hooks/trial-reminders'
 import { Route as ApiPublicHooksWeightBaselineShadowRouteImport } from './routes/api/public/hooks/weight-baseline-shadow'
+import { Route as ApiPublicRevenuecatWebhookRouteImport } from './routes/api/public/revenuecat/webhook'
 import { Route as ApiPublicStripeBillingRouteImport } from './routes/api/public/stripe/billing'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe/webhook'
 import { Route as AuthenticatedAdminLibrarySeriesIndexRouteImport } from './routes/_authenticated/admin.library.series.index'
@@ -982,6 +983,12 @@ const ApiPublicHooksWeightBaselineShadowRoute =
     path: '/api/public/hooks/weight-baseline-shadow',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicRevenuecatWebhookRoute =
+  ApiPublicRevenuecatWebhookRouteImport.update({
+    id: '/api/public/revenuecat/webhook',
+    path: '/api/public/revenuecat/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicStripeBillingRoute = ApiPublicStripeBillingRouteImport.update({
   id: '/api/public/stripe/billing',
   path: '/api/public/stripe/billing',
@@ -1259,6 +1266,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/send-email': typeof ApiPublicHooksSendEmailRoute
   '/api/public/hooks/trial-reminders': typeof ApiPublicHooksTrialRemindersRoute
   '/api/public/hooks/weight-baseline-shadow': typeof ApiPublicHooksWeightBaselineShadowRoute
+  '/api/public/revenuecat/webhook': typeof ApiPublicRevenuecatWebhookRoute
   '/api/public/stripe/billing': typeof ApiPublicStripeBillingRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
   '/admin/challenges/': typeof AuthenticatedAdminChallengesIndexRoute
@@ -1421,6 +1429,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/send-email': typeof ApiPublicHooksSendEmailRoute
   '/api/public/hooks/trial-reminders': typeof ApiPublicHooksTrialRemindersRoute
   '/api/public/hooks/weight-baseline-shadow': typeof ApiPublicHooksWeightBaselineShadowRoute
+  '/api/public/revenuecat/webhook': typeof ApiPublicRevenuecatWebhookRoute
   '/api/public/stripe/billing': typeof ApiPublicStripeBillingRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
   '/admin/challenges': typeof AuthenticatedAdminChallengesIndexRoute
@@ -1592,6 +1601,7 @@ export interface FileRoutesById {
   '/api/public/hooks/send-email': typeof ApiPublicHooksSendEmailRoute
   '/api/public/hooks/trial-reminders': typeof ApiPublicHooksTrialRemindersRoute
   '/api/public/hooks/weight-baseline-shadow': typeof ApiPublicHooksWeightBaselineShadowRoute
+  '/api/public/revenuecat/webhook': typeof ApiPublicRevenuecatWebhookRoute
   '/api/public/stripe/billing': typeof ApiPublicStripeBillingRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
   '/_authenticated/admin/challenges/': typeof AuthenticatedAdminChallengesIndexRoute
@@ -1763,6 +1773,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/send-email'
     | '/api/public/hooks/trial-reminders'
     | '/api/public/hooks/weight-baseline-shadow'
+    | '/api/public/revenuecat/webhook'
     | '/api/public/stripe/billing'
     | '/api/public/stripe/webhook'
     | '/admin/challenges/'
@@ -1925,6 +1936,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/send-email'
     | '/api/public/hooks/trial-reminders'
     | '/api/public/hooks/weight-baseline-shadow'
+    | '/api/public/revenuecat/webhook'
     | '/api/public/stripe/billing'
     | '/api/public/stripe/webhook'
     | '/admin/challenges'
@@ -2095,6 +2107,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/send-email'
     | '/api/public/hooks/trial-reminders'
     | '/api/public/hooks/weight-baseline-shadow'
+    | '/api/public/revenuecat/webhook'
     | '/api/public/stripe/billing'
     | '/api/public/stripe/webhook'
     | '/_authenticated/admin/challenges/'
@@ -2171,6 +2184,7 @@ export interface RootRouteChildren {
   ApiPublicHooksSendEmailRoute: typeof ApiPublicHooksSendEmailRoute
   ApiPublicHooksTrialRemindersRoute: typeof ApiPublicHooksTrialRemindersRoute
   ApiPublicHooksWeightBaselineShadowRoute: typeof ApiPublicHooksWeightBaselineShadowRoute
+  ApiPublicRevenuecatWebhookRoute: typeof ApiPublicRevenuecatWebhookRoute
   ApiPublicStripeBillingRoute: typeof ApiPublicStripeBillingRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
   ApiPublicBereavementReviewReviewIdSigRoute: typeof ApiPublicBereavementReviewReviewIdSigRoute
@@ -3188,6 +3202,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksWeightBaselineShadowRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/revenuecat/webhook': {
+      id: '/api/public/revenuecat/webhook'
+      path: '/api/public/revenuecat/webhook'
+      fullPath: '/api/public/revenuecat/webhook'
+      preLoaderRoute: typeof ApiPublicRevenuecatWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/stripe/billing': {
       id: '/api/public/stripe/billing'
       path: '/api/public/stripe/billing'
@@ -3760,6 +3781,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksTrialRemindersRoute: ApiPublicHooksTrialRemindersRoute,
   ApiPublicHooksWeightBaselineShadowRoute:
     ApiPublicHooksWeightBaselineShadowRoute,
+  ApiPublicRevenuecatWebhookRoute: ApiPublicRevenuecatWebhookRoute,
   ApiPublicStripeBillingRoute: ApiPublicStripeBillingRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
   ApiPublicBereavementReviewReviewIdSigRoute:
