@@ -41,9 +41,22 @@ permissions:
   deployments: read
 
 jobs:
+  # Started by hand on main with target staging: there's nothing to test.
+  # The check runs against this commit's Vercel preview, and main only gets a
+  # production deploy, so the preview wait would hang 25 minutes and then fail
+  # (Nov 30, 2026), possibly holding staging's turn for other PRs. Say why and
+  # stop. Pull requests are unaffected; the check runs on every PR as before.
+  no-preview-on-main:
+    name: Free-user regression (not run on main)
+    if: github.event_name == 'workflow_dispatch' && inputs.target != 'production' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::notice::Not run: main has no Vercel preview to test (only a production deploy). The check runs on every pull request; to check main's code, run it on a branch or PR."
+
   free-user:
     name: Free-user regression
-    if: github.event_name == 'pull_request' || inputs.target != 'production'
+    if: github.event_name == 'pull_request' || (inputs.target != 'production' && github.ref != 'refs/heads/main')
     runs-on: ubuntu-latest
     # Up to 100 minutes waiting for a turn, plus the 40 the check itself may take.
     timeout-minutes: 145

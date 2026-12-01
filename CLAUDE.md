@@ -180,7 +180,7 @@ Unattended agents (the hourly runs on Brittany's Mac, and any overnight run) bui
 - **If a run stops early or fails before the work is done,** it leaves the draft open with a short note in the PR saying what happened, and logs it as "Stopped". Because a draft may later be closed, that log entry goes in `~/.kya-agent/pending-log.md`, not only on the draft's branch.
 
 **5. When a run may merge its own PR**
-A run may **squash-merge** its own PR (`gh pr merge --squash`) only when it's been marked ready for review (never merge a draft) and **all** of these are true:
+A run may **squash-merge** its own PR (`gh pr merge --squash`) only when it's been marked ready for review (never merge a draft) and **all** of these are true (and it deletes the branch only after confirming the merge, as in "Merge first, confirm, then delete the branch" under "Conventions and gotchas"):
 - **Every required check passes,** including the Free-user regression. Never merge around a check (no `--admin`, no skipping, no merging while one is red or still running).
 - **Current users see and experience nothing different.** The change is either:
   - a new feature hidden behind the Flock gate (`flock_enabled()`, admins only) or behind its own off switch that is off; or
@@ -244,6 +244,7 @@ Every close leaves a short comment saying why (`gh pr close <number> --comment "
   `git checkout`, `reset`, `stash` or rebase, run `git status` and stop if there are
   modified or untracked files you did not create — an uncommitted binary asset that
   reverts is invisible in a diff summary.
+- **Merge first, confirm, then delete the branch.** When merging a PR, check that the merge actually succeeded before deleting its branch: the PR shows as merged (`gh pr view <n> --json state,mergeCommit` says `MERGED` with a merge commit) and that commit is on `main` (`git fetch origin main && git merge-base --is-ancestor <merge commit> origin/main`). Never chain the merge and the branch delete in one command, and never use `gh pr merge --delete-branch`. If the merge errors or the PR isn't merged, delete nothing: report the error and stop. Deleting the branch of an unmerged PR closes it (that happened to #631 on Nov 30, 2026, when GitHub errored mid-merge; it had to be restored and its checks run again).
 - **One new, uniquely named branch per piece of work.** Start each change on a fresh
   branch from the latest `main`. Never reuse a branch name that has already been
   merged, even when it still exists on GitHub (cloud sessions often can't delete a

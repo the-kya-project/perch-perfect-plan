@@ -133,7 +133,7 @@ function AccountPage({ openDelete = false }: { openDelete?: boolean }) {
   // is nothing to install, on a phone browser we point at the store, and on a
   // desktop we do not push an install at all.
   const surface = useAppSurface();
-  const showGetApp = surface.surface === "mobile-web";
+  const showGetApp = surface.phoneWeb;
 
   useEffect(() => {
     (async () => {

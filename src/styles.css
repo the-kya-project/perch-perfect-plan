@@ -2,6 +2,31 @@
 @source "../src";
 @import "tw-animate-css";
 
+/* Community on desktop (lib/duo.ts, "The desktop branch"): a mouse-first
+   window 1024px and wider (desk:) and 1280px and wider (desk-wide:), never an
+   iPad (-webkit-touch-callout exists only in iOS and iPadOS WebKit) and never
+   the native shell (html.native-app). The queries are DESKTOP_QUERY,
+   DESKTOP_SIDEBAR_QUERY and IOS_WEBKIT_SUPPORTS, character for character;
+   npm run test:desktop-layout checks they match. */
+@custom-variant desk {
+  @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+    @supports not (-webkit-touch-callout: none) {
+      :where(html:not(.native-app)) & {
+        @slot;
+      }
+    }
+  }
+}
+@custom-variant desk-wide {
+  @media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
+    @supports not (-webkit-touch-callout: none) {
+      :where(html:not(.native-app)) & {
+        @slot;
+      }
+    }
+  }
+}
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

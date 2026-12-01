@@ -10,7 +10,7 @@
  */
 
 import i18next from "i18next";
-import { isNativeApp } from "./nativeApp";
+import { isInstalledPwa, isNativeApp } from "./nativeApp";
 
 const SW_URL = "/sw.js";
 
@@ -23,13 +23,6 @@ function isIOS(): boolean {
   return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && "ontouchend" in document);
 }
 
-function isStandalone(): boolean {
-  // iOS Safari: navigator.standalone. Other browsers: display-mode media query.
-  // @ts-expect-error iOS-only property
-  if (typeof navigator.standalone === "boolean" && navigator.standalone) return true;
-  return window.matchMedia?.("(display-mode: standalone)").matches ?? false;
-}
-
 export function detectPushSupport(): PushSupport {
   if (typeof window === "undefined") return { ok: false, reason: "no-sw" };
   // The native shell gets APNs/FCM push, not web-push — never register a
@@ -38,7 +31,7 @@ export function detectPushSupport(): PushSupport {
   if (!("serviceWorker" in navigator)) return { ok: false, reason: "no-sw" };
   if (!("PushManager" in window)) return { ok: false, reason: "no-push" };
   if (!("Notification" in window)) return { ok: false, reason: "no-notifications" };
-  if (isIOS() && !isStandalone()) return { ok: false, reason: "ios-not-installed" };
+  if (isIOS() && !isInstalledPwa()) return { ok: false, reason: "ios-not-installed" };
   return { ok: true };
 }
 

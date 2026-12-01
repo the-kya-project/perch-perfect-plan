@@ -60,6 +60,7 @@
     "test:drafts": "npx --yes vite-node scripts/drafts.test.ts",
     "test:image-transform": "npx --yes vite-node scripts/image-transform.test.ts",
     "test:duo": "npx --yes vite-node scripts/duo.test.ts",
+    "test:desktop-layout": "npx --yes vite-node scripts/desktop-layout.test.ts",
     "test:sit-preview-recovery": "npx --yes vite-node scripts/sit-preview-recovery.test.ts",
     "test:bird-names": "npx --yes vite-node scripts/bird-names.test.ts",
     "test:emergency-merge": "npx --yes vite-node scripts/emergency-merge.test.ts",
