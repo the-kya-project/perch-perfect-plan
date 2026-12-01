@@ -1748,6 +1748,11 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish
+- **Where it starts:** 1024px and wider with the side column, as the 2.8 run suggested. It includes the test suite's 1100px "wider landscape" size, which isn't a real device; the Duo (951px) is below it.
+- **Text:** body sizes up 10% and headings up 6%, by listing each fixed pixel class (`text-[15px]` → 16.5px and so on) inside the iPad block. Sizes set inline in `style` (65 places, mostly big serif headings) and the column's own labels keep theirs.
+- **Weight page:** the log card stops at 460px, so the chart and history take the rest. On an iPad there's no fold, so the gap no longer sits on the middle of the screen; the test now checks the card's width there instead.
+- **Column:** tabs sit 28px under Back (or at the top on Home) instead of at the bottom, so the tall iPad column has no empty middle. Top-aligned like iPad sidebars, rather than centered.
 ### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps
 - **Decision:** the website keeps print exactly as today; only the iPhone and Android apps get the generated PDF. The PR asked for your call on this; keeping print means no change on the web.
 - **Decision:** the button shows in an app only where its share can take a PDF (the iOS share sheet; Android's share menu in builds with the file-sharer plugin). An older Android build without that plugin keeps no button, as today; Share (as text) still works there.
@@ -1817,6 +1822,9 @@ No new strings: every line reuses existing wording, in new places (admins only).
 - **Decision:** the session is checked when the auth client reports a sign-out and each time the screen comes back to the foreground. Nothing new runs on a timer.
 - **Decision:** sign-outs the person asked for (Settings → Sign out, Delete account, and the existing "this account no longer exists" sign-out) mark themselves first, so they still go where they did before (the home page, or sign-in with no return path).
 - **Decision:** the test kills the login the way an idle phone does: an expired token, the screen coming back to the foreground, and the server turning the refresh down. The mock Supabase now answers a refresh with `refresh_token_not_found` (it answered `flow_state_not_found` before, which also ends a login) and accepts a password sign-in for a seeded account.
+
+### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish
+- **Decision:** held 2.8 before changing any code instead of building it blind. Its done means asks for before and after screenshots at both iPad sizes, and the layout calls (how wide the weight card gets, what fills the space beside the Home list, how big the text gets) need someone to see the result. Holding the PR open keeps later runs from picking 2.8 again and hitting the same wall; they go on to 2.9.
 
 ### [#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628) · Trial-first billing
 - **Brittany, Nov 30, 2026:** Kya's Crew switch stays **on**; she makes the final call at opening. Stripe's built-in 7-day trial email stays **off**; the app's own 7-day reminder replaces it. Founders whose trial ends with no card keep the $15 price while paused and lose it only if they cancel (as built). The reminder email copy stays open in "Copy that merged" for her separate review.
@@ -2703,6 +2711,10 @@ Format:
 
 PRs waiting on Brittany, and exactly what each one needs.
 
+### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish, built (Dec 1)
+- **Needs:** your review of the before and after screenshots in the PR (both iPad sizes), and your word to merge. iPad owners see the change once it merges.
+- **What changed:** see the PR. Phones, the iPhone Duo (951px) and desktop windows are untouched; the full `screens:duo` run (486 screens) passes.
+
 ### [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619) · Share card customization PR 4: edit the card's words
 - **Needs:** Brittany's review and her word to merge. New wording, **provisional** (not in section 7, so it's agent wording): "Card title", "Reset", "{{count}} of {{max}}" (reads "22 of 60"). English only.
 - **After it merges:** all four PRs are in, so #609's conflict with `main` gets resolved, followed by the list of what to check before the 1.3.0 store steps.
@@ -2760,6 +2772,7 @@ PRs waiting on Brittany, and exactly what each one needs.
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish
 - **Unblocked (Nov 30, 2026):** Brittany said the hourly job may use the Playwright browsers already on the Mac, and she's changing the job's settings so it can read `~/Library/Caches/ms-playwright`. The next run builds 2.8 on #624's branch with before and after screenshots (see the backlog item), not in a new PR.
 - **Needs, once it's built:** Brittany's review of the screenshots at both iPad sizes. Still held.
+- **Still blocked (Nov 30, 2026, 15:16 EST run):** the job still can't read `~/Library/Caches/ms-playwright` ("Operation not permitted"), and `npm run screens:duo` fails the same way as before ("icudtl.dat not found in bundle", then the browser closes). Nothing was built. Needs that folder in the job's sandbox read allowlist (next to `~/.kya-agent`), not only in its command rules.
 
 ### [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625) · 2.9 Delete the `_to_delete/` folder (a command for you, not a held PR)
 - **Needs:** you to run one command on the Mac: `rm -r ~/perch-perfect-plan/_to_delete`. Checked read-only on Nov 30, 2026 at 03:35 EST: the folder holds exactly one file, `index.lock.stale`, 0 bytes, dated Sep 21, 2026, and nothing else. The `.gitignore` line stays. The PR itself is docs only and merged on its own (the item allows it).
