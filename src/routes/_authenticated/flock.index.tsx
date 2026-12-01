@@ -125,9 +125,7 @@ function FlockToday() {
         {everything && desktop && <FeedPrompt />}
         {/* At 1280px and wider Today's idea is in the right-hand column instead. */}
         {everything && idea && (
-          <div className="contents desk-wide:hidden">
-            <TryTodayCard idea={idea} photo={ideaPhotos?.find((p) => p.kind === "idea")?.url ?? null} />
-          </div>
+          <TryTodayCard idea={idea} photo={ideaPhotos?.find((p) => p.kind === "idea")?.url ?? null} className="desk-wide:hidden" />
         )}
         {/* Badges (1.13a): what history earned, once, then each new one. */}
         {everything && <TodayBadges />}
