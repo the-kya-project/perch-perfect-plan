@@ -14,7 +14,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  DESKTOP_QUERY, DESKTOP_SIDEBAR_QUERY, DUO_SIDEWAYS_QUERY, resolveDesktopLayout, type DesktopWindow,
+  DESKTOP_QUERY, DESKTOP_SIDEBAR_QUERY, DUO_SIDEWAYS_QUERY, IOS_WEBKIT_SUPPORTS, NATIVE_APP_CLASS,
+  resolveDesktopLayout, type DesktopWindow,
 } from "@/lib/duo";
 import { isInstalledPwa } from "@/lib/nativeApp";
 import { isPhoneWeb, resolveAppSurface } from "@/lib/appSurface";
@@ -28,7 +29,9 @@ function check(name: string, fn: () => void) {
   }
 }
 
-const mouse = (width: number): DesktopWindow => ({ width, hover: true, finePointer: true, anyCoarsePointer: false });
+const mouse = (width: number): DesktopWindow => ({ width, hover: true, finePointer: true, iosWebKit: false, native: false });
+// An iPad or the Duo with no trackpad: no hover, a coarse main pointer.
+const touch = (width: number, iosWebKit: boolean): DesktopWindow => ({ width, hover: false, finePointer: false, iosWebKit, native: false });
 
 console.log("The desktop branch: a mouse-first window");
 check("under 1024px: none (today's phone layout)", () => {
@@ -45,26 +48,32 @@ check("1280px and wider: the sidebar", () => {
   assert.equal(resolveDesktopLayout(mouse(2560)), "sidebar");
 });
 
-console.log("Never for a touch screen: iPads, the Duo, touch laptops");
+console.log("Touch laptops count; iPads, the Duo, phones and the native apps don't");
+check("a touch-screen laptop (mouse or trackpad first): the desktop layout (Brittany, Nov 30, 2026)", () => {
+  // It reports what a plain laptop does; touch no longer rules it out.
+  assert.equal(resolveDesktopLayout(mouse(1440)), "sidebar");
+  assert.equal(resolveDesktopLayout(mouse(1180)), "column");
+});
 check("iPad held sideways, no trackpad (1180 and 1366 wide): none", () => {
-  for (const width of [1180, 1366]) {
-    assert.equal(resolveDesktopLayout({ width, hover: false, finePointer: false, anyCoarsePointer: true }), null);
-  }
+  for (const width of [1180, 1366]) assert.equal(resolveDesktopLayout(touch(width, true)), null);
 });
 check("iPad with a trackpad that reports a hovering, fine main pointer: none", () => {
   for (const width of [1024, 1180, 1366]) {
-    assert.equal(resolveDesktopLayout({ width, hover: true, finePointer: true, anyCoarsePointer: true }), null);
+    assert.equal(resolveDesktopLayout({ ...mouse(width), iosWebKit: true }), null);
   }
 });
 check("iPhone Duo unfolded sideways (951 wide, touch): none", () => {
-  assert.equal(resolveDesktopLayout({ width: 951, hover: false, finePointer: false, anyCoarsePointer: true }), null);
+  assert.equal(resolveDesktopLayout(touch(951, false)), null);
 });
-check("a touch-screen laptop: none (keeps today's layout)", () => {
-  assert.equal(resolveDesktopLayout({ width: 1440, hover: true, finePointer: true, anyCoarsePointer: true }), null);
+check("the native apps, even a tablet with a trackpad: none", () => {
+  for (const width of [1180, 1440]) assert.equal(resolveDesktopLayout({ ...mouse(width), native: true }), null);
+});
+check("known gap: an Android tablet in a browser with a trackpad gets the desktop layout", () => {
+  assert.equal(resolveDesktopLayout(mouse(1280)), "sidebar");
 });
 check("a window that can't hover, or has only a coarse main pointer: none", () => {
-  assert.equal(resolveDesktopLayout({ width: 1440, hover: false, finePointer: true, anyCoarsePointer: false }), null);
-  assert.equal(resolveDesktopLayout({ width: 1440, hover: true, finePointer: false, anyCoarsePointer: false }), null);
+  assert.equal(resolveDesktopLayout({ ...mouse(1440), hover: false }), null);
+  assert.equal(resolveDesktopLayout({ ...mouse(1440), finePointer: false }), null);
 });
 
 console.log("One source of truth");
@@ -72,7 +81,7 @@ check("the queries ask what resolveDesktopLayout reads", () => {
   for (const q of [DESKTOP_QUERY, DESKTOP_SIDEBAR_QUERY]) {
     assert.match(q, /\(hover: hover\)/);
     assert.match(q, /\(pointer: fine\)/);
-    assert.match(q, /\(not \(any-pointer: coarse\)\)/);
+    assert.doesNotMatch(q, /any-pointer/, "touch no longer rules a window out");
   }
   assert.match(DESKTOP_QUERY, /^\(min-width: 1024px\) and /);
   assert.match(DESKTOP_SIDEBAR_QUERY, /^\(min-width: 1280px\) and /);
@@ -83,8 +92,15 @@ check("the desktop and Duo rules can't both match (hover: hover vs hover: none)"
 });
 check("styles.css's desk: and desk-wide: variants use the same queries", () => {
   const css = readFileSync(`${process.cwd()}/src/styles.css`, "utf8");
-  assert.ok(css.includes(`@custom-variant desk (@media ${DESKTOP_QUERY});`), "desk: differs from DESKTOP_QUERY");
-  assert.ok(css.includes(`@custom-variant desk-wide (@media ${DESKTOP_SIDEBAR_QUERY});`), "desk-wide: differs from DESKTOP_SIDEBAR_QUERY");
+  const variant = (name: string, query: string) => [
+    `@custom-variant ${name} {`,
+    `  @media ${query} {`,
+    `    @supports not ${IOS_WEBKIT_SUPPORTS} {`,
+    `      :where(html:not(.${NATIVE_APP_CLASS})) & {`,
+    "        @slot;",
+  ].join("\n");
+  assert.ok(css.includes(variant("desk", DESKTOP_QUERY)), "desk: differs from the rule");
+  assert.ok(css.includes(variant("desk-wide", DESKTOP_SIDEBAR_QUERY)), "desk-wide: differs from the rule");
 });
 
 console.log("Installed PWA helper");

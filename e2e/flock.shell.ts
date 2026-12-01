@@ -27,10 +27,16 @@ const DUO = { viewport: { width: 951, height: 669 }, screen: { width: 951, heigh
 const DESKTOP_WIDE = { viewport: { width: 1440, height: 900 }, screen: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 };
 const DESKTOP_NARROW = { viewport: { width: 1024, height: 768 }, screen: { width: 1024, height: 768 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 };
 const SIZES = { phone: IPHONE, duo: DUO, "desktop-wide": DESKTOP_WIDE, "desktop-narrow": DESKTOP_NARROW };
-// DESKTOP_QUERY and DESKTOP_SIDEBAR_QUERY in src/lib/duo.ts.
-const MOUSE_FIRST = "(hover: hover) and (pointer: fine) and (not (any-pointer: coarse))";
+// DESKTOP_QUERY, DESKTOP_SIDEBAR_QUERY and IOS_WEBKIT_SUPPORTS in src/lib/duo.ts.
+const MOUSE_FIRST = "(hover: hover) and (pointer: fine)";
 const DESKTOP_QUERY = `(min-width: 1024px) and ${MOUSE_FIRST}`;
 const DESKTOP_SIDEBAR_QUERY = `(min-width: 1280px) and ${MOUSE_FIRST}`;
+const IOS_WEBKIT_SUPPORTS = "(-webkit-touch-callout: none)";
+// The rule as readDesktop applies it: the query, not iOS/iPadOS WebKit, not the native shell.
+const desktopRule = (page: Page) => page.evaluate(([a, b, ios]) => {
+  const ok = !CSS.supports(ios) && !document.documentElement.classList.contains("native-app");
+  return [ok && matchMedia(a).matches, ok && matchMedia(b).matches];
+}, [DESKTOP_QUERY, DESKTOP_SIDEBAR_QUERY, IOS_WEBKIT_SUPPORTS]);
 
 const REGIONS = [
   { slug: "california", name: "California", states: ["CA"], sort_order: 1 },
@@ -1164,7 +1170,7 @@ for (const [size, width, sidebar] of [["desktop-wide", 1440, true], ["desktop-na
     const { context, page } = await open(browser, baseURL!, { admin: true, size });
     await page.goto("/flock/library");
     await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
-    expect(await page.evaluate(([a, b]) => [matchMedia(a).matches, matchMedia(b).matches], [DESKTOP_QUERY, DESKTOP_SIDEBAR_QUERY])).toEqual([true, sidebar]);
+    expect(await desktopRule(page)).toEqual([true, sidebar]);
     await expect(page.locator("html")).not.toHaveClass(/\bduo\b/);
     await expect(page.locator("nav.duo-rail")).toHaveCount(0);
     await expect(page.locator("nav.fixed.bottom-0:visible")).toHaveCount(0);
@@ -1186,7 +1192,7 @@ test("the desktop rule never matches a phone or the Duo (touch)", async ({ brows
     const { context, page } = await open(browser, baseURL!, { admin: true, size });
     await page.goto("/flock/library");
     await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
-    expect(await page.evaluate(([a, b]) => [matchMedia(a).matches, matchMedia(b).matches], [DESKTOP_QUERY, DESKTOP_SIDEBAR_QUERY]), size).toEqual([false, false]);
+    expect(await desktopRule(page), size).toEqual([false, false]);
     await context.close();
   }
 });
