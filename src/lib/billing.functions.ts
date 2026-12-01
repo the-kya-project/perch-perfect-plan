@@ -39,6 +39,14 @@ async function stripeRows(userId: string) {
   return (data ?? []) as (Omit<BillingSubscription, "card_last4"> & { external_ref: string })[];
 }
 
+/** Apple or Google, when the account already pays through a store (backlog
+ *  1.22): one membership per person, so the web never starts a second one. */
+async function storeChannel(userId: string): Promise<"apple" | "google" | null> {
+  const { membershipRows } = await import("./storeBilling.functions");
+  const { membershipChannel, webBlockedByStore } = await import("./storeBilling");
+  return webBlockedByStore(membershipChannel(await membershipRows(userId)));
+}
+
 /** The trial settings and what applies to this account (rescue code, gift or comp still running, founding price). */
 async function trialContext(userId: string): Promise<{
   settings: TrialSettings;
@@ -101,7 +109,7 @@ export const getBillingState = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<BillingState> => {
     if (!(await allowed(context as Ctx))) return { enabled: false };
     const userId = (context as Ctx).userId;
-    const [rows, tc, spot] = await Promise.all([stripeRows(userId), trialContext(userId), foundingSpot(userId)]);
+    const [rows, tc, spot, store] = await Promise.all([stripeRows(userId), trialContext(userId), foundingSpot(userId), storeChannel(userId)]);
 
     // Prices come from Stripe, never hard-coded. A missing one is left out.
     const { getBillingStripe, billingPrices } = await import("./stripe.server");
@@ -126,6 +134,7 @@ export const getBillingState = createServerFn({ method: "GET" })
       prices,
       trialEnd: trialUsed ? null : preview.trialEnd.toISOString(),
       trialUsed,
+      storeChannel: store,
       subscription: live
         ? { plan: live.plan, status: live.status, current_period_end: live.current_period_end, trial_end: live.trial_end, starts_at: live.starts_at, will_renew: live.will_renew, has_payment_method: live.has_payment_method, card_last4: last4 }
         : null,
@@ -155,7 +164,7 @@ async function customerFor(userId: string, email: string | undefined): Promise<s
 
 export type BillingCheckoutResult =
   | { ok: true; url: string }
-  | { ok: false; reason: "off" | "on_file" | "not_ready" | "unavailable" | "error" };
+  | { ok: false; reason: "off" | "on_file" | "not_ready" | "unavailable" | "store_member" | "error" };
 
 /** The member's language for Stripe's page and our sentence on it. */
 async function noteTranslator(locale: BillingLocale): Promise<NoteT> {
@@ -217,6 +226,7 @@ export const startMembershipTrial = createServerFn({ method: "POST" })
     return runMembershipTrial(
       {
         allowed: () => allowed(ctx),
+        storeMember: async () => (await storeChannel(ctx.userId)) !== null,
         stripeRows: () => stripeRows(ctx.userId),
         trialContext: () => trialContext(ctx.userId),
         findPromotionCode,
@@ -254,6 +264,7 @@ export const startAddCardCheckout = createServerFn({ method: "POST" })
     const ctx = context as Ctx;
     if (!(await allowed(ctx))) return { ok: false, reason: "off" };
     try {
+      if (await storeChannel(ctx.userId)) return { ok: false, reason: "store_member" };
       const rows = await stripeRows(ctx.userId);
       const live = liveSubscription(rows);
       if (!live) return { ok: false, reason: "not_ready" };
@@ -295,6 +306,7 @@ export const startPaidCheckout = createServerFn({ method: "POST" })
     const ctx = context as Ctx;
     if (!(await allowed(ctx))) return { ok: false, reason: "off" };
     try {
+      if (await storeChannel(ctx.userId)) return { ok: false, reason: "store_member" };
       if (liveSubscription(await stripeRows(ctx.userId))) return { ok: false, reason: "on_file" };
       const tc = await trialContext(ctx.userId);
       const plan = trialPlan(data.choice, { foundingPriceOpen: foundingAvailable(tc.foundingOpen, tc.foundingTaken), rescue: false });

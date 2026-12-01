@@ -46,6 +46,19 @@ History, short: written Nov 17, 2026. Rewritten Nov 18 for the free-season decis
 - **Founders whose trial ends with no card:** they keep the $15 price while paused and lose it only if they cancel.
 - The reminder email wording is still under her review (REVIEW_QUEUE).
 
+## In the iPhone and Android apps (backlog 1.22, Dec 1, 2026)
+
+Built switched off (`IAP_ENABLED` and `BILLING_ENABLED`) and sandbox only in code. **This replaces section b's US link-out and decision 14's web-only Android:** each app sells only through its own store (Apple or Google in-app purchase, via RevenueCat), with no links to web checkout. The web keeps Stripe.
+
+- **One membership per person.** A store purchase writes the same `entitlements` rows Stripe does (source `apple` or `google`), so Flock access works the same whichever way someone paid.
+  - Someone paying on the web sees "manage on the web" in the app and can't buy there.
+  - Someone paying through a store sees, on the web, where to manage it in their phone's settings, and the web sells them nothing.
+- **Plans in the apps:** the regular Flock and Kya's Crew, yearly and monthly (`kya_flock_annual`, `kya_flock_monthly`, `kya_crew_annual`, `kya_crew_monthly`). **Founders, gifts, rescue codes and Stripe promo codes stay web-only.** A founder opening the app sees that their founding price is set up on the website.
+- **Trials** are the stores' introductory offers: six months for the opening season and 14 days after it, set in App Store Connect and Play Console. They're **rolling only**, because stores count from the purchase day. In-app members get a rolling trial even when the web uses a fixed end date.
+- **Store members always have a payment method**, so they never reach the no-card pause, the trial reminders or "Add a card". Their renewals, cancellations, billing retries (past due through the store's grace period), refunds, expirations and Google pauses come from RevenueCat: its webhook re-reads the subscriber on every event.
+- **Required store pieces** on the purchase screen: Restore purchases, the price and auto-renewal disclosure, "cancel anytime" with where to do it, and Terms of Use and Privacy Policy links.
+- **Setup and testing:** Brittany's checklist is under "Before billing opens" in `docs/BACKLOG.md`. Sandbox testing uses a separate RevenueCat sandbox project and a test build pointed at a preview, so production isn't touched.
+
 ## The decisions
 
 1. **Opening day** is chosen by Brittany when the waitlist is full and the build list is done. It's stored in `flock_settings.flock_opens_at`, set with one SQL call.

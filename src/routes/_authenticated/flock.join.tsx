@@ -9,6 +9,7 @@ import { chapterLine } from "@/lib/flockNav";
 import { defaultDisplayName } from "@/lib/flockProfile";
 import { useCareName, useRegions } from "@/lib/flockData";
 import { FLOCK_ACCESS_QUERY, agreeAndJoin, finishJoin, joinErrorKind } from "@/lib/flockJoin";
+import { isNativeApp } from "@/lib/nativeApp";
 import { useServerFn } from "@tanstack/react-start";
 import { startMembershipTrial } from "@/lib/billing.functions";
 import { CHECKOUT_CHOICES, type CheckoutChoice } from "@/lib/billing";
@@ -84,6 +85,13 @@ function FlockJoin() {
     setError(null);
     try {
       const result = await agreeAndJoin({ region, displayName: defaultDisplayName(care?.first_name, care?.full_name), adult, source });
+      // In the apps, membership is bought through Apple or Google on
+      // Membership and billing (backlog 1.22), never a Stripe trial.
+      if (result === "trial_needed" && isNativeApp()) {
+        await qc.invalidateQueries({ queryKey: ["flock"] });
+        void navigate({ to: "/flock/you/membership", replace: true });
+        return;
+      }
       const outcome = await finishJoin(result, (input) => trialFn({ data: input as { choice: CheckoutChoice; promo?: string } }), { plan, promo });
       if (outcome !== "in") {
         setError(outcome === "not_open"

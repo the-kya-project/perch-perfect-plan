@@ -13,9 +13,9 @@ import { menuBadgeText, useMenuCounts } from "@/lib/flockMenuCounts";
 import { FLOCK_SPACES, chapterName, type FlockSpace } from "@/lib/flockNav";
 
 /** Each space's dot (spec, "Space dots"). */
-const SPACE_DOTS: Record<FlockSpace, string> = { start: K.lime, learn: K.gold, good: K.teal };
+export const SPACE_DOTS: Record<FlockSpace, string> = { start: K.lime, learn: K.gold, good: K.teal };
 
-function menuSpaceLine(t: TFunction, s: FlockSpace): string {
+export function menuSpaceLine(t: TFunction, s: FlockSpace): string {
   switch (s) {
     case "start": return t("flock.menu.startLine", "Introductions and first questions");
     case "learn": return t("flock.space.learnLine", "Questions, wins, and everyday life with your bird");
@@ -32,7 +32,7 @@ const LINE = "rgba(255,255,255,.14)";
 
 /** An unread badge (CR3): a lime pill with the count; nothing at zero, "9+"
  *  past nine. */
-function Badge({ n, id }: { n: number | undefined; id: string }) {
+export function Badge({ n, id }: { n: number | undefined; id: string }) {
   const { t } = useTranslation();
   const text = menuBadgeText(n ?? 0);
   if (!text) return null;
