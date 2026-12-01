@@ -8,7 +8,9 @@ import { K, KyaHeading, SERIF } from "@/components/kya";
 import { RAIL_TAB_CLASS, RAIL_TAB_OFF_STYLE, RAIL_TAB_ON_STYLE, useDuoRail, useTabFit, useWideRail } from "@/components/DuoRail";
 import { AddSheet } from "@/components/flock/AddSheet";
 import { SideMenu } from "@/components/flock/SideMenu";
+import { FlockSidebar } from "@/components/flock/FlockSidebar";
 import { rememberMode } from "@/lib/flock";
+import { useDesktopLayout } from "@/lib/duo";
 import { trackFlockActive } from "@/lib/flockAnalytics";
 import { menuHasNews, useMenuCounts } from "@/lib/flockMenuCounts";
 import { useUnreadNotifications } from "@/lib/flockModeration";
@@ -28,6 +30,9 @@ import { FLOCK_BAR, FLOCK_DESTS, destForPath, isFlockFullScreenPath, isFlockOnbo
 //     On the right as before, except in a desktop window (backlog CD2), where
 //     it's on the left with the menu button at the top and the header has no
 //     menu tile.
+//   - A desktop window 1280px and wider (backlog CD3): the permanent sidebar
+//     (flock/FlockSidebar.tsx) instead of the column, and the header keeps
+//     only its title (the wordmark and bell are in the sidebar).
 
 const ICONS: Record<FlockDest, typeof Rows2> = {
   feed: Rows2,
@@ -177,6 +182,7 @@ export function FlockShell({ children }: { children: ReactNode }) {
   const onboarding = isFlockOnboardingPath(pathname) || isFlockFullScreenPath(pathname);
   const rail = useDuoRail();
   const wide = useWideRail();
+  const desktop = useDesktopLayout();
   const claimWide = wide?.claim;
   // The full-screen tasks keep their own screen (no column) until CD5.
   useLayoutEffect(() => {
@@ -212,6 +218,11 @@ export function FlockShell({ children }: { children: ReactNode }) {
               <>
                 <FlockTabBar current={current} />
                 {wide?.tabs && <WideColumnTabs top={wide.top} tabs={wide.tabs} current={current} />}
+                {/* 1280px and wider in a desktop window, the sidebar takes the
+                    column's place (CD3); it needs the same claim. Only in the
+                    page there, so phones never carry a hidden copy; CSS draws
+                    it (styles.css, "the sidebar"). */}
+                {wide?.tabs && desktop === "sidebar" && <FlockSidebar onAdd={api.open} />}
               </>
             )}
         </div>
@@ -285,12 +296,13 @@ function UpdatesBell() {
 
 /** Every Community screen's forest header: the menu tile and the Kya & Co.
  *  wordmark on the left, the Updates bell on the right, the title below and
- *  an optional line under it. */
+ *  an optional line under it. With the sidebar (CD3) the top row is hidden
+ *  (styles.css, "the sidebar"). */
 export function FlockHeader({ title, line }: { title: ReactNode; line?: ReactNode }) {
   return (
     <header className="text-white" style={{ background: K.forest }}>
       <div className="mx-auto max-w-md px-4 pb-[46px] pt-[calc(env(safe-area-inset-top)+18px)] lg:max-w-2xl">
-        <div className="flex items-center gap-3">
+        <div className="flock-header-top flex items-center gap-3">
           <MenuButton />
           <span className="min-w-0 flex-1 truncate text-[21px] font-[700] text-white" style={{ fontFamily: SERIF }}>Kya &amp; Co.</span>
           <UpdatesBell />

@@ -468,6 +468,29 @@ html.duo.duo-two-pane .duo-task-footer {
     }
   }
 }
+/* The sidebar (Community on desktop, backlog CD3; flock/FlockSidebar.tsx):
+   in a desktop window 1280px and wider, a permanent 260px sidebar on the
+   left takes the column's place, and the header keeps only its title (the
+   wordmark and bell are in the sidebar). Same claim as the column
+   (html.duo-wide), so it never shows anywhere the column wouldn't be on the
+   left. Docs/desktop-audit/mockups/Sidebar.dc.html. */
+.flock-sidebar {
+  display: none;
+}
+@media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
+  @supports not (-webkit-touch-callout: none) {
+    html.duo-wide[data-duo-rail="left"]:not(.native-app) {
+      --duo-left: 260px;
+    }
+    html.duo-wide[data-duo-rail="left"]:not(.native-app) .duo-rail.duo-rail-wide,
+    html.duo-wide[data-duo-rail="left"]:not(.native-app) .flock-header-top {
+      display: none;
+    }
+    html.duo-wide[data-duo-rail="left"]:not(.native-app) .flock-sidebar {
+      display: flex;
+    }
+  }
+}
 /* Side-by-side panes, each scrolling on its own. The content starts after
    --duo-left (the left safe area, plus the column when it's on the left), so a
    first column of 50vw minus that ends exactly on the middle of the screen

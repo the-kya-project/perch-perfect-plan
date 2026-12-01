@@ -22,6 +22,15 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#639](https://github.com/the-kya-project/perch-perfect-plan/pull/639) · CD3 The permanent sidebar at 1280px and wider (admins only, desktop windows)
+- **Where:** the sidebar's gold button
+  - Before: new (the bar's + has only the label "Add something" for screen readers)
+  - After: "Add" (Dutch "Toevoegen")
+- **Where:** the sidebar's account row, under your name
+  - Before: new
+  - After: "Profile, membership, settings" (Dutch "Profiel, lidmaatschap, instellingen")
+- Everything else reuses the drawer's wording: "Community guidelines", "How we take care of each other", "Feed", "Spaces", the three spaces and their lines, "Journeys", "[chapter] chapter", "Library", "Events", "My birds", "Home", "Sits", "Updates" / "Updates, new activity". Flock talk's line is the drawer's "Questions, wins, and everyday life with your bird" (the mockup shortens it to "…everyday life").
+
 ### [#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638) · 1.22 Membership in the apps (Apple and Google in-app purchase) · **draft, held, not merged; switched off**
 English only (Dutch after your read). Lines already approved in `docs/flock/specs/app-billing-copy.md` (sections 4 and 9) are used as written: "Pick your membership", "Start with your Apple ID. Apple charges your first payment today.", "Your membership renews automatically at the same price until you cancel.", the iPhone "cancel anytime" line, "Continue with Apple", "You'll pay {price} a year, and it renews automatically until you cancel.", "You'll pay with your Apple ID.", "Restore purchases", "Terms of Use", "Privacy Policy", "You pay through Apple.", "Manage in Settings", the Apple-handles-it line, "Please update the app to join the Flock from your iPhone.", both founder lines, the web-member line, both Restore results (Apple), the Ask to Buy line, and the failed-purchase line. **New, for your read:**
 - **The purchase screen, with a trial:**
@@ -43,6 +52,7 @@ English only (Dutch after your read). Lines already approved in `docs/flock/spec
 - **On the web, for store members** (Membership and billing):
   - "You pay for your membership through Apple. To change your plan or cancel, open Settings on your iPhone, tap your name, then Subscriptions."
   - "You pay for your membership through Google Play. To change your plan or cancel, open the Play Store app, tap your profile picture, then Payments and subscriptions."
+
 
 
 ### [#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628) · Trial-first billing: reminder email and billing screens · **draft, held, not merged; switched off**
@@ -1738,6 +1748,17 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#639](https://github.com/the-kya-project/perch-perfect-plan/pull/639) · CD3 The permanent sidebar at 1280px and wider
+- **Decision:** the sidebar needs the same claim as the CD2 column (`html.duo-wide` with `data-duo-rail="left"`), so it shows exactly where the left column would, and the full-screen tasks (writing a post, comments) keep their own screen with no sidebar until CD5. Narrowing the window under 1280px brings the column back at once (CSS only).
+- **Decision:** the header's top row (menu tile, wordmark, bell) is hidden next to the sidebar, which holds the wordmark and the bell; the header keeps its title, as in the mockups for Feed and Journeys. Its new desktop layout (title size, band) is CD4.
+- **Decision:** "Add" opens today's Add something sheet (the item allows "a popover or dialog"); CD5 turns that sheet into a centered dialog on desktop.
+- **Decision:** the bell shows the unread count like the mockup (a lime pill, "9+" past nine, hidden at zero), where the header bell shows a dot.
+- **Decision:** the account row goes to Flock settings (`/flock/you`), which holds profile, membership and settings, matching its line and the mockup's gear icon. The drawer's separate "Your profile and posts", Notifications and Settings rows aren't in the sidebar (the mockup has none; the bell covers Notifications).
+- **Decision:** a lit space uses the same lime-light fill as the other items (the mockup shows no lit space). Events lights on `/flock/events` and your chapter's Events tab; your chapter lights on its other tabs; the account row on `/flock/you` (not Notifications, which the bell lights); Home and Sits never (they leave the Community).
+- **Decision:** the lit fill is the spec's `#d6ebc4` written as a value (no `K` token has it; `K.limeLight` is `#e0eed1`). Hover is the drawer's 10% white rather than the mockup's `#2f5545` (nearly the same on forest), and focus rings are a 2px lime outline.
+- **Decision:** the e2e check's 1440×900 test now covers the sidebar instead of the column; the column test runs at 1024×768 only.
+
+
 ### [#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638) · 1.22 Membership in the apps
 - **Your direction (Dec 1, 2026), which replaces earlier decisions:**
   - **No web-checkout links in the apps**, US included. This replaces 1.22a's US link-out to Safari.
@@ -1766,6 +1787,7 @@ No new strings: every line reuses existing wording, in new places (admins only).
   - **How they'd work:** both stores support custom codes (for example BLACKFRIDAY) for free or discounted periods on new subscriptions. Apple's are redeemed in the App Store or through RevenueCat's redemption sheet; Google's through the Play Store's redeem screen.
   - **Why wait:** each Stripe promo would have to be recreated by hand in both stores. Apple codes come in fixed lengths and are limited per quarter. Codes are separate from introductory trials (Apple decides who can combine them). And the build would only be a small "Redeem a code" button, cheap to add when it's needed.
   - **For now:** web promotions keep working, and app members can join on the web with a code if they prefer.
+
 ### [#637](https://github.com/the-kya-project/perch-perfect-plan/pull/637) · CD2 The 1024–1279px left tab column
 - **Decision:** until CD3 builds the sidebar, the left column also shows at 1280px and wider (the item names 1024–1279px). Removing the old right-hand column without it would have left those windows with no navigation at all; CD3 swaps it for the sidebar there.
 - **Decision:** an iPad held upright at 1024px or wider (and a touch tablet in a browser) keeps the right-hand column it had, drawn by the same component now. Only a desktop window (the CD1 rule) gets the left column, so "iPads look exactly as today" holds there too.
@@ -2706,11 +2728,11 @@ Format:
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
 
+### [#639](https://github.com/the-kya-project/perch-perfect-plan/pull/639) · CD3 The permanent sidebar at 1280px and wider
+- **Needs:** the before and after screenshots at phone, Duo, 1024×768 and 1440×900 that the CD items ask for. The hourly job still can't start a browser (`ls ~/Library/Caches/ms-playwright`: "Operation not permitted"). Either take them from your session, or say "merge on e2e" on the PR as you did for #637. The e2e Community check in CI covers the sidebar at 1440×900, the column at 1024×768 and in a window narrowed to 1100px, and checks phone and Duo show neither. Merges under the normal policy after that.
+
 ### [#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638) · 1.22 Membership in the iPhone and Android apps (Apple and Google in-app purchase)
 - **Merged on Brittany's word (Dec 1, 2026)**, switched off and sandbox only, with every check passing. **Still needs:** your setup checklist in `docs/BACKLOG.md` ("Before billing opens"); then a sandbox test on your iPhone and an Android phone, which I'll walk you through; then your go-ahead before anything is archived for TestFlight or uploaded to Play. Also: your read of the new copy above, the Apple price points you pick, and the offer-code recommendation.
-
-### [#637](https://github.com/the-kya-project/perch-perfect-plan/pull/637) · CD2 The 1024–1279px left tab column
-- **Needs:** the before and after screenshots at phone, Duo, 1024×768 and 1440×900 that the CD items ask for. The hourly job still can't start a browser: Playwright's browsers crash at launch in the sandbox (SIGTRAP), and `~/Library/Caches/ms-playwright` can't be read. Either take them from your session (as for #633), or say "merge on the e2e evidence" on the PR. The e2e Community check in CI covers the column at both desktop sizes and checks that phone and Duo are unchanged. Merges under the normal policy after that.
 
 ### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) and [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · `main` merged in again (19:42 run)
 - **Update:** both conflicted with `main` only in `docs/REVIEW_QUEUE.md` again (after #633). The 19:42 run merged `main` into each, which also brings in #632's Free-user fix, kept both sides' entries, and pushed, so their checks ran again. Every check now passes on both, including #624's Free-user regression. Both stay held for your review.
