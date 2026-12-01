@@ -22,30 +22,9 @@ Where these items came from, with the detail behind each: `docs/flock/opening-sc
 
 ## Ready to build
 
-**Community navigation redesign (CR1–CR14).**
-
-Spec: [`docs/specs/community-navigation-redesign.md`](specs/community-navigation-redesign.md). Approved mockups: [`docs/specs/mockups/community-redesign-mockups.html`](specs/mockups/community-redesign-mockups.html) (screens Final-01 to Final-11). Build in this order. Match the mockups visually but build with the existing components and `K` tokens, never the mockup HTML; names, counts and bracketed titles in them are samples. Each PR shows its screen next to the mockup. Everything is behind `flock_enabled()` (admins only) except CR10, which adds one switch to the care side's moment sheet under the shared-code rule. Every item lists its new copy in the review queue; CR11 and CR12 were replaced by the guidelines walk-through (#584, Done), and so is CR13 (#591, Done): Brittany chose flagging, built from the walk-through's mockups 04–06.
-
-**From "Later" (Brittany, Nov 30, 2026).** Build in this order, after CR14. 2.6 to 2.8 are held for Brittany's review, whatever the merge rules would allow; 2.9 may merge on its own when the merge rules pass.
-
-### 2.7 Vet summary PDF that works in the native apps
-- **Done means:** the vet summary's export button works in the iPhone and Android apps, using the react-pdf version from commit `43fd077` (`src/lib/vetSummaryPdf.tsx` and its part of `birds/$birdId.vet-summary.tsx`; `@react-pdf/renderer`), brought up to date with today's vet summary, so the button is no longer hidden there. The commit is still fetchable by its branch's last commit, without restoring the branch: `git fetch origin 638ac057448b3ba0901ec8ee00d7a59e4ea526e3` (checked Nov 30, 2026). Take only the PDF parts; the rest of that commit is old work. The PDF loads only when someone exports, never in the main bundle.
-- **Size:** M
-- **Depends on:** none
-- **Overnight alone:** yes
-- **Needs Brittany:** her review before merge (a care-app screen), and a check on a real phone. Held for her.
-- **Package approved (Brittany, Nov 30, 2026, [on #623](https://github.com/the-kya-project/perch-perfect-plan/pull/623#issuecomment-7278205374)):** a run may add `@react-pdf/renderer` for 2.7 (`npm install @react-pdf/renderer@^4`, committing `package.json` and `package-lock.json`). Load it only when someone exports (a dynamic `import()`), never in the main bundle.
-- **Build it on #623, not a new PR.** #623 is this item's held PR, opened before the package was approved. The next run picks 2.7 even though #623 is open (Brittany's exception to "no open PR", for this item only): merge `main` into its branch `agent/2.7-vet-summary-pdf-20261130` in a separate copy, build there, update #623's description, and keep it held for her review and a phone check. Never open a second PR for 2.7.
-
-### 2.8 iPad landscape polish
-- **Done means:** the `screens:duo` pages look intentional at both iPad sizes (`ipad-air-sideways`, 1180 × 820, and `ipad-pro-sideways`, 1366 × 1024, in `e2e/duo.screens.ts`): the weight log card no longer stretches too wide, there's no empty space beside the Home list, the side column has no long empty middle on tall screens, and text is no longer phone-sized. Before and after screenshots at both sizes in the PR. Phones and the Duo look exactly as before.
-- **Size:** M
-- **Depends on:** none
-- **Overnight alone:** yes
-- **Needs Brittany:** her review of the screenshots before merge. Held for her.
-- **Unblocked (Brittany, Nov 30, 2026):** runs may use the Playwright browsers already on the Mac (CLAUDE.md, "Building and testing"); she's changing the hourly job's settings so they can. **Build on #624's branch, not a new PR.** #624 is this item's held PR, opened when the browsers couldn't start. A run picks 2.8 even though #624 is open (Brittany's exception to "no open PR", for this item only): merge `main` into its branch `agent/2.8-ipad-landscape-20261130` in a separate copy, take the before screenshots, build, take the after screenshots at both iPad sizes, put them in #624, and keep it held for her review. If a browser still won't start, say so in #624 and stop; never build it blind. Never open a second PR for 2.8.
-
 **Community on desktop (CD1–CD9).**
+
+**First in the queue (Brittany, Nov 30, 2026).** CD1–CD9 come before everything else in this list, in order, one at a time. That includes 2.6–2.8 below: their "a run picks this even though its PR is open" notes now apply only after CD9 is done. When CD1–CD9 moved here, nothing in 2.6–2.8 was mid-build (2.6 is built and held for review; 2.7 and 2.8 have no code yet), so nothing was left unfinished.
 
 Spec: [`docs/desktop-audit/DESIGN_SPEC.md`](desktop-audit/DESIGN_SPEC.md) (approved by Brittany, Nov 30, 2026). Background: [`docs/desktop-audit/REPORT.md`](desktop-audit/REPORT.md). Approved mockups: [`docs/desktop-audit/mockups/`](desktop-audit/mockups/) (open the `.dc.html` files as HTML for exact colors, sizes and spacing). Build in this order, one PR per item. Match the mockups visually but build with the existing components and `K` tokens, never the mockup HTML.
 
@@ -120,11 +99,35 @@ Rules for every CD item:
 - **Needs Brittany:** nothing (merge under the normal policy).
 
 ### CD9 The "Get the app" card (desktop browsers only)
-- **Done means:** in the right-hand column (CD4), a card titled "Kya & Co. is best on your phone", body "Daily weigh-ins and reminders live in the app.", a QR code to `/get-app`, and a "Not now" button that hides it on that device (local storage, wrapped so a blocked store just shows the card). Shown only when `useAppSurface` says `desktop` (never `native`, `installed-web` or a phone browser). The QR code is generated in the app with `qrcode-generator`, the library `/get-app`'s own chooser page already uses (`src/lib/storeChooserPage.server.ts`), so there's no third-party request; if it's a server-only import today, load it lazily so it adds nothing to the bundle for non-admins. The card's wording is logged in `docs/REVIEW_QUEUE.md` ("Copy that merged") for Brittany's review.
+- **Approved (Brittany, Nov 30, 2026):** decision 4 in `docs/desktop-audit/DESIGN_SPEC.md`. The card's job is getting desktop members to download the app for daily care; it never suggests the Community doesn't work in a browser.
+- **Done means:** a card titled exactly "Get the Kya & Co. app for daily care", body exactly "Weigh-ins, health checks, and reminders work best on your phone.", a QR code, and a "Not now" button. **Placement:** at 1280px and wider, the last card in the right-hand column (CD4); from 1024px to 1279px, one small card at the bottom of the Feed; never under 1024px. **Dismissal:** "Not now" hides it on that device for 30 days; after that it can come back once; a second "Not now" hides it on that device for good (local storage, wrapped so a blocked store just shows the card; the rule unit-tested). **Tracking:** the QR code links to `/get-app?utm_source=flock&utm_medium=desktop_card`. Shown only when `useAppSurface` says `desktop` (never `native`, `installed-web` or a phone browser). The QR code is generated in the app with `qrcode-generator`, the library `/get-app`'s own chooser page already uses (`src/lib/storeChooserPage.server.ts`), so there's no third-party request; if it's a server-only import today, load it lazily so it adds nothing to the bundle for non-admins. The card's wording is pre-approved, so it needs no review-queue entry as long as it matches exactly; any other new copy in CD9 still goes in `docs/REVIEW_QUEUE.md` ("Copy that merged").
 - **Size:** S
 - **Depends on:** CD1, CD4
 - **Overnight alone:** yes
-- **Needs Brittany:** a read of the card's wording in the review queue (it can merge behind the gate first).
+- **Needs Brittany:** nothing (merge under the normal policy, like CD1–CD8, as long as the card uses exactly the approved wording).
+
+**Community navigation redesign (CR1–CR14).**
+
+Spec: [`docs/specs/community-navigation-redesign.md`](specs/community-navigation-redesign.md). Approved mockups: [`docs/specs/mockups/community-redesign-mockups.html`](specs/mockups/community-redesign-mockups.html) (screens Final-01 to Final-11). Build in this order. Match the mockups visually but build with the existing components and `K` tokens, never the mockup HTML; names, counts and bracketed titles in them are samples. Each PR shows its screen next to the mockup. Everything is behind `flock_enabled()` (admins only) except CR10, which adds one switch to the care side's moment sheet under the shared-code rule. Every item lists its new copy in the review queue; CR11 and CR12 were replaced by the guidelines walk-through (#584, Done), and so is CR13 (#591, Done): Brittany chose flagging, built from the walk-through's mockups 04–06.
+
+**From "Later" (Brittany, Nov 30, 2026).** Build in this order, after CR14. 2.6 to 2.8 are held for Brittany's review, whatever the merge rules would allow; 2.9 may merge on its own when the merge rules pass.
+
+### 2.7 Vet summary PDF that works in the native apps
+- **Done means:** the vet summary's export button works in the iPhone and Android apps, using the react-pdf version from commit `43fd077` (`src/lib/vetSummaryPdf.tsx` and its part of `birds/$birdId.vet-summary.tsx`; `@react-pdf/renderer`), brought up to date with today's vet summary, so the button is no longer hidden there. The commit is still fetchable by its branch's last commit, without restoring the branch: `git fetch origin 638ac057448b3ba0901ec8ee00d7a59e4ea526e3` (checked Nov 30, 2026). Take only the PDF parts; the rest of that commit is old work. The PDF loads only when someone exports, never in the main bundle.
+- **Size:** M
+- **Depends on:** none
+- **Overnight alone:** yes
+- **Needs Brittany:** her review before merge (a care-app screen), and a check on a real phone. Held for her.
+- **Package approved (Brittany, Nov 30, 2026, [on #623](https://github.com/the-kya-project/perch-perfect-plan/pull/623#issuecomment-7278205374)):** a run may add `@react-pdf/renderer` for 2.7 (`npm install @react-pdf/renderer@^4`, committing `package.json` and `package-lock.json`). Load it only when someone exports (a dynamic `import()`), never in the main bundle.
+- **Build it on #623, not a new PR.** #623 is this item's held PR, opened before the package was approved. The next run picks 2.7 even though #623 is open (Brittany's exception to "no open PR", for this item only): merge `main` into its branch `agent/2.7-vet-summary-pdf-20261130` in a separate copy, build there, update #623's description, and keep it held for her review and a phone check. Never open a second PR for 2.7.
+
+### 2.8 iPad landscape polish
+- **Done means:** the `screens:duo` pages look intentional at both iPad sizes (`ipad-air-sideways`, 1180 × 820, and `ipad-pro-sideways`, 1366 × 1024, in `e2e/duo.screens.ts`): the weight log card no longer stretches too wide, there's no empty space beside the Home list, the side column has no long empty middle on tall screens, and text is no longer phone-sized. Before and after screenshots at both sizes in the PR. Phones and the Duo look exactly as before.
+- **Size:** M
+- **Depends on:** none
+- **Overnight alone:** yes
+- **Needs Brittany:** her review of the screenshots before merge. Held for her.
+- **Unblocked (Brittany, Nov 30, 2026):** runs may use the Playwright browsers already on the Mac (CLAUDE.md, "Building and testing"); she's changing the hourly job's settings so they can. **Build on #624's branch, not a new PR.** #624 is this item's held PR, opened when the browsers couldn't start. A run picks 2.8 even though #624 is open (Brittany's exception to "no open PR", for this item only): merge `main` into its branch `agent/2.8-ipad-landscape-20261130` in a separate copy, take the before screenshots, build, take the after screenshots at both iPad sizes, put them in #624, and keep it held for her review. If a browser still won't start, say so in #624 and stop; never build it blind. Never open a second PR for 2.8.
 
 ---
 
@@ -155,13 +158,21 @@ Nothing right now.
 
 Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Trial-first billing (1.24, Nov 30, 2026) replaces "free now, bill later":** every member is a Stripe subscription from the day they join, trialing with no card, and a trial that ends without a card pauses. Before it's turned on for anyone:
 
-- [ ] Merge 1.24 (below), after Brittany's review of its copy and decisions.
+- [x] ~~Merge 1.24~~: merged Nov 30, 2026 (#628), switched off and in Stripe test mode. The migration applied to production on merge.
+- [ ] Approve the trial reminder email copy (and the new billing screen wording) in `docs/REVIEW_QUEUE.md`, "Copy that merged", #628. Brittany is reviewing it separately; it stays English only until then, with Dutch after.
+- [ ] Answer the Apple checkout question in `docs/REVIEW_QUEUE.md`, "Decisions agents made", #628: how iPhone signups fit trial-first billing, and whether the US storefront may still link to web checkout (and at what fee) before the iPhone paywall (1.22) is built.
 - [ ] Set the trial settings at opening (`admin_set_billing_trials`: rolling or fixed, the season's length or end, the standard trial, Kya's Crew in the season).
 - [ ] Add `payment_method.attached` to the test-mode billing webhook's events. Keep Stripe's own 7-day trial email off (Brittany, Nov 30).
-- [ ] Test with a Stripe test clock: a no-card signup, the trial ending (paused), a card added (resumed and charged), a promotion code at signup, a founding signup.
+- [x] ~~Test with a Stripe test clock~~: done in #628's test-mode walkthrough, all ten cases passing (`scripts/billing-walkthrough.ts`). It found and fixed one bug: resuming a paused membership left its first invoice unpaid.
 - [ ] Before the Flock opens: an end-to-end test where Stripe itself delivers webhook events to the deployed app. A test-mode webhook endpoint pointed at a preview (with Vercel's Protection Bypass for Automation) or production URL, with real signature verification (`STRIPE_BILLING_WEBHOOK_SECRET`), confirming that trial start (`customer.subscription.created`), the trial ending soon (`customer.subscription.trial_will_end`), card added (`checkout.session.completed` in setup mode and `payment_method.attached`), paused, resumed and payment failed (`invoice.payment_failed`) all reach `/api/public/stripe/billing` and update access correctly. The #628 walkthrough called the handler directly with real Stripe test objects, so it didn't cover Stripe's delivery or the signature check against a real endpoint.
 - [ ] Opening the Flock now needs billing on: with free-season rows retired, Flock access for new members comes only from their Stripe trial. Going live (a live Stripe key) is a code change Brittany approves.
 - [x] ~~Build the founder release job.~~ Not needed with trial-first billing: a founder's trial pauses, and the price is lost only if the membership is canceled (1.24).
+- [ ] **Set up the production read-only check's secrets** (`PROD_READONLY_EMAIL`, `PROD_READONLY_PASSWORD`), so the Free-user regression's "production" run can sign in. It stopped at its first step on Nov 30, 2026 because they were never set. Brittany does this herself; nobody else handles the password:
+  1. Create a dedicated test account on production through the app's normal sign-up at app.thekyaproject.com (email and password; a new address only for this, e.g. `qa-readonly@thekyaproject.com`, not your own login). Confirm the email.
+  2. Keep it a plain free account: not an admin, no founding claim, no gift or membership. Add one bird if you'd like the check to see a care screen with data (optional).
+  3. In GitHub: the repository → Settings → Secrets and variables → Actions → New repository secret. Add `PROD_READONLY_EMAIL` with the account's email, then `PROD_READONLY_PASSWORD` with its password.
+  4. Run it: Actions → Free-user regression → Run workflow → branch `main`, target `production`. It signs in, checks Home, the gear, `/flock` → Home and the side column, and blocks every write in the browser, so it can't change anything.
+- [ ] **Confirm the daily trial-reminder job is scheduled in production** (`billing-trial-reminders-daily`, 14:20 UTC, from `20261130150000_billing_trial_first.sql`). The read-only role can't see `cron`, so check in the Supabase SQL editor on project `koyqdyamazuuwvqbttnj`: `select jobname, schedule, active from cron.job where jobname = 'billing-trial-reminders-daily';` (expect one active row, `20 14 * * *`). If it's missing, the migration's schedule block found no `onboarding-emails-daily` job; schedule it with `select cron.schedule('billing-trial-reminders-daily', '20 14 * * *', $$select private.call_cron_hook('/api/public/hooks/trial-reminders', '{}'::jsonb)$$);`. It does nothing while `BILLING_ENABLED` is off.
 - [ ] Save the test-mode Customer Portal setup in Stripe.
 - [x] ~~Run two test checkouts: one normal, one in the free season's last 49 hours.~~ The save-the-card checkout for the season's last 49 hours is gone (1.24).
 - [ ] Have a native speaker read the Dutch.
@@ -170,7 +181,7 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
 - [ ] Build 1.22: membership in the iPhone and Android apps (below). It ships in the same release as web billing: Apple's rule 3.1.3(b) lets the iPhone app honor web memberships only while the same plans can also be bought through Apple.
 
 ### 1.24 Trial-first billing: a Stripe subscription from the day you join
-Brittany's decision (Nov 30, 2026). **Built, held for Brittany (payments): #628.** Replaces the "free now, bill later" model (free-season rows converted to Stripe later, the card-collection step, the founder release job) with one path.
+Brittany's decision (Nov 30, 2026). **Merged Nov 30, 2026 (#628), switched off with `BILLING_ENABLED` and Stripe test mode only.** Replaces the "free now, bill later" model (free-season rows converted to Stripe later, the card-collection step, the founder release job) with one path.
 - **The model:**
   - Joining creates a Stripe customer and subscription at once, trialing, with no card (`startMembershipTrial`, `src/lib/billing.functions.ts`; no default payment method, `trial_settings.end_behavior.missing_payment_method = 'pause'`).
   - A trial that ends with no card **pauses**. Adding a card (a card-only Checkout, or the Customer Portal) resumes the same subscription and charges that day.
@@ -186,7 +197,7 @@ Brittany's decision (Nov 30, 2026). **Built, held for Brittany (payments): #628.
 - **Size:** L
 - **Overnight alone:** no (payments)
 - **Decided (Brittany, Nov 30, 2026):** Kya's Crew switch on (final call at opening); Stripe's own 7-day trial email off; founders keep the $15 price while paused.
-- **Needs Brittany:** the draft copy (reminder emails and screens, REVIEW_QUEUE), the Apple note, the test-mode walkthrough results, and her word to merge.
+- **Still open (in "Before billing opens" above):** approval of the reminder email copy and screen wording, the Apple checkout question, and the end-to-end test with Stripe delivering signed webhooks to a deployed app.
 
 ### 1.21 No card until the free months end: rescue adopters and gift holders (replaced by 1.24)
 **Replaced by 1.24 (Nov 30, 2026).** Trial-first billing covers it: rescue adopters get a no-card Stripe trial of their partner's length, gift holders a trial at least as long as their gift, and a trial that ends with no card pauses instead of a 7-day grace week. The approved copy below stays for reference; 1.24's screens reuse the card step and need their own read.
@@ -473,6 +484,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 
 ## Done
 
+- **1.24** Trial-first billing, switched off (`BILLING_ENABLED`) and Stripe test mode only: every Flock member is a Stripe subscription from signup, trialing with no card; a trial that ends with no card pauses and a card resumes it; access only from the Stripe status; trial settings as configuration; founding $15 with the same trial, capped at 50, no promo codes; rescue trials of the partner's length; promo codes stacking with the trial; 30- and 7-day reminders (in the app and by email); failed founding payments alert Brittany. Retired the free-season, founding-claim and rescue entitlement rows (the one undated founding row in production was deleted; the claim and its $15 price are kept). Stripe test-mode walkthrough: ten of ten. Open items are under "Before billing opens". Merged Nov 30, 2026: #628.
 - **2.9** Delete the `_to_delete/` folder: checked read-only (Nov 30, 2026) that it still holds only `index.lock.stale`, 0 bytes; the delete command (`rm -r ~/perch-perfect-plan/_to_delete`) is under "Held for Brittany" in the review queue for her to run on the Mac, since runs never change the main folder. The `.gitignore` line stays: [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625).
 - **2.6** A dead session on an open screen goes to sign-in: when the login ends with a signed-in screen open (the auth client's SIGNED_OUT, or the session read again when the screen comes back to the foreground, with nothing live and nothing saved on the device), the reader goes to `/auth?mode=signin&redirect=<where they were>` and back there after sign-in. Sign-outs the person asked for mark themselves (`noteSignOutOnPurpose`) and go where they did before; a saved login that only couldn't refresh is left alone. Rules `src/lib/sessionEnd.ts`, listener `src/lib/useSessionEndWatch.ts` (in the `_authenticated` layout). Pinned by `npm run test:session-end` and `e2e/session-end.spec.ts`. Held for Brittany's review: [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622).
 - **CR14** Dutch for the redesign: Dutch in `src/locales/nl.jsonc` for the 77 lines CR1–CR10 added and the 5 CR1 changed ("Learn together" → "Flock talk", in the space, its line, its empty state and the guidelines), in the Flock's existing Dutch ("Flock", "Flock talk" and "Do good" stay as names; "afdeling", "traject", "bron"), stamped in `.i18n-meta.json` the way `npm run i18n:translate` stamps them, so the next translate run keeps them. The 11 old Dutch lines for English CR1–CR5 removed are gone. Listed English next to Dutch in `docs/translations/nl-2026-11-29-community-redesign.md`. Approved by Brittany (Nov 30, 2026), with "Flock talk" staying in English in Dutch, like "Do good"; merged on her word: [#621](https://github.com/the-kya-project/perch-perfect-plan/pull/621).
