@@ -10,6 +10,7 @@ import { AddSheet } from "@/components/flock/AddSheet";
 import { SideMenu } from "@/components/flock/SideMenu";
 import { FlockSidebar } from "@/components/flock/FlockSidebar";
 import { rememberMode } from "@/lib/flock";
+import { useDesktopLayout } from "@/lib/duo";
 import { trackFlockActive } from "@/lib/flockAnalytics";
 import { menuHasNews, useMenuCounts } from "@/lib/flockMenuCounts";
 import { useUnreadNotifications } from "@/lib/flockModeration";
@@ -181,6 +182,7 @@ export function FlockShell({ children }: { children: ReactNode }) {
   const onboarding = isFlockOnboardingPath(pathname) || isFlockFullScreenPath(pathname);
   const rail = useDuoRail();
   const wide = useWideRail();
+  const desktop = useDesktopLayout();
   const claimWide = wide?.claim;
   // The full-screen tasks keep their own screen (no column) until CD5.
   useLayoutEffect(() => {
@@ -216,9 +218,11 @@ export function FlockShell({ children }: { children: ReactNode }) {
               <>
                 <FlockTabBar current={current} />
                 {wide?.tabs && <WideColumnTabs top={wide.top} tabs={wide.tabs} current={current} />}
-                {/* 1280px and wider in a desktop window, CSS swaps the column
-                    for the sidebar (CD3); it needs the same claim. */}
-                {wide?.tabs && <FlockSidebar onAdd={api.open} />}
+                {/* 1280px and wider in a desktop window, the sidebar takes the
+                    column's place (CD3); it needs the same claim. Only in the
+                    page there, so phones never carry a hidden copy; CSS draws
+                    it (styles.css, "the sidebar"). */}
+                {wide?.tabs && desktop === "sidebar" && <FlockSidebar onAdd={api.open} />}
               </>
             )}
         </div>

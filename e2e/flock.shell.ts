@@ -1345,7 +1345,7 @@ for (const size of ["phone", "duo"] as const) {
     await page.goto("/flock/library");
     await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
     await expect(page.locator("nav.duo-rail-wide:visible")).toHaveCount(0);
-    await expect(page.locator("[data-testid='flock-sidebar']:visible")).toHaveCount(0);
+    await expect(page.getByTestId("flock-sidebar")).toHaveCount(0);
     await expect(page.getByTestId("flock-column-menu-button")).toHaveCount(0);
     await expect(page.locator("html")).not.toHaveAttribute("data-duo-rail", "left");
     await expect(page.locator("header").first().getByTestId("flock-menu-button")).toBeVisible();
