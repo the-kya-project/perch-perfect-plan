@@ -150,7 +150,11 @@ const TYPE_FILL: Record<LibraryResourceType, string> = {
   guide: K.limeLight, checklist: K.paleGreen, video: K.amberBg, link: "var(--sage-100)",
 };
 
-const TILE_CLASS = "flex h-full flex-col overflow-hidden rounded-[16px] bg-white active:scale-[0.99]";
+// In a desktop window (CD7, mockup Library.dc.html) the tile gets the
+// mockup's 18px corners, a 16:10 cover, a shadow on hover and a focus ring;
+// phones, the Duo and iPads never match desk:, so they keep the tile as it is.
+const TILE_CLASS = "flex h-full flex-col overflow-hidden rounded-[16px] bg-white active:scale-[0.99] desk:rounded-[18px]! desk:transition-shadow desk:hover:shadow-[0_2px_10px_rgba(26,61,46,0.10)] desk:outline-none desk:focus-visible:outline desk:focus-visible:outline-2 desk:focus-visible:outline-offset-2 desk:focus-visible:outline-[#2d6a4f]";
+const TILE_COVER = "relative grid h-24 shrink-0 place-items-center overflow-hidden desk:h-auto! desk:aspect-[16/10]";
 const TILE_STYLE = { border: "1px solid var(--sage-100)", color: K.forest } as const;
 const EYEBROW_CLASS = "truncate text-[11px] font-[700] uppercase tracking-[0.06em]";
 
@@ -163,7 +167,7 @@ export function ResourceTile({ r, picture }: { r: LibraryCard; picture?: Library
   return (
     <li>
       <Link to="/flock/library/$resourceId" params={{ resourceId: r.id }} data-resource={r.id} className={TILE_CLASS} style={TILE_STYLE}>
-        <span className="relative grid h-24 shrink-0 place-items-center overflow-hidden" style={{ background: TYPE_FILL[r.resource_type] }}>
+        <span className={TILE_COVER} style={{ background: TYPE_FILL[r.resource_type] }}>
           {picture
             ? <FocusImg url={picture.url} x={picture.x} y={picture.y} className="absolute inset-0 size-full object-cover" lazy />
             : <ResourceTypeIcon type={r.resource_type} className="size-7" />}
@@ -193,7 +197,7 @@ export function SeriesTile({ seriesId, name, count, picture }: { seriesId?: stri
   return (
     <li>
       <Link to="/flock/library/series" search={seriesId ? { id: seriesId } : { name }} data-series={name} className={TILE_CLASS} style={TILE_STYLE}>
-        <span className="relative grid h-24 shrink-0 place-items-center overflow-hidden" style={{ background: TYPE_FILL.video }}>
+        <span className={TILE_COVER} style={{ background: TYPE_FILL.video }}>
           {picture ? <FocusImg url={picture.url} x={picture.x} y={picture.y} className="absolute inset-0 size-full object-cover" lazy testId="series-picture" /> : <Layers className="size-7" aria-hidden="true" />}
         </span>
         <span className="flex min-w-0 flex-col gap-1 px-3 pb-3 pt-2.5">
