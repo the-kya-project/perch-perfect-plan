@@ -288,7 +288,8 @@ function WeightFacet() {
           // gap before the middle of the screen (the fold), whatever the width.
           // 26px = this sheet's left padding; the content starts after
           // --duo-left (the left safe area, plus the column when it's there).
-          style={{ background: "#f0f4f0", gridTemplateColumns: canLogCare ? "calc(50vw - var(--duo-left) - 26px - 10px) minmax(0, 1fr)" : "minmax(0, 1fr)" }}
+          // On an iPad (1024px and wider) it stops at --duo-log-max (styles.css).
+          style={{ background: "#f0f4f0", gridTemplateColumns: canLogCare ? "min(calc(50vw - var(--duo-left) - 26px - 10px), var(--duo-log-max, 100vw)) minmax(0, 1fr)" : "minmax(0, 1fr)" }}
         >
           {canLogCare && (
             <section className="self-start" data-duo-pane="left">
@@ -321,7 +322,7 @@ function WeightFacet() {
                       className="flex min-h-[44px] w-full items-center gap-3.5 py-2 text-left text-[14px]"
                       style={{ borderTop: i === 0 ? undefined : `1px solid ${K.line}`, color: K.forest }}
                     >
-                      <span className="w-12 shrink-0 font-[700]">{new Date(e.measured_at).toLocaleDateString(lang, { month: "short", day: "numeric" })}</span>
+                      <span className="min-w-12 shrink-0 whitespace-nowrap font-[700]">{new Date(e.measured_at).toLocaleDateString(lang, { month: "short", day: "numeric" })}</span>
                       <span className="min-w-0 flex-1" style={{ color: "#5f6b66" }}>{[timeText(e.measured_at, lang), mealText(t, e.meal_relation)].filter(Boolean).join(" · ")}</span>
                       <span className="shrink-0 font-[700]">{grams(t, e.grams)}</span>
                     </button>

@@ -562,6 +562,53 @@ html.duo:not(.duo-two-pane) .kya-answer-pills {
 html.duo:not(.duo-two-pane) .kya-answer-pills > :nth-child(3) {
   grid-column: 1 / -1;
 }
+/* iPads held sideways (backlog 2.8): the column at 1024px and wider. The
+   iPhone Duo sideways is 951px wide and phones never get the column, so none
+   of this reaches them; desktop windows never get html.duo (lib/duo.ts).
+   - Home's list, header and body fill their half instead of a 448px phone
+     column in the middle.
+   - The weight page's log card stops at 460px; the chart and history take the
+     rest (--duo-log-max, read by birds/$birdId.weight.tsx).
+   - The column's tabs sit under Back instead of at the bottom of a tall
+     screen, so its middle isn't empty.
+   - Text: body sizes up 10%, headings up 6%. Sizes are fixed pixel classes
+     (text-[15px]…), so each one is listed; the column's own labels keep theirs.
+     Line heights are unitless and follow. */
+@media (min-width: 1024px) {
+  html.duo {
+    --duo-log-max: 460px;
+  }
+  html.duo .duo-split .kya-home-col,
+  html.duo .duo-split .kya-home-col .max-w-md {
+    max-width: none;
+  }
+  html.duo .duo-rail .duo-rail-spacer {
+    flex: 0 0 28px;
+  }
+  html.duo .duo-content .text-\[9\.5px\] { font-size: 10.5px; }
+  html.duo .duo-content .text-\[10px\] { font-size: 11px; }
+  html.duo .duo-content .text-\[10\.5px\] { font-size: 11.5px; }
+  html.duo .duo-content .text-\[11px\] { font-size: 12px; }
+  html.duo .duo-content .text-\[11\.5px\] { font-size: 12.5px; }
+  html.duo .duo-content .text-\[12px\] { font-size: 13px; }
+  html.duo .duo-content .text-\[12\.5px\] { font-size: 14px; }
+  html.duo .duo-content .text-\[13px\] { font-size: 14.5px; }
+  html.duo .duo-content .text-\[13\.5px\] { font-size: 15px; }
+  html.duo .duo-content .text-\[14px\] { font-size: 15.5px; }
+  html.duo .duo-content .text-\[14\.5px\] { font-size: 16px; }
+  html.duo .duo-content .text-\[15px\] { font-size: 16.5px; }
+  html.duo .duo-content .text-\[15\.5px\] { font-size: 17px; }
+  html.duo .duo-content .text-\[16px\] { font-size: 17.5px; }
+  html.duo .duo-content .text-\[16\.5px\] { font-size: 18px; }
+  html.duo .duo-content .text-\[17px\] { font-size: 18.5px; }
+  html.duo .duo-content .text-\[18px\] { font-size: 19px; }
+  html.duo .duo-content .text-\[19px\] { font-size: 20px; }
+  html.duo .duo-content .text-\[20px\] { font-size: 21px; }
+  html.duo .duo-content .text-\[21px\] { font-size: 22.5px; }
+  html.duo .duo-content .text-\[22px\] { font-size: 23.5px; }
+  html.duo .duo-content .text-\[23px\] { font-size: 24.5px; }
+  html.duo .duo-content .text-\[24px\] { font-size: 25.5px; }
+}
 /* With the native bridge (iOS app 1.2, html[data-bar-geometry]): the column
    shares the system status bar's strip instead of sitting beside it. It runs
    to the screen edge, one continuous white surface, and its controls sit on

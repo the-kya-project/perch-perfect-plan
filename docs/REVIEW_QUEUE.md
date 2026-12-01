@@ -1748,6 +1748,12 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish
+- **Where it starts:** 1024px and wider with the side column, as the 2.8 run suggested. It includes the test suite's 1100px "wider landscape" size, which isn't a real device; the Duo (951px) is below it.
+- **Text:** body sizes up 10% and headings up 6%, by listing each fixed pixel class (`text-[15px]` → 16.5px and so on) inside the iPad block. Sizes set inline in `style` (65 places, mostly big serif headings) and the column's own labels keep theirs.
+- **Weight page:** the log card stops at 460px, so the chart and history take the rest. On an iPad there's no fold, so the gap no longer sits on the middle of the screen; the test now checks the card's width there instead.
+- **Column:** tabs sit 28px under Back (or at the top on Home) instead of at the bottom, so the tall iPad column has no empty middle. Top-aligned like iPad sidebars, rather than centered.
+
 ### [#639](https://github.com/the-kya-project/perch-perfect-plan/pull/639) · CD3 The permanent sidebar at 1280px and wider
 - **Decision:** the sidebar needs the same claim as the CD2 column (`html.duo-wide` with `data-duo-rail="left"`), so it shows exactly where the left column would, and the full-screen tasks (writing a post, comments) keep their own screen with no sidebar until CD5. Narrowing the window under 1280px brings the column back at once (CSS only).
 - **Decision:** the header's top row (menu tile, wordmark, bell) is hidden next to the sidebar, which holds the wordmark and the bell; the header keeps its title, as in the mockups for Feed and Journeys. Its new desktop layout (title size, band) is CD4.
@@ -2694,6 +2700,10 @@ PRs waiting on Brittany, and exactly what each one needs.
 Format:
 
 ```
+### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish, built (Dec 1)
+- **Needs:** your review of the before and after screenshots in the PR (both iPad sizes), and your word to merge. iPad owners see the change once it merges.
+- **What changed:** see the PR. Phones, the iPhone Duo (951px) and desktop windows are untouched; the full `screens:duo` run (486 screens) passes.
+
 ### [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619) · Share card customization PR 4: edit the card's words
 - **Needs:** Brittany's review and her word to merge. New wording, **provisional** (not in section 7, so it's agent wording): "Card title", "Reset", "{{count}} of {{max}}" (reads "22 of 60"). English only.
 - **After it merges:** all four PRs are in, so #609's conflict with `main` gets resolved, followed by the list of what to check before the 1.3.0 store steps.

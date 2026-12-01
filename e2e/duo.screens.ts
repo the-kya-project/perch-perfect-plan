@@ -266,7 +266,15 @@ for (const [size, { column, ...viewport }] of Object.entries(SIZES)) {
         const center = viewport.width / 2;
         const mid = (gap.leftEnds + gap.rightStarts) / 2;
         appendFileSync("test-results/duo/gaps.json", JSON.stringify({ size, name, center, ...gap, mid }) + "\n");
-        expect(Math.abs(mid - center)).toBeLessThanOrEqual(0.5);
+        // An iPad (1024px and wider, backlog 2.8) has no fold: the weight
+        // page's log card stops at 460px there instead (styles.css,
+        // --duo-log-max). Every other split still lands on the middle.
+        if (viewport.width >= 1024 && name === "weight") {
+          const logWidth = await page.evaluate(() => document.querySelector('[data-duo-pane="left"]')!.getBoundingClientRect().width);
+          expect(logWidth, "the iPad log card's width").toBeLessThanOrEqual(460.5);
+        } else {
+          expect(Math.abs(mid - center)).toBeLessThanOrEqual(0.5);
+        }
       }
 
       // Bird photos keep the top of the image (the head): no photo is cropped
