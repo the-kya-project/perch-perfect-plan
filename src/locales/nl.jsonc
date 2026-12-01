@@ -11191,6 +11191,8 @@
   "vetSummary.loggedBy": "genoteerd door {{source}}",
   // Make {{name}}'s vet summary
   "vetSummary.make": "Dierenartssamenvatting van {{name}} maken",
+  // Making the PDF…
+  "vetSummary.makingPdf": "De pdf wordt gemaakt…",
   // Medications: {{value}}
   "vetSummary.medicationsLine": "Medicijnen: {{value}}",
   // Meds & health flags
@@ -11227,6 +11229,10 @@
   "vetSummary.notAdded": "Niet toegevoegd",
   // Origin
   "vetSummary.origin": "Herkomst",
+  // Couldn't make the PDF. Try again, or use Share to send the summary as text.
+  "vetSummary.pdfFailed": "Kon de pdf niet maken. Probeer het opnieuw, of gebruik Delen om de samenvatting als tekst te sturen.",
+  // {{name}} vet summary {{date}}
+  "vetSummary.pdfFileName": "{{name}} dierenartssamenvatting {{date}}",
   // Pulled from {{name}}'s record, so it's always current.
   "vetSummary.pulledFrom": "Gehaald uit het dossier van {{name}}, dus altijd actueel.",
   // resolved {{date}}

@@ -1748,6 +1748,15 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps
+- **Decision:** the website keeps print exactly as today; only the iPhone and Android apps get the generated PDF. The PR asked for your call on this; keeping print means no change on the web.
+- **Decision:** the button shows in an app only where its share can take a PDF (the iOS share sheet; Android's share menu in builds with the file-sharer plugin). An older Android build without that plugin keeps no button, as today; Share (as text) still works there.
+- **Decision:** the PDF goes to the share sheet ("Save to Files", Mail, AirDrop…), not straight to Photos: a PDF isn't a photo.
+- **Decision:** the PDF has the page's sections in the page's order (identity, weight, diet, meds, flagged checks, handling) and the weight log, which starts on its own page with its column headings repeated on every page. The old version's emergency contacts and journal are left out, since today's page has neither.
+- **Decision:** US Letter paper when the app is in English, A4 in Dutch.
+- **Decision:** no page numbers: react-pdf 4.9 draws page-number text blank, and it broke long weight logs (200 entries) when tried. Instead every page ends with "Kiwi — vet summary · Generated Dec 1, 2026", so a loose page still says whose it is.
+- **Decision:** the PDF uses the built-in Helvetica font, which only has Western European letters; anything else (an emoji in a note, a name in another script) is left out rather than printed as a wrong glyph (`pdfSafe`). Dutch accents print.
+
 ### [#639](https://github.com/the-kya-project/perch-perfect-plan/pull/639) · CD3 The permanent sidebar at 1280px and wider
 - **Decision:** the sidebar needs the same claim as the CD2 column (`html.duo-wide` with `data-duo-rail="left"`), so it shows exactly where the left column would, and the full-screen tasks (writing a post, comments) keep their own screen with no sidebar until CD5. Narrowing the window under 1280px brings the column back at once (CSS only).
 - **Decision:** the header's top row (menu tile, wordmark, bell) is hidden next to the sidebar, which holds the wordmark and the bell; the header keeps its title, as in the mockups for Feed and Journeys. Its new desktop layout (title size, band) is CD4.
@@ -2687,6 +2696,10 @@ Format:
 ## Held for Brittany
 
 PRs waiting on Brittany, and exactly what each one needs.
+
+### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps · **built, held**
+- **Built (Dec 1, 2026):** the package merged in #640; the PDF is built on #623 and every check runs there.
+- **Needs:** your review of the PDF (a care-app screen) and a check on a real phone: open a bird's vet summary in the iPhone app, tap "Make [bird]'s vet summary", then "Save as PDF", and save or send it from the share sheet. Then the same on Android if you can. New wording: "Making the PDF…", "Couldn't make the PDF. Try again, or use Share to send the summary as text." and the file name "{{name}} vet summary {{date}}" (Dutch added by hand).
 
 ### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps
 - **Needs, before any code:** Brittany's OK to add the package `@react-pdf/renderer` (the one commit `43fd077` used, `^4.5.1`; today's latest 4.x would be taken). It isn't in `package.json` or the lockfile on `main`, and the hourly runs can't add or install a new package. Either add it on `main` yourself (`npm install @react-pdf/renderer`, commit `package.json` and `package-lock.json`), or say in #623 that a run may, and how.
