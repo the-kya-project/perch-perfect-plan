@@ -2697,17 +2697,6 @@ Format:
 
 PRs waiting on Brittany, and exactly what each one needs.
 
-### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps · **built, held**
-- **Built (Dec 1, 2026):** the package merged in #640; the PDF is built on #623 and every check runs there.
-- **Needs:** your review of the PDF (a care-app screen) and a check on a real phone: open a bird's vet summary in the iPhone app, tap "Make [bird]'s vet summary", then "Save as PDF", and save or send it from the share sheet. Then the same on Android if you can. New wording: "Making the PDF…", "Couldn't make the PDF. Try again, or use Share to send the summary as text." and the file name "{{name}} vet summary {{date}}" (Dutch added by hand).
-
-### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps
-- **Needs, before any code:** Brittany's OK to add the package `@react-pdf/renderer` (the one commit `43fd077` used, `^4.5.1`; today's latest 4.x would be taken). It isn't in `package.json` or the lockfile on `main`, and the hourly runs can't add or install a new package. Either add it on `main` yourself (`npm install @react-pdf/renderer`, commit `package.json` and `package-lock.json`), or say in #623 that a run may, and how.
-- **Then:** a run builds the PDF on #623 (still held for your review and a check on a real phone).
-
-Format:
-
-```
 ### [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619) · Share card customization PR 4: edit the card's words
 - **Needs:** Brittany's review and her word to merge. New wording, **provisional** (not in section 7, so it's agent wording): "Card title", "Reset", "{{count}} of {{max}}" (reads "22 of 60"). English only.
 - **After it merges:** all four PRs are in, so #609's conflict with `main` gets resolved, followed by the list of what to check before the 1.3.0 store steps.
@@ -2765,10 +2754,6 @@ Format:
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish
 - **Unblocked (Nov 30, 2026):** Brittany said the hourly job may use the Playwright browsers already on the Mac, and she's changing the job's settings so it can read `~/Library/Caches/ms-playwright`. The next run builds 2.8 on #624's branch with before and after screenshots (see the backlog item), not in a new PR.
 - **Needs, once it's built:** Brittany's review of the screenshots at both iPad sizes. Still held.
-
-### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps
-- **Package approved (Nov 30, 2026):** Brittany said a run may add `@react-pdf/renderer`, loaded only when someone exports, never in the main bundle ([her comment](https://github.com/the-kya-project/perch-perfect-plan/pull/623#issuecomment-7278205374)). The next run builds 2.7 on #623's branch (see the backlog item), not in a new PR.
-- **Needs, once it's built:** Brittany's review and a check on a real phone. Still held.
 
 ### [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625) · 2.9 Delete the `_to_delete/` folder (a command for you, not a held PR)
 - **Needs:** you to run one command on the Mac: `rm -r ~/perch-perfect-plan/_to_delete`. Checked read-only on Nov 30, 2026 at 03:35 EST: the folder holds exactly one file, `index.lock.stale`, 0 bytes, dated Sep 21, 2026, and nothing else. The `.gitignore` line stays. The PR itself is docs only and merged on its own (the item allows it).
