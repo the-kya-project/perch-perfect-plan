@@ -1176,8 +1176,9 @@ for (const [size, width, sidebar] of [["desktop-wide", 1440, true], ["desktop-na
     await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
     expect(await desktopRule(page)).toEqual([true, sidebar]);
     const html = page.locator("html");
-    await expect(html).not.toHaveClass(/\bduo\b/);
-    await expect(html).toHaveClass(/\bduo-wide\b/);
+    // Not the Duo's html.duo (whose rules are for the Duo only).
+    await expect(html).not.toHaveClass(/(^|\s)duo(\s|$)/);
+    await expect(html).toHaveClass(/(^|\s)duo-wide(\s|$)/);
     await expect(html).toHaveAttribute("data-duo-rail", "left");
     await expect(page.locator("nav.fixed.bottom-0:visible")).toHaveCount(0);
     const column = page.locator("nav[aria-label='Community']:visible");
@@ -1225,7 +1226,7 @@ for (const [size, width, sidebar] of [["desktop-wide", 1440, true], ["desktop-na
     await expect(page.getByTestId("post-to")).toBeVisible();
     await expect(page.locator("nav.duo-rail-wide")).toHaveCount(0);
     await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
-    await expect(html).not.toHaveClass(/\bduo-wide\b/);
+    await expect(html).not.toHaveClass(/(^|\s)duo-wide(\s|$)/);
     await context.close();
   });
 }
