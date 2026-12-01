@@ -800,6 +800,7 @@ function trialDeps(over: Partial<StartTrialDeps> = {}) {
   const linked: [string, string][] = [];
   const deps: StartTrialDeps = {
     allowed: async () => true,
+    storeMember: async () => false,
     stripeRows: async () => [],
     trialContext: async () => ({ settings: { ...DEFAULT_TRIAL_SETTINGS, seasonJoinsUntil: "2027-06-01T04:00:00Z" }, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: null, rescueMonths: null, coveredUntil: null }),
     findPromotionCode: async (code) => (code === "BLACKFRIDAY" ? "promo_bf" : null),

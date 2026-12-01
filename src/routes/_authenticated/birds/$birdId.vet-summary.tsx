@@ -2,10 +2,10 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { speciesLabel } from "@/lib/speciesLabel";
 import { birdAgeLabel } from "@/lib/birdAge";
 import { useQuery } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { FileText, Share2, Printer, ArrowRight, IdCard, Scale, Soup, Pill, AlertTriangle, Hand, ListOrdered } from "lucide-react";
+import { FileText, FileDown, Share2, Printer, ArrowRight, IdCard, Scale, Soup, Pill, AlertTriangle, Hand, ListOrdered } from "lucide-react";
 import { computeWeightTrend } from "@/lib/weightTrend";
 import { formatAmountUnitDisplay } from "@/lib/labels";
 import { normalizeFeedTimes, feedTimeLabel } from "@/lib/feedTimes";
@@ -18,6 +18,8 @@ import { flaggedAnswers } from "@/lib/healthHistory";
 import { SCAN_FIELDS } from "@/lib/triage";
 import { scanQuestionFor } from "@/lib/scanFieldLabels";
 import { isNativeApp } from "@/lib/nativeApp";
+import { deviceFacts, pickShareRoute, shareFile } from "@/lib/shareFile";
+import type { VetPdfData } from "@/lib/vetSummaryPdf";
 import { formatLocalDate, formatLocalDateTime } from "@/lib/dates";
 import i18next from "i18next";
 import { useTranslation } from "react-i18next";
@@ -72,6 +74,16 @@ function VetSummary() {
   const goBack = useGoBack(useCallback(() => navigate({ to: "/birds/$birdId", params: { birdId } }), [navigate, birdId]));
   // The "Add them" link opens the identity editor, which needs manage_flock.
   const canEditIdentity = useCapability("manage_flock", { birdId });
+  // Save as PDF in the iPhone and Android apps (backlog 2.7): window.print()
+  // does nothing there, so the app makes a real PDF and hands it to the share
+  // sheet (Save to Files, Mail, …). Only where that share can take a PDF: an
+  // older Android build without the file-sharer plugin can't, and keeps no
+  // button, as before. The website keeps print. Read after mount.
+  const [pdfInApp, setPdfInApp] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  useEffect(() => {
+    setPdfInApp(isNativeApp() && pickShareRoute(deviceFacts("application/pdf", "vet-summary.pdf")) !== "download");
+  }, []);
 
   // Every query here throws on a failed request: a summary rendered from a
   // failed load reads as a record full of "Not added", which is not the same
@@ -251,6 +263,86 @@ function VetSummary() {
     }
   }
 
+  function pdfData(): VetPdfData {
+    const flagged = flaggedScans ?? [];
+    const check = (r: any) => ({
+      date: fmtDate(r.created_at),
+      triage: cap(triageLevelLabel(r.triage_status)),
+      triageTone: (["red", "yellow", "green"].includes(r.triage_status) ? r.triage_status : "other") as "red" | "yellow" | "green" | "other",
+      status: r.resolved_at ? t("vetSummary.resolvedOn", "resolved {{date}}", { date: fmtDate(r.resolved_at) }) : t("vetSummary.unresolved", "unresolved"),
+      resolved: !!r.resolved_at,
+      items: flaggedItems(t, r, bird?.name).map((i) => ({ question: i.question, answer: i.answerText, concerning: i.answer === "concerning", note: i.note })),
+    });
+    const list = weights ?? [];
+    return {
+      title: t("vetSummary.shareTitle", "{{name}} — vet summary", { name }),
+      name,
+      species: bird?.species ? speciesLabel(t, bird.species) : null,
+      generatedLine: t("vetSummary.generated", "Generated {{date}}", { date: fmtDate(new Date().toISOString()) }),
+      // Letter paper for US English, A4 everywhere else.
+      pageSize: (i18n.language || "en").toLowerCase().startsWith("en") ? "LETTER" : "A4",
+      noneText: cap(none()),
+      labels: {
+        identity: t("vetSummary.identity", "Identity"),
+        weight: t("vetSummary.weight", "Weight"),
+        diet: t("vetSummary.diet", "Diet"),
+        meds: t("vetSummary.medsHealthFlags", "Meds & health flags"),
+        flagged: t("vetSummary.flaggedTitle", "Flagged for review (last 6 months)"),
+        handling: t("vetSummary.handling", "Handling"),
+        noFlagged: t("vetSummary.noFlagged", "No flagged checks in the last 6 months."),
+        seriousGroup: t("vetSummary.seriousGroup", "Concerning items or red triage"),
+        milderGroup: t("vetSummary.milderGroup", "Marked \"not sure\" only"),
+        appendix: t("vetSummary.appendixHeading", "Appendix: weight history"),
+        entries: list.length === 1 ? t("vetSummary.entriesOne", "{{n}} entry, newest first", { n: 1 }) : t("vetSummary.entriesOther", "{{n}} entries, newest first", { n: list.length }),
+        colDate: t("vetSummary.colDate", "Date"),
+        colWeight: t("vetSummary.colWeight", "Weight"),
+      },
+      identity: identity.map(([label, value, empty]) => ({ label, value, empty })),
+      weightText,
+      dietText,
+      meds: meds || null,
+      handling: handling || null,
+      flagged: { serious: flagged.filter(isSeriousCheck).map(check), milder: flagged.filter((r) => !isSeriousCheck(r)).map(check) },
+      weights: list.map((e) => ({
+        when: fmtDateTime(e.measured_at),
+        grams: `${e.grams} g`,
+        context: [
+          mealLabel(e.meal_relation),
+          sourceLabel(e.source) && t("vetSummary.loggedBy", "logged by {{source}}", { source: sourceLabel(e.source) }),
+          e.note ? `"${e.note}"` : null,
+        ].filter(Boolean).join(" · ") || null,
+      })),
+    };
+  }
+
+  async function savePdf() {
+    if (pdfBusy) return;
+    setPdfBusy(true);
+    try {
+      // Loaded only now, so @react-pdf/renderer stays out of the main bundle.
+      const { vetSummaryPdfBlob, pdfFileName } = await import("@/lib/vetSummaryPdf");
+      const blob = await vetSummaryPdfBlob(pdfData());
+      const fileName = pdfFileName(t("vetSummary.pdfFileName", "{{name}} vet summary {{date}}", { name, date: new Date().toISOString().slice(0, 10) }));
+      // Closing the share sheet is "cancelled", not an error: nothing to say.
+      await shareFile({ blob, fileName, mimeType: "application/pdf" });
+    } catch (e) {
+      console.error("[vet summary] PDF failed", e);
+      toast.error(t("vetSummary.pdfFailed", "Couldn't make the PDF. Try again, or use Share to send the summary as text."));
+    } finally {
+      setPdfBusy(false);
+    }
+  }
+
+  // The page's PDF button: a real PDF in the apps, print on the website, and
+  // nothing in an app build that can't share a PDF (Share still works there).
+  const pdfButton = pdfInApp ? (
+    <KyaSecondaryButton className="w-full" icon={<FileDown className="size-4" />} onClick={savePdf} disabled={pdfBusy}>
+      {pdfBusy ? t("vetSummary.makingPdf", "Making the PDF…") : t("vetSummary.saveAsPdf", "Save as PDF")}
+    </KyaSecondaryButton>
+  ) : !isNativeApp() ? (
+    <KyaSecondaryButton className="w-full" icon={<Printer className="size-4" />} onClick={() => window.print()}>{t("vetSummary.saveAsPdf", "Save as PDF")}</KyaSecondaryButton>
+  ) : null;
+
   // Identity fields the summary prints that are still empty on the record.
   // Same columns as the `identity` list above (species, sex, age, microchip,
   // band, origin), in plain lowercase words for the "Missing from" card.
@@ -324,7 +416,7 @@ function VetSummary() {
           selected={load.failed ? "error" : duoSection}
           onSelect={setDuoSection}
           action={load.failed ? undefined : <DuoMainButton onClick={share}><Share2 className="size-5" aria-hidden="true" />{t("vetDuo.sendToVet", "Send to vet")}</DuoMainButton>}
-          secondary={!load.failed && !isNativeApp() ? <KyaSecondaryButton className="w-full" icon={<Printer className="size-4" />} onClick={() => window.print()}>{t("vetSummary.saveAsPdf", "Save as PDF")}</KyaSecondaryButton> : undefined}
+          secondary={!load.failed && pdfButton ? pdfButton : undefined}
           leftExtra={missingText ? (
             <div className="rounded-[20px] bg-white p-4">
               <p className="m-0 text-[15px] font-[700]" style={{ color: K.forest }}>{t("vetSummary.missingTitle", "Missing from {{name}}'s record", { name })}</p>
@@ -337,8 +429,8 @@ function VetSummary() {
             </div>
           ) : undefined}
         />
-        {/* Save as PDF prints the whole sheet, not the open card: the phone's
-            sheet, shown only when printing. */}
+        {/* On the website, Save as PDF prints the whole sheet, not the open
+            card: the phone's sheet, shown only when printing. */}
         {!load.failed && (
           <div className="hidden print:block">
             <article id="vet-sheet" className="flex flex-col gap-3">
@@ -422,19 +514,11 @@ function VetSummary() {
           </>
         ) : (
           <>
-            {/* window.print() is a no-op inside the native shells: neither
-                @capacitor/ios nor AppDelegate implements WebKit's print
-                delegate, and Android's WebView has no window.print at all.
-                Showing the button there is a control that silently does
-                nothing. Share (header pill) still works natively
-                (navigator.share), so there is still a way to get this to a
-                vet. Proper fix is a generated PDF -- see today-wip-backup
-                (43fd077). */}
-            {!isNativeApp() && (
-              <div data-noprint>
-                <KyaSecondaryButton className="w-full" icon={<Printer className="size-4" />} onClick={() => window.print()}>{t("vetSummary.saveAsPdf", "Save as PDF")}</KyaSecondaryButton>
-              </div>
-            )}
+            {/* window.print() does nothing in the iPhone and Android apps
+                (neither shell implements WebKit's print delegate, and
+                Android's WebView has no window.print), so there the button
+                makes a real PDF instead (pdfButton, backlog 2.7). */}
+            {pdfButton && <div data-noprint>{pdfButton}</div>}
 
             {/* The sheet */}
             <article id="vet-sheet" className="flex flex-col gap-3">
@@ -507,6 +591,11 @@ function flaggedItems(t: TFunction, r: any, birdName: string | null | undefined)
   }), ...legacy];
 }
 
+/** A check that reads first: a concerning answer or a red triage. */
+function isSeriousCheck(r: any): boolean {
+  return r.triage_status === "red" || flaggedAnswers(r).some((a) => a.answer === "concerning") || legacyWaterAnswer(r) === "concerning";
+}
+
 /** Older checks asked about drinking water; that question is gone from
  *  SCAN_FIELDS, but a flag it recorded still belongs in the vet summary. */
 function legacyWaterAnswer(r: any): "not_sure" | "concerning" | null {
@@ -530,9 +619,8 @@ function joinList(items: string[], lang: string): string {
 // ---------------------------------------------------------------------------
 export function FlaggedForReview({ scans, birdName }: { scans: any[]; birdName?: string | null }) {
   const { t } = useTranslation();
-  const isSerious = (r: any) => r.triage_status === "red" || flaggedAnswers(r).some((a) => a.answer === "concerning") || legacyWaterAnswer(r) === "concerning";
-  const serious = scans.filter(isSerious);
-  const milder = scans.filter((r) => !isSerious(r));
+  const serious = scans.filter(isSeriousCheck);
+  const milder = scans.filter((r) => !isSeriousCheck(r));
 
   // Triage chip — shows the app-RECORDED level in its own color (data, not
   // editorializing). Red/yellow/green map to the app's red/amber/pale palettes.

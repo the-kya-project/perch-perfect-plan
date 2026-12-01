@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect, useLocation, useNavigate } from "@tanstack/react-router";
 import { pickUtms, withUtms } from "@/lib/utmCarry";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthClientStalled, getReadySession } from "@/lib/authReady";
@@ -10,8 +10,8 @@ import { ensureAccountTimeZone } from "@/lib/sitTimeZoneBackfill";
 import { PullToRefresh } from "@/components/PullToRefresh";
 import { OwnerTabBar, isTaskPath } from "@/components/OwnerTabBar";
 import { StartupSplash } from "@/components/StartupSplash";
-import { DuoRail, DuoRailProvider } from "@/components/DuoRail";
-import { useDuoLayout } from "@/lib/duo";
+import { DuoRail, DuoRailProvider, WideRailProvider, type WideRailSlots } from "@/components/DuoRail";
+import { useDesktopLayout, useDuoLayout } from "@/lib/duo";
 import { FLOCK_ENABLED_QUERY, rememberMode, rememberedMode } from "@/lib/flock";
 import { noteSignOutOnPurpose } from "@/lib/sessionEnd";
 import { useSessionEndWatch } from "@/lib/useSessionEndWatch";
@@ -233,16 +233,52 @@ function AuthenticatedLayout() {
     };
   }, [rail, duoLayout.split]);
 
+  // Community on desktop (backlog CD2): with no Duo column, the Flock shell
+  // can claim the same column for /flock (WideRailSlots in DuoRail.tsx). It
+  // only exists inside the Flock, which the /flock gate keeps to admins, so
+  // everyone else never gets it. CSS decides where it shows: 1024px and wider
+  // on the right, as before; in a desktop window (lib/duo.ts, the desktop
+  // branch) on the left, which data-duo-rail="left" marks.
+  const [wideClaim, setWideClaim] = useState(false);
+  const wideRail = !rail && flockPath && wideClaim;
+  const desktop = useDesktopLayout();
+  const [wideTop, setWideTop] = useState<HTMLElement | null>(null);
+  const [wideTabs, setWideTabs] = useState<HTMLElement | null>(null);
+  // The top (the menu button) only in a desktop window.
+  const wideSlots = useMemo<WideRailSlots | null>(
+    () => (flockPath && !rail
+      ? { claim: setWideClaim, top: wideRail && desktop ? wideTop : null, tabs: wideRail ? wideTabs : null }
+      : null),
+    [flockPath, rail, wideRail, desktop, wideTop, wideTabs],
+  );
+  // Before paint, so the column and the room for it arrive together.
+  useLayoutEffect(() => {
+    if (!wideRail) return;
+    const html = document.documentElement;
+    html.classList.add("duo-wide");
+    if (desktop) html.setAttribute("data-duo-rail", "left");
+    return () => {
+      html.classList.remove("duo-wide");
+      if (desktop) html.removeAttribute("data-duo-rail");
+    };
+  }, [wideRail, desktop]);
+
   // One tree either way, so turning the phone doesn't remount the page (and
   // lose what's half-typed in it).
   return (
     <DuoRailProvider value={rail ? { edge: rail, top: railTop, tabs: flockRail ? railTabs : null } : null}>
-      <div className={rail ? "duo-content" : undefined}>
-        <PullToRefresh>
-          <Outlet />
-        </PullToRefresh>
-      </div>
-      {rail ? <DuoRail setTop={setRailTop} setTabs={flockRail ? setRailTabs : undefined} /> : !hideNav && <OwnerTabBar />}
+      <WideRailProvider value={wideSlots}>
+        <div className={rail || wideRail ? "duo-content" : undefined}>
+          <PullToRefresh>
+            <Outlet />
+          </PullToRefresh>
+        </div>
+        {rail
+          ? <DuoRail setTop={setRailTop} setTabs={flockRail ? setRailTabs : undefined} />
+          : wideRail
+            ? <DuoRail wide setTop={setWideTop} setTabs={setWideTabs} />
+            : !hideNav && <OwnerTabBar />}
+      </WideRailProvider>
     </DuoRailProvider>
   );
 }
