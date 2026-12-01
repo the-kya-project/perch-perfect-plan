@@ -117,6 +117,13 @@ Spec: [`docs/specs/community-navigation-redesign.md`](specs/community-navigation
 
 ## Needs Brittany before work starts
 
+### Share card customization (photo or clip, framing, video)
+- **Done means:** the share card can use any photo or clip from the bird's record or the camera roll (newest by default), the framing can be moved and zoomed per size, and a clip card saves as an MP4 (up to 30 s, clip sound with a switch) through `shareFile.ts`. Plan: `docs/share-card-customization.md`.
+- **Size:** L (spike done Nov 29, then three PRs)
+- **Depends on:** #606 (merged); #610 and #609 for the app parts
+- **Overnight alone:** no (the plan needs Brittany's approval first)
+- **Needs Brittany:** approve the plan, the copy, the big-moment default and which extra ideas to build. #609 ships only after this.
+
 ### 2.5 The sitter preview never stalls after a release
 - **Done means:** the Nov 2 bug can't happen. The sitter preview catches up to a new release before it opens, and recovers a stalled frame. Checked in the iPhone Simulator with the app left open across a release (see the "Sitter preview stale-session test" memory).
 - **Size:** M
@@ -158,7 +165,71 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
 - [ ] Have a native speaker read the Dutch.
 - [ ] Run two test checkouts during a test free season, one with a "20% off for 3 months" promotion code and one with a "once" code, to see whether Stripe counts the months from when the card is added or from the first charge (1.17, #543).
 - [x] ~~Build 1.21~~: replaced by 1.24 (rescue codes are now a Stripe trial of the partner's length with no card; gift holders get a trial at least as long as the gift).
-- [ ] Build 1.22: membership in the iPhone and Android apps (below). It ships in the same release as web billing: Apple's rule 3.1.3(b) lets the iPhone app honor web memberships only while the same plans can also be bought through Apple.
+- [ ] Build 1.22: membership in the iPhone and Android apps. **Built, held for Brittany (#638)**: Apple and Google in-app purchase through RevenueCat, switched off (`IAP_ENABLED` + `BILLING_ENABLED`) and sandbox only in code. It ships in the same release as web billing: Apple's rule 3.1.3(b) lets the iPhone app honor web memberships only while the same plans can also be bought through Apple. Before submitting the build, add the account-deletion line for store subscribers (below).
+- [ ] **Your checklist for in-app membership (1.22).** Only you can do these. Never paste a key or secret into chat: each one goes straight into the dashboard named here. Product IDs must be typed exactly as written.
+
+  **A. App Store Connect: agreements (appstoreconnect.apple.com)**
+  1. **Business** (left menu, called "Agreements, Tax, and Banking" in older layouts): check that the **Paid Apps** agreement says **Active**. If it says "New" or "Pending", open it and accept.
+  2. On the same page, check that **Bank Accounts** and **Tax Forms** (the U.S. form W-9) are filled in and approved. A new bank account takes 1–3 business days to verify.
+  3. Small Business Program: open developer.apple.com → **Account** → **Membership details** and check it says "App Store Small Business Program: Enrolled" (15% instead of 30%). If not, enroll at developer.apple.com/app-store/small-business-program (about 2 weeks).
+
+  **B. App Store Connect: the subscriptions**
+  1. **Apps** → **Kya & Co.** → left menu **Monetization** → **Subscriptions** → **Subscription Groups** → **+**. Reference name: `The Flock`. Add a group display name ("The Flock") under **App Store Localization**.
+  2. In the group, **Create** four subscriptions (Reference name / Product ID / Duration):
+     - `Flock yearly` / `kya_flock_annual` / 1 year
+     - `Flock monthly` / `kya_flock_monthly` / 1 month
+     - `Kya's Crew yearly` / `kya_crew_annual` / 1 year
+     - `Kya's Crew monthly` / `kya_crew_monthly` / 1 month
+  3. **Levels** (the group's upgrade order; level 1 is the highest): 1 Kya's Crew yearly, 2 Kya's Crew monthly, 3 Flock yearly, 4 Flock monthly.
+  4. For each subscription:
+     - **Subscription Prices** → **Add Subscription Price** → United States. Pick: Flock yearly **$300.00**, or $299.99 if $300.00 isn't in the list; Flock monthly **$30.00**, or $29.99; Crew yearly **$444.00**, or $443.99, or the nearest price below if neither is listed; Crew monthly **$45.00**, or $44.99. Let Apple set the other countries. Write down the four you picked and tell Claude, so the backlog and the review queue match.
+     - **App Store Localization**: a display name and a one-line description.
+     - **Review Information**: a screenshot of the purchase screen (from a sandbox build, step G).
+  5. **Introductory Offers** on each subscription (this is where the trial length lives, and where you change it):
+     - Offer 1: **Free**, **6 months**, all countries. Start date: opening day. End date: the day the opening season ends.
+     - Offer 2: **Free**, **2 weeks**, starting the day the opening season ends, no end date.
+     - Apple gives each person one introductory offer per subscription group, counted from the day they start. App members always get a **rolling** trial, even when the web uses one fixed end date (`billing_trial_settings`, `trial_mode = 'fixed'`).
+  6. **App Information** → **App Store Server Notifications**: paste RevenueCat's notification URL (step D4) into both **Production Server URL** and **Sandbox Server URL**, Version 2.
+  7. **Users and Access** → **Integrations** → **In-App Purchase** → **Generate In-App Purchase Key**. Name it `RevenueCat`, download the .p8 file once, and keep it for step D2. Note the **Key ID** and the **Issuer ID** shown on that page.
+  8. **Users and Access** → **Sandbox** → **Test Accounts** → **+**: make two testers, one with Country **United States** and one with **Netherlands**. Each needs an email address that isn't an Apple ID yet; a plus address works (yourname+sandbox-us@...).
+
+  **C. Google Play Console (play.google.com/console)**
+  1. **Setup** → **Payments profile**: check a payments profile is linked, with bank and tax info complete.
+  2. **Kya & Co.** → **Monetize with Play** → **Products** → **Subscriptions** → **Create subscription**, four times (Product ID / Name):
+     - `kya_flock_annual` / Flock yearly. Base plan ID `p1y`, **Auto-renewing**, billing period **1 year**, price **$300.00**.
+     - `kya_flock_monthly` / Flock monthly. Base plan ID `p1m`, **1 month**, **$30.00**.
+     - `kya_crew_annual` / Kya's Crew yearly. Base plan ID `p1y`, **1 year**, **$444.00**.
+     - `kya_crew_monthly` / Kya's Crew monthly. Base plan ID `p1m`, **1 month**, **$45.00**.
+     Google takes exact prices, so all four match. Set the other countries from the US price, then **Activate** each base plan.
+  3. On each base plan, **Add offer** twice (this is where the trial length lives):
+     - Offer ID `season`. Eligibility: **New customer acquisition**, "Never had any subscription". One phase: **Free trial, 6 months**. Activate it on opening day.
+     - Offer ID `standard`. Same eligibility, **Free trial, 14 days**.
+     While both are active the app offers the longer one, because RevenueCat picks the best free trial. **On the day the opening season ends, deactivate `season`**: Google can't schedule it the way Apple can.
+  4. **Setup** → **License testing**: add your Google account and any testers. Their purchases are free test purchases.
+  5. **Setup** → **API access**: link a Google Cloud project, create a **service account** with Play Console permissions **View financial data** and **Manage orders and subscriptions**, and download its JSON key once for step D3.
+  6. **Monetization setup** → **Real-time developer notifications**: paste the Pub/Sub topic RevenueCat shows (step D3).
+
+  **D. RevenueCat (app.revenuecat.com)**
+  1. Create a project, **Kya & Co. (sandbox)**. A separate test project keeps previews away from production, as CLAUDE.md requires. The production project comes when billing goes live.
+  2. **Project settings** → **Apps** → **+ App Store**: Bundle ID `com.thekyaproject.app`. Upload the .p8 file from B7, with its Key ID and Issuer ID.
+  3. **+ Play Store**: package name `com.thekyaproject.app`. Upload the service account JSON from C5, and turn on **Google developer notifications** (copy the topic into C6).
+  4. On the App Store app's page, copy the **Apple Server Notification URL** into B6.
+  5. **Product catalog** → **Products**: import the four App Store products and the four Play products. The Play ones appear as `kya_flock_annual:p1y` and so on.
+  6. **Product catalog** → **Entitlements**: create `flock` (attach all eight products) and `kyas_crew` (attach the four Crew products).
+  7. **Product catalog** → **Offerings** → make `default` the **current** offering, with packages: **Annual** → kya_flock_annual (both stores), **Monthly** → kya_flock_monthly, a custom package `crew_annual` → kya_crew_annual, and `crew_monthly` → kya_crew_monthly.
+  8. **Integrations** → **Webhooks** → **+ Add webhook**: URL `https://<the preview URL>/api/public/revenuecat/webhook` for sandbox testing. **Authorization header value**: a long random string you make up (for example from a password manager). Environment: **Sandbox**.
+  9. **Project settings** → **API keys**: here are the **public app-specific keys** (`appl_…` for iOS, `goog_…` for Android) and a **secret API key** (create a v1 secret key named "Kya server").
+
+  **E. Vercel (vercel.com → pet-sitter → Settings → Environment Variables)**: add these to the **Preview** scope only, for sandbox testing, from the RevenueCat sandbox project. Nothing goes in Production until billing goes live.
+  - `REVENUECAT_IOS_KEY`: the `appl_…` public key
+  - `REVENUECAT_ANDROID_KEY`: the `goog_…` public key
+  - `REVENUECAT_SECRET_KEY`: the secret API key (mark it **Sensitive**)
+  - `REVENUECAT_WEBHOOK_SECRET`: the Authorization header value from D8 (Sensitive)
+  - `IAP_ENABLED` = `true` and `BILLING_ENABLED` = `true` (Preview only)
+
+  **F. Xcode, once**: open `ios/App/App.xcodeproj` → target **App** → **Signing & Capabilities** → **+ Capability** → **In-App Purchase**, if it isn't already listed.
+
+  **G. Then tell Claude.** Claude makes a sandbox test build pointed at the preview (`KYA_CAP_SERVER_URL`), and walks you through buying, restoring, cancelling and a refund with the sandbox tester on your iPhone and an Android phone.
 
 ### 1.24 Trial-first billing: a Stripe subscription from the day you join
 Brittany's decision (Nov 30, 2026). **Merged Nov 30, 2026 (#628), switched off with `BILLING_ENABLED` and Stripe test mode only.** Replaces the "free now, bill later" model (free-season rows converted to Stripe later, the card-collection step, the founder release job) with one path.
@@ -219,6 +290,12 @@ Brittany's decisions: rescue adopters on Nov 28, 2026, gift holders and the foll
   - Her OK to merge.
 
 ### 1.22 Membership in the iPhone and Android apps (full build)
+**Built Dec 1, 2026 (#638), held for Brittany: switched off and sandbox only.** Brittany changed the direction (Dec 1, 2026), and it replaces two earlier decisions below:
+- **No web-checkout links in the apps**, US included (this replaces 1.22a's US link-out).
+- **Google Play billing on Android** (this replaces 1.22c's "no payment in the Android app").
+
+Each app sells only through its own store, via RevenueCat. The web keeps Stripe. One membership per person: store purchases write the same `entitlements` rows, and the web and app each send members who pay the other way to where they manage it. Founders, rescue codes and Stripe promo codes stay web-only. Trials are the stores' introductory offers (6 months for the opening season, 14 days after), rolling only. Code: `src/lib/storeBilling.ts`, `src/lib/storeWebhook.ts`, `src/lib/iap.ts`, `src/components/flock/StoreMembership.tsx`, `/api/public/revenuecat/webhook`, `20261201100000_store_billing.sql`. Tests: `npm run test:store-billing`, `supabase/checks/store_billing_checks.sql`. Brittany's setup checklist is under "Before billing opens".
+
 Brittany's decision (Nov 29, 2026): adding a card has to work in the apps, not only on the web (#613). Later the same day she set the direction below and approved its mockups and copy (#615). Today the card step never runs in the native apps (CLAUDE.md, "Flock billing"). That line is updated as part of this build, which also needs a new App Store and Play Store build, archived after `npx cap sync` (see CLAUDE.md, "Conventions and gotchas") and shipped early enough that most people have it before billing opens. The same rules apply as on the web: no charge without the member starting it, free months and grace counted the same, and nothing combined with a founding spot.
 
 **Direction (Brittany, Nov 29, 2026):** app members see the same billing screens she approved for the web (the 1.14a card step and checkout, and the 1.15a Kya's Crew options), not a separate paywall. Only how the screens end differs:
@@ -473,6 +550,8 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 - **Share card customization** (asked for by Brittany; plan `docs/share-card-customization.md`, #612): change the picture (#616), adjust framing (#617), save as a video (#618), all merged and behind the Flock gate; edit the card's words, held for Brittany: #619. Provisional English, no Dutch yet.
 - **CR10** Share a moment with the community (care side; behind `flock_enabled()`, admins only): the Add a milestone sheet on a bird's Moments page gets "Also share with the community" (off by default) above Save, only for a new moment, while the cached gate is on, for a Flock member or admin (`flock_my_access()`) who owns the bird and shows it in the Flock (`offersMomentShare`, `src/lib/flockMomentShare.ts`). The switch is Flock code, lazy-loaded (`src/components/flock/MomentShareSwitch.tsx`); the page imports only `FLOCK_ENABLED_QUERY` and reads it from the cache without fetching, so free accounts load and call nothing new. On, the vet nudge runs on the words first; after the moment saves, `shareMomentToFlock` (`src/lib/flockMomentShare.functions.ts`) reads the moment as the caller, checks they own the bird, copies its photo into their `flock-posts` folder with the metadata taken out (`stripJpegMetadata`), and creates the post as the caller through `flock_post_create` in Flock talk: the moment's title, "[Bird]'s [title]", the photo and the bird. A failure keeps the moment, says "Your moment is saved. We couldn't share it with the community." and records a `save_errors` row (`flock_moment_share`). No database change. Pinned by `npm run test:flock-shell` and `e2e/flock.shell.ts`. Held for Brittany's merge (shared care code): [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608).
 - **Share cards: Save to Photos** (asked for by Brittany): the share sheet gets the PNG alone (no title), so iOS offers Save Image; the share card screen has Save to Photos (the share sheet on iOS, a download as "Save image" elsewhere) and Share, for Post and Story, through `src/lib/shareFile.ts` (any file type, ready for video). The Moments cards get the same share fix. Pinned by `e2e/flock.shell.ts`. Merged on Brittany's word: [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606).
+- **Share cards: Share only in the iOS app until 1.3.0** (asked for by Brittany): today's iOS app has no photo permission text, so iOS leaves Save Image out of the share sheet; builds without the media plugin show one Share button and no Save hint. Pinned by `e2e/flock.shell.ts`: [#610](https://github.com/the-kya-project/perch-perfect-plan/pull/610).
+- **Share cards: Save to Photos** (asked for by Brittany): the share sheet gets the PNG alone (no title), so iOS offers Save Image; the share card screen has Save to Photos (the share sheet on iOS, a download as "Save image" elsewhere) and Share, for Post and Story, through `src/lib/shareFile.ts` (any file type, ready for video). The Moments cards get the same share fix. Pinned by `e2e/flock.shell.ts`. Held for Brittany: [#606](https://github.com/the-kya-project/perch-perfect-plan/pull/606).
 - **CR9** Library search and filters (behind `flock_enabled()`, admins only), from Final-06-Library and Final-07-Filters: the two chip rows are gone; a search field and a forest Filters button with a lime count of the filters on; the sort line ("Newest first", "Oldest first", "A to Z"); the Filters sheet (Type and Subject as multi-select chips, Sort as one choice, Clear all, "Show N resources" with a live count, applied only on Show; Escape, Close, a tap outside or a swipe down close it without applying); the filters on as removable chips with Clear all; a two-column grid of tiles (cover or the type's pale color, the small vet badge on the cover, TYPE · SUBJECT, the title up to two lines; series fold into one tile as before). The URL holds lists (`?type=guides,videos&subject=diet&sort=oldest`) and old single values still read. New `flock_library_search_many(p_q, p_types, p_topics, p_sort)` (SECURITY INVOKER; `flock_library_search` kept; `20261129073000_flock_library_search_many.sql`). Pinned by `supabase/checks/flock_library_search_many_checks.sql`, `npm run test:flock-shell`, `e2e/flock.shell.ts` and the free-user regression's direct reads: [#603](https://github.com/the-kya-project/perch-perfect-plan/pull/603).
 - **CR8** Save a post to the bird's moments (behind `flock_enabled()`, admins only): with one of your own birds attached to a new post, "Save to [bird]'s moments too" (checked by default; not on edits, pod check-ins or challenge entries) also adds a custom moment to that bird: the post's title, or the body's first 60 characters; today's date; the first photo, copied by the server from `flock-posts` into the bird's `journal-photos` folder. `saveFlockPostToMoments` (`src/lib/flockPostMoments.functions.ts`) checks you wrote the post and inserts the moment as you, so the owner-only moments policy decides. Linked by the new nullable `moments.flock_post_id` (unique, not a foreign key; `20261129060000_moments_flock_post.sql`), so a post is saved once and its page says "Saved to [bird]'s moments". A failure leaves the post up, says "Your post is up. We couldn't save it to [bird]'s moments." and records a `save_errors` row (`flock_post_moment`). Pinned by `supabase/checks/moments_flock_post_checks.sql`, `npm run test:flock-shell` and `e2e/flock.shell.ts`. Held for Brittany's OK (a column on a care table): [#602](https://github.com/the-kya-project/perch-perfect-plan/pull/602).
 - **CR7** New post screen (behind `flock_enabled()`, admins only): `PostCompose` redrawn from Final-04-Post and Final-05-PostFilled: a forest header with Cancel, the serif "New post" and a gold Post ("Send for review" for Do good), POST TO as a 2×2 grid of tiles in the mockup's order (Flock talk, Start here, Do good, your chapter; three with no chapter), each with its dot, name and line and a check when selected; one white writing card with your avatar and name, the serif title, the body, 84px photo thumbnails with ×, the attached bird's box with Remove, then Add photos and Attach a bird side by side; the lock note under it. Editing, Do good review, vet nudge, hourly limits, pod check-ins and challenge entries work as before. `K.chapterDot` added. Saving to moments is CR8. Pinned by `e2e/flock.shell.ts`: [#601](https://github.com/the-kya-project/perch-perfect-plan/pull/601).

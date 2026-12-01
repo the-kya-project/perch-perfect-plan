@@ -198,6 +198,8 @@ export function liveSubscription<T extends { status: string; current_period_end:
 /** What the billing part of Membership shows. */
 export type CardStep =
   | { kind: "hidden" }
+  /** Pays through Apple or Google (backlog 1.22): managed in the phone's settings. */
+  | { kind: "store"; source: "apple" | "google" }
   /** No subscription yet: start the free trial (no card), or, for someone
    *  who has had one before, a paid checkout with a card. */
   | { kind: "start"; founding: boolean; trialUsed: boolean; trialEnd: string | null }
@@ -235,6 +237,9 @@ export type BillingState =
       trialEnd: string | null;
       /** They've had a Flock subscription before, so a new one starts paid. */
       trialUsed: boolean;
+      /** Already pays through Apple or Google (backlog 1.22): the web shows
+       *  "manage in your phone's subscription settings" and sells nothing. */
+      storeChannel?: "apple" | "google" | null;
       subscription: BillingSubscription | null;
     };
 
@@ -242,6 +247,7 @@ export type BillingState =
  *  build (1.22) ships. */
 export function cardStep(state: BillingState | undefined, native: boolean): CardStep {
   if (!state || !state.enabled || native) return { kind: "hidden" };
+  if (state.storeChannel) return { kind: "store", source: state.storeChannel };
   const sub = state.subscription;
   if (sub) {
     const first = sub.status === "trialing" ? sub.trial_end ?? sub.current_period_end : sub.current_period_end;
@@ -282,11 +288,13 @@ export function yearlySavingCents(annualCents: number, monthlyCents: number): nu
 }
 
 export type BillingScreen =
+  | "store"
   | "start_member" | "start_founder" | "start_paid" | "confirming"
   | "trial" | "paused" | "welcome" | "membership" | "past_due";
 
 /** Which billing screen shows. `returned` means just back from Checkout. */
 export function billingScreen(step: Exclude<CardStep, { kind: "hidden" }>, returned: boolean): BillingScreen {
+  if (step.kind === "store") return "store";
   if (step.kind === "start") {
     if (returned) return "confirming";
     if (step.trialUsed || !step.trialEnd) return "start_paid";

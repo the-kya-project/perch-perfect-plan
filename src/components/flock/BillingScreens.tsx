@@ -641,3 +641,25 @@ export function TrialReminderBanner({ prompt }: { prompt: CardPrompt }) {
     </section>
   );
 }
+
+/** The web, for someone who pays through Apple or Google (backlog 1.22): one
+ *  membership per person, so nothing here sells; it says where to manage it.
+ *  Draft wording (docs/REVIEW_QUEUE.md). */
+export function BillingStoreMember({ source }: { source: "apple" | "google" }) {
+  const { t } = useTranslation();
+  return (
+    <MembershipFrame>
+      <section data-testid="billing-store-member" style={{ background: "#fff", borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <span style={{ ...grid, width: 44, height: 44, flexShrink: 0, borderRadius: 14, background: K.lime, color: K.forest }}><Leaf size={20} width={2} /></span>
+          <span style={{ fontSize: 17, fontWeight: 700 }}>{t("flock.billing.flockMember", "Flock member")}</span>
+        </div>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: K.ink }}>
+          {source === "apple"
+            ? t("flock.store.webApple", "You pay for your membership through Apple. To change your plan or cancel, open Settings on your iPhone, tap your name, then Subscriptions.")
+            : t("flock.store.webGoogle", "You pay for your membership through Google Play. To change your plan or cancel, open the Play Store app, tap your profile picture, then Payments and subscriptions.")}
+        </p>
+      </section>
+    </MembershipFrame>
+  );
+}
