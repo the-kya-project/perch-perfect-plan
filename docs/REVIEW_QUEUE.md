@@ -1748,6 +1748,16 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#644](https://github.com/the-kya-project/perch-perfect-plan/pull/644) · CD7 The Library filter panel and grid on desktop
+- **Decision:** built CD7 while CD4 (#641), CD5 (#642) and CD6 (#643) wait for screenshots, one item per PR as the CD5 and CD6 runs did. CD7 depends only on CD3, which is merged.
+- **Decision:** the Library needs the same taller band as CD4 and CD6, so this PR carries #643's `FlockShell.tsx` (CD4's `FlockHeader wide` plus CD6's `FlockWideBody`) byte for byte, and changes nothing else in it. Trial merges with #641, #642 and #643 are clean.
+- **Decision:** the header search is passed as the band's `line` and pulled up level with the title, the way CD6 placed "Start a journey", so `FlockHeader` needed no new prop.
+- **Decision:** the panel applies each tick at once (no "Show N resources" button), since the results sit right beside it. The phone's sheet still applies only on Show.
+- **Decision:** two across at 1024–1279px and three at 1280px and wider, as CD6 did: below 1280px the content is 640px wide, and with the 220px panel three cards would be about 125px each.
+- **Decision:** no new wording. The panel reuses the sheet's lines: "Filters", "Clear all" (the mockup says "Clear"), "Type", "Subject", "Sort" (the mockup says "Sort by") and the sort names "Newest first" / "Oldest first" / "A to Z"; the header search keeps "Search the library" (the mockup's placeholder is "Search guides, recordings, and episodes"). The mockup's "Showing" before the tags is left out; the tags keep their "Filters on" label for screen readers. On desktop the tag row drops its own "Clear all", since the panel has one.
+- **Decision:** "Manage library" (admins) sits at the right of the tag row, above the grid.
+- **Left out:** the mockup's white type badge on the cover and its read-time or length line. The tile already says "Guide · Foraging" above the title, and there's no read-time or length data.
+
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish
 - **Where it starts:** 1024px and wider with the side column, as the 2.8 run suggested. It includes the test suite's 1100px "wider landscape" size, which isn't a real device; the Duo (951px) is below it.
 - **Text:** body sizes up 10% and headings up 6%, by listing each fixed pixel class (`text-[15px]` → 16.5px and so on) inside the iPad block. Sizes set inline in `style` (65 places, mostly big serif headings) and the column's own labels keep theirs.
@@ -2704,6 +2714,10 @@ Format:
 ## Held for Brittany
 
 PRs waiting on Brittany, and exactly what each one needs.
+
+### [#644](https://github.com/the-kya-project/perch-perfect-plan/pull/644) · CD7 The Library filter panel and grid on desktop
+- **Needs:** before and after screenshots at phone (iPhone 13), Duo (951×669), 1024×768 and 1440×900, which the hourly job can't take (no browser starts in its sandbox), or your word to "merge on e2e" as for #637 and #639. Every other merge rule passes: behind the Flock gate, no backend, no new wording, and phones, the Duo, iPads, the apps and free accounts see no change.
+- **Merge order:** any, with #641, #642 and #643 (trial merges clean). It carries #643's `FlockShell.tsx` unchanged.
 
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish, built (Dec 1)
 - **Needs:** your review of the before and after screenshots in the PR (both iPad sizes), and your word to merge. iPad owners see the change once it merges.
