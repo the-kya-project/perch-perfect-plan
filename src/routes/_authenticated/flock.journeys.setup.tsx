@@ -142,7 +142,7 @@ function SetupJourney() {
   // A member skill that's gone (deleted, hidden, private or blocked) or isn't one.
   if (from && !sourceLoading && sourceAbout !== undefined && !memberSkill) {
     return (
-      <FlockSubPage title={t("flock.journeys.member.goneTitle", "Skill not available")} fallback="/flock/journeys/skills">
+      <FlockSubPage title={t("flock.journeys.member.goneTitle", "Skill not available")} fallback="/flock/journeys/skills" dialog>
         <p className="m-0 text-[15px]" style={{ color: K.quiet }} data-testid="member-skill-gone">
           {t("flock.journeys.member.gone", "This skill isn't shared any more.")}
         </p>
@@ -152,7 +152,7 @@ function SetupJourney() {
 
   if (diet && bird && (isNectarEater(bird.species) || !vetChoice)) {
     return (
-      <FlockSubPage title={title} line={line} fallback="/flock/journeys/start">
+      <FlockSubPage title={title} line={line} fallback="/flock/journeys/start" dialog>
         {isNectarEater(bird.species)
           ? <DietNotForBird birdName={bird.name} />
           : <>
@@ -164,7 +164,7 @@ function SetupJourney() {
   }
 
   return (
-    <FlockSubPage title={title} line={line} fallback="/flock/journeys/start">
+    <FlockSubPage title={title} line={line} fallback="/flock/journeys/start" dialog>
       <div className="flex flex-col gap-3" data-testid="journey-setup">
         {from && source && memberSkill && (
           <>

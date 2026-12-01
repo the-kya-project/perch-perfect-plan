@@ -11,6 +11,7 @@ import { ClipPlayer } from "@/components/ClipPlayer";
 import { ClipState } from "@/components/flock/JourneyClipView";
 import { useOwnerClipPreview } from "@/lib/useOwnerClipPreview";
 import { FlockSubPage } from "@/components/flock/FlockSubPage";
+import { DeskTask } from "@/components/flock/DeskTask";
 import { ChoiceChips, FlockOnlySheet, FlowFooter } from "@/components/flock/JourneyParts";
 import { DietDisclaimer } from "@/components/flock/JourneyDiet";
 import { getClipStatus } from "@/lib/clips.functions";
@@ -59,7 +60,7 @@ function PostUpdate() {
 
   if (journey && (journey.status !== "active" || journey.bird?.passed_at)) {
     return (
-      <FlockSubPage title={t("flock.journeys.post.title", "Post an update")} fallback={`/flock/journeys/${journeyId}`}>
+      <FlockSubPage title={t("flock.journeys.post.title", "Post an update")} fallback={`/flock/journeys/${journeyId}`} dialog>
         <p className="m-0 text-[15px]" style={{ color: K.ink }} data-testid="post-not-active">
           {t("flock.journeys.post.notActive", "This journey is paused or finished, so there's nothing to post to right now.")}
         </p>
@@ -82,6 +83,7 @@ function Camera({ journeyId, birdId, birdName, skill, onClose, onUploaded }: {
   onClose: () => void; onUploaded: (ref: string) => void;
 }) {
   const { t } = useTranslation();
+  const titleId = useId();
   const { data: allowance } = useClipAllowance(birdId, journeyId);
   const limits = useMemo(() => !allowance || !birdId ? undefined : {
     maxSeconds: allowance.max_seconds,
@@ -89,13 +91,14 @@ function Camera({ journeyId, birdId, birdName, skill, onClose, onUploaded }: {
     createUpload: ({ uploadLength }: { uploadLength: number }) => createJourneyClipUpload({ data: { uploadLength, birdId, journeyId } }),
   }, [allowance, birdId, journeyId]);
   return (
-    <div className="flex min-h-screen flex-col" style={{ background: "#0f1f18", color: "#fff" }} data-testid="post-camera">
+    <DeskTask onClose={onClose} labelledBy={titleId}>
+    <div className="flex min-h-screen flex-col desk:min-h-[560px]" style={{ background: "#0f1f18", color: "#fff" }} data-testid="post-camera">
       <div className="flex items-center gap-2 px-3 pb-2 pt-[max(14px,env(safe-area-inset-top))]">
         <button type="button" aria-label={t("flock.journeys.post.close", "Close")} onClick={onClose}
           className="grid size-11 place-items-center rounded-full" style={{ background: "rgba(0,0,0,.35)" }}>
           <X className="size-5" aria-hidden="true" />
         </button>
-        <span className="flex-1 text-center text-[14px] font-[700]">{birdName && skill ? `${birdName} · ${skill}` : " "}</span>
+        <span id={titleId} className="flex-1 text-center text-[14px] font-[700]">{birdName && skill ? `${birdName} · ${skill}` : " "}</span>
         <span className="size-11" />
       </div>
       <div className="flex flex-1 flex-col justify-center px-4 py-4">
@@ -108,6 +111,7 @@ function Camera({ journeyId, birdId, birdName, skill, onClose, onUploaded }: {
         ) : null}
       </div>
     </div>
+    </DeskTask>
   );
 }
 
@@ -185,8 +189,8 @@ function Compose({ journeyId, clip, birdName, diet, visibility, canShare, onBack
   const tip = tips && tips.length ? tips[(clip.length + new Date().getDate()) % tips.length] : null;
 
   return (
-    <FlockSubPage title={t("flock.journeys.post.title", "Post an update")} fallback={`/flock/journeys/${journeyId}`}>
-      <div className="flex flex-col gap-3.5" data-testid="post-compose">
+    <FlockSubPage title={t("flock.journeys.post.title", "Post an update")} fallback={`/flock/journeys/${journeyId}`} dialog>
+<div className="flex flex-col gap-3.5" data-testid="post-compose">
         <div className="relative overflow-hidden rounded-[16px]" style={{ background: "#1d3328" }}>
           {preview.status === "ready" && preview.url
             ? <ClipPlayer src={preview.url} label={t("flock.journeys.post.preview", "Your clip")} className="aspect-[9/16] max-h-[45vh] w-full" />

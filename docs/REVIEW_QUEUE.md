@@ -1748,6 +1748,15 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#642](https://github.com/the-kya-project/perch-perfect-plan/pull/642) · CD5 Tasks and sheets as centered dialogs on desktop
+- **Decision:** built CD5 while CD4 (#641) waits for screenshots. CD5 depends only on CD3, which is merged, and I read "in order, one at a time" as one item per PR. The two touch different screens.
+- **Decision:** each task is still its own page. So a dialog dims the column or sidebar with the Community's mist background behind it. The page that opened it isn't shown behind it, as it is in the mockup. Showing it would mean keeping two screens on at once, which is a bigger router change than this item. Closing goes back to that page, and focus returns to what opened it.
+- **Decision:** focus goes back to the link or button that opened the task. When it was opened from Add something, focus goes back to the Add button, because the sheet's row is gone by then. After posting, focus goes wherever the post landed, as on a phone.
+- **Decision:** clicking the dimmed page doesn't close a task dialog, so nothing half-written is lost. Escape and Cancel (or Back or Close) do. The bottom sheets still close on an outside click, as today.
+- **Decision:** what counts as a task: New post, Edit post, a pod check-in, a challenge entry, both steps of Post an update (camera and post) and starting a journey (Pick a skill, what the bird already knows, setup). Reading screens (a post with comments, who reacted, the story viewer, share cards) are left to CD8's widened frame.
+- **Decision:** sheets keep their phone width (448px) as centered dialogs, with all four corners rounded and no drag handle. Only task screens are 600px wide. This covers every sheet inside the Community: Add something, Flag, Block, attach a bird, and the rest. The care app's sheets are unchanged. The Spaces sheet got the same treatment, but nothing opens it today.
+- **Decision:** the dimmed backdrop uses the mockup's forest tint (rgba(14,32,24,0.55)) on desktop. Phones keep today's black at 50%.
+
 ### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps
 - **Decision:** the website keeps print exactly as today; only the iPhone and Android apps get the generated PDF. The PR asked for your call on this; keeping print means no change on the web.
 - **Decision:** the button shows in an app only where its share can take a PDF (the iOS share sheet; Android's share menu in builds with the file-sharer plugin). An older Android build without that plugin keeps no button, as today; Share (as text) still works there.
@@ -2696,6 +2705,9 @@ Format:
 ## Held for Brittany
 
 PRs waiting on Brittany, and exactly what each one needs.
+
+### [#642](https://github.com/the-kya-project/perch-perfect-plan/pull/642) · CD5 Tasks and sheets as centered dialogs on desktop
+- **Needs:** the CD items' before and after screenshots (phone, Duo, 1024×768, 1440×900), or "merge on e2e" as for #637 and #639. The hourly job still can't start a browser. Every other merge rule passes (behind the Flock gate, no new wording, no backend). Phones, the Duo, iPads, the apps, the care app's sheets and free accounts see no change.
 
 ### [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619) · Share card customization PR 4: edit the card's words
 - **Needs:** Brittany's review and her word to merge. New wording, **provisional** (not in section 7, so it's agent wording): "Card title", "Reset", "{{count}} of {{max}}" (reads "22 of 60"). English only.
