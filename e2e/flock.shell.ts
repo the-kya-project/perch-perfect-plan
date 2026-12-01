@@ -11,8 +11,9 @@
 //   follows unread notifications); the sheet's focus, Escape and Close, and
 //   its three rows (CR6: Weigh & check, Post to the community, journey update).
 //   Duo / wide: the five Community items sit in the side column, no care tabs.
-//   Desktop (1440×900 and 1024×768, a mouse): today's right-hand column, and
-//   the layout rule's desktop branch matches there and never on touch (CD1).
+//   Desktop (1440×900 and 1024×768, a mouse): the layout rule's desktop branch
+//   matches there and never on touch (CD1); the left tab column with the menu
+//   button at the top, hover and the drawer, none on full-screen tasks (CD2).
 //   Non-admins: every /flock URL sends them Home, and no Community code loads.
 import { test, expect, type Browser, type BrowserContext, type Page, type Route } from "@playwright/test";
 import { devices } from "@playwright/test";
@@ -1162,27 +1163,84 @@ test("as an admin, Duo / wide: the five Community items sit in the side column",
   await context.close();
 });
 
-// Desktop windows (backlog CD1): the layout rule's desktop branch exists, and
-// nothing on screen has changed yet: today's right-hand column at 1024px and
-// wider, no bottom bar, no Duo column. CD2 and CD3 change these assertions.
+// Desktop windows (backlog CD1, CD2): the layout rule's desktop branch
+// matches, and the Community's column is the Duo column's component
+// (DuoRail's wide column) on the left: the menu button at the top (the header
+// has none), then Feed, Journeys, the gold +, Library, My birds, right under
+// it. No bottom bar, no Duo column, and the content starts after the column.
+// CD3 replaces it with the sidebar at 1280px and wider.
 for (const [size, width, sidebar] of [["desktop-wide", 1440, true], ["desktop-narrow", 1024, false]] as const) {
-  test(`as an admin, desktop ${width}px: today's layout, and the desktop rule matches`, async ({ browser, baseURL }) => {
+  test(`as an admin, desktop ${width}px: the left tab column, and the desktop rule matches`, async ({ browser, baseURL }) => {
     const { context, page } = await open(browser, baseURL!, { admin: true, size });
     await page.goto("/flock/library");
     await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
     expect(await desktopRule(page)).toEqual([true, sidebar]);
-    await expect(page.locator("html")).not.toHaveClass(/\bduo\b/);
-    await expect(page.locator("nav.duo-rail")).toHaveCount(0);
+    const html = page.locator("html");
+    await expect(html).not.toHaveClass(/\bduo\b/);
+    await expect(html).toHaveClass(/\bduo-wide\b/);
+    await expect(html).toHaveAttribute("data-duo-rail", "left");
     await expect(page.locator("nav.fixed.bottom-0:visible")).toHaveCount(0);
     const column = page.locator("nav[aria-label='Community']:visible");
     await expect(column).toHaveCount(1);
+    await expect(column).toHaveClass(/\bduo-rail-wide\b/);
     const box = await column.boundingBox();
-    expect(box && [Math.round(box.x), Math.round(box.width)]).toEqual([width - 104, 104]);
+    expect(box && [Math.round(box.x), Math.round(box.width)]).toEqual([0, 104]);
     await expect(column.locator("[data-flock-tab]")).toHaveText(["Feed", "Journeys", "Library", "My birds"]);
     const items = column.locator("[data-flock-tab], [data-flock-add]");
     await expect(items).toHaveCount(5);
     await expect(items.nth(2)).toHaveAttribute("data-flock-add");
     await expect(column.locator("[data-flock-tab='library']")).toHaveAttribute("aria-current", "page");
+    // The menu button at the top, the tabs straight under it (not at the bottom).
+    const menuButton = column.getByTestId("flock-column-menu-button");
+    await expect(menuButton).toBeVisible();
+    const menuBox = (await menuButton.boundingBox())!;
+    const feedBox = (await column.locator("[data-flock-tab='feed']").boundingBox())!;
+    expect(menuBox.y).toBeLessThan(40);
+    expect(feedBox.y).toBeGreaterThan(menuBox.y + menuBox.height);
+    expect(feedBox.y).toBeLessThan(menuBox.y + menuBox.height + 60);
+    // The header has no menu tile; its wordmark and bell stay.
+    const header = page.locator("header").first();
+    await expect(header.getByRole("button", { name: /^Menu/ })).toBeHidden();
+    await expect(header.getByTestId("flock-updates")).toBeVisible();
+    // The content starts after the column.
+    const headerBox = (await header.boundingBox())!;
+    expect(Math.round(headerBox.x)).toBe(104);
+    // Hover tints a tab that isn't lit.
+    const journeys = column.locator("[data-flock-tab='journeys']");
+    await journeys.hover();
+    await expect(journeys).toHaveCSS("background-color", "rgb(238, 244, 234)");
+    // The menu button opens today's drawer; closing it puts focus back on it.
+    await menuButton.click();
+    const menu = page.getByRole("dialog", { name: "Kya & Co." });
+    await expect(menu).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(menuButton).toBeFocused();
+    // The + opens Add something.
+    await column.locator("[data-flock-add]").click();
+    await expect(page.getByRole("dialog", { name: "Add something" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    // A full-screen task keeps today's screen: no column (until CD5).
+    await page.goto("/flock/post/new");
+    await expect(page.getByTestId("post-to")).toBeVisible();
+    await expect(page.locator("nav.duo-rail-wide")).toHaveCount(0);
+    await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
+    await expect(html).not.toHaveClass(/\bduo-wide\b/);
+    await context.close();
+  });
+}
+
+// Under 1024px on a desktop, a phone, and the Duo: no wide column on screen
+// and no column menu button in the page (CD2 changes nothing there).
+for (const size of ["phone", "duo"] as const) {
+  test(`as an admin, ${size}: no left column, the header keeps its menu tile`, async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true, size });
+    await page.goto("/flock/library");
+    await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
+    await expect(page.locator("nav.duo-rail-wide:visible")).toHaveCount(0);
+    await expect(page.getByTestId("flock-column-menu-button")).toHaveCount(0);
+    await expect(page.locator("html")).not.toHaveAttribute("data-duo-rail", "left");
+    await expect(page.locator("header").first().getByTestId("flock-menu-button")).toBeVisible();
     await context.close();
   });
 }
