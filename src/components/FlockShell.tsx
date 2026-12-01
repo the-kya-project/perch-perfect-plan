@@ -5,10 +5,12 @@ import { Rows2, Route as RouteIcon, Library, Bird, Plus, Menu, Bell } from "luci
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { K, KyaHeading, SERIF } from "@/components/kya";
-import { RAIL_TAB_CLASS, RAIL_TAB_OFF_STYLE, RAIL_TAB_ON_STYLE, useDuoRail, useTabFit } from "@/components/DuoRail";
+import { RAIL_TAB_CLASS, RAIL_TAB_OFF_STYLE, RAIL_TAB_ON_STYLE, useDuoRail, useTabFit, useWideRail } from "@/components/DuoRail";
 import { AddSheet } from "@/components/flock/AddSheet";
 import { SideMenu } from "@/components/flock/SideMenu";
+import { FlockSidebar } from "@/components/flock/FlockSidebar";
 import { rememberMode } from "@/lib/flock";
+import { useDesktopLayout } from "@/lib/duo";
 import { trackFlockActive } from "@/lib/flockAnalytics";
 import { menuHasNews, useMenuCounts } from "@/lib/flockMenuCounts";
 import { useUnreadNotifications } from "@/lib/flockModeration";
@@ -23,8 +25,14 @@ import { FLOCK_BAR, FLOCK_DESTS, destForPath, isFlockFullScreenPath, isFlockOnbo
 //   - iPhone Duo sideways (lib/duo.ts): the authenticated layout keeps its side
 //     column and leaves an empty tab group in it (DuoRail `tabs`); the tabs are
 //     sent there, looking exactly like the care tabs.
-//   - Wide desktop windows (1024px+, no Duo column): the same column, drawn
-//     here, so both wide layouts match.
+//   - 1024px and wider with no Duo column: the same column (DuoRail's wide
+//     column, drawn by the authenticated layout while this shell claims it).
+//     On the right as before, except in a desktop window (backlog CD2), where
+//     it's on the left with the menu button at the top and the header has no
+//     menu tile.
+//   - A desktop window 1280px and wider (backlog CD3): the permanent sidebar
+//     (flock/FlockSidebar.tsx) instead of the column, and the header keeps
+//     only its title (the wordmark and bell are in the sidebar).
 
 const ICONS: Record<FlockDest, typeof Rows2> = {
   feed: Rows2,
@@ -154,19 +162,14 @@ function DuoColumnTabs({ slot, current }: { slot: HTMLElement; current: FlockDes
   return createPortal(<ColumnTabs current={current} />, slot);
 }
 
-/** Wide desktop windows: the Duo column's look, drawn by the Flock itself. */
-function DesktopColumn({ current }: { current: FlockDest | null }) {
-  const { t } = useTranslation();
+/** Into the wide column (1024px and wider, no Duo column): the menu button
+ *  at the top, which only desktop windows show, and the tabs. */
+function WideColumnTabs({ top, tabs, current }: { top: HTMLElement | null; tabs: HTMLElement; current: FlockDest | null }) {
   return (
-    <nav
-      aria-label={t("flock.nav.aria", "Community")}
-      className="fixed inset-y-0 right-0 z-40 hidden w-[104px] flex-col items-center border-l border-[#dfe7df] bg-white pb-5 pt-6 lg:flex"
-    >
-      <div className="flex-1" />
-      <div className="duo-rail-tabs flex flex-col items-center gap-2" data-fit="comfortable">
-        <ColumnTabs current={current} />
-      </div>
-    </nav>
+    <>
+      {top && createPortal(<MenuButton column />, top)}
+      {createPortal(<ColumnTabs current={current} />, tabs)}
+    </>
   );
 }
 
@@ -178,6 +181,15 @@ export function FlockShell({ children }: { children: ReactNode }) {
   const current = destForPath(pathname);
   const onboarding = isFlockOnboardingPath(pathname) || isFlockFullScreenPath(pathname);
   const rail = useDuoRail();
+  const wide = useWideRail();
+  const desktop = useDesktopLayout();
+  const claimWide = wide?.claim;
+  // The full-screen tasks keep their own screen (no column) until CD5.
+  useLayoutEffect(() => {
+    if (!claimWide) return;
+    claimWide(!onboarding);
+    return () => claimWide(false);
+  }, [claimWide, onboarding]);
   const [addOpen, setAddOpen] = useState(false);
   const trigger = useRef<HTMLElement | null>(null);
   const api = useMemo<AddApi>(() => ({ open: (el) => { trigger.current = el; setAddOpen(true); } }), []);
@@ -198,14 +210,19 @@ export function FlockShell({ children }: { children: ReactNode }) {
   return (
     <AddContext.Provider value={api}>
       <MenuContext.Provider value={menuApi}>
-        <div className={`min-h-screen ${onboarding ? "" : "pb-nav"} ${rail || onboarding ? "" : "lg:pb-10 lg:pr-[104px]"}`} style={{ background: K.mist, color: K.forest }}>
+        <div className={`min-h-screen ${onboarding ? "" : "pb-nav"} ${rail || onboarding ? "" : "lg:pb-10"}`} style={{ background: K.mist, color: K.forest }}>
           {children}
           {onboarding ? null : rail
             ? rail.tabs && <DuoColumnTabs slot={rail.tabs} current={current} />
             : (
               <>
                 <FlockTabBar current={current} />
-                <DesktopColumn current={current} />
+                {wide?.tabs && <WideColumnTabs top={wide.top} tabs={wide.tabs} current={current} />}
+                {/* 1280px and wider in a desktop window, the sidebar takes the
+                    column's place (CD3); it needs the same claim. Only in the
+                    page there, so phones never carry a hidden copy; CSS draws
+                    it (styles.css, "the sidebar"). */}
+                {wide?.tabs && desktop === "sidebar" && <FlockSidebar onAdd={api.open} />}
               </>
             )}
         </div>
@@ -225,8 +242,9 @@ export function FlockShell({ children }: { children: ReactNode }) {
 }
 
 /** The header's menu tile: opens the side menu (CR2), with a lime dot while
- *  anything in it has a badge (CR3). */
-function MenuButton() {
+ *  anything in it has a badge (CR3). In a desktop window it's at the top of
+ *  the column instead (`column`, CD2), and the header doesn't show one. */
+function MenuButton({ column }: { column?: boolean }) {
   const { t } = useTranslation();
   const menu = useContext(MenuContext);
   const ref = useRef<HTMLButtonElement>(null);
@@ -236,16 +254,18 @@ function MenuButton() {
     <button
       ref={ref}
       type="button"
-      data-testid="flock-menu-button"
+      data-testid={column ? "flock-column-menu-button" : "flock-menu-button"}
       aria-label={dot ? t("flock.header.menuNew", "Menu, new activity") : t("flock.header.menu", "Menu")}
       aria-haspopup="dialog"
       onClick={() => menu?.open(ref.current)}
-      className="relative grid size-[52px] shrink-0 place-items-center rounded-[16px] text-white active:scale-95"
-      style={{ background: "rgba(255,255,255,.14)" }}
+      className={column
+        ? "relative hidden size-[52px] shrink-0 place-items-center rounded-[14px] text-white active:scale-95 desk:grid"
+        : "relative grid size-[52px] shrink-0 place-items-center rounded-[16px] text-white active:scale-95 desk:hidden"}
+      style={{ background: column ? K.forest : "rgba(255,255,255,.14)" }}
     >
-      <Menu className="size-[26px]" strokeWidth={2.3} aria-hidden="true" />
+      <Menu className={column ? "size-[22px]" : "size-[26px]"} strokeWidth={2.3} aria-hidden="true" />
       {dot && (
-        <span data-testid="flock-menu-dot" aria-hidden="true" className="absolute right-[9px] top-[9px] size-2.5 rounded-full"
+        <span data-testid={column ? "flock-column-menu-dot" : "flock-menu-dot"} aria-hidden="true" className="absolute right-[9px] top-[9px] size-2.5 rounded-full"
           style={{ background: K.lime, boxShadow: `0 0 0 2px ${K.forest}` }} />
       )}
     </button>
@@ -276,12 +296,13 @@ function UpdatesBell() {
 
 /** Every Community screen's forest header: the menu tile and the Kya & Co.
  *  wordmark on the left, the Updates bell on the right, the title below and
- *  an optional line under it. */
+ *  an optional line under it. With the sidebar (CD3) the top row is hidden
+ *  (styles.css, "the sidebar"). */
 export function FlockHeader({ title, line }: { title: ReactNode; line?: ReactNode }) {
   return (
     <header className="text-white" style={{ background: K.forest }}>
       <div className="mx-auto max-w-md px-4 pb-[46px] pt-[calc(env(safe-area-inset-top)+18px)] lg:max-w-2xl">
-        <div className="flex items-center gap-3">
+        <div className="flock-header-top flex items-center gap-3">
           <MenuButton />
           <span className="min-w-0 flex-1 truncate text-[21px] font-[700] text-white" style={{ fontFamily: SERIF }}>Kya &amp; Co.</span>
           <UpdatesBell />

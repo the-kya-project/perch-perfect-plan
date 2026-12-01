@@ -3,17 +3,18 @@
 // deployment, and never in the native app. Which screen shows is decided by
 // billingScreen (src/lib/billing.ts); the designs are in BillingScreens.tsx.
 import { useEffect, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
-import { K, KyaCard } from "@/components/kya";
 import {
-  BillingConfirming, BillingMembership, BillingPastDue, BillingWelcome,
-  CardStepAfterSeason, CardStepSeasonFounder, CardStepSeasonMember, type MembershipSub,
+  BillingConfirming, BillingStoreMember, BillingMembership, BillingPastDue, BillingPaused, BillingTrial, BillingWelcome,
+  CardStepAfterSeason, CardStepTrialFounder, CardStepTrialMember, TrialReminderBanner, type MembershipSub,
 } from "@/components/flock/BillingScreens";
-import { getBillingState, openBillingPortal, startBillingCheckout } from "@/lib/billing.functions";
+import { applyMembershipPromo, getBillingState, openBillingPortal, startAddCardCheckout, startMembershipTrial, startPaidCheckout } from "@/lib/billing.functions";
 import { billingDay, billingScreen, CONFIRM_WAIT_MS, cardStep, type CheckoutChoice } from "@/lib/billing";
+import { cardPrompt } from "@/lib/billingTrials";
+import { StoreMembership } from "@/components/flock/StoreMembership";
 import { pickLocale } from "@/lib/i18n/config";
 import { isNativeApp } from "@/lib/nativeApp";
 
@@ -38,34 +39,29 @@ export function BillingCardStep({ returned, page, soon }: {
     return () => window.clearTimeout(id);
   }, [returned]);
   const stateFn = useServerFn(getBillingState);
-  const checkoutFn = useServerFn(startBillingCheckout);
+  const trialFn = useServerFn(startMembershipTrial);
+  const paidFn = useServerFn(startPaidCheckout);
+  const cardFn = useServerFn(startAddCardCheckout);
+  const promoFn = useServerFn(applyMembershipPromo);
   const portalFn = useServerFn(openBillingPortal);
+  const qc = useQueryClient();
+  const [promoState, setPromoState] = useState<"idle" | "applied" | "bad">("idle");
   const { data } = useQuery({
     queryKey: ["flock", "billing"],
     enabled: native === false,
     queryFn: () => stateFn(),
-    refetchInterval: (q) => (returned && !slow && q.state.data?.enabled && !q.state.data.subscription ? 3000 : false),
+    // Back from adding a card, poll until the webhook has recorded it.
+    refetchInterval: (q) => (returned && !slow && q.state.data?.enabled && !q.state.data.subscription?.has_payment_method ? 3000 : false),
   });
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  // In the iPhone and Android apps: Apple or Google in-app purchase (backlog
+  // 1.22), never Stripe. Off, it shows Membership exactly as before.
+  if (native === true) return <StoreMembership page={page} soon={soon} />;
   const step = cardStep(data, native !== false);
   // Billing off (or the native app): exactly what Membership showed before.
   if (step.kind === "hidden" || !data?.enabled) return <>{page(soon)}</>;
-
-  if (step.kind === "not_ready") {
-    return (
-      <>
-        {page(
-          <KyaCard className="p-5">
-            <p className="m-0 text-[15px] leading-[1.5]" style={{ color: K.ink }}>
-              {t("flock.billing.notReady", "Adding a card opens once the free season's end is set.")}
-            </p>
-          </KyaCard>,
-        )}
-      </>
-    );
-  }
 
   const go = async (fn: () => Promise<{ ok: true; url: string } | { ok: false }>) => {
     setBusy(true);
@@ -74,17 +70,33 @@ export function BillingCardStep({ returned, page, soon }: {
     if (res.ok) window.location.assign(res.url);
     else { setFailed(true); setBusy(false); }
   };
-  const checkout = (choice: CheckoutChoice) => go(() => checkoutFn({ data: { choice, locale } }));
+  const startTrial = async (choice: CheckoutChoice) => {
+    setBusy(true);
+    setFailed(false);
+    const res = await trialFn({ data: { choice } }).catch(() => ({ ok: false as const }));
+    if (res.ok) await qc.invalidateQueries({ queryKey: ["flock"] });
+    else setFailed(true);
+    setBusy(false);
+  };
+  const paid = (choice: CheckoutChoice) => go(() => paidFn({ data: { choice, locale } }));
+  const addCard = () => go(() => cardFn({ data: { locale } }));
   const manage = () => go(() => portalFn({ data: { locale } }));
-  const shared = { prices: data.prices, busy, failed, onCheckout: checkout };
+  const promo = async (code: string) => {
+    setBusy(true);
+    const res = await promoFn({ data: { code } }).catch(() => ({ ok: false as const }));
+    setPromoState(res.ok ? "applied" : "bad");
+    setBusy(false);
+  };
 
   const screen = billingScreen(step, returned);
+  if (step.kind === "store") return <BillingStoreMember source={step.source} />;
   if (screen === "confirming") return <BillingConfirming slow={slow} />;
-  if (step.kind === "choose") {
-    const date = billingDay(step.firstChargeOn, locale);
-    if (screen === "after_season") return <CardStepAfterSeason {...shared} founding={step.founding} />;
-    if (screen === "season_founder") return <CardStepSeasonFounder {...shared} date={date} spot={data.foundingSpot} />;
-    return <CardStepSeasonMember {...shared} date={date} />;
+  if (step.kind === "start") {
+    const shared = { prices: data.prices, busy, failed };
+    if (screen === "start_paid") return <CardStepAfterSeason {...shared} founding={step.founding} onCheckout={paid} />;
+    const date = step.trialEnd ? billingDay(step.trialEnd, locale) : "";
+    if (screen === "start_founder") return <CardStepTrialFounder {...shared} date={date} spot={data.foundingSpot} onCheckout={startTrial} />;
+    return <CardStepTrialMember {...shared} date={date} onCheckout={startTrial} />;
   }
 
   const sub: MembershipSub = {
@@ -106,6 +118,32 @@ export function BillingCardStep({ returned, page, soon }: {
       />
     );
   }
+  if (screen === "paused") return <BillingPaused sub={sub} busy={busy} failed={failed} onAddCard={addCard} />;
+  if (screen === "trial") {
+    return (
+      <BillingTrial
+        sub={sub}
+        prompt={cardPrompt(data.subscription)}
+        busy={busy}
+        failed={failed}
+        onAddCard={addCard}
+        onPromo={sub.plan === "founding" ? undefined : promo}
+        promoState={promoState}
+      />
+    );
+  }
   if (screen === "past_due") return <BillingPastDue sub={sub} busy={busy} failed={failed} onManage={manage} />;
   return <BillingMembership sub={sub} busy={busy} failed={failed} onManage={manage} />;
+}
+
+/** The trial reminder (30 and 7 days before a trial ends with no card) and
+ *  the paused notice, at the top of the Feed. Nothing while billing is off or
+ *  in the native app (the in-app build, 1.22, isn't live yet). */
+export function FeedTrialPrompt() {
+  const [native, setNative] = useState<boolean | null>(null);
+  useEffect(() => setNative(isNativeApp()), []);
+  const stateFn = useServerFn(getBillingState);
+  const { data } = useQuery({ queryKey: ["flock", "billing"], enabled: native === false, queryFn: () => stateFn(), staleTime: 5 * 60_000 });
+  if (native !== false || !data?.enabled) return null;
+  return <TrialReminderBanner prompt={cardPrompt(data.subscription)} />;
 }

@@ -151,7 +151,9 @@ import { Route as ApiPublicHooksOnboardingEmailsRouteImport } from './routes/api
 import { Route as ApiPublicHooksOnboardingWelcomeRouteImport } from './routes/api/public/hooks/onboarding-welcome'
 import { Route as ApiPublicHooksSaveErrorAlertsRouteImport } from './routes/api/public/hooks/save-error-alerts'
 import { Route as ApiPublicHooksSendEmailRouteImport } from './routes/api/public/hooks/send-email'
+import { Route as ApiPublicHooksTrialRemindersRouteImport } from './routes/api/public/hooks/trial-reminders'
 import { Route as ApiPublicHooksWeightBaselineShadowRouteImport } from './routes/api/public/hooks/weight-baseline-shadow'
+import { Route as ApiPublicRevenuecatWebhookRouteImport } from './routes/api/public/revenuecat/webhook'
 import { Route as ApiPublicStripeBillingRouteImport } from './routes/api/public/stripe/billing'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe/webhook'
 import { Route as AuthenticatedAdminLibrarySeriesIndexRouteImport } from './routes/_authenticated/admin.library.series.index'
@@ -969,10 +971,22 @@ const ApiPublicHooksSendEmailRoute = ApiPublicHooksSendEmailRouteImport.update({
   path: '/api/public/hooks/send-email',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksTrialRemindersRoute =
+  ApiPublicHooksTrialRemindersRouteImport.update({
+    id: '/api/public/hooks/trial-reminders',
+    path: '/api/public/hooks/trial-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksWeightBaselineShadowRoute =
   ApiPublicHooksWeightBaselineShadowRouteImport.update({
     id: '/api/public/hooks/weight-baseline-shadow',
     path: '/api/public/hooks/weight-baseline-shadow',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicRevenuecatWebhookRoute =
+  ApiPublicRevenuecatWebhookRouteImport.update({
+    id: '/api/public/revenuecat/webhook',
+    path: '/api/public/revenuecat/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicStripeBillingRoute = ApiPublicStripeBillingRouteImport.update({
@@ -1250,7 +1264,9 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/onboarding-welcome': typeof ApiPublicHooksOnboardingWelcomeRoute
   '/api/public/hooks/save-error-alerts': typeof ApiPublicHooksSaveErrorAlertsRoute
   '/api/public/hooks/send-email': typeof ApiPublicHooksSendEmailRoute
+  '/api/public/hooks/trial-reminders': typeof ApiPublicHooksTrialRemindersRoute
   '/api/public/hooks/weight-baseline-shadow': typeof ApiPublicHooksWeightBaselineShadowRoute
+  '/api/public/revenuecat/webhook': typeof ApiPublicRevenuecatWebhookRoute
   '/api/public/stripe/billing': typeof ApiPublicStripeBillingRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
   '/admin/challenges/': typeof AuthenticatedAdminChallengesIndexRoute
@@ -1411,7 +1427,9 @@ export interface FileRoutesByTo {
   '/api/public/hooks/onboarding-welcome': typeof ApiPublicHooksOnboardingWelcomeRoute
   '/api/public/hooks/save-error-alerts': typeof ApiPublicHooksSaveErrorAlertsRoute
   '/api/public/hooks/send-email': typeof ApiPublicHooksSendEmailRoute
+  '/api/public/hooks/trial-reminders': typeof ApiPublicHooksTrialRemindersRoute
   '/api/public/hooks/weight-baseline-shadow': typeof ApiPublicHooksWeightBaselineShadowRoute
+  '/api/public/revenuecat/webhook': typeof ApiPublicRevenuecatWebhookRoute
   '/api/public/stripe/billing': typeof ApiPublicStripeBillingRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
   '/admin/challenges': typeof AuthenticatedAdminChallengesIndexRoute
@@ -1581,7 +1599,9 @@ export interface FileRoutesById {
   '/api/public/hooks/onboarding-welcome': typeof ApiPublicHooksOnboardingWelcomeRoute
   '/api/public/hooks/save-error-alerts': typeof ApiPublicHooksSaveErrorAlertsRoute
   '/api/public/hooks/send-email': typeof ApiPublicHooksSendEmailRoute
+  '/api/public/hooks/trial-reminders': typeof ApiPublicHooksTrialRemindersRoute
   '/api/public/hooks/weight-baseline-shadow': typeof ApiPublicHooksWeightBaselineShadowRoute
+  '/api/public/revenuecat/webhook': typeof ApiPublicRevenuecatWebhookRoute
   '/api/public/stripe/billing': typeof ApiPublicStripeBillingRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
   '/_authenticated/admin/challenges/': typeof AuthenticatedAdminChallengesIndexRoute
@@ -1751,7 +1771,9 @@ export interface FileRouteTypes {
     | '/api/public/hooks/onboarding-welcome'
     | '/api/public/hooks/save-error-alerts'
     | '/api/public/hooks/send-email'
+    | '/api/public/hooks/trial-reminders'
     | '/api/public/hooks/weight-baseline-shadow'
+    | '/api/public/revenuecat/webhook'
     | '/api/public/stripe/billing'
     | '/api/public/stripe/webhook'
     | '/admin/challenges/'
@@ -1912,7 +1934,9 @@ export interface FileRouteTypes {
     | '/api/public/hooks/onboarding-welcome'
     | '/api/public/hooks/save-error-alerts'
     | '/api/public/hooks/send-email'
+    | '/api/public/hooks/trial-reminders'
     | '/api/public/hooks/weight-baseline-shadow'
+    | '/api/public/revenuecat/webhook'
     | '/api/public/stripe/billing'
     | '/api/public/stripe/webhook'
     | '/admin/challenges'
@@ -2081,7 +2105,9 @@ export interface FileRouteTypes {
     | '/api/public/hooks/onboarding-welcome'
     | '/api/public/hooks/save-error-alerts'
     | '/api/public/hooks/send-email'
+    | '/api/public/hooks/trial-reminders'
     | '/api/public/hooks/weight-baseline-shadow'
+    | '/api/public/revenuecat/webhook'
     | '/api/public/stripe/billing'
     | '/api/public/stripe/webhook'
     | '/_authenticated/admin/challenges/'
@@ -2156,7 +2182,9 @@ export interface RootRouteChildren {
   ApiPublicHooksOnboardingWelcomeRoute: typeof ApiPublicHooksOnboardingWelcomeRoute
   ApiPublicHooksSaveErrorAlertsRoute: typeof ApiPublicHooksSaveErrorAlertsRoute
   ApiPublicHooksSendEmailRoute: typeof ApiPublicHooksSendEmailRoute
+  ApiPublicHooksTrialRemindersRoute: typeof ApiPublicHooksTrialRemindersRoute
   ApiPublicHooksWeightBaselineShadowRoute: typeof ApiPublicHooksWeightBaselineShadowRoute
+  ApiPublicRevenuecatWebhookRoute: typeof ApiPublicRevenuecatWebhookRoute
   ApiPublicStripeBillingRoute: typeof ApiPublicStripeBillingRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
   ApiPublicBereavementReviewReviewIdSigRoute: typeof ApiPublicBereavementReviewReviewIdSigRoute
@@ -3160,11 +3188,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksSendEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/trial-reminders': {
+      id: '/api/public/hooks/trial-reminders'
+      path: '/api/public/hooks/trial-reminders'
+      fullPath: '/api/public/hooks/trial-reminders'
+      preLoaderRoute: typeof ApiPublicHooksTrialRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/weight-baseline-shadow': {
       id: '/api/public/hooks/weight-baseline-shadow'
       path: '/api/public/hooks/weight-baseline-shadow'
       fullPath: '/api/public/hooks/weight-baseline-shadow'
       preLoaderRoute: typeof ApiPublicHooksWeightBaselineShadowRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/revenuecat/webhook': {
+      id: '/api/public/revenuecat/webhook'
+      path: '/api/public/revenuecat/webhook'
+      fullPath: '/api/public/revenuecat/webhook'
+      preLoaderRoute: typeof ApiPublicRevenuecatWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/stripe/billing': {
@@ -3736,8 +3778,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksOnboardingWelcomeRoute: ApiPublicHooksOnboardingWelcomeRoute,
   ApiPublicHooksSaveErrorAlertsRoute: ApiPublicHooksSaveErrorAlertsRoute,
   ApiPublicHooksSendEmailRoute: ApiPublicHooksSendEmailRoute,
+  ApiPublicHooksTrialRemindersRoute: ApiPublicHooksTrialRemindersRoute,
   ApiPublicHooksWeightBaselineShadowRoute:
     ApiPublicHooksWeightBaselineShadowRoute,
+  ApiPublicRevenuecatWebhookRoute: ApiPublicRevenuecatWebhookRoute,
   ApiPublicStripeBillingRoute: ApiPublicStripeBillingRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
   ApiPublicBereavementReviewReviewIdSigRoute:

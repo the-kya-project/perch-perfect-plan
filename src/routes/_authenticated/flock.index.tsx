@@ -13,6 +13,7 @@ import { LoadMore, PostMenus, usePostMedia } from "@/components/flock/PostFeed";
 import { PostCardCompact } from "@/components/flock/PostParts";
 import { TryTodayCard } from "@/components/flock/IdeaParts";
 import { FeedJourneysRow } from "@/components/flock/FeedJourneys";
+import { FeedTrialPrompt } from "@/components/flock/BillingCardStep";
 import { useIdeaPhotos, useTodaysIdea } from "@/lib/flockIdeas";
 import { useCommentCounts, useFlockFeed, type FlockPost } from "@/lib/flockPostData";
 import { useMarkFlockSeen } from "@/lib/flockMenuCounts";
@@ -108,6 +109,8 @@ function FlockToday() {
             <Settings2 className="size-4" aria-hidden="true" />{t("flock.votes.manageAll", "Manage votes")}
           </Link>
         )}
+        {/* Trial-first billing: the trial reminder or the paused notice (billing on only). */}
+        {everything && <FeedTrialPrompt />}
         {/* CR4: the Journeys row and Try today lead the Feed. */}
         {everything && <FeedJourneysRow />}
         {everything && idea && <TryTodayCard idea={idea} photo={ideaPhotos?.find((p) => p.kind === "idea")?.url ?? null} />}

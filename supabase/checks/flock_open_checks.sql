@@ -1,3 +1,4 @@
+-- (Updated for 20261130150000_billing_trial_first: joining needs a Stripe trial.)
 -- Verification for 20261122100000_flock_open_to_members (build C).
 --
 -- Self-contained and leaves nothing behind: its own admin, free users, a comp
@@ -130,24 +131,35 @@ begin
   if ok then passed := passed + 1; else failed := array_append(failed, 'current guidelines and a real chapter only'); end if;
 
   -- 7) Joining: agree (chapter, 18+, guidelines, source), then join. One
-  --    agreement, a profile in that chapter with setup still to do, one
-  --    free-season row, access now (opening day has passed).
+  --    agreement and a profile in that chapter with setup still to do. Since
+  --    trial-first billing (20261130150000) flock_join() creates no row: it
+  --    answers 'trial_needed', the app starts the Stripe trial, and access
+  --    comes from that row (simulated here the way the server writes it).
   perform set_config('request.jwt.claims', json_build_object('sub', fre, 'role', 'authenticated')::text, true);
   set local role authenticated;
   ok := public.flock_agree('texas', 'Free T.', true, v, 'email') = v;
   select * into r from public.flock_join();
-  ok := ok and r.result = 'joined';
+  ok := ok and r.result = 'trial_needed';
+  select * into r from public.flock_my_access();
+  ok := ok and not r.member_now and r.agreed;
+  reset role;
+  ok := ok and not exists (select 1 from public.entitlements where user_id = fre);
+  perform public.billing_record_stripe_subscription(fre, 'cus_open_' || fre::text, 'sub_open_' || fre::text, 'monthly', 'trialing', null,
+    now() + interval '180 days', false, true, false, now() + interval '180 days');
+  perform set_config('request.jwt.claims', json_build_object('sub', fre, 'role', 'authenticated')::text, true);
+  set local role authenticated;
   select * into r from public.flock_join();
-  ok := ok and r.result = 'already_joined';
+  ok := ok and r.result = 'member';
   select * into r from public.flock_my_access();
   ok := ok and r.member_now and r.has_membership and r.agreed;
   reset role;
   select * into a from public.flock_agreements where user_id = fre;
   ok := ok and a.guidelines_version = v and a.adult_confirmed_at is not null and a.join_source = 'email'
     and (select region_slug = 'texas' and display_name = 'Free T.' and setup_completed_at is null from public.flock_profiles where user_id = fre)
-    and (select count(*) from public.entitlements where user_id = fre and source = 'free_season') = 1
+    and (select count(*) from public.entitlements where user_id = fre and source = 'stripe' and status = 'trialing') = 1
+    and not exists (select 1 from public.entitlements where user_id = fre and source = 'free_season')
     and private.can_use_flock(fre);
-  if ok then passed := passed + 1; else failed := array_append(failed, 'join: agreement, chapter, one free-season row, access'); end if;
+  if ok then passed := passed + 1; else failed := array_append(failed, 'join: agreement, chapter, trial needed, then access from the trial'); end if;
 
   -- 8) Agreements: your own row only; no direct writes.
   perform set_config('request.jwt.claims', json_build_object('sub', fr2, 'role', 'authenticated')::text, true);
@@ -172,12 +184,12 @@ begin
   ok := st = '42501:agree_first';
   perform public.flock_agree('great-lakes', 'Fay D.', true, v, 'founding');
   select * into r from public.flock_join();
-  ok := ok and r.result = 'founder';
+  ok := ok and r.result = 'trial_needed';
   reset role;
-  ok := ok and not exists (select 1 from public.entitlements where user_id = fdr and source = 'free_season')
-    and (select count(*) from public.entitlements where user_id = fdr) = (case when before_f.id is null then 0 else 1 end)
+  ok := ok and not exists (select 1 from public.entitlements where user_id = fdr)
+    and before_f.id is null
     and private.flock_agreed(fdr);
-  if ok then passed := passed + 1; else failed := array_append(failed, 'founders: agree, no second membership'); end if;
+  if ok then passed := passed + 1; else failed := array_append(failed, 'founders: agree, then their Stripe trial (no row from the claim)'); end if;
 
   -- 10) A member with a running membership (a comp) agrees and gets nothing new.
   perform set_config('request.jwt.claims', json_build_object('sub', cmp, 'role', 'authenticated')::text, true);
@@ -189,7 +201,7 @@ begin
   then passed := passed + 1; else failed := array_append(failed, 'existing members: no second membership'); end if;
 
   -- 11) A gift holder whose gift year starts after the free season: agrees,
-  --     gets the free season from opening day, and the gift row is unchanged.
+  --     needs a trial like anyone (not yet a member), and the gift row is unchanged.
   select * into before_g from public.entitlements where user_id = gft and source = 'gift';
   perform set_config('request.jwt.claims', json_build_object('sub', gft, 'role', 'authenticated')::text, true);
   set local role authenticated;
@@ -197,11 +209,11 @@ begin
   ok := r.has_membership and not r.member_now and not r.agreed;
   perform public.flock_agree('great-lakes', 'Gil H.', true, v, 'gift');
   select * into r from public.flock_join();
-  ok := ok and r.result = 'joined';
+  ok := ok and r.result = 'trial_needed';
   reset role;
   ok := ok and row((select x from public.entitlements x where x.user_id = gft and x.source = 'gift').*) is not distinct from row(before_g.*)
     and (select join_source from public.flock_agreements where user_id = gft) = 'gift';
-  if ok then passed := passed + 1; else failed := array_append(failed, 'gift holders: agree, free season, gift row unchanged'); end if;
+  if ok then passed := passed + 1; else failed := array_append(failed, 'gift holders: agree, trial needed, gift row unchanged'); end if;
 
   -- 12) A new guidelines version means agreeing again (the old one no longer
   --     counts); simulated by changing the version.
@@ -220,7 +232,7 @@ begin
   ok := not public.flock_enabled();
   st := null; begin perform * from public.flock_my_access(); exception when others then st := sqlstate; end; ok := ok and st = '42501';
   reset role;
-  ok := ok and exists (select 1 from public.entitlements where user_id = fre and source = 'free_season');
+  ok := ok and exists (select 1 from public.entitlements where user_id = fre and source = 'stripe');
   if ok then passed := passed + 1; else failed := array_append(failed, 'switch off: closed again, memberships kept'); end if;
 
   -- 14) Signed-out visitors can't call any of it.

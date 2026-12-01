@@ -1,0 +1,102 @@
+/**
+ * The emails trial-first billing sends (Nov 30, 2026), switched off with
+ * billing (BILLING_ENABLED):
+ *   - the trial reminder, 30 and 7 days before a trial ends with no card on
+ *     file (the 30-day one is skipped for trials shorter than 30 days), sent
+ *     by the daily hook /api/public/hooks/trial-reminders;
+ *   - the founding payment alert to Brittany, for every failed payment on a
+ *     founding membership, sent by the billing webhook.
+ *
+ * The reminder wording is a DRAFT for Brittany's review (docs/REVIEW_QUEUE.md,
+ * "Copy that merged" once she approves it), English only until then. It's
+ * written here, not in emails.en.jsonc, so the review can change it in one
+ * place; it moves to the email strings with the Dutch pass.
+ */
+import { flockShell, type FlockBlock } from "./flockClub";
+import { escapeHtml, type BuiltEmail } from "./emailTemplates";
+import type { ReminderKind } from "./billingTrials";
+
+const APP_URL = "https://app.thekyaproject.com";
+/** The screen where a member adds a card. */
+export const ADD_CARD_PATH = "/flock/you/membership";
+
+/** Where the founding payment alerts go (Brittany's decision). */
+export function foundingAlertTo(env: Record<string, string | undefined>): string {
+  return env.FOUNDING_ALERT_TO?.trim() || "brittany@thekyaproject.com";
+}
+
+export function trialDay(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+}
+
+/** The words, so the review queue and the tests read the same lines. */
+export function trialReminderCopy(kind: ReminderKind, opts: { date: string; founder: boolean }) {
+  const { date } = opts;
+  if (kind === "30_day") {
+    return {
+      subject: `Your free Flock membership runs until ${date}`,
+      preheader: "A month to go. Add a card whenever suits you.",
+      body: [
+        `Your free time in the Flock runs until ${date}, about a month from now. We hope it's been a good place for you and your bird.`,
+        opts.founder
+          ? "If you'd like to stay, add a card any time before then. Your founding price of $15 a month stays yours, and nothing is charged until your free time ends."
+          : "If you'd like to stay, add a card any time before then. Nothing is charged until your free time ends, and you can cancel whenever you like.",
+        "If you'd rather not, there's nothing to do. Your membership will pause, everything you've shared stays saved, and your birds and the care app stay free.",
+      ],
+      button: "Add a card",
+    };
+  }
+  return {
+    subject: `Your free Flock membership ends on ${date}`,
+    preheader: "One week left of your free time.",
+    body: [
+      `Just a note that your free time in the Flock ends on ${date}, a week from now.`,
+      opts.founder
+        ? "To keep your membership going at your founding price of $15 a month, add a card before then. Your first charge would be on that day."
+        : "To keep your membership going, add a card before then. Your first charge would be on that day, and you can cancel any time.",
+      "No card is fine too. Your membership will pause, nothing you've shared is lost, and you can add a card later to pick up where you left off. Your birds and the care app stay free either way.",
+    ],
+    button: "Add a card",
+  };
+}
+
+export function buildTrialReminderEmail(kind: ReminderKind, opts: { trialEnd: string; founder: boolean; firstName?: string | null }): BuiltEmail {
+  const date = trialDay(opts.trialEnd);
+  const c = trialReminderCopy(kind, { date, founder: opts.founder });
+  const first = opts.firstName ? escapeHtml(opts.firstName.trim().split(/\s+/)[0]) : "";
+  const blocks: FlockBlock[] = [
+    { kind: "p", text: first ? `Hi ${first},` : "Hi there," },
+    ...c.body.map((text) => ({ kind: "p" as const, text: escapeHtml(text) })),
+    { kind: "button", label: c.button, href: `${APP_URL}${ADD_CARD_PATH}` },
+    { kind: "signature" } as FlockBlock,
+  ];
+  return flockShell({
+    headline: c.subject,
+    preheader: c.preheader,
+    pill: "The Flock",
+    blocks,
+    footerWhy: "You're getting this because your free Flock membership is ending. It's about your account, so there's no unsubscribe link.",
+    link: APP_URL,
+    locale: "en",
+  });
+}
+
+/** To Brittany only. Plain, so it reads the same in any mail app. */
+export function buildFoundingFailureEmail(input: { invoiceId: string; subscriptionId: string; memberEmail: string | null; test?: boolean }): BuiltEmail {
+  const tag = input.test ? "TEST · " : "";
+  const subject = `${tag}A founding member's payment didn't go through`;
+  const who = input.memberEmail ?? "(no email on the account)";
+  const invoice = `https://dashboard.stripe.com/test/invoices/${encodeURIComponent(input.invoiceId)}`;
+  const sub = `https://dashboard.stripe.com/test/subscriptions/${encodeURIComponent(input.subscriptionId)}`;
+  const lines = [
+    "A payment on a founding membership failed. Stripe will retry it on its usual schedule; nothing in the app changes until the subscription's status does.",
+    `Member: ${who}`,
+    `Invoice: ${invoice}`,
+    `Subscription: ${sub}`,
+  ];
+  const text = lines.join("\n\n");
+  const html = `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a3d2e">${
+    input.test ? '<p style="display:inline-block;padding:4px 10px;border-radius:999px;background:#fde68a;font-weight:700">TEST</p>' : ""
+  }${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}</div>`;
+  return { subject, html, text };
+}

@@ -3455,6 +3455,22 @@
   "farewell.you": "jij",
   // your bird
   "farewell.yourBird": "je vogel",
+  // Weigh & check your flock
+  "flock.add.check": "Je vogels wegen en checken",
+  // Opens your daily check for all your birds
+  "flock.add.checkLine": "Opent je dagelijkse check voor al je vogels",
+  // Close
+  "flock.add.close": "Sluiten",
+  // Post a journey update
+  "flock.add.journey": "Een trajectupdate plaatsen",
+  // Post to the community
+  "flock.add.post": "In de community plaatsen",
+  // Share a win, ask a question, or say hello
+  "flock.add.postLine": "Deel een succesje, stel een vraag of zeg hallo",
+  // Start a journey
+  "flock.add.startJourney": "Begin een traject",
+  // Add something
+  "flock.add.title": "Iets toevoegen",
   // {{earned}} of {{total}} earned
   "flock.badges.count": "{{earned}} van {{total}} behaald",
   // You completed a challenge.
@@ -4135,6 +4151,10 @@
   "flock.events.cancelTitle": "Dit evenement afzeggen?",
   // {{name}} chapter
   "flock.events.chapterLine": "Afdeling {{name}}",
+  // Meetups and online get-togethers happen in chapters. Once you choose your region, your chapter's events will be listed here.
+  "flock.events.comingSoon": "Bijeenkomsten op locatie en online vinden plaats in de afdelingen. Zodra je je regio kiest, zie je hier de evenementen van je afdeling.",
+  // Events are coming soon
+  "flock.events.comingSoonTitle": "Evenementen komen binnenkort",
   // Coming up
   "flock.events.comingUp": "Binnenkort",
   // Edit
@@ -4245,6 +4265,32 @@
   "flock.events.where": "Waar",
   // A library, a park, a café
   "flock.events.wherePlaceholder": "Een bibliotheek, een park, een café",
+  // Show the whole Feed
+  "flock.feed.clearAria": "Toon de hele feed",
+  // From the spaces
+  "flock.feed.fromSpaces": "Uit de ruimtes",
+  // {{name}}'s {{skill}}
+  "flock.feed.journeys.circle": "{{skill}} van {{name}}",
+  // {{name}}'s {{skill}}, new clip
+  "flock.feed.journeys.circleNew": "{{skill}} van {{name}}, nieuwe clip",
+  // See all
+  "flock.feed.journeys.seeAll": "Alles bekijken",
+  // Start a journey
+  "flock.feed.journeys.startAria": "Begin een traject",
+  // Journeys
+  "flock.feed.journeys.title": "Trajecten",
+  // Your journey
+  "flock.feed.journeys.yours": "Jouw traject",
+  // Your journeys: post an update
+  "flock.feed.journeys.yoursAria": "Jouw trajecten: plaats een update",
+  // See how everyone did
+  "flock.feed.seeHow": "Bekijk hoe iedereen het deed",
+  // Feed
+  "flock.feed.title": "Feed",
+  // Tried it
+  "flock.feed.triedIt": "Uitgeprobeerd",
+  // Try today
+  "flock.feed.tryToday": "Vandaag proberen",
   // Back to the Feed
   "flock.flag.backToFeed": "Terug naar de feed",
   // You won't see each other's posts, comments, or journeys. You can undo this in Settings.
@@ -4341,6 +4387,14 @@
   "flock.guidelines.questions": "Vragen? Schrijf naar {{email}}",
   // Community guidelines
   "flock.guidelines.title": "Communityrichtlijnen",
+  // Menu
+  "flock.header.menu": "Menu",
+  // Menu, new activity
+  "flock.header.menuNew": "Menu, nieuwe activiteit",
+  // Updates
+  "flock.header.updates": "Updates",
+  // Updates, new activity
+  "flock.header.updatesNew": "Updates, nieuwe activiteit",
   // Add a photo (optional)
   "flock.idea.addPhoto": "Voeg een foto toe (optioneel)",
   // Conservation
@@ -4359,8 +4413,6 @@
   "flock.idea.howDid": "Hoe deed {{bird}} het?",
   // How it went
   "flock.idea.howDidAria": "Hoe het ging",
-  // Today's idea · {{category}}
-  "flock.idea.label": "Idee van de dag · {{category}}",
   // Today's idea
   "flock.idea.labelShort": "Idee van de dag",
   // Loved it
@@ -4385,8 +4437,6 @@
   "flock.idea.saveError": "We konden dat niet opslaan. Probeer het opnieuw.",
   // Saving…
   "flock.idea.saving": "Opslaan…",
-  // You tried it · See how everyone did
-  "flock.idea.seeHow": "Je hebt het geprobeerd · Bekijk hoe iedereen het deed",
   // Once five birds have tried it, you'll see how everyone did.
   "flock.idea.tallySoon": "Zodra vijf vogels het hebben geprobeerd, zie je hoe iedereen het deed.",
   // Today's idea
@@ -4395,8 +4445,6 @@
   "flock.idea.tried_one": "{{count}} vogel heeft het vandaag geprobeerd",
   // {{count}} birds tried it today
   "flock.idea.tried_other": "{{count}} vogels hebben het vandaag geprobeerd",
-  // We tried it
-  "flock.idea.weTried": "Uitgeprobeerd",
   // Which bird?
   "flock.idea.whichBird": "Welke vogel?",
   // {{bird}}: {{outcome}}
@@ -5129,6 +5177,34 @@
   "flock.library.empty.title": "De planken raken gevuld",
   // We couldn't load the library just now.
   "flock.library.error": "We konden de bibliotheek nu niet laden.",
+  // Filters on
+  "flock.library.filters.active": "Filters aan",
+  // Filters
+  "flock.library.filters.button": "Filters",
+  // Filters, {{n}} on
+  "flock.library.filters.buttonOn": "Filters, {{n}} aan",
+  // Clear all
+  "flock.library.filters.clear": "Alles wissen",
+  // Close
+  "flock.library.filters.close": "Sluiten",
+  // Remove {{name}}
+  "flock.library.filters.remove": "{{name}} verwijderen",
+  // Show {{count}} resource
+  "flock.library.filters.show_one": "Toon {{count}} bron",
+  // Show {{count}} resources
+  "flock.library.filters.show_other": "Toon {{count}} bronnen",
+  // Show resources
+  "flock.library.filters.showLoading": "Bronnen tonen",
+  // Sort
+  "flock.library.filters.sort": "Sorteren",
+  // Subject
+  "flock.library.filters.subject": "Onderwerp",
+  // Filters
+  "flock.library.filters.title": "Filters",
+  // Type
+  "flock.library.filters.type": "Soort",
+  // pick as many as you like
+  "flock.library.filters.typeHint": "kies er zoveel als je wilt",
   // Foraging
   "flock.library.foraging": "Foerageren",
   // Guides
@@ -5159,6 +5235,18 @@
   "flock.library.searchLabel": "Zoek in de bibliotheek",
   // Search guides, recordings, and episodes
   "flock.library.searchPlaceholder": "Zoek gidsen, opnames en afleveringen",
+  // A to Z
+  "flock.library.sort.az": "A tot Z",
+  // A to Z
+  "flock.library.sort.azLine": "A tot Z",
+  // Newest
+  "flock.library.sort.newest": "Nieuwste",
+  // Newest first
+  "flock.library.sort.newestLine": "Nieuwste eerst",
+  // Oldest
+  "flock.library.sort.oldest": "Oudste",
+  // Oldest first
+  "flock.library.sort.oldestLine": "Oudste eerst",
   // Tags
   "flock.library.tags": "Tags",
   // Library
@@ -5323,6 +5411,14 @@
   "flock.member.missing": "Dit profiel is niet beschikbaar.",
   // Member not found
   "flock.member.missingTitle": "Lid niet gevonden",
+  // No posts yet
+  "flock.member.noPosts": "Nog geen berichten",
+  // You haven't posted yet.
+  "flock.member.noPostsMine": "Je hebt nog niets geplaatst.",
+  // Posts
+  "flock.member.posts": "Berichten",
+  // Your posts
+  "flock.member.yourPosts": "Jouw berichten",
   // and
   "flock.members.and": "en",
   // When members join your chapter, you'll find them here.
@@ -5367,18 +5463,48 @@
   "flock.members.search": "Zoek op naam of soort",
   // Billing details and changes will live here once payments open.
   "flock.membership.billingSoon": "Betaalgegevens en wijzigingen vind je hier zodra betalingen starten.",
+  // Close menu
+  "flock.menu.close": "Menu sluiten",
+  // Rescue, conservation, ways to help
+  "flock.menu.goodLine": "Opvang, natuurbehoud, manieren om te helpen",
+  // How we take care of each other
+  "flock.menu.guidelinesLine": "Hoe we voor elkaar zorgen",
+  // Home
+  "flock.menu.home": "Home",
+  // {{n}} new
+  "flock.menu.newCount": "{{n}} nieuw",
+  // Your profile and posts
+  "flock.menu.profileLine": "Je profiel en berichten",
+  // Settings
+  "flock.menu.settings": "Instellingen",
+  // Sits
+  "flock.menu.sits": "Oppasperiodes",
+  // Spaces
+  "flock.menu.spaces": "Ruimtes",
+  // Introductions and first questions
+  "flock.menu.startLine": "Kennismaken en eerste vragen",
+  // Your moment is saved. We couldn't share it with the community.
+  "flock.momentShare.error": "Je moment is opgeslagen. We konden het niet delen met de community.",
+  // Also share with the community
+  "flock.momentShare.label": "Deel ook met de community",
+  // Posts to the community Feed
+  "flock.momentShare.line": "Plaatst het in de feed van de community",
+  // Posts to the community Feed with {{bird}} photo
+  "flock.momentShare.lineWithPhoto": "Plaatst het in de feed van de community, met {{bird}} foto",
+  // Shared with the community.
+  "flock.momentShare.shared": "Gedeeld met de community.",
+  // Add something
+  "flock.nav.add": "Iets toevoegen",
   // Community
   "flock.nav.aria": "Community",
   // My birds
   "flock.nav.care": "Mijn vogels",
-  // Chapter
-  "flock.nav.chapter": "Afdeling",
+  // Feed
+  "flock.nav.feed": "Feed",
   // Journeys
   "flock.nav.journeys": "Trajecten",
   // Library
   "flock.nav.library": "Bibliotheek",
-  // Today
-  "flock.nav.today": "Vandaag",
   // {{bird}} clip
   "flock.notif.aboutClip": "{{bird}} clip",
   // your comment
@@ -5731,6 +5857,8 @@
   "flock.posts.change": "Wijzigen",
   // {{name}} chapter
   "flock.posts.chapterSpace": "Afdeling {{name}}",
+  // Members near you
+  "flock.posts.chapterTileLine": "Leden bij jou in de buurt",
   // Comment
   "flock.posts.comment": "Reageren",
   // {{count}} comment
@@ -5775,6 +5903,8 @@
   "flock.posts.editReviewHint": "Do good-berichten gaan na een bewerking terug voor een korte beoordeling.",
   // Edit post
   "flock.posts.editTitle": "Bericht bewerken",
+  // Rescue needs and causes
+  "flock.posts.goodTileLine": "Hulp voor opvangen en goede doelen",
   // Photos lose their location data when you post.
   "flock.posts.gpsNote": "Foto's verliezen hun locatiegegevens als je ze plaatst.",
   // Press and hold for more reactions
@@ -5787,8 +5917,14 @@
   "flock.posts.member": "Een lid",
   // Post options
   "flock.posts.menuTitle": "Opties voor bericht",
+  // Your post is up. We couldn't save it to {{bird}}'s moments.
+  "flock.posts.momentSaveError": "Je bericht staat online. We konden het niet opslaan bij de momenten van {{bird}}.",
   // More options
   "flock.posts.more": "Meer opties",
+  // +{{count}}
+  "flock.posts.morePhotos_one": "+{{count}}",
+  // +{{count}}
+  "flock.posts.morePhotos_other": "+{{count}}",
   // New post
   "flock.posts.newTitle": "Nieuw bericht",
   // Don't attach a bird
@@ -5831,6 +5967,8 @@
   "flock.posts.reactorsError": "We konden niet laden wie er aanmoedigde.",
   // React
   "flock.posts.reactTitle": "Aanmoedigen",
+  // Remove
+  "flock.posts.removeBird": "Verwijderen",
   // Remove photo
   "flock.posts.removePhoto": "Foto verwijderen",
   // Reply
@@ -5841,8 +5979,12 @@
   "flock.posts.reviewHint": "We beoordelen Do good-berichten voordat ze live gaan, meestal binnen een dag, zodat leden alles hier kunnen vertrouwen.",
   // Save
   "flock.posts.save": "Opslaan",
+  // Saved to {{bird}}'s moments
+  "flock.posts.savedToMoments": "Opgeslagen bij de momenten van {{bird}}",
   // We couldn't post that. Check your connection and try again.
   "flock.posts.saveError": "We konden dat niet plaatsen. Controleer je verbinding en probeer het opnieuw.",
+  // Save to {{bird}}'s moments too
+  "flock.posts.saveToMoments": "Ook opslaan bij de momenten van {{bird}}",
   // Say something to {{name}}
   "flock.posts.saySomething": "Zeg iets tegen {{name}}",
   // Send
@@ -5851,6 +5993,8 @@
   "flock.posts.sendForReview": "Ter beoordeling sturen",
   // Show more
   "flock.posts.showMore": "Meer tonen",
+  // Say hi and ask first questions
+  "flock.posts.startTileLine": "Zeg hallo en stel je eerste vragen",
   // Changes requested
   "flock.posts.status.changes": "Aanpassingen gevraagd",
   // Not approved
@@ -6269,8 +6413,8 @@
   "flock.rules.works.private": "Wat je deelt, blijft in de Flock. We tonen je berichten, foto's of video's nooit ergens anders zonder het je eerst te vragen.",
   // The Kya team reviews every flag. Harmful content is handled within 24 hours. When a post goes against our care standards, someone from the Kya team reaches out to that member privately, never with a public correction.
   "flock.rules.works.review": "Het Kya-team bekijkt elke melding. Schadelijke inhoud wordt binnen 24 uur afgehandeld. Als een bericht ingaat tegen onze verzorgingsnormen, neemt iemand van het Kya-team privé contact op met dat lid, nooit met een openbare correctie.",
-  // Start here is for introductions and getting your bearings. Learn together is for questions, setups, and what you're working on. Do good is for rescue and conservation needs, and posts there are reviewed before they go live.
-  "flock.rules.works.spaces": "Begin hier is om je voor te stellen en je weg te vinden. Samen leren is voor vragen, opstellingen en waar je mee bezig bent. Do good is voor wat opvangen en natuurbescherming nodig hebben, en berichten daar worden beoordeeld voordat ze live gaan.",
+  // Start here is for introductions and getting your bearings. Flock talk is for questions, setups, and what you're working on. Do good is for rescue and conservation needs, and posts there are reviewed before they go live.
+  "flock.rules.works.spaces": "Begin hier is om je voor te stellen en je weg te vinden. Flock talk is voor vragen, opstellingen en waar je mee bezig bent. Do good is voor wat opvangen en natuurbescherming nodig hebben, en berichten daar worden beoordeeld voordat ze live gaan.",
   // How the Flock works
   "flock.rules.works.title": "Hoe de Flock werkt",
   // Which birds should members meet?
@@ -6295,20 +6439,22 @@
   "flock.setup.saving": "Opslaan…",
   // A minute to set up
   "flock.setup.title": "Even instellen",
+  // Profile, membership, settings
+  "flock.sidebar.accountLine": "Profiel, lidmaatschap, instellingen",
+  // Add
+  "flock.sidebar.add": "Toevoegen",
   // Do good
   "flock.space.good": "Do good",
   // Rescue, conservation, and ways to help parrots beyond your own home.
   "flock.space.goodLine": "Opvang, natuurbehoud en manieren om papegaaien te helpen buiten je eigen huis.",
-  // Learn together
-  "flock.space.learn": "Samen leren",
-  // Questions, guides, and what members are working out with their birds.
-  "flock.space.learnLine": "Vragen, gidsen en waar leden met hun vogels mee bezig zijn.",
+  // Flock talk
+  "flock.space.learn": "Flock talk",
+  // Questions, wins, and everyday life with your bird
+  "flock.space.learnLine": "Vragen, successen en het dagelijks leven met je vogel",
   // Start here
   "flock.space.start": "Begin hier",
   // New to the Flock? Introductions, first questions, and finding your feet.
   "flock.space.startLine": "Nieuw in de Flock? Kennismaken, eerste vragen en je weg vinden.",
-  // Spaces
-  "flock.spaces.button": "Ruimtes",
   // Close
   "flock.spaces.close": "Sluiten",
   // Pick a space and Today shows just that corner of the Flock.
@@ -6325,16 +6471,14 @@
   "flock.today.empty.good": "Opvangverhalen, nieuws over natuurbehoud en manieren om papegaaien te helpen komen hier samen.",
   // Nothing here yet
   "flock.today.empty.goodTitle": "Hier staat nog niets",
-  // When members ask, answer, and share what's working with their birds, it will gather here.
-  "flock.today.empty.learn": "Als leden vragen stellen, antwoorden en delen wat werkt bij hun vogels, komt dat hier samen.",
-  // No questions yet
-  "flock.today.empty.learnTitle": "Nog geen vragen",
+  // Questions, wins, and everyday life with members' birds will gather here.
+  "flock.today.empty.learn": "Vragen, successen en het dagelijks leven met de vogels van leden komen hier samen.",
+  // Nothing here yet
+  "flock.today.empty.learnTitle": "Hier staat nog niets",
   // Introductions and first questions land here. It's the easiest place to begin once the Flock opens.
   "flock.today.empty.start": "Kennismakingen en eerste vragen komen hier terecht. Het is de makkelijkste plek om te beginnen zodra de Flock opengaat.",
   // Say hello soon
   "flock.today.empty.startTitle": "Zeg straks hallo",
-  // Journeys you follow
-  "flock.today.following": "Trajecten die je volgt",
   // {{name}} learned {{skill}}!
   "flock.today.learnedLine": "{{name}} heeft {{skill}} geleerd!",
   // Learned it · {{name}} {{skill}}
@@ -6343,12 +6487,6 @@
   "flock.today.onNewDiet": "{{name}} is over op het nieuwe dieet!",
   // Play {{name}}'s clip
   "flock.today.playClip": "Speel de clip van {{name}} af",
-  // {{name}}'s {{skill}}, {{day}}
-  "flock.today.ringAriaDay": "{{skill}} van {{name}}, {{day}}",
-  // Learned it
-  "flock.today.ringLearned": "Geleerd",
-  // Today
-  "flock.today.title": "Vandaag",
   // Counts (admins only) · {{count}} vote
   "flock.votes.adminCounts_one": "Aantallen (alleen beheer) · {{count}} stem",
   // Counts (admins only) · {{count}} votes
@@ -6713,8 +6851,6 @@
   "flock.you.notifications": "Meldingen",
   // Community is separate from care reminders
   "flock.you.notificationsLine": "Community staat los van verzorgingsherinneringen",
-  // You
-  "flock.you.open": "Jij",
   // Privacy
   "flock.you.privacy": "Privacy",
   // What members can see

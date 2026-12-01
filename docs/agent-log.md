@@ -20,6 +20,139 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-11-30 21:22 EST · CD3 The permanent sidebar at 1280px and wider
+- **Built:** in a desktop browser window 1280px and wider, the Community now has a permanent forest sidebar on the left, like the approved mockup, in place of the tab column, the bottom bar, the header's menu button and the slide-out menu. Top to bottom: the Kya & Co. wordmark with the Updates bell (showing how many are unread), a gold Add button (it opens today's Add something), Community guidelines, Feed, the three spaces with their one-line descriptions, Journeys, your chapter, Library, Events, then My birds (Home, Sits) and your account at the bottom (name, photo, "Profile, membership, settings", going to Flock settings). The new-activity badges are the slide-out menu's; the page you're on is lit in light lime with dark green text; items tint on hover and show a focus ring for the keyboard. Next to it, the page header keeps only its title. Narrow the window under 1280px and the CD2 column comes back. Full-screen tasks (writing a post, comments), phones, the iPhone Duo, iPads, the apps and everyone outside the Community see nothing new. Two new lines of wording (with Dutch). The e2e Community check covers the sidebar at 1440×900.
+- **Open agent PRs checked first:** `main` moved (#636; #637, CD2, merged on Brittany's word "Merge on e2e"). #622 (2.6), #623 (2.7) and #624 (2.8) all merge cleanly with `main`; they stay held and weren't touched (CD items come first). #638 (1.22 in-app purchase) conflicts with `main`, but it was opened by Brittany's own session nine minutes before this run and isn't an hourly-run PR, so it was left alone, like #612. No abandoned drafts; no PRs closed. Removed #637's "Held for Brittany" entry, since she cleared it on the PR (as was done for #633).
+- **PR:** [#639](https://github.com/the-kya-project/perch-perfect-plan/pull/639)
+- **Outcome:** Held: the CD items ask for before and after screenshots at four sizes, and the job still can't start a browser. Brittany takes them or says "merge on e2e" as for #637.
+- **Checks:** the first iPhone hydration run failed one existing phone test: the sidebar was in the page (hidden) on phones too, so a "Community guidelines" text lookup on Flock settings matched twice. Fixed by putting the sidebar in the page only when the desktop rule says `sidebar` (CSS still guards it). On that commit every check passes: iPhone hydration (with the new 1440 sidebar test), Free-user regression, Database checks, Clip playback. Then `main` moved (#612, #638 merged on Brittany's word) and #639 conflicted only in `docs/REVIEW_QUEUE.md`; merged `main` in, kept both sides (dropped only #637's cleared "Held" entry), and pushed, so the checks run again.
+- **Problems:** the browsers (`ls ~/Library/Caches/ms-playwright`: "Operation not permitted"), so the new e2e test was written without running it here; CI runs it. A loop over PRs was refused; single commands worked. `npx tsc`: only the existing `e2e/helpers.ts` errors, as on `main`. The Dutch lines were added by hand with their stamps (the translate script isn't allowed in the job).
+
+### 2026-11-30 19:42 EST · CD2 The 1024–1279px left tab column
+- **Built:** in a desktop browser window, the Community's tab column moves to the left, like the approved mockup: the menu button at the top (it opens the same side menu), then Feed, Journeys, the gold +, Library and My birds right under it, with a light green tint on hover, focus rings for the keyboard and pointer cursors. The header drops its own menu button there, since the column has one. It's now one column for everything: the Community's separate desktop column is gone, and the iPhone Duo's column component draws it. An iPad held upright and touch tablets keep the right-hand column exactly as before, and the Duo column, phones and everyone outside the Community see nothing new. Until CD3 builds the sidebar, the left column also shows in windows 1280px and wider. Full-screen tasks (writing a post, comments) keep their own screen. The e2e Community check now covers the column at 1440 and 1024 (position, order, menu button at the top, hover, the drawer, the + sheet, none on a full-screen task) and checks that phone and Duo don't get it.
+- **Open agent PRs checked first:** `main` moved (#633, #635). #622 (2.6) and #624 (2.8) conflicted with `main` only in `docs/REVIEW_QUEUE.md`; merged `main` into each in separate copies, kept both sides, and pushed, so #624's failing Free-user regression runs again with #632's fix. Both stay held. #623 (2.7) merges cleanly; left for its own build (the backlog puts CD1–CD9 first). #612 isn't an agent PR. No abandoned drafts; no PRs closed.
+- **PR:** [#637](https://github.com/the-kya-project/perch-perfect-plan/pull/637)
+- **Outcome:** Held: CD items need before and after screenshots at four sizes, and the browsers still won't start in the job (Playwright's Chromium crashes at launch with SIGTRAP; `~/Library/Caches/ms-playwright` can't be read). Brittany takes them or says to merge on the e2e evidence.
+- **Checks:** the first iPhone hydration run failed only on my own new assertion (`\bduo\b` also matches `duo-wide`); fixed to match whole class names. Then `main` moved (#636, docs), #637 conflicted in `CLAUDE.md` and GitHub started no checks; merged `main` in (kept #636's lines and this PR's one added sentence). On that commit iPhone hydration passed, new desktop tests included. The Free-user regression timed out at the staging sign-in, with the same app code that had passed it one commit earlier, so an empty commit ran the checks again (`gh run rerun` is refused to runs). It passed. After the 19:42 merges, #622 and #624 pass every check, including #624's Free-user regression, and #622, #623 and #624 all merge cleanly with `main` after #636.
+- **Problems:** the browsers (above). A few chained shell commands (a loop over PRs, a merge followed by grep, an unclosed heredoc) were refused; single commands worked. `npx tsc`: only the existing `e2e/helpers.ts` errors, as on `main`. Prettier flags the changed files, but they didn't pass on `main` either, so their existing style was kept.
+
+### 2026-11-30 18:49 EST · CD1 finished on #633 with Brittany's touch-laptop decision
+- **Built:** Brittany answered #633's two questions (comments on the PR, from her session): the before/after screenshots were taken (no visible change), and touch-screen laptops get the desktop design. So the desktop rule no longer rules out a touch screen: a desktop window is `(min-width: 1024px) and (hover: hover) and (pointer: fine)` (1280px for the sidebar). iPads, with or without a trackpad, stay out through `-webkit-touch-callout`, which only iPhone and iPad browsers support; the native apps stay out through `html.native-app` / `isNativeApp()`. CSS (`desk:`, `desk-wide:`) and `useDesktopLayout()` apply the same three tests; a throwaway build confirmed Tailwind outputs `@media(min-width:1024px)and (hover:hover)and (pointer:fine){@supports not (-webkit-touch-callout:none){:where(html:not(.native-app)) …}}`. Unit tests updated (touch laptop → desktop; iPad with a trackpad and the native shell → none; the accepted Android-tablet-in-a-browser gap), 21 passing; the e2e Community check now applies the whole rule. Her decision is in the review queue; the #633 "Held" entry was removed since she cleared it on the PR. Still nothing on screen changes: no component uses the rule yet, and none of the four screenshot sizes is a touch laptop, so the screenshots weren't retaken.
+- **Open agent PRs checked first:** `main` moved (#631, #634). #633 and #622 (2.6) conflicted with `main` only in `docs/BACKLOG.md`; merged `main` into each, kept both sides (2.6 stays in Done on #622's branch), and pushed. #622 stays held for Brittany. #623 (2.7) merges cleanly, every check passes, held. #624 (2.8) still has the failing Free-user regression from before #632; already under "Held for Brittany", left as it is. #612 isn't an agent PR. No abandoned drafts; no PRs closed.
+- **PR:** [#633](https://github.com/the-kya-project/perch-perfect-plan/pull/633)
+- **Outcome:** Merged on Brittany's word once every required check passes; if they're still running when the run ends, waiting on checks.
+- **Problems:** `-webkit-touch-callout` on desktop Safari couldn't be checked directly (the sandbox still can't read `~/Library/Caches/ms-playwright`); the e2e check's WebKit and Chromium desktop runs cover it. A chained build-and-grep command was refused; split into single commands.
+
+### 2026-11-30 17:19 EST · CD1 Groundwork: desktop layout rule, installed-PWA helper (no visible change)
+- **Built:** the groundwork for the Community on desktop, with nothing on screen changing. The layout rule now knows about desktop windows: under 1024px wide nothing changes; 1024–1279px will get the left tab column (CD2); 1280px and wider will get the sidebar (CD3). It only counts a window as "desktop" when it's mouse-first and has no touch screen, so iPads (with or without a trackpad), the iPhone Duo and phones keep today's layout. CSS knows the same rule (`desk:` and `desk-wide:`), so later items can draw the desktop layout before any script runs, with no flicker. A shared "installed web app" check, used by push in place of its own copy, and the app's "which surface am I on" answer now says `installed-web` for an installed web app (the "Get the app" card in CD9 needs it); every screen that asks behaves exactly as before. New unit tests (`npm run test:desktop-layout`, 19 checks, also run by `npm run test:duo` so CI runs them) and two desktop sizes (1440×900 and 1024×768, a mouse) in the e2e Community check, which assert today's layout there.
+- **Open agent PRs checked first:** `main` moved (#628, trial-first billing, merged). #622 (2.6) and #624 (2.8) then conflicted with `main` only in `docs/REVIEW_QUEUE.md`; merged `main` into each branch, kept both sides' entries, and pushed so their checks run again. Both stay held. #623 (2.7) merges cleanly; not touched. No new comments from Brittany on any of the three. #612, #630 and #631 aren't agent PRs, so they were left alone. No abandoned drafts; no PRs closed.
+- **Picking:** 2.6 has its held PR. 2.7 is still blocked (`@react-pdf/renderer` isn't on `main`, and the job allows only `npm ci --ignore-scripts`). 2.8 is still blocked (`ls ~/Library/Caches/ms-playwright`: "Operation not permitted"). So CD1, the next "Overnight alone: yes" item.
+- **PR:** [#633](https://github.com/the-kya-project/perch-perfect-plan/pull/633)
+- **Outcome:** Held: the item asks for before and after screenshots at phone, Duo, 1024 and 1440, and the job's sandbox can't start the browsers to take them. Brittany either takes them (or lets a run that can), or merges on the e2e check's evidence. Also one decision for her: touch-screen laptops count as touch, not desktop.
+- **Checks:** the first Free-user regression run on #633 failed at the switch-on check's join step: #628 had made joining start a Stripe trial, which previews refuse with billing off, so it broke that check for every PR. #632 fixed it on `main` during the run; merged `main` into #633 again so its checks run with the fix. #624's Free-user regression also failed in that window, and #622's GitHub checks never started on this run's push; both are noted under "Held for Brittany" and left as they are. iPhone hydration passed on #633, including the new desktop tests.
+- **Problems:** the browsers can't start (as for 2.8). `gh run rerun` was refused. The new unit test script can't be added to the iPhone hydration workflow (runs can't push workflow changes), so `scripts/duo.test.ts`, which CI already runs, runs it too. A chained shell command (a loop over the three PR branches) was refused; single commands worked. Moved twelve entries from `~/.kya-agent/pending-log.md` below, in time order.
+
+### 2026-11-30 16:18 EST · No item: 2.7 and 2.8 still blocked; held PRs unchanged
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved since the last run (still #627). The three open agent PRs, #622 (2.6), #623 (2.7) and #624 (2.8), merge cleanly with `main` and every check passes on each; no new comments or reviews from Brittany since the 15:07 run, so all three stay held and weren't touched. #612, #628 and #629 aren't agent PRs, so they were left alone (#629 adds CD1–CD9 to the backlog but isn't merged, so those items aren't on `main` yet). No abandoned drafts; no PRs closed.
+- **Picking:** 2.6 has its held PR. 2.7: `@react-pdf/renderer` still isn't in `main`'s `package.json`, and the job still allows only `npm ci --ignore-scripts`, so it can't be added. 2.8: `ls ~/Library/Caches/ms-playwright` still says "Operation not permitted" inside the job's sandbox, so the browsers can't start; #624 already has a comment explaining this (from the 15:07 run), so no new one was added.
+- **PR:** none
+- **Outcome:** Stopped: 2.7 needs the package on `main` (or the job allowing that one install); 2.8 needs `~/Library/Caches/ms-playwright` added to the sandbox's filesystem read allowlist.
+- **Problems:** none new. The clone `~/.kya-agent/work/agent-2026-11-30-1618` has nothing uncommitted or unpushed.
+
+### 2026-11-30 15:07 EST · 2.8 iPad landscape polish: still blocked, browsers can't start; two held PRs brought up to date with main
+- **Built:** nothing new. No lock was present; took the lock. `main` moved: #626 (Brittany's decisions on #621, #623, #624) and #627 (runs may use the Mac's installed Playwright browsers; 2.8 to be built on #624) merged. #622 (2.6) and #624 (2.8) conflicted with `main` only in the record files (#622: `docs/BACKLOG.md`, `docs/REVIEW_QUEUE.md`; #624: `docs/REVIEW_QUEUE.md`). Merged `main` into each branch in this run's clone, kept both sides' entries (dropped only the #621 "Held" entries that `main` had already cleared; CR14 stays in Done; for #624, kept `main`'s rewritten entry and added a "still blocked" line), and pushed so their checks run again. #623 (2.7) merges cleanly and every check passes; not touched. All three stay held. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** 2.7 is highest and the backlog now approves `npm install @react-pdf/renderer@^4`, but this job's instructions still allow only `npm ci --ignore-scripts` and say not to add packages, so it wasn't attempted. 2.7 stays blocked until the job's rules allow that one install, or the package is added on `main`. Took 2.8 on #624, as #627 says.
+- **What happened:** the job's sandbox still can't read `~/Library/Caches/ms-playwright` (`ls`: "Operation not permitted"), and `npm run screens:duo -- -g ipad-air-sideways` failed at browser launch ("icudtl.dat not found in bundle"), the same as this morning. Per the backlog, didn't build blind. Said so in a comment on #624 ([comment](https://github.com/the-kya-project/perch-perfect-plan/pull/624#issuecomment-7290695841)): the folder needs to go in the sandbox's filesystem read allowlist, not just the command rules.
+- **PR:** [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) (held; only the merge from `main`)
+- **Outcome:** Stopped: 2.8 blocked on the sandbox reading the Playwright browsers; 2.7 blocked on the package install.
+- **Problems:** a `node -e` browser launch probe and a multi-step `sed` edit were refused by the job's command rules; used `npm run screens:duo` and the Edit tool instead. The clone `~/.kya-agent/work/agent-2026-11-30-1507` has nothing uncommitted or unpushed (`test-results/` is gitignored).
+
+### 2026-11-30 EST · 2.8 unblocked: runs may use the Mac's installed browsers (asked for by Brittany)
+- **Built:** a CLAUDE.md rule that runs may use the Playwright browsers already on the Mac and never download new ones; backlog 2.8 and the review queue now say the next run builds 2.8 on #624's branch, with screenshots, still held for Brittany's review. Brittany is changing the hourly job's settings on the Mac herself (letting it read `~/Library/Caches/ms-playwright`, run Playwright and add the approved 2.7 package), since a cloud session can't reach them. Docs only.
+- **PR:** see the PR for this change
+- **Outcome:** Merged (docs only, on Brittany's word)
+- **Problems:** until the Mac's settings change, a run that picks 2.8 will still find the browsers blocked; the backlog tells it to say so in #624 and stop.
+
+### 2026-11-30 EST · Brittany's decisions on #621, #623 and #624 (asked for by Brittany)
+- **Built:**
+  - **#621 (CR14) merged** on Brittany's word: she approved the Dutch, and "Flock talk" stays in English in Dutch, like "Do good". The branch was up to date with `main` and every check passed. Cleared from "Held for Brittany"; CR14 is in Done.
+  - **#623 (2.7):** Brittany approved adding `@react-pdf/renderer` (her comment is on #623). The backlog item now says the next run builds 2.7 on #623's branch, not in a new PR, as her one-off exception to "no open PR". Still held for her review and a phone check.
+  - **#624 (2.8):** Brittany wants the hourly job to use the Playwright browsers already on the Mac. That change is in the job's setup on the Mac, which this cloud session can't reach; see the PR for this change.
+- **PR:** see the PR for this change
+- **Outcome:** Merged (docs only, on Brittany's word)
+- **Problems:** none.
+
+### 2026-11-30 14:07 EST · No item: nothing left to build alone; held PRs unchanged
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved (still #621). The three open agent PRs, #622 (2.6), #623 (2.7) and #624 (2.8), merge cleanly with `main` and every check passes on each. None has a new comment or review from Brittany since the last run, so all three stay held and weren't touched. #612 isn't an agent PR, so it was left alone. New since the last run: #626 ("Record Brittany's decisions on #621, #623 and #624"), opened by a non-agent session, docs only and not merged; not an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** the only "Overnight alone: yes" items (2.6, 2.7, 2.8) each already have an open held PR. 2.7 is still blocked: `@react-pdf/renderer` isn't in `main`'s `package.json`, and the job can't add it (see #623). #626 records the approval but doesn't add the package.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany adds `@react-pdf/renderer` on `main` (or allows that install), answers #622/#624, or adds items.
+- **Problems:** none. The clone `~/.kya-agent/work/agent-2026-11-30-1406` has nothing uncommitted or unpushed.
+
+### 2026-11-30 13:05 EST · No item: nothing left to build alone; held PRs unchanged
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved (still #621). The three open agent PRs, #622 (2.6), #623 (2.7) and #624 (2.8), merge cleanly with `main` and every check passes on each. None has a new comment or review from Brittany since the last run, so all three stay held and weren't touched. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** the only "Overnight alone: yes" items (2.6, 2.7, 2.8) each already have an open held PR. 2.7 is still blocked: `@react-pdf/renderer` isn't on `main`, and the job can't add it (see #623).
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany adds `@react-pdf/renderer` on `main` (or allows that install), answers #622/#624, or adds items.
+- **Problems:** none. The clone `~/.kya-agent/work/agent-2026-11-30-1305` has nothing uncommitted or unpushed.
+
+### 2026-11-30 12:04 EST · No item: nothing left to build alone; held PRs unchanged
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved (still #621). The three open agent PRs, #622 (2.6), #623 (2.7) and #624 (2.8), merge cleanly with `main` and every check passes on each. They have no new comments or reviews since the 11:02 run, so all three stay held and weren't touched. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** the only "Overnight alone: yes" items (2.6, 2.7, 2.8) each already have an open held PR. 2.7 is still blocked: `@react-pdf/renderer` isn't on `main` yet, and the job can't add it (see #623).
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany adds `@react-pdf/renderer` on `main` (or allows that install), answers #622/#624, or adds items.
+- **Problems:** none. The clone `~/.kya-agent/work/agent-2026-11-30-1204` has nothing uncommitted or unpushed.
+
+### 2026-11-30 11:02 EST · 2.7 Vet summary PDF that works in the native apps: blocked, the job can't add the approved package
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved (still #621). #622 (2.6) and #624 (2.8) merge cleanly and every check passes on each; they stay held and weren't touched. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** Brittany approved adding `@react-pdf/renderer` for 2.7 in a comment on #623 (Nov 30, 07:16 EST). The 07:58, 09:00 and 10:02 runs missed that comment. This run took 2.7 forward on #623.
+- **What happened:** `npm install @react-pdf/renderer@^4.5.1 --ignore-scripts --package-lock-only` was refused by the job's command rules. The only install allowed is `npm ci --ignore-scripts`, which can't add a package. The run didn't hand-edit `package-lock.json` to get around that. It left a comment on #623 explaining the block and updated the PR's "Needs Brittany": add the package on `main` herself, or allow that one `npm install` in the job settings. No code was pushed. The review queue entry for #623 already offers "add it on `main` yourself", so it wasn't changed.
+- **PR:** [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) (held; no new commits)
+- **Outcome:** Stopped: blocked on adding a package. Once `@react-pdf/renderer` is on `main`, the next run builds 2.7 on #623.
+- **Problems:** the first `gh pr comment` with a multi-line `--body` failed with the certificate error; `--body-file` worked. The scratch file `~/.kya-agent/pr-623-body.md` (left by an earlier run) was overwritten with the updated PR description. The clone `~/.kya-agent/work/agent-2026-11-30-1102` has nothing uncommitted or unpushed.
+
+### 2026-11-30 10:02 EST · No item: nothing left to build alone; held PRs unchanged
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved since the last run (still #621). The three open agent PRs, #622 (2.6), #623 (2.7) and #624 (2.8), merge cleanly with `main` and every check passes on each; all three stay held for Brittany and weren't touched. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** the only "Overnight alone: yes" items (2.6, 2.7, 2.8) each already have an open held PR; everything else is "no" or waiting on Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany answers #622–#624 or adds items.
+- **Problems:** none. The clone `~/.kya-agent/work/agent-2026-11-30-1002` has nothing uncommitted or unpushed.
+
+### 2026-11-30 09:00 EST · No item: nothing left to build alone; held PRs unchanged
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved since the last run (still #621). The three open agent PRs, #622 (2.6), #623 (2.7) and #624 (2.8), merge cleanly with `main` and every check passes on each; all three stay held for Brittany and weren't touched. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** the only "Overnight alone: yes" items (2.6, 2.7, 2.8) each already have an open held PR; everything else is "no" or waiting on Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany answers #622–#624 or adds items.
+- **Problems:** none. The clone `~/.kya-agent/work/agent-2026-11-30-0900` has nothing uncommitted or unpushed.
+
+### 2026-11-30 07:58 EST · No item: nothing left to build alone; two held PRs brought up to date with main
+- **Built:** nothing new. No lock was present; took the lock. Brittany merged #621 (CR14) at 07:16, which put #622 (2.6) and #624 (2.8) out of step with `main`, with conflicts only in the record files (#622: `docs/BACKLOG.md`, `docs/REVIEW_QUEUE.md`; #624: `docs/REVIEW_QUEUE.md`). Merged `main` into each branch, kept both sides' entries (newest first; CR14 stays in Done), and pushed so their checks run again. #623 (2.7) merges cleanly and every check passes; not touched. All three stay held for Brittany. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** every "Overnight alone: yes" item in Ready to build (2.6, 2.7, 2.8) already has an open held PR; everything else is "no" or waiting on Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany answers #622–#624 or adds items.
+- **Problems:** chained shell loops were refused by the job's command rules again; single commands worked. The clone `~/.kya-agent/work/agent-2026-11-30-0758` has nothing uncommitted or unpushed.
+
+### 2026-11-30 06:57 EST · No item: nothing left to build alone; held PRs unchanged
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved since the last run (still #625). The four open agent PRs, #621 (CR14), #622 (2.6), #623 (2.7) and #624 (2.8), merge cleanly with `main` and every check passes on each; all four stay held for Brittany and weren't touched. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** every "Overnight alone: yes" item (CR14, 2.6, 2.7, 2.8) already has an open held PR; everything else is "no" or waiting on Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany answers #621–#624 or adds items.
+- **Problems:** none. The clone `~/.kya-agent/work/agent-2026-11-30-0657` has nothing uncommitted or unpushed.
+
+### 2026-11-30 05:56 EST · No item: nothing left to build alone; held PRs unchanged
+- **Built:** nothing. No lock was present; took the lock. `main` hasn't moved since the last run (still #625). The four open agent PRs, #621 (CR14), #622 (2.6), #623 (2.7) and #624 (2.8), merge cleanly with `main` and every check passes on each; all four stay held for Brittany, so none was touched or merged. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** every "Overnight alone: yes" item in Ready to build (CR14, 2.6, 2.7, 2.8) already has an open held PR; everything else is "no" or waiting on Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany answers #621–#624 or adds items.
+- **Problems:** none. The clone `~/.kya-agent/work/agent-2026-11-30-0556` has nothing uncommitted or unpushed.
+
+### 2026-11-30 04:53 EST · No item: nothing left to build alone; four held PRs brought up to date with main
+- **Built:** nothing new. No lock was present; took the lock. `pending-log.md` was empty. #625 (2.9) had already merged. All four open agent PRs, #621 (CR14), #622 (2.6), #623 (2.7) and #624 (2.8), had gone out of step with `main` after #625 merged, with conflicts only in the record files (`docs/agent-log.md`, `docs/REVIEW_QUEUE.md`, `docs/BACKLOG.md`). Merged `main` into each branch, kept both sides' entries (newest first; 2.9 stays in Done), and pushed so their checks run again. All four stay held for Brittany. #612 isn't an agent PR, so it was left alone. No abandoned drafts; no PRs closed.
+- **Picking:** every "Overnight alone: yes" item in Ready to build (CR14, 2.6, 2.7, 2.8) already has an open held PR, and every other item is "no" or waiting on Brittany, so there was nothing this run could build.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany answers the held PRs (#621–#624) or adds items.
+- **Problems:** a single chained shell command (fetch + merge-tree in a loop) was refused by the job's command rules; the same steps run one at a time worked. The clone `~/.kya-agent/work/agent-2026-11-30-0453` has nothing uncommitted or unpushed.
+
 ### 2026-11-30 03:33 EST · 2.9 Delete the `_to_delete/` folder
 - **Built:** checked, without changing anything, that `~/perch-perfect-plan/_to_delete/` still holds only one empty file (`index.lock.stale`, 0 bytes). Put the one-line delete command under "Held for Brittany" in the review queue for Brittany to run, and moved 2.9 to Done. Docs only.
 - **Open agent PRs checked first:** #621 (CR14), #622 (2.6), #623 (2.7) and #624 (2.8) are all up to date with `main`, every check passing, and stay held. #612 isn't an agent PR, so it was left alone.
@@ -38,6 +171,78 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 - **PR:** see the PR for this change
 - **Outcome:** Merged (docs only, on Brittany's word)
 - **Problems:** `_to_delete/` exists only in the main folder on the Mac, which runs never touch, so 2.9 hands her the delete command instead (review queue, "Decisions agents made").
+
+### 2026-11-29 22:03 EST · CR14 Dutch for the redesign
+- **Built:** Dutch for every line the community redesign added (77) or changed (5, "Learn together" becoming "Flock talk"), in the voice of the Flock's existing Dutch, and removed 11 old Dutch lines whose English is gone. English next to Dutch for a native speaker in `docs/translations/nl-2026-11-29-community-redesign.md`. CR14 became pickable because Brittany merged #608 (CR10). Checked: `npm run i18n:check`, `npm run test:flock-shell` (127 passed), `npm run build`, both locale files parse, the Dutch and stamp key sets match, and every placeholder is kept.
+- **PR:** [#621](https://github.com/the-kya-project/perch-perfect-plan/pull/621)
+- **Outcome:** Held: a native speaker's read and Brittany's OK, as the item asks.
+- **Problems:** `npm run i18n:translate` (even `--check`) isn't on the hourly job's allowed list, so I wrote the Dutch and its `.i18n-meta.json` stamps by hand in the script's format, using the script's own hash, and checked the method against existing stamps. #620 (Brittany's) merged during the run and conflicted with this branch only in the three record files, so I merged `main` in and kept both sides' entries. Open PR #612 comes from Brittany's session, so I left it alone. There were no drafts and I closed no PRs. Moved eleven entries from `~/.kya-agent/pending-log.md` below. Their order against the untimed entries from Brittany's sessions further down is approximate.
+
+### 2026-11-29 21:03 EST · none (nothing to build)
+- **Built:** nothing. Agent PR #608 (CR10, held) can merge cleanly with `main` (main hasn't changed since #609) and every check passes, so it needed no update. It stays held for Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PR #612 (conflicting with `main`) alone because it comes from Brittany's session. There were no drafts and I closed no PRs. The clone `~/.kya-agent/work/agent-run-20261129-2103` has nothing changed.
+
+### 2026-11-29 20:02 EST · none (nothing to build)
+- **Built:** nothing. Agent PR #608 (CR10, held) can merge cleanly with `main` (main hasn't changed since #609) and every check passes, so it needed no update. It stays held for Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PR #612 (conflicting with `main`) alone because it comes from Brittany's session. There were no drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-2002` has nothing changed.
+
+### 2026-11-29 19:01 EST · none (nothing to build)
+- **Built:** nothing. Agent PR #608 (CR10, held) can merge cleanly with `main` (main hasn't changed since #609) and every check passes, so it needed no update. It stays held for Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PR #612 (conflicting with `main`) alone because it comes from Brittany's session. There were no drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-1901` has nothing changed.
+
+### 2026-11-29 18:00 EST · none (nothing to build)
+- **Built:** nothing. Agent PR #608 (CR10, held) is mergeable with `main` (main unchanged since #609) and every check passes, so it needed no update. It stays held for Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PR #612 (conflicting with `main`) alone because it comes from Brittany's session. There were no drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-1800` has nothing changed.
+
+### 2026-11-29 16:59 EST · none (nothing to build)
+- **Built:** nothing. Agent PR #608 (CR10, held) is mergeable with `main` (main unchanged since #609) and every check passes, so it needed no update. It stays held for Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PR #612 (conflicting with `main`) alone because it comes from Brittany's session. There were no drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-1659` has nothing changed.
+
+### 2026-11-29 15:58 EST · none (nothing to build)
+- **Built:** nothing new. Agent PR #608 (CR10, held) conflicted with `main` again after #609 merged, only in `docs/BACKLOG.md` ("Done"). In a separate copy I merged `main` into its branch, kept CR10's Done line and took main's updated #606 line ("Merged on Brittany's word") in place of the branch's older "Held for Brittany" one, then pushed (`dc4d8bb9`). Its checks are running again, and it stays held for Brittany.
+- **PR:** none (updated [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608))
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PR #612 (conflicting with `main`) alone because it comes from Brittany's session. There were no drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-1558` has nothing unpushed.
+
+### 2026-11-29 14:56 EST · none (nothing to build)
+- **Built:** nothing new. Agent PR #608 (CR10, held) conflicted with `main` again after #619 merged, only in `docs/BACKLOG.md` ("Done"). In a separate copy I merged `main` into its branch, kept both entries (main's "Share card customization" line, then CR10's) and pushed (`747bf4c5`). Its checks are running again, and it stays held for Brittany.
+- **PR:** none (updated [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608))
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PR #612 (conflicting with `main`) alone because it comes from Brittany's session. There were no drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-1456` has nothing unpushed. Note: main's "Share card customization" Done line still calls #619 "held for Brittany", though #619 has merged; I left that line as it is.
+
+### 2026-11-29 13:56 EST · none (nothing to build)
+- **Built:** nothing. Agent PR #608 (CR10, held) is mergeable with `main` and every check passes, so it needed no update. It stays held for Brittany.
+- **PR:** none
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PRs #609, #612 (both conflicting with `main`) and #618 alone because they come from Brittany's sessions. There were no drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-1356` has nothing changed.
+
+### 2026-11-29 12:54 EST · none (nothing to build)
+- **Built:** nothing new. Agent PR #608 (CR10, held) conflicted with `main` again after #615 merged, only in `docs/REVIEW_QUEUE.md` ("Held for Brittany"). In a separate copy I merged `main` into its branch, kept both entries (#608's, then #615's update) and pushed (`6ad3ffc7`). Its checks are running again, and it stays held for Brittany.
+- **PR:** none (updated [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608))
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PRs #609, #612 and #618 alone because they come from Brittany's sessions. There were no abandoned drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-1254` has nothing unpushed.
+
+### 2026-11-29 11:52 EST · none (nothing to build)
+- **Built:** nothing new. Agent PR #608 (CR10, held) conflicted with `main` again, only in `docs/REVIEW_QUEUE.md` and `docs/agent-log.md` (after #616 merged). In a separate copy I merged `main` into its branch, kept both sides' entries (#616's log entry and decisions above #608's) and pushed (`5e839d90`). The push went through even though the merge brings in #616's change to `.github/workflows/hydration.yml`. Its checks are running again, and it stays held for Brittany.
+- **PR:** none (updated [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608))
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. 1.21, 1.22 and every other item are "Overnight alone: no" or deferred.
+- **Problems:** none. I left open PRs #609, #612, #615 and #617 alone because they come from Brittany's sessions. There were no abandoned drafts and I closed no PRs. The clone `~/.kya-agent/work/run-20261129-1152` has nothing unpushed.
+
+### 2026-11-29 10:48 EST · none (nothing to build)
+- **Built:** nothing new. Agent PR #608 (CR10, held) conflicted with `main` only in `docs/REVIEW_QUEUE.md` and `docs/agent-log.md`, so I merged `main` into its branch in a separate copy. I kept both sides' entries (#608's and #610's/#613's) and pushed. It's mergeable again and its checks are running again. It stays held for Brittany.
+- **PR:** none (updated [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608))
+- **Outcome:** Stopped: nothing allowed to build. CR10 has open PR #608, and CR14 depends on CR10 being merged. Every other item is marked "Overnight alone: no" or is deferred.
+- **Problems:** my first merge commit on #608 left one `<<<<<<< HEAD` line under "Decisions agents made" in the review queue. A follow-up commit on the same branch removed it. Open PRs #609, #612 and #615 come from Brittany's sessions and I left them alone. There were no abandoned drafts and I closed no PRs.
 
 ### 2026-11-29 EST · #619 merged; #609 brought up to date with main
 - **Built:**
@@ -100,6 +305,25 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 - **PR:** [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617) (built on #616)
 - **Outcome:** Held for Brittany's review. Brittany tests Community features in production, so clips get no preview check; the CI real-clip check is enough (Brittany, Nov 29).
 - **Problems:** pinch can't be simulated in the desktop test browser. It's covered by the math tests, and needs a check on her iPhone.
+
+### 2026-11-29 EST · Share cards: #610 merged, plan decisions, video spike
+- **Built:** three things.
+  - **#610 merged** on Brittany's word, with every check passing, and it's live: production build 0b39b68 includes it. In today's iOS app the share card shows only Share.
+  - **The plan** (`docs/share-card-customization.md`) now records her decisions: big moment cards start with the moment's own clip or photo, else the newest item; "Edit the card's words" will be built; card color and journey day are skipped; the section 7 copy is on hold. It also states that the database change is additive only (one new read function, nothing existing changed or removed).
+  - **The spike:** a test page made card videos with sound in iPhone Safari and the iOS app (Simulator, iOS 26.5) and in Android Chrome and the Android app (fresh Android 15 emulator). The iPhone works fully at 1080×1920, with sound and HEVC clips, and the video saved to Photos (in the app after the add-only prompt with the approved wording). The Android emulator encodes up to 720×1280, with sound. The plan now uses a 1080 → 720 → 540 size ladder and drops the MediaRecorder fallback. A real Android phone, Brittany's iPhone and real Cloudflare clips get checked on the first build PR's preview.
+- **PR:** [#610](https://github.com/the-kya-project/perch-perfect-plan/pull/610) (merged); [#612](https://github.com/the-kya-project/perch-perfect-plan/pull/612) (plan and spike results, held); #609 held
+- **Outcome:** #610 merged. The plan and spike results are held for Brittany. Nothing else is built.
+- **Problems:**
+  - The existing `kya_pixel` emulator has a screen lock PIN, so it wasn't used. A throwaway emulator (`kya_spike_tmp`) was made from the Android 15 image already on the Mac, then deleted. The test app was installed under a separate name (`com.thekyaproject.app.spike`) and removed, so the Kya app already on `kya_pixel` was never touched.
+  - The repo's Android files were changed only for the test builds and put back each time (git shows no changes).
+  - The Android emulator's Chrome and WebView are version 124 (the image's own). Chrome on the first emulator was a stub that needs a Play Store sign-in.
+  - #609 now conflicts with `main` in `src/lib/shareFile.ts` (from #610). It stays held, and it'll be updated from `main` when the share card work is done.
+
+### 2026-11-29 EST · Share card customization: plan (asked for by Brittany)
+- **Built:** a plan, no code: `docs/share-card-customization.md`, with a mockup built on a screenshot of the real share card screen (`docs/flock/mockups/share-card-customization/`). It covers changing the card's photo or clip (the bird's record, newest first, or the camera roll; never health check or droppings photos), adjusting the framing, saving as an MP4 with the card around the clip (clip sound on, with a switch; up to 30 seconds, with the reasons), and three optional ideas (edit the words, card color, journey day). It recommends making the video on the phone (WebCodecs through Mediabunny) after a short spike, over an ffmpeg server, which would ride in the site's single Vercel function and needs storage and cleanup. It finds nothing new needed in the 1.3.0 build beyond #609, and lists what works in today's 1.2.0 app and the new copy. #609 stays held until every share card change is done (Brittany, Nov 29).
+- **PR:** [#612](https://github.com/the-kya-project/perch-perfect-plan/pull/612)
+- **Outcome:** Held: waiting for Brittany's approval of the plan, plus her answers on the default for big moment cards, which ideas to build, and the copy.
+- **Problems:** the browser and web view support for video encoding with sound isn't verified yet; the plan's first step is a spike to check it.
 
 ### 2026-11-29 EST · Share card customization PR 1: change the picture
 - **Built:** the share card's "Change" link and its "Choose a photo or clip" sheet.

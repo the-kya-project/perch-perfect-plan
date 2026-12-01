@@ -6,6 +6,7 @@
  */
 import type { SubscriptionLike } from "./billing";
 import { handleBillingEvent, type BillingDeps, type BillingEventLike } from "./billingWebhook";
+import { resumeAndCharge } from "./billingStripeOps";
 
 export async function handleStripeBillingEvent(event: BillingEventLike) {
   const { getBillingStripe, billingPrices } = await import("./stripe.server");
@@ -32,6 +33,8 @@ export async function handleStripeBillingEvent(event: BillingEventLike) {
         p_current_period_end: row.currentPeriodEnd,
         p_cancel_at_period_end: row.cancelAtPeriodEnd,
         p_will_renew: row.willRenew,
+        p_has_payment_method: row.hasPaymentMethod,
+        p_trial_end: row.trialEnd,
       });
       if (error) throw new Error(`billing_record_stripe_subscription failed: ${error.message}`);
     },
@@ -48,30 +51,43 @@ export async function handleStripeBillingEvent(event: BillingEventLike) {
       const { error } = await db.rpc("billing_finish_event", { p_provider: "stripe", p_event_id: eventId, p_outcome: outcome });
       if (error) throw new Error(`billing_finish_event failed: ${error.message}`);
     },
-    seasonEnd: async () => {
-      const { data, error } = await db.rpc("flock_public_dates");
-      if (error) throw new Error(`flock_public_dates failed: ${error.message}`);
-      const row = Array.isArray(data) ? data[0] : data;
-      return row?.free_season_ends_at ?? null;
-    },
     setupPaymentMethod: async (id) => {
       const setup = await stripe.setupIntents.retrieve(id);
       const method = setup.payment_method;
       return typeof method === "string" ? method : method?.id ?? null;
     },
-    customerHasSubscription: async (customerId) => {
+    liveSubscriptions: async (customerId) => {
       const subs = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 100 });
-      return subs.data.some((s) => s.status !== "canceled" && s.status !== "incomplete_expired");
+      return subs.data.filter((s) => s.status !== "canceled" && s.status !== "incomplete_expired") as unknown as SubscriptionLike[];
     },
-    createSubscription: async ({ customerId, priceId, paymentMethodId, trialEnd, userId, plan, idempotencyKey }) =>
-      (await stripe.subscriptions.create({
-        customer: customerId,
-        items: [{ price: priceId }],
-        default_payment_method: paymentMethodId,
-        off_session: true,
-        ...(trialEnd ? { trial_end: trialEnd } : {}),
-        metadata: { kind: "flock_billing", user_id: userId, plan },
-      }, { idempotencyKey })) as unknown as SubscriptionLike,
+    setCard: async (customerId, subscriptionId, paymentMethodId) => {
+      await stripe.customers.update(customerId, { invoice_settings: { default_payment_method: paymentMethodId } });
+      await stripe.subscriptions.update(subscriptionId, { default_payment_method: paymentMethodId });
+    },
+    // Resumes the paused subscription and pays its first invoice now.
+    resume: async (id) => (await resumeAndCharge(stripe, id)) as unknown as SubscriptionLike,
+    alertFoundingFailure: async ({ invoiceId, userId, subscriptionId }) => {
+      const { error: insErr } = await db.from("billing_founding_alerts")
+        .upsert({ invoice_id: invoiceId, user_id: userId, subscription_id: subscriptionId }, { onConflict: "invoice_id", ignoreDuplicates: true });
+      if (insErr) throw new Error(`billing_founding_alerts insert failed: ${insErr.message}`);
+      const { data: row, error: readErr } = await db.from("billing_founding_alerts").select("emailed_at").eq("invoice_id", invoiceId).maybeSingle();
+      if (readErr) throw new Error(`billing_founding_alerts read failed: ${readErr.message}`);
+      if (row?.emailed_at) return;
+      const { data: who } = await (supabaseAdmin as any).auth.admin.getUserById(userId);
+      const { buildFoundingFailureEmail, foundingAlertTo } = await import("./billingEmails");
+      const { ALERT_SENDER_NAME } = await import("./saveErrorAlerts");
+      const { sendTransactionalEmail } = await import("./brevoEmail.server");
+      const mail = buildFoundingFailureEmail({ invoiceId, subscriptionId, memberEmail: who?.user?.email ?? null });
+      const sent = await sendTransactionalEmail({ to: foundingAlertTo(process.env), subject: mail.subject, htmlContent: mail.html, textContent: mail.text, senderName: ALERT_SENDER_NAME, tag: "founding_payment_failed" });
+      if (sent.ok) {
+        await db.from("billing_founding_alerts").update({ emailed_at: new Date().toISOString() }).eq("invoice_id", invoiceId);
+      } else if (!sent.skipped) {
+        // Stripe retries the event, and this sends again until it goes.
+        throw new Error(`founding payment alert not sent: ${sent.error ?? sent.status}`);
+      } else {
+        console.warn("[billing] founding payment alert skipped", sent.skipped);
+      }
+    },
   };
   return handleBillingEvent(event, deps);
 }
