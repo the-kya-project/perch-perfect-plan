@@ -855,7 +855,7 @@ async function mockJourneys(context: BrowserContext, opts: JourneyMockOpts, bird
 }
 
 // Community code chunks (FlockHealthDuo is the care app's, not Community's).
-const FLOCK_CHUNK = /\/assets\/(?!FlockHealthDuo)(Flock\w+|SpacesSheet|SideMenu|CommentThread|ReportSheet|IdeaParts|EventParts|PodParts|admin\.(?:review|ideas|library|pods)|Library(?:Parts|Filters)|AdminOnly|Post(?:Compose|Feed|Parts)|Journey\w+|[jJ]ourney\w*(\.[\w$-]+)*|flock\w*(\.[\w$-]+)*)-[\w-]+\.js/;
+const FLOCK_CHUNK = /\/assets\/(?!FlockHealthDuo)(Flock\w+|SpacesSheet|SideMenu|CommentThread|ReportSheet|IdeaParts|EventParts|PodParts|admin\.(?:review|ideas|library|pods)|Library(?:Parts|Filters|Desktop)|AdminOnly|Post(?:Compose|Feed|Parts)|Journey\w+|[jJ]ourney\w*(\.[\w$-]+)*|flock\w*(\.[\w$-]+)*)-[\w-]+\.js/;
 
 const tabs = (page: Page) => page.locator("nav[aria-label='Community']:visible [data-flock-tab]");
 
@@ -4849,6 +4849,117 @@ test.describe("the library (admin, phone)", () => {
     await expect(page.getByTestId("editor-notice")).toHaveText("Published. Members can find it in the Library.");
     expect(lib.writes.at(-1)!.body).toMatchObject({ status: "published", external_url: "https://youtube.com/watch?v=abc" });
     await context.close();
+  });
+});
+
+// The Library on desktop (backlog CD7, mockup Library.dc.html): the search in
+// the header band beside the title, a checkbox filter panel on the left that
+// applies as you go (the same URL and flock_library_search_many as the phone's
+// sheet), the chosen filters as removable tags, and the grid three across at
+// 1280px and wider, two across below; the Duo keeps the phone page.
+test.describe("the library (admin, desktop)", () => {
+  test("1440px: header search, the filter panel, tags and a three-across grid", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true, size: "desktop-wide" });
+    const lib = await mockLibrary(context, LIBRARY_ROWS());
+    await page.goto("/flock/library");
+    const results = page.getByTestId("library-results");
+    await expect(results.locator("[data-resource]")).toHaveCount(3);
+
+    // The search sits in the header band, at the right, level with the title.
+    const header = page.locator("header").first();
+    const search = header.getByRole("searchbox", { name: "Search the library" });
+    await expect(search).toBeVisible();
+    await expect(page.getByRole("searchbox", { name: "Search the library" })).toHaveCount(1);
+    const [title, box] = [await header.getByRole("heading", { level: 1, name: "Library" }).boundingBox(), await header.getByTestId("library-desk-search").boundingBox()];
+    expect(box!.x).toBeGreaterThan(title!.x + 300);
+    expect(box!.y).toBeLessThan(title!.y + title!.height);
+    expect(box!.y + box!.height).toBeGreaterThan(title!.y);
+    // No Filters button, sort line or sheet: the panel instead, left of the grid.
+    await expect(page.getByTestId("library-filters-button")).toHaveCount(0);
+    await expect(page.getByTestId("library-sort-line")).toHaveCount(0);
+    const panel = page.getByTestId("library-filter-panel");
+    await expect(panel).toBeVisible();
+    const [p, r] = [await panel.boundingBox(), await results.boundingBox()];
+    expect(p!.width).toBeCloseTo(220, 0);
+    expect(r!.x).toBeGreaterThan(p!.x + p!.width);
+    await expect(panel.getByTestId("panel-types").locator("label")).toHaveText(["Guides", "Checklists", "Videos", "Links"]);
+    await expect(panel.getByTestId("panel-subjects").locator("label")).toHaveText(["Foraging", "Diet", "Training", "Hormones", "Conservation"]);
+    await expect(panel.getByTestId("panel-sort").locator("option")).toHaveText(["Newest first", "Oldest first", "A to Z"]);
+    await expect(panel.getByTestId("library-panel-clear")).toHaveCount(0);
+    await expect(page.getByTestId("manage-library")).toBeVisible();
+
+    // Three across, the content 1000px wide (the mockup).
+    const tiles = results.locator("> li");
+    const boxes = await Promise.all([0, 1, 2].map((i) => tiles.nth(i).boundingBox()));
+    expect(Math.abs(boxes[0]!.y - boxes[2]!.y)).toBeLessThan(2);
+    expect(boxes[2]!.x + boxes[2]!.width - p!.x).toBeCloseTo(1000, -1);
+    // Cards lift on hover.
+    await tiles.first().locator("a").hover();
+    await expect(tiles.first().locator("a")).toHaveCSS("box-shadow", /rgba\(26, 61, 46, 0\.1\)/);
+
+    // A checkbox applies at once: the URL, the search and a tag.
+    await panel.getByRole("checkbox", { name: "Videos" }).check();
+    await expect(page).toHaveURL(/type=videos/);
+    await expect(results.locator("[data-resource]")).toHaveCount(1);
+    expect(lib.searches.at(-1)).toMatchObject({ fn: "flock_library_search_many", p_types: ["video"], p_topics: null });
+    await panel.getByRole("checkbox", { name: "Checklists" }).check();
+    await panel.getByRole("checkbox", { name: "Hormones" }).check();
+    await expect(page).toHaveURL(/subject=hormones/);
+    expect(lib.searches.at(-1)).toMatchObject({ p_types: ["video", "checklist"], p_topics: ["hormones"] });
+    const active = page.getByTestId("library-active-filters");
+    await expect(active.locator("[data-chip]")).toHaveText(["Videos", "Checklists", "Hormones"]);
+    // The panel has the only Clear all.
+    await expect(page.getByTestId("library-clear-filters")).toHaveCount(0);
+    // Removing a tag unchecks its box.
+    await active.getByRole("button", { name: "Remove Videos" }).click();
+    await expect(panel.getByRole("checkbox", { name: "Videos" })).not.toBeChecked();
+    await expect(page).not.toHaveURL(/videos/);
+    // Sort.
+    await panel.getByTestId("panel-sort").selectOption("az");
+    await expect(page).toHaveURL(/sort=az/);
+    expect(lib.searches.at(-1)).toMatchObject({ p_sort: "az" });
+    // Clear all resets types, subjects and sort.
+    await panel.getByTestId("library-panel-clear").click();
+    await expect(page).not.toHaveURL(/type=|subject=|sort=/);
+    await expect(active).toHaveCount(0);
+    await expect(results.locator("[data-resource]")).toHaveCount(3);
+
+    // A link with filters opens with its boxes checked; the header search reaches the URL.
+    await page.goto("/flock/library?type=guides&subject=foraging,diet&sort=oldest");
+    await expect(panel.getByRole("checkbox", { name: "Guides" })).toBeChecked();
+    await expect(panel.getByRole("checkbox", { name: "Diet" })).toBeChecked();
+    await expect(panel.getByRole("checkbox", { name: "Videos" })).not.toBeChecked();
+    await expect(panel.getByTestId("panel-sort")).toHaveValue("oldest");
+    await page.goto("/flock/library");
+    await search.fill("caique");
+    await expect(page).toHaveURL(/q=caique/);
+    await expect(results.locator("[data-resource]")).toHaveCount(1);
+    await expect(results).toContainText("Foraging for beginners");
+    await context.close();
+  });
+
+  test("1024px: the panel and two across; the Duo keeps the phone page", async ({ browser, baseURL }) => {
+    let o = await open(browser, baseURL!, { admin: true, size: "desktop-narrow" });
+    await mockLibrary(o.context, LIBRARY_ROWS());
+    await o.page.goto("/flock/library");
+    const tiles = o.page.getByTestId("library-results").locator("> li");
+    await expect(tiles).toHaveCount(3);
+    await expect(o.page.getByTestId("library-filter-panel")).toBeVisible();
+    const boxes = await Promise.all([0, 1, 2].map((i) => tiles.nth(i).boundingBox()));
+    expect(Math.abs(boxes[0]!.y - boxes[1]!.y)).toBeLessThan(2);
+    expect(boxes[2]!.y).toBeGreaterThan(boxes[0]!.y + boxes[0]!.height - 2);
+    await expect(o.page.locator("header").first().getByRole("searchbox", { name: "Search the library" })).toBeVisible();
+    await o.context.close();
+
+    o = await open(browser, baseURL!, { admin: true, size: "duo" });
+    await mockLibrary(o.context, LIBRARY_ROWS());
+    await o.page.goto("/flock/library");
+    await expect(o.page.getByTestId("library-results").locator("> li")).toHaveCount(3);
+    await expect(o.page.getByTestId("library-filters-button")).toBeVisible();
+    await expect(o.page.getByTestId("library-sort-line")).toHaveText("Newest first");
+    await expect(o.page.getByTestId("library-filter-panel")).toHaveCount(0);
+    await expect(o.page.getByTestId("library-desk-search")).toHaveCount(0);
+    await o.context.close();
   });
 });
 
