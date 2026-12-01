@@ -4623,6 +4623,10 @@
   "flock.journeys.customLimit.title": "Eén eigen traject tegelijk",
   // Day
   "flock.journeys.dayShort": "Dag",
+  // {{bird}} is learning {{skill}}
+  "flock.journeys.desk.learning": "{{bird}} leert {{skill}}",
+  // What members are teaching their birds, and how they're doing it.
+  "flock.journeys.desk.line": "Wat leden hun vogels leren, en hoe ze dat aanpakken.",
   // Kya & Co. helps you keep track of {{name}}'s weight and progress during the switch, but it isn't a substitute for your avian vet. The tips and alerts here are general guidance, not medical advice, so please lean on your vet for decisions about {{name}}'s health and diet.
   "flock.journeys.diet.disclaimer": "Kya & Co. helpt je het gewicht en de voortgang van {{name}} bij te houden tijdens de overstap, maar is geen vervanging voor je vogeldierenarts. De tips en waarschuwingen hier zijn algemene richtlijnen, geen medisch advies. Vertrouw dus op je dierenarts voor beslissingen over de gezondheid en het dieet van {{name}}.",
   // Eclectus have specific food needs. They generally do best on plenty of fresh vegetables and fruit, and many avian vets advise caution with heavily fortified pellets and added vitamins. Please make a plan with your avian vet before changing {{name}}'s food.
