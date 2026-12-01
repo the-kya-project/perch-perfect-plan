@@ -173,7 +173,71 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
 - [ ] Have a native speaker read the Dutch.
 - [ ] Run two test checkouts during a test free season, one with a "20% off for 3 months" promotion code and one with a "once" code, to see whether Stripe counts the months from when the card is added or from the first charge (1.17, #543).
 - [x] ~~Build 1.21~~: replaced by 1.24 (rescue codes are now a Stripe trial of the partner's length with no card; gift holders get a trial at least as long as the gift).
-- [ ] Build 1.22: membership in the iPhone and Android apps (below). It ships in the same release as web billing: Apple's rule 3.1.3(b) lets the iPhone app honor web memberships only while the same plans can also be bought through Apple.
+- [ ] Build 1.22: membership in the iPhone and Android apps. **Built, held for Brittany (#638)**: Apple and Google in-app purchase through RevenueCat, switched off (`IAP_ENABLED` + `BILLING_ENABLED`) and sandbox only in code. It ships in the same release as web billing: Apple's rule 3.1.3(b) lets the iPhone app honor web memberships only while the same plans can also be bought through Apple. Before submitting the build, add the account-deletion line for store subscribers (below).
+- [ ] **Your checklist for in-app membership (1.22).** Only you can do these. Never paste a key or secret into chat: each one goes straight into the dashboard named here. Product IDs must be typed exactly as written.
+
+  **A. App Store Connect: agreements (appstoreconnect.apple.com)**
+  1. **Business** (left menu, called "Agreements, Tax, and Banking" in older layouts): check that the **Paid Apps** agreement says **Active**. If it says "New" or "Pending", open it and accept.
+  2. On the same page, check that **Bank Accounts** and **Tax Forms** (the U.S. form W-9) are filled in and approved. A new bank account takes 1–3 business days to verify.
+  3. Small Business Program: open developer.apple.com → **Account** → **Membership details** and check it says "App Store Small Business Program: Enrolled" (15% instead of 30%). If not, enroll at developer.apple.com/app-store/small-business-program (about 2 weeks).
+
+  **B. App Store Connect: the subscriptions**
+  1. **Apps** → **Kya & Co.** → left menu **Monetization** → **Subscriptions** → **Subscription Groups** → **+**. Reference name: `The Flock`. Add a group display name ("The Flock") under **App Store Localization**.
+  2. In the group, **Create** four subscriptions (Reference name / Product ID / Duration):
+     - `Flock yearly` / `kya_flock_annual` / 1 year
+     - `Flock monthly` / `kya_flock_monthly` / 1 month
+     - `Kya's Crew yearly` / `kya_crew_annual` / 1 year
+     - `Kya's Crew monthly` / `kya_crew_monthly` / 1 month
+  3. **Levels** (the group's upgrade order; level 1 is the highest): 1 Kya's Crew yearly, 2 Kya's Crew monthly, 3 Flock yearly, 4 Flock monthly.
+  4. For each subscription:
+     - **Subscription Prices** → **Add Subscription Price** → United States. Pick: Flock yearly **$300.00**, or $299.99 if $300.00 isn't in the list; Flock monthly **$30.00**, or $29.99; Crew yearly **$444.00**, or $443.99, or the nearest price below if neither is listed; Crew monthly **$45.00**, or $44.99. Let Apple set the other countries. Write down the four you picked and tell Claude, so the backlog and the review queue match.
+     - **App Store Localization**: a display name and a one-line description.
+     - **Review Information**: a screenshot of the purchase screen (from a sandbox build, step G).
+  5. **Introductory Offers** on each subscription (this is where the trial length lives, and where you change it):
+     - Offer 1: **Free**, **6 months**, all countries. Start date: opening day. End date: the day the opening season ends.
+     - Offer 2: **Free**, **2 weeks**, starting the day the opening season ends, no end date.
+     - Apple gives each person one introductory offer per subscription group, counted from the day they start. App members always get a **rolling** trial, even when the web uses one fixed end date (`billing_trial_settings`, `trial_mode = 'fixed'`).
+  6. **App Information** → **App Store Server Notifications**: paste RevenueCat's notification URL (step D4) into both **Production Server URL** and **Sandbox Server URL**, Version 2.
+  7. **Users and Access** → **Integrations** → **In-App Purchase** → **Generate In-App Purchase Key**. Name it `RevenueCat`, download the .p8 file once, and keep it for step D2. Note the **Key ID** and the **Issuer ID** shown on that page.
+  8. **Users and Access** → **Sandbox** → **Test Accounts** → **+**: make two testers, one with Country **United States** and one with **Netherlands**. Each needs an email address that isn't an Apple ID yet; a plus address works (yourname+sandbox-us@...).
+
+  **C. Google Play Console (play.google.com/console)**
+  1. **Setup** → **Payments profile**: check a payments profile is linked, with bank and tax info complete.
+  2. **Kya & Co.** → **Monetize with Play** → **Products** → **Subscriptions** → **Create subscription**, four times (Product ID / Name):
+     - `kya_flock_annual` / Flock yearly. Base plan ID `p1y`, **Auto-renewing**, billing period **1 year**, price **$300.00**.
+     - `kya_flock_monthly` / Flock monthly. Base plan ID `p1m`, **1 month**, **$30.00**.
+     - `kya_crew_annual` / Kya's Crew yearly. Base plan ID `p1y`, **1 year**, **$444.00**.
+     - `kya_crew_monthly` / Kya's Crew monthly. Base plan ID `p1m`, **1 month**, **$45.00**.
+     Google takes exact prices, so all four match. Set the other countries from the US price, then **Activate** each base plan.
+  3. On each base plan, **Add offer** twice (this is where the trial length lives):
+     - Offer ID `season`. Eligibility: **New customer acquisition**, "Never had any subscription". One phase: **Free trial, 6 months**. Activate it on opening day.
+     - Offer ID `standard`. Same eligibility, **Free trial, 14 days**.
+     While both are active the app offers the longer one, because RevenueCat picks the best free trial. **On the day the opening season ends, deactivate `season`**: Google can't schedule it the way Apple can.
+  4. **Setup** → **License testing**: add your Google account and any testers. Their purchases are free test purchases.
+  5. **Setup** → **API access**: link a Google Cloud project, create a **service account** with Play Console permissions **View financial data** and **Manage orders and subscriptions**, and download its JSON key once for step D3.
+  6. **Monetization setup** → **Real-time developer notifications**: paste the Pub/Sub topic RevenueCat shows (step D3).
+
+  **D. RevenueCat (app.revenuecat.com)**
+  1. Create a project, **Kya & Co. (sandbox)**. A separate test project keeps previews away from production, as CLAUDE.md requires. The production project comes when billing goes live.
+  2. **Project settings** → **Apps** → **+ App Store**: Bundle ID `com.thekyaproject.app`. Upload the .p8 file from B7, with its Key ID and Issuer ID.
+  3. **+ Play Store**: package name `com.thekyaproject.app`. Upload the service account JSON from C5, and turn on **Google developer notifications** (copy the topic into C6).
+  4. On the App Store app's page, copy the **Apple Server Notification URL** into B6.
+  5. **Product catalog** → **Products**: import the four App Store products and the four Play products. The Play ones appear as `kya_flock_annual:p1y` and so on.
+  6. **Product catalog** → **Entitlements**: create `flock` (attach all eight products) and `kyas_crew` (attach the four Crew products).
+  7. **Product catalog** → **Offerings** → make `default` the **current** offering, with packages: **Annual** → kya_flock_annual (both stores), **Monthly** → kya_flock_monthly, a custom package `crew_annual` → kya_crew_annual, and `crew_monthly` → kya_crew_monthly.
+  8. **Integrations** → **Webhooks** → **+ Add webhook**: URL `https://<the preview URL>/api/public/revenuecat/webhook` for sandbox testing. **Authorization header value**: a long random string you make up (for example from a password manager). Environment: **Sandbox**.
+  9. **Project settings** → **API keys**: here are the **public app-specific keys** (`appl_…` for iOS, `goog_…` for Android) and a **secret API key** (create a v1 secret key named "Kya server").
+
+  **E. Vercel (vercel.com → pet-sitter → Settings → Environment Variables)**: add these to the **Preview** scope only, for sandbox testing, from the RevenueCat sandbox project. Nothing goes in Production until billing goes live.
+  - `REVENUECAT_IOS_KEY`: the `appl_…` public key
+  - `REVENUECAT_ANDROID_KEY`: the `goog_…` public key
+  - `REVENUECAT_SECRET_KEY`: the secret API key (mark it **Sensitive**)
+  - `REVENUECAT_WEBHOOK_SECRET`: the Authorization header value from D8 (Sensitive)
+  - `IAP_ENABLED` = `true` and `BILLING_ENABLED` = `true` (Preview only)
+
+  **F. Xcode, once**: open `ios/App/App.xcodeproj` → target **App** → **Signing & Capabilities** → **+ Capability** → **In-App Purchase**, if it isn't already listed.
+
+  **G. Then tell Claude.** Claude makes a sandbox test build pointed at the preview (`KYA_CAP_SERVER_URL`), and walks you through buying, restoring, cancelling and a refund with the sandbox tester on your iPhone and an Android phone.
 
 ### 1.24 Trial-first billing: a Stripe subscription from the day you join
 Brittany's decision (Nov 30, 2026). **Merged Nov 30, 2026 (#628), switched off with `BILLING_ENABLED` and Stripe test mode only.** Replaces the "free now, bill later" model (free-season rows converted to Stripe later, the card-collection step, the founder release job) with one path.
@@ -234,6 +298,12 @@ Brittany's decisions: rescue adopters on Nov 28, 2026, gift holders and the foll
   - Her OK to merge.
 
 ### 1.22 Membership in the iPhone and Android apps (full build)
+**Built Dec 1, 2026 (#638), held for Brittany: switched off and sandbox only.** Brittany changed the direction (Dec 1, 2026), and it replaces two earlier decisions below:
+- **No web-checkout links in the apps**, US included (this replaces 1.22a's US link-out).
+- **Google Play billing on Android** (this replaces 1.22c's "no payment in the Android app").
+
+Each app sells only through its own store, via RevenueCat. The web keeps Stripe. One membership per person: store purchases write the same `entitlements` rows, and the web and app each send members who pay the other way to where they manage it. Founders, rescue codes and Stripe promo codes stay web-only. Trials are the stores' introductory offers (6 months for the opening season, 14 days after), rolling only. Code: `src/lib/storeBilling.ts`, `src/lib/storeWebhook.ts`, `src/lib/iap.ts`, `src/components/flock/StoreMembership.tsx`, `/api/public/revenuecat/webhook`, `20261201100000_store_billing.sql`. Tests: `npm run test:store-billing`, `supabase/checks/store_billing_checks.sql`. Brittany's setup checklist is under "Before billing opens".
+
 Brittany's decision (Nov 29, 2026): adding a card has to work in the apps, not only on the web (#613). Later the same day she set the direction below and approved its mockups and copy (#615). Today the card step never runs in the native apps (CLAUDE.md, "Flock billing"). That line is updated as part of this build, which also needs a new App Store and Play Store build, archived after `npx cap sync` (see CLAUDE.md, "Conventions and gotchas") and shipped early enough that most people have it before billing opens. The same rules apply as on the web: no charge without the member starting it, free months and grace counted the same, and nothing combined with a founding spot.
 
 **Direction (Brittany, Nov 29, 2026):** app members see the same billing screens she approved for the web (the 1.14a card step and checkout, and the 1.15a Kya's Crew options), not a separate paywall. Only how the screens end differs:

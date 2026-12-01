@@ -8,12 +8,13 @@ import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import {
-  BillingConfirming, BillingMembership, BillingPastDue, BillingPaused, BillingTrial, BillingWelcome,
+  BillingConfirming, BillingStoreMember, BillingMembership, BillingPastDue, BillingPaused, BillingTrial, BillingWelcome,
   CardStepAfterSeason, CardStepTrialFounder, CardStepTrialMember, TrialReminderBanner, type MembershipSub,
 } from "@/components/flock/BillingScreens";
 import { applyMembershipPromo, getBillingState, openBillingPortal, startAddCardCheckout, startMembershipTrial, startPaidCheckout } from "@/lib/billing.functions";
 import { billingDay, billingScreen, CONFIRM_WAIT_MS, cardStep, type CheckoutChoice } from "@/lib/billing";
 import { cardPrompt } from "@/lib/billingTrials";
+import { StoreMembership } from "@/components/flock/StoreMembership";
 import { pickLocale } from "@/lib/i18n/config";
 import { isNativeApp } from "@/lib/nativeApp";
 
@@ -55,6 +56,9 @@ export function BillingCardStep({ returned, page, soon }: {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  // In the iPhone and Android apps: Apple or Google in-app purchase (backlog
+  // 1.22), never Stripe. Off, it shows Membership exactly as before.
+  if (native === true) return <StoreMembership page={page} soon={soon} />;
   const step = cardStep(data, native !== false);
   // Billing off (or the native app): exactly what Membership showed before.
   if (step.kind === "hidden" || !data?.enabled) return <>{page(soon)}</>;
@@ -85,6 +89,7 @@ export function BillingCardStep({ returned, page, soon }: {
   };
 
   const screen = billingScreen(step, returned);
+  if (step.kind === "store") return <BillingStoreMember source={step.source} />;
   if (screen === "confirming") return <BillingConfirming slow={slow} />;
   if (step.kind === "start") {
     const shared = { prices: data.prices, busy, failed };

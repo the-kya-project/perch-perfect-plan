@@ -63,7 +63,8 @@ export function membershipSummary(rows: EntitlementRow[], isAdmin: boolean, now:
   const live = rows.filter((e) => !(e.status === "canceled" && e.current_period_end && new Date(e.current_period_end).getTime() <= t));
   // Trial-first billing (Nov 30, 2026): a Stripe subscription says where the
   // member stands, from its status.
-  const stripe = live.find((e) => e.source === "stripe" && e.status !== "canceled");
+  // Apple and Google memberships (backlog 1.22) read the same way as Stripe's.
+  const stripe = live.find((e) => (e.source === "stripe" || e.source === "apple" || e.source === "google") && e.status !== "canceled");
   if (stripe) {
     const title = stripe.plan === "founding" ? "Founding member" : stripe.plan === "crew_monthly" || stripe.plan === "crew_annual" ? "Kya's Crew" : "Flock member";
     if (stripe.status === "paused") return { title, line: "Paused · add a card to pick up where you left off" };
