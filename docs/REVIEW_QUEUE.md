@@ -1715,6 +1715,13 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#633](https://github.com/the-kya-project/perch-perfect-plan/pull/633) · CD1 Groundwork for the Community on desktop
+- **Brittany, Nov 30, 2026 (on #633): touch-screen laptops get the desktop design** ("Give desktop design"). A desktop window is now `(min-width: 1024px) and (hover: hover) and (pointer: fine)` (1280px for the sidebar), with no touch check. iPads (with or without a trackpad) stay out because the rule also needs `-webkit-touch-callout` to be unsupported, which only iOS and iPadOS WebKit support (every iPad browser; not desktop Safari on a Mac): `@supports not (-webkit-touch-callout: none)` in CSS, `CSS.supports` in `useDesktopLayout()`. The native apps stay out too (`html.native-app` in CSS, `isNativeApp()` in code), so an Android tablet app with a trackpad keeps today's layout. **Known gap, accepted by Brittany:** an Android tablet in a *browser*, with a trackpad, gets the desktop layout.
+- **Decision:** I couldn't check desktop Safari on a Mac directly (the job's sandbox can't start browsers). `-webkit-touch-callout` is documented as iOS-only and is the usual way to target iOS in CSS; the e2e Community check asserts the desktop rule matches at 1440 and 1024 in its WebKit and Chromium runs, which would catch an engine that supports it on desktop.
+- **Decision:** the rule is the same media query, `@supports` test and native-shell exclusion in CSS (`desk:` and `desk-wide:` in `src/styles.css`) and in `useDesktopLayout()`, character for character (a unit test checks).
+- **Decision:** `useAppSurface` gained `phoneWeb` ("a phone or tablet browser, installed or not"), which is exactly what `mobile-web` meant before. The two callers that checked `mobile-web` (the Home checklist's reminders step, Account's "Get the app") now check `phoneWeb`, so someone who added the web app to their iPhone's home screen still sees the store link, and an installed desktop web app still gets the desktop row.
+- **Decision:** the new test script isn't in the iPhone hydration workflow (runs can't push workflow changes); `scripts/duo.test.ts`, which the workflow already runs, runs it at the end. Add `npm run test:desktop-layout` to `.github/workflows/hydration.yml` if you'd rather it had its own line.
+
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish
 - **Decision:** held 2.8 before changing any code instead of building it blind. Its done means asks for before and after screenshots at both iPad sizes, and the layout calls (how wide the weight card gets, what fills the space beside the Home list, how big the text gets) need someone to see the result. Holding the PR open keeps later runs from picking 2.8 again and hitting the same wall; they go on to 2.9.
 
@@ -2633,6 +2640,9 @@ Format:
 ### <PR link> · <item ID> <item title>
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
+
+### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) and [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · checks to run again after #632
+- **Needs:** fresh checks. The 17:19 run merged `main` (#628) into both branches (record-file conflicts only). #624's Free-user regression then failed at sign-in, in the window when #628 had broken that check for every PR; #632 fixed it on `main` minutes later. #622's GitHub checks didn't start at all on that push (only Vercel ran). Runs leave a branch with a failing check as it is, so neither was touched again. Merging `main` into each (no conflicts) would run them again with #632's fix. Both stay held for your review as before.
 
 ### [#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628) · Trial-first billing (replaces "free now, bill later")
 - **Needs:** your review and your word to merge (billing, so I didn't merge it). The migration changes existing objects (the entitlements status check, `join_flock`, rescue approval, the founding claim trigger) and deletes the one undated founding row in production, so merging is a production schema change. Before you merge: read the draft copy above ("Copy that merged" will move once you approve), look over the Apple note under "Decisions agents made". The Crew switch, the Stripe trial email and the founder rule are decided (Nov 30). Then the test-mode walkthrough results on the PR.

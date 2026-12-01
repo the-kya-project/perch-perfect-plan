@@ -14,7 +14,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { CHECKOUT_CHOICES, billingDay, billingEnabled, checkoutDesign, checkoutNote, liveSubscription, promotionCodesAllowed, subscriptionRow, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
-import { DEFAULT_TRIAL_SETTINGS, foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSubscriptionParams, type TrialSettings } from "./billingTrials";
+import { DEFAULT_TRIAL_SETTINGS, foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, type TrialSettings } from "./billingTrials";
+import type { TrialResult } from "./billingStart";
 
 type Ctx = { supabase: any; userId: string; claims: { email?: string } };
 
@@ -192,9 +193,7 @@ async function recordRow(userId: string, sub: SubscriptionLike) {
   if (error) throw new Error(`billing_record_stripe_subscription failed: ${error.message}`);
 }
 
-export type TrialResult =
-  | { ok: true; status: "trialing"; trialEnd: string; plan: PaidPlan; promoApplied: boolean }
-  | { ok: false; reason: "off" | "on_file" | "trial_used" | "unavailable" | "bad_promo" | "error" };
+export type { TrialResult } from "./billingStart";
 
 /**
  * Joining: a Stripe customer and a subscription right away, trialing, no
@@ -202,7 +201,9 @@ export type TrialResult =
  * trialEndFor); a trial that ends with no card pauses. One trial per account:
  * someone who has had a Flock subscription before starts a paid one instead
  * (startPaidCheckout). A promotion code applies to regular Flock and Kya's
- * Crew plans only, and starts with paid billing.
+ * Crew plans only, and starts with paid billing. The logic is
+ * runMembershipTrial (billingStart.ts), pinned by npm run test:billing; this
+ * wires the real Stripe and database calls.
  */
 export const startMembershipTrial = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -210,47 +211,34 @@ export const startMembershipTrial = createServerFn({ method: "POST" })
     z.object({ choice: z.enum(CHECKOUT_CHOICES).default("monthly"), promo: z.string().max(60).optional() }).parse(d))
   .handler(async ({ data, context }): Promise<TrialResult> => {
     const ctx = context as Ctx;
-    if (!(await allowed(ctx))) return { ok: false, reason: "off" };
-    try {
-      const rows = await stripeRows(ctx.userId);
-      if (liveSubscription(rows)) return { ok: false, reason: "on_file" };
-      if (rows.length > 0) return { ok: false, reason: "trial_used" };
-      const tc = await trialContext(ctx.userId);
-      const plan = trialPlan(data.choice, { foundingPriceOpen: foundingAvailable(tc.foundingOpen, tc.foundingTaken), rescue: !!tc.rescueMonths });
-      if (!plan) return { ok: false, reason: "unavailable" };
-
-      let promotionCodeId: string | null = null;
-      if (data.promo && promoAllowedFor(plan)) {
-        promotionCodeId = await findPromotionCode(data.promo);
-        if (!promotionCodeId) return { ok: false, reason: "bad_promo" };
-      }
-
-      const { getBillingStripe, billingPriceId, StripeNotConfigured } = await import("./stripe.server");
-      let price: string;
-      try { price = billingPriceId(plan); } catch (err) { if (err instanceof StripeNotConfigured) return { ok: false, reason: "unavailable" }; throw err; }
-      const customer = await customerFor(ctx.userId, ctx.claims?.email);
-      const stripe = getBillingStripe();
-      // The webhook may not have written a row yet: never a second subscription.
-      const existing = await stripe.subscriptions.list({ customer, status: "all", limit: 10 });
-      if (existing.data.some((s) => s.status !== "canceled" && s.status !== "incomplete_expired")) return { ok: false, reason: "on_file" };
-      if (existing.data.length > 0) return { ok: false, reason: "trial_used" };
-
-      // Counted from the start of the minute, so a double click sends the
-      // same request and Stripe's idempotency returns the same subscription.
-      const now = new Date(Math.floor(Date.now() / 60_000) * 60_000);
-      const { trialEnd } = trialEndFor({ plan, settings: tc.settings, now, rescueMonths: tc.rescueMonths, coveredUntil: tc.coveredUntil });
-      const params = trialSubscriptionParams({ customerId: customer, priceId: price, plan, userId: ctx.userId, trialEnd, promotionCodeId });
-      const sub = await stripe.subscriptions.create(params, { idempotencyKey: `flock-trial-${ctx.userId}-${now.getTime()}${promotionCodeId ? `-${promotionCodeId}` : ""}` });
-      await recordRow(ctx.userId, sub as unknown as SubscriptionLike);
-      if (tc.rescueRedemptionId) {
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        await (supabaseAdmin as any).rpc("billing_link_rescue_trial", { p_redemption_id: tc.rescueRedemptionId, p_subscription_id: sub.id });
-      }
-      return { ok: true, status: "trialing", trialEnd: trialEnd.toISOString(), plan, promoApplied: !!promotionCodeId };
-    } catch (err) {
-      console.error("[billing] trial failed", err instanceof Error ? err.message : err);
-      return { ok: false, reason: "error" };
-    }
+    const { runMembershipTrial } = await import("./billingStart");
+    const { billingPrices } = await import("./stripe.server");
+    const priceIds = billingPrices();
+    return runMembershipTrial(
+      {
+        allowed: () => allowed(ctx),
+        stripeRows: () => stripeRows(ctx.userId),
+        trialContext: () => trialContext(ctx.userId),
+        findPromotionCode,
+        priceId: (plan) => priceIds[plan] ?? null,
+        customerFor: () => customerFor(ctx.userId, ctx.claims?.email),
+        customerSubscriptions: async (customer) => {
+          const { getBillingStripe } = await import("./stripe.server");
+          return (await getBillingStripe().subscriptions.list({ customer, status: "all", limit: 10 })).data;
+        },
+        createSubscription: async (params, idempotencyKey) => {
+          const { getBillingStripe } = await import("./stripe.server");
+          return (await getBillingStripe().subscriptions.create(params, { idempotencyKey })) as unknown as SubscriptionLike;
+        },
+        recordRow: (sub) => recordRow(ctx.userId, sub),
+        linkRescue: async (redemptionId, subscriptionId) => {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          await (supabaseAdmin as any).rpc("billing_link_rescue_trial", { p_redemption_id: redemptionId, p_subscription_id: subscriptionId });
+        },
+        now: () => new Date(),
+      },
+      { userId: ctx.userId, choice: data.choice, promo: data.promo },
+    );
   });
 
 /**

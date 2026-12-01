@@ -156,7 +156,7 @@ Then delete the Community's own copy of the column (`DesktopColumn` in [FlockShe
 | | Native app | Installed PWA | Phone browser | Desktop browser |
 |---|---|---|---|---|
 | Layout | space rule (Duo, phone) | space rule | space rule | space rule (desktop branch) |
-| "Get the app" prompt | never | never | the existing "Open in the app" bar (iPhone). Worth adding Android → Play, and adding `/flock` to the app-link list once the Flock opens. | **new:** a small dismissible card, e.g. "Kya & Co. is best on your phone: daily checks and reminders live there", with a QR code to `/get-app` (which already shows desktops a chooser with a QR code). Show it in the sidebar or the right column, not as a bar that covers content. Remember the dismissal on the device. |
+| "Get the app" prompt | never | never | the existing "Open in the app" bar (iPhone). Worth adding Android → Play, and adding `/flock` to the app-link list once the Flock opens. | **new:** a small dismissible card ("Get the Kya & Co. app for daily care", approved Nov 30, 2026; see DESIGN_SPEC.md decision 4), with a QR code to `/get-app` (which already shows desktops a chooser with a QR code). Show it in the sidebar or the right column, not as a bar that covers content. Remember the dismissal on the device. |
 | Push | native | web push | web push / app | web push works on desktop, so keep offering it |
 | Billing card step | hidden (store rules) | shown | shown | shown |
 | "Save as PDF" / print | hidden | shown | shown | shown |

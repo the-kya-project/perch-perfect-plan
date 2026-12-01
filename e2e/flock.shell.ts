@@ -11,6 +11,8 @@
 //   follows unread notifications); the sheet's focus, Escape and Close, and
 //   its three rows (CR6: Weigh & check, Post to the community, journey update).
 //   Duo / wide: the five Community items sit in the side column, no care tabs.
+//   Desktop (1440×900 and 1024×768, a mouse): today's right-hand column, and
+//   the layout rule's desktop branch matches there and never on touch (CD1).
 //   Non-admins: every /flock URL sends them Home, and no Community code loads.
 import { test, expect, type Browser, type BrowserContext, type Page, type Route } from "@playwright/test";
 import { devices } from "@playwright/test";
@@ -21,6 +23,20 @@ import { MOCK } from "./helpers";
 
 const { defaultBrowserType: _d, ...IPHONE } = devices["iPhone 13"];
 const DUO = { viewport: { width: 951, height: 669 }, screen: { width: 951, height: 669 }, isMobile: true, hasTouch: true };
+// Desktop windows (backlog CD1): a mouse, no touch.
+const DESKTOP_WIDE = { viewport: { width: 1440, height: 900 }, screen: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 };
+const DESKTOP_NARROW = { viewport: { width: 1024, height: 768 }, screen: { width: 1024, height: 768 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 };
+const SIZES = { phone: IPHONE, duo: DUO, "desktop-wide": DESKTOP_WIDE, "desktop-narrow": DESKTOP_NARROW };
+// DESKTOP_QUERY, DESKTOP_SIDEBAR_QUERY and IOS_WEBKIT_SUPPORTS in src/lib/duo.ts.
+const MOUSE_FIRST = "(hover: hover) and (pointer: fine)";
+const DESKTOP_QUERY = `(min-width: 1024px) and ${MOUSE_FIRST}`;
+const DESKTOP_SIDEBAR_QUERY = `(min-width: 1280px) and ${MOUSE_FIRST}`;
+const IOS_WEBKIT_SUPPORTS = "(-webkit-touch-callout: none)";
+// The rule as readDesktop applies it: the query, not iOS/iPadOS WebKit, not the native shell.
+const desktopRule = (page: Page) => page.evaluate(([a, b, ios]) => {
+  const ok = !CSS.supports(ios) && !document.documentElement.classList.contains("native-app");
+  return [ok && matchMedia(a).matches, ok && matchMedia(b).matches];
+}, [DESKTOP_QUERY, DESKTOP_SIDEBAR_QUERY, IOS_WEBKIT_SUPPORTS]);
 
 const REGIONS = [
   { slug: "california", name: "California", states: ["CA"], sort_order: 1 },
@@ -480,9 +496,9 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
   return state;
 }
 
-async function open(browser: Browser, baseURL: string, opts: { admin: boolean; membersOpen?: boolean; size?: "phone" | "duo"; setupDone?: boolean; region?: string; storagePhotos?: boolean; journeys?: JourneyMockOpts }): Promise<{ context: BrowserContext; page: Page; flockChunks: string[]; state: FlockState; journeys: JourneyState }> {
+async function open(browser: Browser, baseURL: string, opts: { admin: boolean; membersOpen?: boolean; size?: keyof typeof SIZES; setupDone?: boolean; region?: string; storagePhotos?: boolean; journeys?: JourneyMockOpts }): Promise<{ context: BrowserContext; page: Page; flockChunks: string[]; state: FlockState; journeys: JourneyState }> {
   const context = await browser.newContext({
-    ...(opts.size === "duo" ? DUO : IPHONE),
+    ...SIZES[opts.size ?? "phone"],
     locale: "en-US", serviceWorkers: "block", baseURL,
   });
   const fx = duoFixture(baseURL, Date.now());
@@ -1144,6 +1160,41 @@ test("as an admin, Duo / wide: the five Community items sit in the side column",
   await expect(rail.locator("[data-coach='owner-tab-home']")).toBeVisible();
   await expect(rail.locator("[data-flock-tab]")).toHaveCount(0);
   await context.close();
+});
+
+// Desktop windows (backlog CD1): the layout rule's desktop branch exists, and
+// nothing on screen has changed yet: today's right-hand column at 1024px and
+// wider, no bottom bar, no Duo column. CD2 and CD3 change these assertions.
+for (const [size, width, sidebar] of [["desktop-wide", 1440, true], ["desktop-narrow", 1024, false]] as const) {
+  test(`as an admin, desktop ${width}px: today's layout, and the desktop rule matches`, async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true, size });
+    await page.goto("/flock/library");
+    await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
+    expect(await desktopRule(page)).toEqual([true, sidebar]);
+    await expect(page.locator("html")).not.toHaveClass(/\bduo\b/);
+    await expect(page.locator("nav.duo-rail")).toHaveCount(0);
+    await expect(page.locator("nav.fixed.bottom-0:visible")).toHaveCount(0);
+    const column = page.locator("nav[aria-label='Community']:visible");
+    await expect(column).toHaveCount(1);
+    const box = await column.boundingBox();
+    expect(box && [Math.round(box.x), Math.round(box.width)]).toEqual([width - 104, 104]);
+    await expect(column.locator("[data-flock-tab]")).toHaveText(["Feed", "Journeys", "Library", "My birds"]);
+    const items = column.locator("[data-flock-tab], [data-flock-add]");
+    await expect(items).toHaveCount(5);
+    await expect(items.nth(2)).toHaveAttribute("data-flock-add");
+    await expect(column.locator("[data-flock-tab='library']")).toHaveAttribute("aria-current", "page");
+    await context.close();
+  });
+}
+
+test("the desktop rule never matches a phone or the Duo (touch)", async ({ browser, baseURL }) => {
+  for (const size of ["phone", "duo"] as const) {
+    const { context, page } = await open(browser, baseURL!, { admin: true, size });
+    await page.goto("/flock/library");
+    await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
+    expect(await desktopRule(page), size).toEqual([false, false]);
+    await context.close();
+  }
 });
 
 test.describe("journeys: start a journey (admin, phone)", () => {
