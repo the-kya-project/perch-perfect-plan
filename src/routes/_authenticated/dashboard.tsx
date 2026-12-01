@@ -284,7 +284,7 @@ function Dashboard() {
   const pick = wide ? { onSelect: setPicked, selectedId } : {};
 
   const home = (
-      <div className="mx-auto max-w-md">
+      <div className="kya-home-col mx-auto max-w-md">
       <HomeHeader firstName={firstName} stateCopy={stateCopy} />
 
       <KyaBody className="gap-6">

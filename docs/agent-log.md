@@ -28,6 +28,13 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 - **Tested:** `npm run test:desktop-layout` (26, including the new task-route and focus-return checks; also run by `test:duo`), `npm run test:flock-shell` (127), `i18n:check`, `npx tsc` (only the existing `e2e/helpers.ts` errors), eslint (warnings only, as before), and the production build. Checked the built CSS has the new `desk:` rules. New e2e assertions at 1024 and 1440 (dialog size and place, Cancel, Escape, Tab, focus back on Add, a direct link, Add something centered) and on phone and Duo (still full screen) were written without running them here. On #642 every check passes, including iPhone hydration (with the new desktop tests) and the Free-user regression.
 - **Problems:** the browsers can't start (as for CD2–CD4). Two chained shell commands (an inline python edit and a CSS grep) were refused; I used the Edit tool and single commands instead.
 
+### 2026-12-01 07:30 EST · 2.8 iPad landscape polish
+- **Built (Brittany's own session, not an hourly run):** on iPads held sideways, Home's list now fills its half of the screen instead of sitting in a narrow phone column, the weight page's log card stops at a comfortable width and the chart and history take the rest, the side column's tabs sit near the top instead of at the bottom with nothing above them, and text is a little larger (body 10%, headings 6%). Two date columns that broke mid-word at the larger size ("Yesterda / y", "Nov / 30") stay on one line. Phones, the iPhone Duo and desktop windows don't change.
+- **PR:** [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) (built on its branch, as the backlog asked; `main` merged in first)
+- **Outcome:** Held: Brittany reviews the before and after screenshots.
+- **Checks:** before and after `npm run screens:duo` (486 screens) on this Mac, all passing after the test change; phone and Duo screenshots compared before and after.
+- **Problems:** none.
+
 ### 2026-12-01 EST · 2.7 Vet summary PDF that works in the native apps (Brittany's session, not an hourly run)
 - **Built:** "Save as PDF" on the vet summary now works in the iPhone and Android apps, where it was hidden because printing does nothing there. Tapping it makes a real PDF on the phone and opens the share sheet, so it can be saved to Files or sent to the vet. The PDF matches today's summary: the bird's name, species and date, then identity, weight, diet, meds, flagged checks and handling, with the full weight log starting on its own page (column headings on every page). The PDF code (1.3 MB) is its own file, loaded only when someone taps the button. The website keeps printing as before. The package came in #640 (merged on Brittany's word), with #639 merged on her word in the same session.
 - **PR:** [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623)
@@ -174,6 +181,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 - **PR:** [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625)
 - **Outcome:** Merged (docs only; the item may merge on its own), once checks pass. If they're still running at the end of the run, waiting on checks.
 - **Problems:** `gh pr create` with an inline `--body` failed with a certificate error; the same command with `--body-file` worked.
+
+### 2026-11-30 02:16 EST · 2.8 iPad landscape polish
+- **Built:** nothing in the app. Checked the open agent PRs first: #621, #622 and #623 are held, up to date with `main` and passing every check, so nothing to do there. Picked 2.8 (the highest item with no open PR) and tried `npm run screens:duo` for the "before" screenshots: all 375 screens failed because Chromium can't start in the job's sandbox (its files are in `~/Library/Caches/ms-playwright`, which the job can't read). The item can't be done without seeing the iPad screens, so the PR holds the item with the question for Brittany.
+- **PR:** [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624)
+- **Outcome:** Held: needs a way to see the iPad screenshots (let the job read the browser folder, run `screens:duo` herself, or say to build blind).
+- **Problems:** browsers can't start in the hourly job's sandbox (same as noted for #608 and the care badge screenshots).
 
 ### 2026-11-30 01:14 EST · 2.7 Vet summary PDF that works in the native apps
 - **Built:** nothing yet. 2.7 needs the PDF package `@react-pdf/renderer`, which isn't installed on `main`, and runs may not add a package. Opened #623 and held it, asking Brittany to add the package or say how a run may. Checked first: #621 (CR14) and #622 (2.6) are held, every check passing, no conflicts; #612 is Brittany's docs PR, left alone.
