@@ -20,6 +20,18 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-01 22:15 EST · Brittany's approvals: 2.6 merged, review queue cleared (not an hourly run)
+- **Built (Brittany's session):** merged the sign-in fix (2.6, #622) on her word after she tested it on her phone, and recorded her approvals in the review queue:
+  - **#622 (2.6):** `main` (#646) merged into the branch first (no conflicts); every check passed; squash-merged at 22:12 EST (merge commit `33370e8`, confirmed on `main`). Removed from "Held for Brittany"; 2.6's Done entry now says merged. The three older "#622 and #624" branch-refresh notes now name #624 only.
+  - **#639 (CD3) wording approved:** "Add" and "Profile, membership, settings". Item removed from "Copy that merged".
+  - **#619 share card title wording approved:** "Card title", "Reset" and the "22 of 60" counter. Item removed from "Held for Brittany".
+  - **#616, #617 share card picture and framing:** pinch-to-zoom works on her iPhone; the wording ("Change", "Choose a photo or clip", "Adjust framing") approved. Held items and the combined #616–#618 "Copy that merged" item removed.
+  - **#618 share card video:** tested on her phone; "Making your video…" and "Your video is ready." approved; the Cloudflare download cost checked. Held item removed.
+  - **#623 (2.7) vet summary PDF:** "Save as PDF" works on her phone; the agent's choices approved (no page numbers, a "vet summary" footer with the bird's name). Its "Decisions agents made" item removed.
+- **PR:** [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) (merged), this docs-only PR for the records
+- **Outcome:** Merged.
+- **Problems:** this session can't delete branches on GitHub, so `agent/2.6-dead-session-signin-20261129` is still there (its PR is merged; safe to delete).
+
 ### 2026-12-02 EST · Cut Vercel builds (not a backlog item)
 - **Built (Brittany's session, not an hourly run):** Vercel now skips the build when a push changes only documentation (anything in `docs/`, or a Markdown file at the top level such as CLAUDE.md), including empty commits; anything else, or any doubt, still builds. The Free-user regression, which tests each commit's preview, now uses the earlier preview when Vercel skipped a docs-only commit. The rules for hourly runs changed too: held PRs are no longer refreshed from `main` every hour (only when they're about to merge), and a check that failed for an outside reason is re-run with `gh run rerun --failed` instead of pushing an empty commit. Builds had gone from about 5 a day to 80–100, and Vercel went past the Pro plan's included usage on Nov 29, 2026.
 - **PR:** [#646](https://github.com/the-kya-project/perch-perfect-plan/pull/646)

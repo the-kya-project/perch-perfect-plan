@@ -31,15 +31,6 @@ Format:
   - After: "See the chapter" (Dutch "Bekijk de afdeling")
 - Everything else reuses existing wording: the prompt is New post's body placeholder, "Ask a question, share what worked, or say hello." (the mockup has no full stop); "Today's idea", "Share how it went" (the idea page's button) or "See how everyone did" once you've answered; "[chapter] chapter"; "Online"; "Your journeys"; "Post an update"; "Last posted 2 days ago" and the other "Last posted…" lines from "Post an update for…".
 
-### [#639](https://github.com/the-kya-project/perch-perfect-plan/pull/639) · CD3 The permanent sidebar at 1280px and wider (admins only, desktop windows)
-- **Where:** the sidebar's gold button
-  - Before: new (the bar's + has only the label "Add something" for screen readers)
-  - After: "Add" (Dutch "Toevoegen")
-- **Where:** the sidebar's account row, under your name
-  - Before: new
-  - After: "Profile, membership, settings" (Dutch "Profiel, lidmaatschap, instellingen")
-- Everything else reuses the drawer's wording: "Community guidelines", "How we take care of each other", "Feed", "Spaces", the three spaces and their lines, "Journeys", "[chapter] chapter", "Library", "Events", "My birds", "Home", "Sits", "Updates" / "Updates, new activity". Flock talk's line is the drawer's "Questions, wins, and everyday life with your bird" (the mockup shortens it to "…everyday life").
-
 ### [#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638) · 1.22 Membership in the apps (Apple and Google in-app purchase) · **draft, held, not merged; switched off**
 English only (Dutch after your read). Lines already approved in `docs/flock/specs/app-billing-copy.md` (sections 4 and 9) are used as written: "Pick your membership", "Start with your Apple ID. Apple charges your first payment today.", "Your membership renews automatically at the same price until you cancel.", the iPhone "cancel anytime" line, "Continue with Apple", "You'll pay {price} a year, and it renews automatically until you cancel.", "You'll pay with your Apple ID.", "Restore purchases", "Terms of Use", "Privacy Policy", "You pay through Apple.", "Manage in Settings", the Apple-handles-it line, "Please update the app to join the Flock from your iPhone.", both founder lines, the web-member line, both Restore results (Apple), the Ask to Buy line, and the failed-purchase line. **New, for your read:**
 - **The purchase screen, with a trial:**
@@ -92,18 +83,6 @@ English only (Dutch after your read). Every line below is agent wording waiting 
 - **Membership summary card** (English only, as before): "Free trial until {date}", "Paused · add a card to pick up where you left off", "Your last payment didn't go through", "Founding · $15/mo for life".
 - **Founding payment alert** (to you only): subject "A founding member's payment didn't go through", with the member's email and links to the invoice and subscription in Stripe's test dashboard.
 
-
-### [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616), [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617), [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618) · Share card customization PRs 1–3 (recorded late, in #619)
-All new, on the share card screen; admins only while the Flock is closed. **Provisional:** placeholder English from section 7 of `docs/share-card-customization.md`, waiting on Brittany's approved English. No Dutch yet.
-- **Where:** the picture row and its sheet (#616)
-  - Before: new
-  - After: "{{name}}'s clip" / "{{name}}'s photo", "Change", "{{skill}} · {{date}}", "Journal", "Moment", "Care plan", "Profile", "Camera roll", "Choose a photo or clip", "{{name}}'s photos and clips, newest first", "Choose from your camera roll", "Show more", "No photos or clips for {{name}} yet. Choose one from your camera roll."
-- **Where:** Adjust framing (#617)
-  - Before: new
-  - After: "Adjust framing", "Move and zoom so {{name}} isn't cut off", "Drag to move, pinch to zoom", "Zoom", "Reset", "Done", "Post and Story each keep their own framing."
-- **Where:** save as a video (#618)
-  - Before: new
-  - After: "Picture", "Video", "Clip sound", "Videos use up to 30 seconds of the clip.", "Start at {{time}}", "Making your video… {{percent}}%", "Keep this screen open while it finishes.", "Cancel", "We couldn't make the video. Try again, or save it as a picture.", and "Your video is ready." (not in section 7)
 
 ### [#603](https://github.com/the-kya-project/perch-perfect-plan/pull/603) · CR9 Library search and filters
 English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then). From the mockups (Final-06-Library, Final-07-Filters) and spec §7.
@@ -1772,15 +1751,6 @@ No new strings: every line reuses existing wording, in new places (admins only).
 - **Weight page:** the log card stops at 460px, so the chart and history take the rest. On an iPad there's no fold, so the gap no longer sits on the middle of the screen; the test now checks the card's width there instead.
 - **Column:** tabs sit 28px under Back (or at the top on Home) instead of at the bottom, so the tall iPad column has no empty middle. Top-aligned like iPad sidebars, rather than centered.
 
-### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps
-- **Decision:** the website keeps print exactly as today; only the iPhone and Android apps get the generated PDF. The PR asked for your call on this; keeping print means no change on the web.
-- **Decision:** the button shows in an app only where its share can take a PDF (the iOS share sheet; Android's share menu in builds with the file-sharer plugin). An older Android build without that plugin keeps no button, as today; Share (as text) still works there.
-- **Decision:** the PDF goes to the share sheet ("Save to Files", Mail, AirDrop…), not straight to Photos: a PDF isn't a photo.
-- **Decision:** the PDF has the page's sections in the page's order (identity, weight, diet, meds, flagged checks, handling) and the weight log, which starts on its own page with its column headings repeated on every page, one line per weigh-in (date and time, then meal, who logged it and any note, then grams), so a few months fit on a page or two. The old version's emergency contacts and journal are left out, since today's page has neither.
-- **Decision:** US Letter paper when the app is in English, A4 in Dutch.
-- **Decision:** no page numbers: react-pdf 4.9 draws page-number text blank, and it broke long weight logs (200 entries) when tried. Instead every page ends with "Kiwi — vet summary · Generated Dec 1, 2026", so a loose page still says whose it is.
-- **Decision:** the PDF uses the built-in Helvetica font, which only has Western European letters; anything else (an emoji in a note, a name in another script) is left out rather than printed as a wrong glyph (`pdfSafe`). Dutch accents print.
-
 ### [#639](https://github.com/the-kya-project/perch-perfect-plan/pull/639) · CD3 The permanent sidebar at 1280px and wider
 - **Decision:** the sidebar needs the same claim as the CD2 column (`html.duo-wide` with `data-duo-rail="left"`), so it shows exactly where the left column would, and the full-screen tasks (writing a post, comments) keep their own screen with no sidebar until CD5. Narrowing the window under 1280px brings the column back at once (CSS only).
 - **Decision:** the header's top row (menu tile, wordmark, bell) is hidden next to the sidebar, which holds the wordmark and the bell; the header keeps its title, as in the mockups for Feed and Journeys. Its new desktop layout (title size, band) is CD4.
@@ -2730,27 +2700,12 @@ Format:
 
 PRs waiting on Brittany, and exactly what each one needs.
 
-### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) and [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · `main` merged in again (Dec 1, 07:19 run)
-- **Update:** after #639, #640 and #623 merged, both conflicted with `main` only in the record files (#622: `docs/BACKLOG.md`, `docs/agent-log.md`; #624: `docs/agent-log.md`). The 07:19 run merged `main` into each, kept both sides' entries (2.6 and 2.7 both stay in Done on #622), and pushed, so their checks run again. Both stay held for your review.
+### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · `main` merged in again (Dec 1, 07:19 run)
+- **Update:** after #639, #640 and #623 merged, it conflicted with `main` only in `docs/agent-log.md`. The 07:19 run merged `main` into it, kept both sides' entries, and pushed, so its checks run again. It stays held for your review.
 
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish, built (Dec 1)
 - **Needs:** your review of the before and after screenshots in the PR (both iPad sizes), and your word to merge. iPad owners see the change once it merges.
 - **What changed:** see the PR. Phones, the iPhone Duo (951px) and desktop windows are untouched; the full `screens:duo` run (486 screens) passes.
-
-### [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619) · Share card customization PR 4: edit the card's words
-- **Needs:** Brittany's review and her word to merge. New wording, **provisional** (not in section 7, so it's agent wording): "Card title", "Reset", "{{count}} of {{max}}" (reads "22 of 60"). English only.
-- **After it merges:** all four PRs are in, so #609's conflict with `main` gets resolved, followed by the list of what to check before the 1.3.0 store steps.
-
-### [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618) · Share card customization PR 3: save as a video
-- **Needs:** Brittany's review, then testing in production on her iPhone (and an Android phone if possible). Provisional copy: "Picture", "Video", "Clip sound", "Videos use up to 30 seconds of the clip.", "Start at {{time}}", "Making your video… {{percent}}%", "Keep this screen open while it finishes.", "Cancel", "We couldn't make the video. Try again, or save it as a picture.", and the new **"Your video is ready."** (not in section 7). Also: confirm Cloudflare doesn't charge extra for MP4 downloads.
-- **Merged** Nov 29 on Brittany's word ("Merge when green"), all checks passing. Still open: her phone test in production and the Cloudflare cost question.
-
-### [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617) · Share card customization PR 2: adjust framing
-- **Needs:** Brittany's review, after #616 (this PR is built on it). The provisional copy: "Adjust framing", "Move and zoom so {{name}} isn't cut off", "Drag to move, pinch to zoom", "Zoom", "Reset", "Done", "Post and Story each keep their own framing.". Check pinch-to-zoom on her iPhone.
-
-### [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616) · Share card customization PR 1: change the picture
-- **Needs:** Brittany's review and test (Safari preview, photos only; see the next point). The provisional copy, listed in the PR: "Change", "{{name}}'s clip" / "{{name}}'s photo", "{{skill}} · {{date}}", "{{label}} · {{date}}", "Journal", "Moment", "Care plan", "Profile", "Camera roll", "Choose a photo or clip", "{{name}}'s photos and clips, newest first", "Choose from your camera roll", "Show more", "No photos or clips for {{name}} yet. Choose one from your camera roll.".
-- **Decision for Brittany:** clips can't be tested on a Vercel preview, because Preview has no Cloudflare Stream token. Either add a separate **test** Stream token to Preview, or rely on the "Clip playback" workflow plus a check after merge (admins only).
 
 ### [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) · Native Save to Photos (iOS 1.3.0 build 14, Android 5 / 1.3.0)
 - **Needs:** Brittany's review and merge, after #606 (I'll move it onto `main` once #606 merges). A read of the new Dutch iOS permission text: "Kya & Co. bewaart de kaarten die je maakt in je Foto's." Then the store steps together: Xcode archive, TestFlight, App Store submission, the Android bundle, internal testing and production. Nothing has been archived, uploaded or submitted.
@@ -2777,11 +2732,11 @@ PRs waiting on Brittany, and exactly what each one needs.
 ### [#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638) · 1.22 Membership in the iPhone and Android apps (Apple and Google in-app purchase)
 - **Merged on Brittany's word (Dec 1, 2026)**, switched off and sandbox only, with every check passing. **Still needs:** your setup checklist in `docs/BACKLOG.md` ("Before billing opens"); then a sandbox test on your iPhone and an Android phone, which I'll walk you through; then your go-ahead before anything is archived for TestFlight or uploaded to Play. Also: your read of the new copy above, the Apple price points you pick, and the offer-code recommendation.
 
-### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) and [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · `main` merged in again (19:42 run)
-- **Update:** both conflicted with `main` only in `docs/REVIEW_QUEUE.md` again (after #633). The 19:42 run merged `main` into each, which also brings in #632's Free-user fix, kept both sides' entries, and pushed, so their checks ran again. Every check now passes on both, including #624's Free-user regression. Both stay held for your review.
+### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · `main` merged in again (19:42 run)
+- **Update:** it conflicted with `main` only in `docs/REVIEW_QUEUE.md` again (after #633). The 19:42 run merged `main` into it, which also brings in #632's Free-user fix, kept both sides' entries, and pushed, so its checks ran again. Every check now passes, including the Free-user regression. It stays held for your review.
 
-### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) and [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · checks to run again after #632
-- **Needs:** fresh checks. The 17:19 run merged `main` (#628) into both branches (record-file conflicts only). #624's Free-user regression then failed at sign-in, in the window when #628 had broken that check for every PR; #632 fixed it on `main` minutes later. #622's GitHub checks didn't start at all on that push (only Vercel ran). Runs leave a branch with a failing check as it is, so neither was touched again. Merging `main` into each (no conflicts) would run them again with #632's fix. Both stay held for your review as before.
+### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · checks to run again after #632
+- **Needs:** fresh checks. The 17:19 run merged `main` (#628) into the branch (record-file conflicts only). Its Free-user regression then failed at sign-in, in the window when #628 had broken that check for every PR; #632 fixed it on `main` minutes later. Runs leave a branch with a failing check as it is, so it wasn't touched again. Merging `main` into it (no conflicts) would run them again with #632's fix. It stays held for your review as before.
 
 ### [#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628) · Trial-first billing (replaces "free now, bill later")
 - **Needs:** your review and your word to merge (billing, so I didn't merge it). The migration changes existing objects (the entitlements status check, `join_flock`, rescue approval, the founding claim trigger) and deletes the one undated founding row in production, so merging is a production schema change. Before you merge: read the draft copy above ("Copy that merged" will move once you approve), look over the Apple note under "Decisions agents made". The Crew switch, the Stripe trial email and the founder rule are decided (Nov 30). Then the test-mode walkthrough results on the PR.
@@ -2795,10 +2750,6 @@ PRs waiting on Brittany, and exactly what each one needs.
 
 ### [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625) · 2.9 Delete the `_to_delete/` folder (a command for you, not a held PR)
 - **Needs:** you to run one command on the Mac: `rm -r ~/perch-perfect-plan/_to_delete`. Checked read-only on Nov 30, 2026 at 03:35 EST: the folder holds exactly one file, `index.lock.stale`, 0 bytes, dated Sep 21, 2026, and nothing else. The `.gitignore` line stays. The PR itself is docs only and merged on its own (the item allows it).
-
-### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) · 2.6 A dead session on an open screen goes to sign-in
-- **Needs:** your review and word to merge (the backlog holds 2.6 for you: it changes what current users see). When the login ends with a signed-in screen open, the app now goes to sign-in with the place kept and returns there after sign-in, instead of leaving the screen empty. Signing out from Settings and deleting the account still go to the home page as before. No new wording, no database change.
-- **Worth a look on a phone:** leave the app open on the dashboard, sign out of the same account somewhere else ("sign out everywhere" or a password change), wait over an hour, and come back to the app. It should land on sign-in and then back on the dashboard. Browsers can't start in the hourly job's sandbox, so the end-to-end test (`e2e/session-end.spec.ts`) ran only in CI.
 
 ### [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608) · CR10 Share a moment with the community (care side)
 - **Needs:** your OK to merge, since it touches the care app's Moments page (the backlog asks for this). For free accounts the Add a milestone sheet should look and work exactly as before: the page reads the Community gate from the cache only and loads the switch's code only when the gate says yes (CI's new e2e test checks no Community code or call for a non-admin). The spec asks for before/after screenshots of the sheet as the free staging account; browsers can't start in the hourly job's sandbox, so that look is yours (the Free-user regression doesn't open Moments). No database change.
