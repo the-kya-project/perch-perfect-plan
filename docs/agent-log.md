@@ -22,7 +22,7 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ### 2026-12-02 EST · Cut Vercel builds (not a backlog item)
 - **Built (Brittany's session, not an hourly run):** Vercel now skips the build when a push changes only documentation (anything in `docs/`, or a Markdown file at the top level such as CLAUDE.md), including empty commits; anything else, or any doubt, still builds. The Free-user regression, which tests each commit's preview, now uses the earlier preview when Vercel skipped a docs-only commit. The rules for hourly runs changed too: held PRs are no longer refreshed from `main` every hour (only when they're about to merge), and a check that failed for an outside reason is re-run with `gh run rerun --failed` instead of pushing an empty commit. Builds had gone from about 5 a day to 80–100, and Vercel went past the Pro plan's included usage on Nov 29, 2026.
-- **PR:** see the PR for branch `claude/vercel-docs-only-builds-dtrn2a`
+- **PR:** [#646](https://github.com/the-kya-project/perch-perfect-plan/pull/646)
 - **Outcome:** Held: Brittany merges it herself once the checks pass, then watches the first docs-only push (Vercel shows the build skipped; the Free-user regression still passes).
 - **Checks:** `npm run test:vercel-ignore-build` (14 passing); the script against real history (docs-only merge `4c5eca8` (#612) exits 0, code commit `70e64bc` exits 1, an unknown previous commit builds); the preview step simulated with a fake GitHub for docs-only (earlier preview), code (own preview), code with no preview (fails after 25 minutes) and a failed deploy (fails).
 - **Problems:** none.
