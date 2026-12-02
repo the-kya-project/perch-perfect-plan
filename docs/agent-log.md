@@ -20,6 +20,32 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-01 22:14 EST · CD9 The "Get the app" card (desktop browsers only)
+- **Built:** in a desktop browser window, the Community's Feed now has the "Get the Kya & Co. app for daily care" card you approved: "Weigh-ins, health checks, and reminders work best on your phone.", a QR code and "Not now". In windows 1280px and wider it's the last card in the right-hand column; from 1024 to 1279px it's a smaller card at the bottom of the Feed. It never shows in the apps, in an installed web app, on a phone or tablet browser, or under 1024px. The QR code is made in the page (no outside service) and goes to `/get-app?utm_source=flock&utm_medium=desktop_card`. "Not now" hides it on that computer for 30 days; after that it comes back once, and a second "Not now" hides it for good. Phones, the iPhone Duo, iPads, the apps and everyone outside the Community see nothing new, and nothing new loads for them. Dutch added for the three lines.
+- **Open agent PRs checked first:** #641 (CD4) and #622 (2.6) had merged. #642 (CD5) merges cleanly; its checks were still running at the start of the run. #643 (CD6) and #644 (CD7) conflict with `main` only in the record files; under CLAUDE.md's new rule (#646) they're left alone until they're about to merge (this run started a merge into #643 in a separate copy before reading the new rule, and abandoned it without pushing). #645 (CD8) also conflicts in `e2e/flock.shell.ts`, so it's noted under "Held for Brittany". #647 isn't an agent PR, so this run left it alone. No "In progress" drafts were open and no PRs were closed. Moved three entries from `~/.kya-agent/pending-log.md` below.
+- **PR:** [#648](https://github.com/the-kya-project/perch-perfect-plan/pull/648)
+- **Outcome:** Held: the CD items ask for before and after screenshots at four sizes, and the job can't start a browser. Brittany takes them or says "merge on e2e".
+- **Tested:** `test:flock-shell` (136, including 9 new for the card: the 30-day and for-good rule, odd stored values, a blocked store, the QR address and drawing, and the approved wording); `npx tsc` (only the existing `e2e/helpers.ts` errors); eslint on the changed files (only the existing `no-regex-spaces` error in `scripts/flock-shell.test.ts`); `i18n:check`; the production build (the QR library is its own 21 kB chunk). New e2e tests (the card at 1440 and 1100, its QR link, Not now through both stages, none in an installed web app, none on phone and Duo) couldn't start a browser here; CI runs them.
+- **Problems:** Chromium still stops at launch in the sandbox ("bootstrap_check_in … MachPortRendezvousServer: Permission denied (1100)"). Chained commands with loops were refused; single commands worked.
+
+### 2026-12-01 21:13 EST · none (nothing this run may build)
+- **Built:** nothing. No lock was present, so this run took it and cloned the latest `main`, which is still 70e64bc6. The held agent PRs #622 (2.6) and #641–#645 (CD4–CD8) still merge cleanly with `main`, and every one has all its checks passing (7 passed, 4 skipped), so none needed updating. There were no "In progress" drafts and no PRs were closed. #646 isn't an agent PR, so this run left it alone. CD9 is still the only "Overnight alone: yes" item without a PR, and it depends on CD4 (#641), which is held, not merged.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany merges CD4 (#641).
+- **Problems:** none. The lock was removed at the end of the run. The clone `work/agent-run-20261201-2113` has no changes, so the job can delete it.
+
+### 2026-12-01 20:12 EST · none (nothing this run may build)
+- **Built:** nothing. No lock was present, so this run took it and cloned the latest `main`. It's still 70e64bc6, the same as the 19:11 run. The open agent PRs #622 (2.6) and #641–#645 (CD4–CD8) are still held for Brittany, merge cleanly with `main`, and haven't changed since the last run, which found every check passing (re-checked on #645). There were no "In progress" drafts and no PRs were closed. #646 (Vercel docs-only builds) is new but isn't an agent PR, so this run left it alone. CD9 is still the only "Overnight alone: yes" item without a PR, and it can't start until CD4 (#641) merges.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany merges CD4 (#641).
+- **Problems:** none. The lock was removed at the end of the run. The clone `work/agent-run-20261201-2012` has no changes, so the job can delete it.
+
+### 2026-12-01 19:11 EST · none (nothing this run may build)
+- **Built:** nothing. No lock was present, so this run took it, cloned the latest `main` (70e64bc6) and checked the open PRs first. #622 (2.6), #641 (CD4), #642 (CD5), #643 (CD6), #644 (CD7) and #645 (CD8) are all held for Brittany, merge cleanly with `main` and have every check passing, so none needed updating. There were no "In progress" drafts and no PRs were closed. Every "Overnight alone: yes" item in `docs/BACKLOG.md` already has an open PR (CD4–CD8, 2.6), apart from CD9. CD9 depends on CD4, and CD4 (#641) is held, not merged.
+- **PR:** none
+- **Outcome:** Stopped: nothing to build until Brittany merges CD4 (#641, waiting on her screenshots or "merge on e2e"). That unblocks CD9. Until then, the hourly runs have nothing to do.
+- **Problems:** none. The lock was removed at the end of the run, and the clone `work/agent-run-20261201-1911` has no changes, so the job can delete it.
+
 ### 2026-12-02 EST · Cut Vercel builds (not a backlog item)
 - **Built (Brittany's session, not an hourly run):** Vercel now skips the build when a push changes only documentation (anything in `docs/`, or a Markdown file at the top level such as CLAUDE.md), including empty commits; anything else, or any doubt, still builds. The Free-user regression, which tests each commit's preview, now uses the earlier preview when Vercel skipped a docs-only commit. The rules for hourly runs changed too: held PRs are no longer refreshed from `main` every hour (only when they're about to merge), and a check that failed for an outside reason is re-run with `gh run rerun --failed` instead of pushing an empty commit. Builds had gone from about 5 a day to 80–100, and Vercel went past the Pro plan's included usage on Nov 29, 2026.
 - **PR:** [#646](https://github.com/the-kya-project/perch-perfect-plan/pull/646)
