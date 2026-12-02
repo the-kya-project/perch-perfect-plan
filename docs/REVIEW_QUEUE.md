@@ -22,6 +22,15 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#643](https://github.com/the-kya-project/perch-perfect-plan/pull/643) · CD6 The Journeys grid page (admins only, desktop windows) · **merged on Brittany's OK without screenshots (Dec 2, 2026); wording and Dutch not yet read**
+- **Where:** Journeys, the band under the title (only when the community's journeys are shown)
+  - Before: new
+  - After: "What members are teaching their birds, and how they're doing it." (the mockup's line; Dutch "Wat leden hun vogels leren, en hoe ze dat aanpakken.")
+- **Where:** Journeys, the titles in Your journeys and on the grid's cards
+  - Before: "[Bird] · [skill]" (the phone's, kept for finished journeys)
+  - After: "[Bird] is learning [skill]" for journeys still going (the mockup's; Dutch "[Bird] leert [skill]"). CD4 (#641) adds the same words under its own key for the Feed's right-hand column.
+- Reused, no new wording: "Start a journey" (Add something's), "Your journeys", "From the Flock", "Following", "Everyone", "Post an update", "Filter journeys" (the switch's label for screen readers), the phone's "Last posted…", "Paused" and "Learned it" lines.
+
 ### [#641](https://github.com/the-kya-project/perch-perfect-plan/pull/641) · CD4 The Feed's desktop layout and right-hand column (admins only, desktop windows) · **merged on Brittany's OK without screenshots (Dec 2, 2026); wording not yet read**
 - **Where:** the right-hand column's "Your journeys" card, each journey
   - Before: new
@@ -1736,6 +1745,17 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#643](https://github.com/the-kya-project/perch-perfect-plan/pull/643) · CD6 The Journeys grid page on desktop
+- **Decision:** built CD6 while CD4 (#641) and CD5 (#642) wait for screenshots, reading "in order, one at a time" as one item per PR, as the CD5 run did. CD6 depends only on CD3, which is merged.
+- **Decision:** CD6 needs the same taller band as the Feed, which CD4 adds (`FlockHeader wide`). Rather than a second version of it, this PR carries CD4's change to `FlockShell.tsx` and `JourneyParts.tsx` byte for byte, so #641 and #643 merge cleanly in either order (checked with a trial merge both ways, and with #642). The Journeys body is a new `FlockWideBody` placed away from the lines CD4 and CD5 touch. For the same reason CLAUDE.md's "Community shell" paragraph doesn't mention CD6 yet: #641 rewrites that one long line, so any edit here would conflict. The next run after #641 merges (or your session) can add a sentence.
+- **Decision:** widths follow the Feed's frame: 1000px of content at 1280px and wider (the mockup's), 640px from 1024 to 1279px, where the grid is two across instead of three.
+- **Decision:** "Start a journey" sits at the right of the band level with the description, as in the mockup. The description shows only when the community's journeys do (it describes them); the button always shows.
+- **Decision:** Your journeys lists all of yours (yours and your household's, the phone's order), not just two, so finished journeys stay reachable on desktop; there's no "See all yours" link because there's no page for it. Only active journeys (on a living bird) get "Post an update"; paused and finished ones show their line. Finished ones are titled "[Bird] · [skill]", since "is learning" would be wrong.
+- **Decision:** the switch: Everyone is `journey_feed('for_you')` (every community journey), Following is `journey_feed('following')`, the same reads and `?filter=` as the phone's chips. Everyone is lit by default (the mockup's Following is a sample state). A phone link with `?filter=tricks` or `basics` still narrows the grid, with neither lit.
+- **Decision:** species is left out of the cards: `journey_feed` doesn't return it, and CD items add no backend. Cards show the member and where the journey stands ("Alex R. · Day 17"); the phone's follower count is left off, as in the mockup.
+- **Decision:** the cover is the bird's round photo (or initial) on the phone card's forest gradient, as on the phone, rather than a full-bleed photo: there's no journey cover image, and other members' bird photos have no framing for a crop. A finished journey keeps the phone's "Learned it" pill, at the top right so it doesn't cover the skill tag.
+- **Decision:** the section keeps the phone's heading, "From the Flock", not the mockup's "From the community", so the two sizes say the same thing and no new wording is needed. The member label stays "Member-supplied journey" (CLAUDE.md's wording), not the mockup's "Member journey".
+
 ### [#642](https://github.com/the-kya-project/perch-perfect-plan/pull/642) · CD5 Tasks and sheets as centered dialogs on desktop
 - **Decision:** built CD5 while CD4 (#641) waits for screenshots. CD5 depends only on CD3, which is merged, and I read "in order, one at a time" as one item per PR. The two touch different screens.
 - **Decision:** each task is still its own page. So a dialog dims the column or sidebar with the Community's mist background behind it. The page that opened it isn't shown behind it, as it is in the mockup. Showing it would mean keeping two screens on at once, which is a bigger router change than this item. Closing goes back to that page, and focus returns to what opened it.
@@ -1744,6 +1764,7 @@ No new strings: every line reuses existing wording, in new places (admins only).
 - **Decision:** what counts as a task: New post, Edit post, a pod check-in, a challenge entry, both steps of Post an update (camera and post) and starting a journey (Pick a skill, what the bird already knows, setup). Reading screens (a post with comments, who reacted, the story viewer, share cards) are left to CD8's widened frame.
 - **Decision:** sheets keep their phone width (448px) as centered dialogs, with all four corners rounded and no drag handle. Only task screens are 600px wide. This covers every sheet inside the Community: Add something, Flag, Block, attach a bird, and the rest. The care app's sheets are unchanged. The Spaces sheet got the same treatment, but nothing opens it today.
 - **Decision:** the dimmed backdrop uses the mockup's forest tint (rgba(14,32,24,0.55)) on desktop. Phones keep today's black at 50%.
+
 ### [#641](https://github.com/the-kya-project/perch-perfect-plan/pull/641) · CD4 The Feed's desktop layout and right-hand column
 - **Decision:** header search is left out, as the backlog says: there's no post search yet. The band keeps only the title (and a space's "Feed ×" chip).
 - **Decision:** the "Ask a question…" prompt is on the whole Feed only, under the story circles where the mockup puts it, not on a space's page (the spaces have no story circles). It opens New post with no space chosen.

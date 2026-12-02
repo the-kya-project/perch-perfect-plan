@@ -4,14 +4,16 @@ import { ChevronRight, Plus, Route as RouteIcon, Settings2 } from "lucide-react"
 import { useIsAdmin } from "@/lib/flockData";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { FlockBody, FlockHeader } from "@/components/FlockShell";
+import { FlockHeader, FlockWideBody } from "@/components/FlockShell";
 import { FlockChips, FlockEmpty } from "@/components/flock/FlockChips";
 import { K } from "@/components/kya";
 import { DayBadge, JourneyEyebrow, WhichJourneySheet } from "@/components/flock/JourneyParts";
 import { JourneyBigCard, useCardBirdPhotos } from "@/components/flock/JourneyBrowse";
+import { JourneysDesktop, JourneysHeaderLine, yourJourneyLine } from "@/components/flock/JourneysDesktop";
 import { ChallengeCard } from "@/components/flock/ChallengeParts";
 import { useCurrentChallenges } from "@/lib/flockChallenges";
 import { useMarkFlockSeen } from "@/lib/flockMenuCounts";
+import { useDesktopLayout } from "@/lib/duo";
 import { useJourneyAccess, useJourneyFeed, useYourJourneys, type JourneysFilterKey, type YourJourney } from "@/lib/journeyData";
 import { daysSince, journeyDay, journeyDays, sortYourJourneys } from "@/lib/journeys";
 import { JOURNEYS_FILTERS, pickOptional, type JourneysFilter } from "@/lib/flockNav";
@@ -20,6 +22,10 @@ import { JOURNEYS_FILTERS, pickOptional, type JourneysFilter } from "@/lib/flock
 // then finished), "Start something new", and for Flock members "From the
 // Flock": other members' community journeys, with the filter chips. Member
 // skills join "From the Flock" in 1.20c.
+// In a desktop window (CD6, mockup Journeys.dc.html) the band holds the title,
+// a description and "Start a journey"; Your journeys sit two across, each
+// open one with its own Post an update; From the Flock is a grid with a
+// Following / Everyone switch (the same ?filter= the chips set).
 export const Route = createFileRoute("/_authenticated/flock/journeys/")({
   validateSearch: (s: Record<string, unknown>): { filter?: JourneysFilter } => ({ filter: pickOptional(s.filter, JOURNEYS_FILTERS) }),
   component: FlockJourneys,
@@ -60,15 +66,7 @@ function emptyCopy(t: TFunction, f: JourneysFilter): { title: string; line: stri
 function YourJourneyRow({ j }: { j: YourJourney }) {
   const { t } = useTranslation();
   const skill = j.template?.name ?? j.custom_name ?? "";
-  const since = daysSince(j.last_posted);
-  const line = j.status === "finished"
-    ? t("flock.journeys.card.learned", "Learned it · {{count}} days", { count: journeyDays(j.started_at, j.finished_at) })
-    : j.status === "happy_where_we_are" ? t("flock.journeys.card.happy", "Happy where we are")
-    : j.status === "paused" ? t("flock.journeys.yours.paused", "Paused")
-    : since == null ? t("flock.journeys.which.never", "Nothing posted yet")
-    : since === 0 ? t("flock.journeys.which.today", "Last posted today")
-    : since === 1 ? t("flock.journeys.which.yesterday", "Last posted yesterday")
-    : t("flock.journeys.which.days", "Last posted {{count}} days ago", { count: since });
+  const line = yourJourneyLine(t, j);
   return (
     <Link to="/flock/journeys/$journeyId" params={{ journeyId: j.id }} data-your-journey={j.id} data-status={j.status}
       className="flex min-h-[60px] items-center gap-3 rounded-[14px] bg-white px-3 py-2" style={{ color: K.forest }}>
@@ -107,57 +105,81 @@ function FlockJourneys() {
     if (active.length === 1) void navigate({ to: "/flock/journeys/$journeyId/post", params: { journeyId: active[0].id }, search: {} });
     else setPicking(true);
   };
+  const setFilter = (v: JourneysFilter | undefined) => void navigate({ search: { filter: !v || v === "for-you" ? undefined : v }, replace: true });
+  // Null on the server, during hydration and off desktop: the phone page.
+  const desktop = useDesktopLayout();
+  const challengeList = (
+    <>
+      {isAdmin && (
+        <Link to="/admin/challenges" data-testid="manage-challenges"
+          className="inline-flex min-h-[44px] items-center gap-2 self-end rounded-full bg-white px-4 text-[14px] font-[700]" style={{ color: K.forest, border: `1.5px solid ${K.line}` }}>
+          <Settings2 className="size-4" aria-hidden="true" />{t("flock.challenges.manageAll", "Manage challenges")}
+        </Link>
+      )}
+      {(challenges ?? []).map((c) => <ChallengeCard key={c.challenge_id} challenge={c} />)}
+    </>
+  );
   return (
     <>
-      <FlockHeader title={t("flock.journeys.title", "Journeys")} />
-      <FlockBody>
-        {sorted.length > 0 && (
-          <section className="flex flex-col gap-2" data-testid="your-journeys">
-            <JourneyEyebrow>{t("flock.journeys.yours.title", "Your journeys")}</JourneyEyebrow>
-            {sorted.map((j) => <YourJourneyRow key={j.id} j={j} />)}
-          </section>
-        )}
-        {active.length > 0 && (
-          <button type="button" onClick={postUpdate} data-testid="post-update-any"
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border-2 bg-white px-5 text-[15px] font-[700] active:scale-[0.99]"
-            style={{ borderColor: K.forest, color: K.forest }}>
-            {t("flock.journeys.page.post", "Post an update")}
-          </button>
-        )}
-        <Link
-          to="/flock/journeys/start"
-          data-testid="start-journey"
-          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border-2 px-5 text-[15px] font-[700] active:scale-[0.99]"
-          style={{ background: K.sunflower, borderColor: K.forest, color: K.forest }}
-        >
-          <Plus className="size-4" aria-hidden="true" />{t("flock.journeys.startSomething", "Start something new")}
-        </Link>
-        {/* Challenges (1.10): open ones, Flock-wide first. */}
-        {isAdmin && (
-          <Link to="/admin/challenges" data-testid="manage-challenges"
-            className="inline-flex min-h-[44px] items-center gap-2 self-end rounded-full bg-white px-4 text-[14px] font-[700]" style={{ color: K.forest, border: `1.5px solid ${K.line}` }}>
-            <Settings2 className="size-4" aria-hidden="true" />{t("flock.challenges.manageAll", "Manage challenges")}
-          </Link>
-        )}
-        {(challenges ?? []).map((c) => <ChallengeCard key={c.challenge_id} challenge={c} />)}
-        {community && (
-          <section className="flex flex-col gap-3" data-testid="from-the-flock">
-            <div className="pt-1.5"><JourneyEyebrow>{t("flock.journeys.fromFlock", "From the Flock")}</JourneyEyebrow></div>
-            <FlockChips
-              label={t("flock.journeys.filterAria", "Filter journeys")}
-              testId="journeys-chips"
-              options={JOURNEYS_FILTERS.map((f) => ({ value: f, label: chipLabel(t, f) }))}
-              value={current}
-              onChange={(v) => void navigate({ search: { filter: !v || v === "for-you" ? undefined : v }, replace: true })}
-            />
-            {others.length > 0 ? (
-              <div className="flex flex-col gap-3" data-testid="journey-cards">
-                {others.map((c) => <JourneyBigCard key={c.journey_id} card={c} photo={photos[c.bird_id]} />)}
-              </div>
-            ) : !feedLoading ? (
-              <FlockEmpty icon={<RouteIcon className="size-6" />} title={empty.title}>{empty.line}</FlockEmpty>
-            ) : null}
-          </section>
+      <FlockHeader wide title={t("flock.journeys.title", "Journeys")} line={desktop ? <JourneysHeaderLine community={community} /> : undefined} />
+      <FlockWideBody>
+        {desktop ? (
+          <JourneysDesktop
+            yours={sorted}
+            community={community}
+            cards={others}
+            photos={photos}
+            loading={feedLoading}
+            show={current === "following" ? "following" : current === "for-you" ? "everyone" : null}
+            onShow={(v) => setFilter(v === "following" ? "following" : undefined)}
+            empty={empty}
+            extra={challengeList}
+          />
+        ) : (
+          <>
+            {sorted.length > 0 && (
+              <section className="flex flex-col gap-2" data-testid="your-journeys">
+                <JourneyEyebrow>{t("flock.journeys.yours.title", "Your journeys")}</JourneyEyebrow>
+                {sorted.map((j) => <YourJourneyRow key={j.id} j={j} />)}
+              </section>
+            )}
+            {active.length > 0 && (
+              <button type="button" onClick={postUpdate} data-testid="post-update-any"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border-2 bg-white px-5 text-[15px] font-[700] active:scale-[0.99]"
+                style={{ borderColor: K.forest, color: K.forest }}>
+                {t("flock.journeys.page.post", "Post an update")}
+              </button>
+            )}
+            <Link
+              to="/flock/journeys/start"
+              data-testid="start-journey"
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border-2 px-5 text-[15px] font-[700] active:scale-[0.99]"
+              style={{ background: K.sunflower, borderColor: K.forest, color: K.forest }}
+            >
+              <Plus className="size-4" aria-hidden="true" />{t("flock.journeys.startSomething", "Start something new")}
+            </Link>
+            {/* Challenges (1.10): open ones, Flock-wide first. */}
+            {challengeList}
+            {community && (
+              <section className="flex flex-col gap-3" data-testid="from-the-flock">
+                <div className="pt-1.5"><JourneyEyebrow>{t("flock.journeys.fromFlock", "From the Flock")}</JourneyEyebrow></div>
+                <FlockChips
+                  label={t("flock.journeys.filterAria", "Filter journeys")}
+                  testId="journeys-chips"
+                  options={JOURNEYS_FILTERS.map((f) => ({ value: f, label: chipLabel(t, f) }))}
+                  value={current}
+                  onChange={setFilter}
+                />
+                {others.length > 0 ? (
+                  <div className="flex flex-col gap-3" data-testid="journey-cards">
+                    {others.map((c) => <JourneyBigCard key={c.journey_id} card={c} photo={photos[c.bird_id]} />)}
+                  </div>
+                ) : !feedLoading ? (
+                  <FlockEmpty icon={<RouteIcon className="size-6" />} title={empty.title}>{empty.line}</FlockEmpty>
+                ) : null}
+              </section>
+            )}
+          </>
         )}
         {picking && active.length > 0 && (
           <WhichJourneySheet
@@ -169,7 +191,7 @@ function FlockJourneys() {
             onClose={() => setPicking(false)}
           />
         )}
-      </FlockBody>
+      </FlockWideBody>
     </>
   );
 }
