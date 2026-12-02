@@ -22,7 +22,7 @@ Format:
   - After: "<new wording>"
 ```
 
-### [#641](https://github.com/the-kya-project/perch-perfect-plan/pull/641) · CD4 The Feed's desktop layout and right-hand column (admins only, desktop windows)
+### [#641](https://github.com/the-kya-project/perch-perfect-plan/pull/641) · CD4 The Feed's desktop layout and right-hand column (admins only, desktop windows) · **merged on Brittany's OK without screenshots (Dec 2, 2026); wording not yet read**
 - **Where:** the right-hand column's "Your journeys" card, each journey
   - Before: new
   - After: "{{bird}} is learning {{skill}}", e.g. "Echo is learning step up" (Dutch "{{bird}} leert {{skill}}")
@@ -2723,9 +2723,6 @@ Format:
 ## Held for Brittany
 
 PRs waiting on Brittany, and exactly what each one needs.
-
-### [#641](https://github.com/the-kya-project/perch-perfect-plan/pull/641) · CD4 The Feed's desktop layout and right-hand column
-- **Needs:** the before and after screenshots the CD items ask for (iPhone 13, Duo 951×669, 1024×768, 1440×900), or your word to merge on the e2e evidence as for #637 and #639. The hourly job's sandbox still won't start a browser (Chromium: "bootstrap_check_in … MachPortRendezvousServer: Permission denied (1100)"), so it couldn't take them. Everything else would let it merge on its own: it's behind the Flock gate and changes nothing for phones, the Duo, iPads, the apps or free accounts.
 
 ### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) and [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · `main` merged in again (Dec 1, 07:19 run)
 - **Update:** after #639, #640 and #623 merged, both conflicted with `main` only in the record files (#622: `docs/BACKLOG.md`, `docs/agent-log.md`; #624: `docs/agent-log.md`). The 07:19 run merged `main` into each, kept both sides' entries (2.6 and 2.7 both stay in Done on #622), and pushed, so their checks run again. Both stay held for your review.
