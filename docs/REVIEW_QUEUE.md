@@ -1736,6 +1736,14 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#642](https://github.com/the-kya-project/perch-perfect-plan/pull/642) · CD5 Tasks and sheets as centered dialogs on desktop
+- **Decision:** built CD5 while CD4 (#641) waits for screenshots. CD5 depends only on CD3, which is merged, and I read "in order, one at a time" as one item per PR. The two touch different screens.
+- **Decision:** each task is still its own page. So a dialog dims the column or sidebar with the Community's mist background behind it. The page that opened it isn't shown behind it, as it is in the mockup. Showing it would mean keeping two screens on at once, which is a bigger router change than this item. Closing goes back to that page, and focus returns to what opened it.
+- **Decision:** focus goes back to the link or button that opened the task. When it was opened from Add something, focus goes back to the Add button, because the sheet's row is gone by then. After posting, focus goes wherever the post landed, as on a phone.
+- **Decision:** clicking the dimmed page doesn't close a task dialog, so nothing half-written is lost. Escape and Cancel (or Back or Close) do. The bottom sheets still close on an outside click, as today.
+- **Decision:** what counts as a task: New post, Edit post, a pod check-in, a challenge entry, both steps of Post an update (camera and post) and starting a journey (Pick a skill, what the bird already knows, setup). Reading screens (a post with comments, who reacted, the story viewer, share cards) are left to CD8's widened frame.
+- **Decision:** sheets keep their phone width (448px) as centered dialogs, with all four corners rounded and no drag handle. Only task screens are 600px wide. This covers every sheet inside the Community: Add something, Flag, Block, attach a bird, and the rest. The care app's sheets are unchanged. The Spaces sheet got the same treatment, but nothing opens it today.
+- **Decision:** the dimmed backdrop uses the mockup's forest tint (rgba(14,32,24,0.55)) on desktop. Phones keep today's black at 50%.
 ### [#641](https://github.com/the-kya-project/perch-perfect-plan/pull/641) · CD4 The Feed's desktop layout and right-hand column
 - **Decision:** header search is left out, as the backlog says: there's no post search yet. The band keeps only the title (and a space's "Feed ×" chip).
 - **Decision:** the "Ask a question…" prompt is on the whole Feed only, under the story circles where the mockup puts it, not on a space's page (the spaces have no story circles). It opens New post with no space chosen.

@@ -19,6 +19,8 @@ import {
 } from "@/lib/duo";
 import { isInstalledPwa } from "@/lib/nativeApp";
 import { isPhoneWeb, resolveAppSurface } from "@/lib/appSurface";
+import { isFlockDialogPath } from "@/lib/flockNav";
+import { triggerSelector, type TriggerLike } from "@/lib/flockDialogReturn";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -162,6 +164,48 @@ check("phoneWeb is what mobile-web meant before, installed or not", () => {
     assert.equal(isPhoneWeb(false, p), resolveAppSurface(false, false, p) === "mobile-web", p);
   }
   assert.equal(isPhoneWeb(true, "ios"), false);
+});
+
+console.log("Task dialogs (CD5)");
+check("the tasks open as dialogs: posts, pod check-ins, challenge entries, Post an update, starting a journey", () => {
+  for (const p of [
+    "/flock/post/new", "/flock/post/abc/edit", "/flock/pods/p1/post", "/flock/challenges/c1/entry",
+    "/flock/journeys/j1/post", "/flock/journeys/start", "/flock/journeys/setup", "/flock/journeys/known",
+  ]) assert.equal(isFlockDialogPath(p), true, p);
+});
+check("reading screens and other journey screens stay pages", () => {
+  for (const p of [
+    "/flock", "/flock/post/abc", "/flock/comments/post/abc", "/flock/reactions/post/abc", "/flock/journeys",
+    "/flock/journeys/j1", "/flock/journeys/j1/story", "/flock/journeys/j1/card", "/flock/journeys/j1/finished",
+    "/flock/journeys/skills", "/flock/pods/p1", "/flock/challenges/c1", "/flock/welcome", "/flock/setup", "/check",
+  ]) assert.equal(isFlockDialogPath(p), false, p);
+});
+
+type FakeEl = { attrs: Record<string, string>; tag: string; parent?: FakeEl; dialog?: boolean };
+const fake = (el: FakeEl | null): TriggerLike | null => el && {
+  getAttribute: (n: string) => (n in el.attrs ? el.attrs[n] : null),
+  closest: (sel: string) => {
+    for (let e: FakeEl | undefined = el; e; e = e.parent) {
+      if (sel === '[role="dialog"]' ? e.dialog : (e.tag === "a" && "href" in e.attrs) || e.tag === "button") return fake(e);
+    }
+    return null;
+  },
+};
+check("focus goes back to the link, button or Add button that opened a task", () => {
+  const link: FakeEl = { tag: "a", attrs: { href: "/flock/post/new?space=learn" } };
+  assert.equal(triggerSelector(fake({ tag: "span", attrs: {}, parent: link })), 'a[href="/flock/post/new?space=learn"]');
+  assert.equal(triggerSelector(fake({ tag: "button", attrs: { "data-testid": "journey-post" } })), '[data-testid="journey-post"]');
+  assert.equal(triggerSelector(fake({ tag: "button", attrs: { "data-flock-add": "", "data-testid": "x" } })), "[data-flock-add]");
+});
+check("nothing is noted from inside a sheet or dialog, or from plain text", () => {
+  const sheet: FakeEl = { tag: "div", attrs: {}, dialog: true };
+  assert.equal(triggerSelector(fake({ tag: "a", attrs: { href: "/flock/post/new" }, parent: sheet })), null);
+  assert.equal(triggerSelector(fake({ tag: "p", attrs: {} })), null);
+  assert.equal(triggerSelector(fake({ tag: "button", attrs: {} })), null);
+  assert.equal(triggerSelector(null), null);
+});
+check("quotes in an address can't break the selector", () => {
+  assert.equal(triggerSelector(fake({ tag: "a", attrs: { href: '/a"b' } })), 'a[href="/a\\"b"]');
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

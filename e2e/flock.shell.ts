@@ -1221,13 +1221,27 @@ for (const [size, width, sidebar] of [["desktop-narrow", 1024, false]] as const)
     await column.locator("[data-flock-add]").click();
     await expect(page.getByRole("dialog", { name: "Add something" })).toBeVisible();
     await page.keyboard.press("Escape");
-    // A full-screen task keeps today's screen: no column (until CD5).
+    // A task opens as a centered dialog over the column (CD5): 600px wide,
+    // 60px from the top, its own forest header; Cancel goes back.
     await page.goto("/flock/post/new");
-    await expect(page.getByTestId("post-to")).toBeVisible();
-    await expect(page.locator("nav.duo-rail-wide")).toHaveCount(0);
-    await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
-    await expect(html).not.toHaveClass(/(^|\s)duo-wide(\s|$)/);
+    const dialog = page.getByRole("dialog", { name: "New post" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByTestId("post-to")).toBeVisible();
+    const dBox = (await dialog.boundingBox())!;
+    expect([Math.round(dBox.width), Math.round(dBox.y), Math.round(dBox.x + dBox.width / 2)]).toEqual([600, 60, 512]);
+    await expect(dialog).toHaveCSS("border-top-left-radius", "24px");
+    await expect(dialog.locator("header")).toHaveCSS("background-color", "rgb(26, 61, 46)");
+    await expect(html).toHaveClass(/(^|\s)duo-wide(\s|$)/);
+    await expect(page.locator("nav.duo-rail-wide")).toBeVisible();
     await expect(page.getByTestId("flock-sidebar")).toHaveCount(0);
+    await dialog.getByTestId("composer-cancel").click();
+    await expect(page).toHaveURL(/\/flock\/library$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // Starting a journey is a dialog too; Escape closes it.
+    await page.goto("/flock/journeys/start");
+    await expect(page.getByRole("dialog", { name: "Pick a skill" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(/\/flock\/library$/);
     await context.close();
   });
 }
@@ -1329,10 +1343,34 @@ test("as an admin, desktop 1440px: the permanent sidebar", async ({ browser, bas
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(sidebar).toBeVisible();
 
-  // A full-screen task keeps today's screen: no sidebar (until CD5).
-  await page.goto("/flock/post/new");
-  await expect(page.getByTestId("post-to")).toBeVisible();
-  await expect(page.getByTestId("flock-sidebar")).toHaveCount(0);
+  // Add something is a centered dialog, not a bottom sheet (CD5).
+  await page.goto("/flock/library");
+  await add.click();
+  const addSheet = page.getByRole("dialog", { name: "Add something" });
+  await expect(addSheet).toBeVisible();
+  const sBox = (await addSheet.boundingBox())!;
+  expect(sBox.y).toBeGreaterThan(40);
+  expect(sBox.y + sBox.height).toBeLessThan(860);
+  expect(Math.round(sBox.x + sBox.width / 2)).toBe(720);
+  await expect(addSheet).toHaveCSS("border-bottom-left-radius", "24px");
+  // Its "Post to the community" opens New post as a dialog over the sidebar;
+  // Escape closes it and focus goes back to Add.
+  await addSheet.getByTestId("add-post").click();
+  const dialog = page.getByRole("dialog", { name: "New post" });
+  await expect(dialog).toBeVisible();
+  expect(Math.round((await dialog.boundingBox())!.width)).toBe(600);
+  await expect(sidebar).toBeVisible();
+  await expect(dialog.getByTestId("post-body-input")).toBeFocused();
+  // Tab stays inside the dialog.
+  for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
+  expect(await dialog.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/flock\/library$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(add).toBeFocused();
+  // A direct link still works.
+  await page.goto("/flock/post/new?space=good");
+  await expect(page.getByRole("dialog", { name: "New post" }).locator("[data-space='good']")).toHaveAttribute("aria-pressed", "true");
   await context.close();
 });
 
@@ -1472,6 +1510,14 @@ for (const size of ["phone", "duo"] as const) {
     await expect(page.getByTestId("flock-column-menu-button")).toHaveCount(0);
     await expect(page.locator("html")).not.toHaveAttribute("data-duo-rail", "left");
     await expect(page.locator("header").first().getByTestId("flock-menu-button")).toBeVisible();
+    // Tasks stay full screens and sheets stay bottom sheets (CD5 is desktop only).
+    await page.goto("/flock/post/new");
+    await expect(page.getByTestId("composer")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const vw = page.viewportSize()!.width;
+    const cBox = (await page.getByTestId("composer").boundingBox())!;
+    expect(cBox.y).toBeLessThan(10);
+    expect(Math.round(cBox.width)).toBeGreaterThan(vw / 2 - 1);
     await context.close();
   });
 }
