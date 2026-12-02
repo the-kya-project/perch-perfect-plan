@@ -56,6 +56,7 @@
     "test:together-since": "npx --yes vite-node scripts/together-since.test.ts",
     "test:bird-age": "npx --yes vite-node scripts/bird-age.test.ts",
     "test:sit-time-zone": "npx --yes vite-node scripts/sit-time-zone.test.ts",
+    "test:vercel-ignore-build": "node scripts/vercel-ignore-build.test.mjs",
     "test:weight-then": "npx --yes vite-node scripts/weight-then.test.ts",
     "test:drafts": "npx --yes vite-node scripts/drafts.test.ts",
     "test:image-transform": "npx --yes vite-node scripts/image-transform.test.ts",

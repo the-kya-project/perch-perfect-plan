@@ -14,6 +14,8 @@ import { PostCardCompact } from "@/components/flock/PostParts";
 import { TryTodayCard } from "@/components/flock/IdeaParts";
 import { FeedJourneysRow } from "@/components/flock/FeedJourneys";
 import { FeedTrialPrompt } from "@/components/flock/BillingCardStep";
+import { FeedPrompt, FeedSideColumn } from "@/components/flock/FeedDesktop";
+import { useDesktopLayout } from "@/lib/duo";
 import { useIdeaPhotos, useTodaysIdea } from "@/lib/flockIdeas";
 import { useCommentCounts, useFlockFeed, type FlockPost } from "@/lib/flockPostData";
 import { useMarkFlockSeen } from "@/lib/flockMenuCounts";
@@ -32,6 +34,11 @@ import { FLOCK_SPACES, pickOptional, type FlockSpace, type TodayFilter } from "@
 // The Feed (once "Today"): one feed for everything in the Flock. A space,
 // picked from the side menu (CR2), narrows it and becomes the title (CR5);
 // ?space= keeps the choice across a reload. Posting is the center plus.
+// In a desktop window (CD4, mockup Main.dc.html) the header band holds the
+// title, the feed is a 640px column overlapping it, the whole Feed has an
+// "Ask a question…" prompt under the Journeys row, and at 1280px and wider a
+// right-hand column (Today's idea, your chapter's next event, your journeys)
+// takes Try today's place. Header search waits for a post search.
 export const Route = createFileRoute("/_authenticated/flock/")({
   validateSearch: (s: Record<string, unknown>): { space?: FlockSpace } => ({ space: pickOptional(s.space, FLOCK_SPACES) }),
   component: FlockToday,
@@ -99,10 +106,12 @@ function FlockToday() {
   const shownVotes = everything ? votesFor(votes ?? [], "today") : filter === "good" ? votesFor(votes ?? [], "good") : [];
   const { data: cardComments } = useCommentCounts("journey_update", shownCards.flatMap((c) => (c.update_id ? [c.update_id] : [])));
   const nothing = posts.length === 0 && shownCards.length === 0;
+  // Null on the server, during hydration and off desktop: nothing extra renders.
+  const desktop = useDesktopLayout();
   return (
     <>
-      <FlockHeader title={space ? spaceLabel(t, space) : t("flock.feed.title", "Feed")} line={space ? <ClearSpace /> : undefined} />
-      <FlockBody>
+      <FlockHeader wide title={space ? spaceLabel(t, space) : t("flock.feed.title", "Feed")} line={space ? <ClearSpace /> : undefined} />
+      <FlockBody wide aside={desktop === "sidebar" ? <FeedSideColumn idea={idea} /> : undefined}>
         {filter === "good" && isAdmin && (
           <Link to="/admin/votes" data-testid="manage-votes"
             className="inline-flex min-h-[44px] items-center gap-2 self-end rounded-full bg-white px-4 text-[14px] font-[700]" style={{ color: K.forest, border: `1.5px solid ${K.line}` }}>
@@ -113,7 +122,11 @@ function FlockToday() {
         {everything && <FeedTrialPrompt />}
         {/* CR4: the Journeys row and Try today lead the Feed. */}
         {everything && <FeedJourneysRow />}
-        {everything && idea && <TryTodayCard idea={idea} photo={ideaPhotos?.find((p) => p.kind === "idea")?.url ?? null} />}
+        {everything && desktop && <FeedPrompt />}
+        {/* At 1280px and wider Today's idea is in the right-hand column instead. */}
+        {everything && idea && (
+          <TryTodayCard idea={idea} photo={ideaPhotos?.find((p) => p.kind === "idea")?.url ?? null} className="desk-wide:hidden" />
+        )}
         {/* Badges (1.13a): what history earned, once, then each new one. */}
         {everything && <TodayBadges />}
         {/* Challenges (1.10): open ones, Flock-wide first, on the whole Feed. */}
