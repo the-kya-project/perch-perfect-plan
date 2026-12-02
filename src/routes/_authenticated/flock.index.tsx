@@ -14,7 +14,7 @@ import { PostCardCompact } from "@/components/flock/PostParts";
 import { TryTodayCard } from "@/components/flock/IdeaParts";
 import { FeedJourneysRow } from "@/components/flock/FeedJourneys";
 import { FeedTrialPrompt } from "@/components/flock/BillingCardStep";
-import { FeedPrompt, FeedSideColumn } from "@/components/flock/FeedDesktop";
+import { FeedPrompt, FeedSideColumn, GetAppCard } from "@/components/flock/FeedDesktop";
 import { useDesktopLayout } from "@/lib/duo";
 import { useIdeaPhotos, useTodaysIdea } from "@/lib/flockIdeas";
 import { useCommentCounts, useFlockFeed, type FlockPost } from "@/lib/flockPostData";
@@ -153,6 +153,8 @@ function FlockToday() {
         {nothing && !feed.isLoading && (
           <FlockEmpty icon={<Sun className="size-6" />} title={empty.title}>{empty.line}</FlockEmpty>
         )}
+        {/* CD9: from 1024 to 1279px, with no right-hand column, "Get the app" closes the Feed. */}
+        {desktop === "column" && <GetAppCard compact />}
         <PostMenus menuFor={menuFor} setMenuFor={setMenuFor} fromFeed />
       </FlockBody>
     </>

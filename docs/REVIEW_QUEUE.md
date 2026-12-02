@@ -22,6 +22,18 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#648](https://github.com/the-kya-project/perch-perfect-plan/pull/648) · CD9 The "Get the app" card (admins only, desktop browsers; held for screenshots, so not merged yet)
+- The English is your approved wording, word for word: "Get the Kya & Co. app for daily care", "Weigh-ins, health checks, and reminders work best on your phone.", "Not now". Only the Dutch is new:
+- **Where:** the card's title
+  - Before: new
+  - After: "Download de Kya & Co.-app voor de dagelijkse zorg"
+- **Where:** the card's body
+  - Before: new
+  - After: "Wegen, gezondheidschecks en herinneringen werken het best op je telefoon."
+- **Where:** the card's button
+  - Before: new
+  - After: "Niet nu" (the app's usual Dutch for "Not now")
+
 ### [#641](https://github.com/the-kya-project/perch-perfect-plan/pull/641) · CD4 The Feed's desktop layout and right-hand column (admins only, desktop windows) · **merged on Brittany's OK without screenshots (Dec 2, 2026); wording not yet read**
 - **Where:** the right-hand column's "Your journeys" card, each journey
   - Before: new
@@ -1757,6 +1769,13 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#648](https://github.com/the-kya-project/perch-perfect-plan/pull/648) · CD9 The "Get the app" card on desktop
+- **Decision:** the card shows on the whole Feed and on a space's page, wherever the Feed's layout is: in the right-hand column at 1280px and wider (which spaces have too), and at the very bottom of the Feed, after the posts and "Load more", from 1024 to 1279px.
+- **Decision:** the QR code is also a link to the same address, opening in a new tab so the Feed stays put. Its name for screen readers is the card's title, so no new wording was needed. The address is the current site's (`app.thekyaproject.com` in production, the preview's own in a preview), as `/get-app`'s own QR does.
+- **Decision:** colors from the app's tokens, not the mockup's hex values: the body line is the app's pale green (#d6e8dc, the mockup has #c7d8cf); the card, the white QR square and the lime "Not now" match the mockup. The compact card (1024–1279px) is the same card with a 64px code instead of 76px and less padding.
+- **Decision:** "Not now" is remembered per device in local storage (`kya_get_app_card`: how many times, and when). Anything unreadable there counts as never dismissed; a store that refuses to save hides the card for that visit only.
+- **Decision:** the Dutch title says "Download de Kya & Co.-app voor de dagelijkse zorg", following Account's existing "Download de Kya & Co.-app".
+
 ### [#641](https://github.com/the-kya-project/perch-perfect-plan/pull/641) · CD4 The Feed's desktop layout and right-hand column
 - **Decision:** header search is left out, as the backlog says: there's no post search yet. The band keeps only the title (and a space's "Feed ×" chip).
 - **Decision:** the "Ask a question…" prompt is on the whole Feed only, under the story circles where the mockup puts it, not on a space's page (the spaces have no story circles). It opens New post with no space chosen.
@@ -2729,6 +2748,13 @@ Format:
 ## Held for Brittany
 
 PRs waiting on Brittany, and exactly what each one needs.
+
+### [#648](https://github.com/the-kya-project/perch-perfect-plan/pull/648) · CD9 The "Get the app" card on desktop
+- **Needs:** the CD items' before and after screenshots (phone, Duo, 1024×768, 1440×900), or "merge on e2e" as for #641. The hourly job still can't start a browser. Every other merge rule passes: behind the Flock gate, desktop browsers only, no backend, the approved English word for word; the Dutch lines are under "Copy that merged".
+- **Merge order:** any. It touches only `FeedDesktop.tsx` and the Feed page's bottom, which none of #642–#645 change; its e2e test sits next to CD4's.
+
+### [#645](https://github.com/the-kya-project/perch-perfect-plan/pull/645) · CD8 now conflicts with `main` outside the record files (Dec 1, 22:14 run)
+- **Why:** after #641 (CD4) merged, #645 conflicts with `main` in `e2e/flock.shell.ts` as well as the three record files, so a run can't bring it up to date on its own. It's left as it is. When you're ready to merge it, the e2e conflict needs resolving by hand (both sides' tests kept), or say so in the PR and a run will do it. #643 (CD6) and #644 (CD7) conflict only in the record files, so they're left alone until they're about to merge, as CLAUDE.md now says.
 
 ### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) and [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · `main` merged in again (Dec 1, 07:19 run)
 - **Update:** after #639, #640 and #623 merged, both conflicted with `main` only in the record files (#622: `docs/BACKLOG.md`, `docs/agent-log.md`; #624: `docs/agent-log.md`). The 07:19 run merged `main` into each, kept both sides' entries (2.6 and 2.7 both stay in Done on #622), and pushed, so their checks run again. Both stay held for your review.

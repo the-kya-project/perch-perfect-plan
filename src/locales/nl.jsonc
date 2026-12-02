@@ -4269,6 +4269,12 @@
   "flock.feed.clearAria": "Toon de hele feed",
   // From the spaces
   "flock.feed.fromSpaces": "Uit de ruimtes",
+  // Weigh-ins, health checks, and reminders work best on your phone.
+  "flock.feed.getApp.body": "Wegen, gezondheidschecks en herinneringen werken het best op je telefoon.",
+  // Not now
+  "flock.feed.getApp.notNow": "Niet nu",
+  // Get the Kya & Co. app for daily care
+  "flock.feed.getApp.title": "Download de Kya & Co.-app voor de dagelijkse zorg",
   // {{name}}'s {{skill}}
   "flock.feed.journeys.circle": "{{skill}} van {{name}}",
   // {{name}}'s {{skill}}, new clip
