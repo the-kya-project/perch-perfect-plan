@@ -22,6 +22,15 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#641](https://github.com/the-kya-project/perch-perfect-plan/pull/641) · CD4 The Feed's desktop layout and right-hand column (admins only, desktop windows) · **merged on Brittany's OK without screenshots (Dec 2, 2026); wording not yet read**
+- **Where:** the right-hand column's "Your journeys" card, each journey
+  - Before: new
+  - After: "{{bird}} is learning {{skill}}", e.g. "Echo is learning step up" (Dutch "{{bird}} leert {{skill}}")
+- **Where:** the right-hand column's chapter card, under the event
+  - Before: new
+  - After: "See the chapter" (Dutch "Bekijk de afdeling")
+- Everything else reuses existing wording: the prompt is New post's body placeholder, "Ask a question, share what worked, or say hello." (the mockup has no full stop); "Today's idea", "Share how it went" (the idea page's button) or "See how everyone did" once you've answered; "[chapter] chapter"; "Online"; "Your journeys"; "Post an update"; "Last posted 2 days ago" and the other "Last posted…" lines from "Post an update for…".
+
 ### [#639](https://github.com/the-kya-project/perch-perfect-plan/pull/639) · CD3 The permanent sidebar at 1280px and wider (admins only, desktop windows)
 - **Where:** the sidebar's gold button
   - Before: new (the bar's + has only the label "Add something" for screen readers)
@@ -1748,11 +1757,21 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#641](https://github.com/the-kya-project/perch-perfect-plan/pull/641) · CD4 The Feed's desktop layout and right-hand column
+- **Decision:** header search is left out, as the backlog says: there's no post search yet. The band keeps only the title (and a space's "Feed ×" chip).
+- **Decision:** the "Ask a question…" prompt is on the whole Feed only, under the story circles where the mockup puts it, not on a space's page (the spaces have no story circles). It opens New post with no space chosen.
+- **Decision:** at 1280px and wider, the Feed's amber Try today card moves into the right-hand column as "Today's idea" (the mockup has it there, not in the feed), so it isn't shown twice. From 1024 to 1279px, where there's no right-hand column, Try today stays in the feed as on the phone.
+- **Decision:** the chapter card shows the chapter's next **live** event only; a suggestion still waiting for review (yours) isn't "the next event". With no chapter or no upcoming live event, the card is left out. The event's title opens the event; "See the chapter" opens the chapter's first tab.
+- **Decision:** "Your journeys" lists up to three of your open journeys (yours and your household's, newest-active order as everywhere else), each with its own "Post an update", since one link can't say which journey. "Last update [date]" in the mockup uses the existing "Last posted 2 days ago" lines. With no open journey, the card is left out.
+- **Decision:** small visual differences from the mockup, from building with the app's own parts: bird pictures are the app's round bird avatar (the mockup has rounded squares); card labels use the app's moss green (the mockup's #5a8c7a isn't a token); the Journeys row's white card keeps its "+" badge's mist border.
+- **Decision:** the desktop parts (prompt and right-hand column) are drawn only after the page knows it's a desktop window (`useDesktopLayout()`), so nothing new loads on phones, the Duo, iPads or the apps; the right-hand column appears just after the page first draws.
+
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish
 - **Where it starts:** 1024px and wider with the side column, as the 2.8 run suggested. It includes the test suite's 1100px "wider landscape" size, which isn't a real device; the Duo (951px) is below it.
 - **Text:** body sizes up 10% and headings up 6%, by listing each fixed pixel class (`text-[15px]` → 16.5px and so on) inside the iPad block. Sizes set inline in `style` (65 places, mostly big serif headings) and the column's own labels keep theirs.
 - **Weight page:** the log card stops at 460px, so the chart and history take the rest. On an iPad there's no fold, so the gap no longer sits on the middle of the screen; the test now checks the card's width there instead.
 - **Column:** tabs sit 28px under Back (or at the top on Home) instead of at the bottom, so the tall iPad column has no empty middle. Top-aligned like iPad sidebars, rather than centered.
+
 ### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps
 - **Decision:** the website keeps print exactly as today; only the iPhone and Android apps get the generated PDF. The PR asked for your call on this; keeping print means no change on the web.
 - **Decision:** the button shows in an app only where its share can take a PDF (the iOS share sheet; Android's share menu in builds with the file-sharer plugin). An older Android build without that plugin keeps no button, as today; Share (as text) still works there.
@@ -2705,6 +2724,9 @@ Format:
 
 PRs waiting on Brittany, and exactly what each one needs.
 
+### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) and [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · `main` merged in again (Dec 1, 07:19 run)
+- **Update:** after #639, #640 and #623 merged, both conflicted with `main` only in the record files (#622: `docs/BACKLOG.md`, `docs/agent-log.md`; #624: `docs/agent-log.md`). The 07:19 run merged `main` into each, kept both sides' entries (2.6 and 2.7 both stay in Done on #622), and pushed, so their checks run again. Both stay held for your review.
+
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish, built (Dec 1)
 - **Needs:** your review of the before and after screenshots in the PR (both iPad sizes), and your word to merge. iPad owners see the change once it merges.
 - **What changed:** see the PR. Phones, the iPhone Duo (951px) and desktop windows are untouched; the full `screens:duo` run (486 screens) passes.
@@ -2745,9 +2767,6 @@ PRs waiting on Brittany, and exactly what each one needs.
 ### <PR link> · <item ID> <item title>
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
-
-### [#639](https://github.com/the-kya-project/perch-perfect-plan/pull/639) · CD3 The permanent sidebar at 1280px and wider
-- **Needs:** the before and after screenshots at phone, Duo, 1024×768 and 1440×900 that the CD items ask for. The hourly job still can't start a browser (`ls ~/Library/Caches/ms-playwright`: "Operation not permitted"). Either take them from your session, or say "merge on e2e" on the PR as you did for #637. The e2e Community check in CI covers the sidebar at 1440×900, the column at 1024×768 and in a window narrowed to 1100px, and checks phone and Duo show neither. Merges under the normal policy after that.
 
 ### [#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638) · 1.22 Membership in the iPhone and Android apps (Apple and Google in-app purchase)
 - **Merged on Brittany's word (Dec 1, 2026)**, switched off and sandbox only, with every check passing. **Still needs:** your setup checklist in `docs/BACKLOG.md` ("Before billing opens"); then a sandbox test on your iPhone and an Android phone, which I'll walk you through; then your go-ahead before anything is archived for TestFlight or uploaded to Play. Also: your read of the new copy above, the Apple price points you pick, and the offer-code recommendation.

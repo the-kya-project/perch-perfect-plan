@@ -294,21 +294,30 @@ function UpdatesBell() {
   );
 }
 
+/** The Feed's desktop frame (backlog CD4, mockup Main.dc.html): a 640px feed
+ *  column, and at 1280px and wider a 328px right-hand column beside it, 32px
+ *  apart. The header's title lines up with the same edges. Widths are content
+ *  plus the 32px padding each side. `!` because these meet the `lg:` widths,
+ *  which iPads held sideways keep. */
+const DESK_FRAME = "desk:max-w-[704px]! desk:px-8! desk-wide:max-w-[1064px]!";
+
 /** Every Community screen's forest header: the menu tile and the Kya & Co.
  *  wordmark on the left, the Updates bell on the right, the title below and
  *  an optional line under it. With the sidebar (CD3) the top row is hidden
- *  (styles.css, "the sidebar"). */
-export function FlockHeader({ title, line }: { title: ReactNode; line?: ReactNode }) {
+ *  (styles.css, "the sidebar"). `wide` (the Feed, CD4): in a desktop window
+ *  the band is taller, the title larger, and both line up with the Feed's
+ *  columns; everywhere else it's unchanged. */
+export function FlockHeader({ title, line, wide }: { title: ReactNode; line?: ReactNode; wide?: boolean }) {
   return (
     <header className="text-white" style={{ background: K.forest }}>
-      <div className="mx-auto max-w-md px-4 pb-[46px] pt-[calc(env(safe-area-inset-top)+18px)] lg:max-w-2xl">
+      <div className={`mx-auto max-w-md px-4 pb-[46px] pt-[calc(env(safe-area-inset-top)+18px)] lg:max-w-2xl ${wide ? `${DESK_FRAME} desk:pb-16! desk:pt-[30px]!` : ""}`}>
         <div className="flock-header-top flex items-center gap-3">
           <MenuButton />
           <span className="min-w-0 flex-1 truncate text-[21px] font-[700] text-white" style={{ fontFamily: SERIF }}>Kya &amp; Co.</span>
           <UpdatesBell />
         </div>
-        <div className="mt-3 px-1">
-          <KyaHeading as="h1" size={30} className="truncate text-white">{title}</KyaHeading>
+        <div className={`mt-3 px-1 ${wide ? "desk:px-0!" : ""}`}>
+          <KyaHeading as="h1" size={30} className={`truncate text-white ${wide ? "desk:text-[36px]! desk:tracking-[-0.015em]" : ""}`}>{title}</KyaHeading>
           {line && <p className="m-0 mt-2 text-[15px] leading-[1.5]" style={{ color: K.paleGreen }}>{line}</p>}
         </div>
       </div>
@@ -316,11 +325,31 @@ export function FlockHeader({ title, line }: { title: ReactNode; line?: ReactNod
   );
 }
 
-/** The mist body under the header, with the rounded top the care screens use. */
-export function FlockBody({ children }: { children: ReactNode }) {
+/** The mist body under the header, with the rounded top the care screens use.
+ *  `wide` (the Feed, CD4): in a desktop window the content sits in a 640px
+ *  column that overlaps the header band, with `aside` (the right-hand
+ *  column) beside it at 1280px and wider. Elsewhere the column wrapper is
+ *  `display: contents`, so the layout is exactly as without it. */
+export function FlockBody({ children, wide, aside }: { children: ReactNode; wide?: boolean; aside?: ReactNode }) {
+  const base = "relative mx-auto -mt-[26px] flex min-h-[40vh] max-w-md flex-col gap-4 rounded-t-[26px] px-4 pb-6 pt-5 lg:max-w-2xl";
+  if (!wide) {
+    return (
+      <main className={base} style={{ background: K.mist }}>
+        {children}
+      </main>
+    );
+  }
   return (
-    <main className="relative mx-auto -mt-[26px] flex min-h-[40vh] max-w-md flex-col gap-4 rounded-t-[26px] px-4 pb-6 pt-5 lg:max-w-2xl" style={{ background: K.mist }}>
-      {children}
+    <main className={`${base} ${DESK_FRAME} desk:-mt-10! desk:flex-row desk:items-start desk:gap-8! desk:rounded-none! desk:bg-transparent! desk:pb-12! desk:pt-0!`}
+      style={{ background: K.mist }}>
+      <div className="contents desk:flex desk:w-full desk:min-w-0 desk:max-w-[640px] desk:flex-1 desk:flex-col desk:gap-[14px]" data-testid="flock-feed-column">
+        {children}
+      </div>
+      {aside && (
+        <aside className="hidden w-[328px] shrink-0 flex-col gap-[14px] desk-wide:flex" data-testid="flock-feed-aside">
+          {aside}
+        </aside>
+      )}
     </main>
   );
 }

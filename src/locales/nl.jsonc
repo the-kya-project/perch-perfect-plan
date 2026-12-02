@@ -4285,6 +4285,10 @@
   "flock.feed.journeys.yoursAria": "Jouw trajecten: plaats een update",
   // See how everyone did
   "flock.feed.seeHow": "Bekijk hoe iedereen het deed",
+  // {{bird}} is learning {{skill}}
+  "flock.feed.side.learning": "{{bird}} leert {{skill}}",
+  // See the chapter
+  "flock.feed.side.seeChapter": "Bekijk de afdeling",
   // Feed
   "flock.feed.title": "Feed",
   // Tried it

@@ -34,11 +34,12 @@ function CategoryIcon({ category }: { category: IdeaCategory }) {
 
 /** "Try today" on the Feed (CR4, Final-01-Feed): the amber card in place of
  *  Today's idea. The idea's photo or its category's icon, the idea in bold,
- *  and Tried it, which reads "See how everyone did" once you've answered. */
-export function TryTodayCard({ idea, photo }: { idea: TodaysIdea; photo: string | null }) {
+ *  and Tried it, which reads "See how everyone did" once you've answered.
+ *  `className` adds to the card's own (the Feed hides it at desk-wide, CD4). */
+export function TryTodayCard({ idea, photo, className = "" }: { idea: TodaysIdea; photo: string | null; className?: string }) {
   const { t } = useTranslation();
   return (
-    <section className="flex items-center gap-3 rounded-[18px] px-3.5 py-3" style={{ background: K.amberBg, color: K.forest }} data-testid="try-today">
+    <section className={`flex items-center gap-3 rounded-[18px] px-3.5 py-3 ${className}`} style={{ background: K.amberBg, color: K.forest }} data-testid="try-today">
       <span className="grid size-[52px] shrink-0 place-items-center overflow-hidden rounded-[14px]" style={{ background: "#fff6dc", color: K.amberText }}>
         {photo ? <img src={photo} alt="" loading="lazy" className="size-full object-cover" /> : <CategoryIcon category={idea.category} />}
       </span>
