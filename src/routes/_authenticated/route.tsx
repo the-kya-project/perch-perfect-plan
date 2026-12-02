@@ -13,6 +13,8 @@ import { StartupSplash } from "@/components/StartupSplash";
 import { DuoRail, DuoRailProvider, WideRailProvider, type WideRailSlots } from "@/components/DuoRail";
 import { useDesktopLayout, useDuoLayout } from "@/lib/duo";
 import { FLOCK_ENABLED_QUERY, rememberMode, rememberedMode } from "@/lib/flock";
+import { noteSignOutOnPurpose } from "@/lib/sessionEnd";
+import { useSessionEndWatch } from "@/lib/useSessionEndWatch";
 
 /**
  * Send the reader elsewhere from a signed-in page.
@@ -155,12 +157,18 @@ function AuthenticatedLayout() {
     let cancelled = false;
     void supabase.auth.getUser().then(({ error }) => {
       if (cancelled || !isUserGone(error as { code?: string; message?: string } | null)) return;
+      // There's no account to come back to, so no return path either.
+      noteSignOutOnPurpose();
       void supabase.auth.signOut().finally(() => {
         if (!cancelled) void navigate({ to: "/auth", search: { mode: "signin" as const } });
       });
     });
     return () => { cancelled = true; };
   }, [navigate]);
+
+  // The session ending with this screen open (backlog 2.6): sign-in, with the
+  // place kept. The guard above only runs on a navigation.
+  useSessionEndWatch();
 
   // OAuth signups can't carry attribution metadata through the provider
   // round-trip, so fill it client-side on return. No-ops for users who already

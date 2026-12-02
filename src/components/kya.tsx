@@ -253,6 +253,19 @@ export function isTopmostDialog(el: HTMLElement | null): boolean {
   return all.length === 0 || all[all.length - 1] === el;
 }
 
+/** True inside the Community (FlockShell): there a sheet is a centered dialog
+ *  in a desktop window (backlog CD5, the desk: variant in styles.css). The
+ *  care app never sets it, so its sheets are the same everywhere. */
+export const KyaSheetDesk = createContext(false);
+
+/** The classes a sheet adds to be a centered dialog in a desktop window. */
+export const SHEET_DESK = {
+  frame: "desk:items-center desk:p-6",
+  backdrop: "desk:bg-[rgba(14,32,24,0.55)]",
+  panel: "desk:rounded-[24px] desk:[max-height:calc(100dvh-120px)] desk:shadow-[0_24px_60px_rgba(0,0,0,0.25)]",
+  handle: "desk:hidden",
+} as const;
+
 export function KyaSheet({ open = true, onClose, title, closeLabel, children, footer, inline = false }: {
   open?: boolean;
   onClose: () => void;
@@ -265,6 +278,7 @@ export function KyaSheet({ open = true, onClose, title, closeLabel, children, fo
   inline?: boolean;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const desk = useContext(KyaSheetDesk);
   useEffect(() => {
     if (!open || inline) return;
     // Only the topmost sheet closes on Escape (a confirm can open over another sheet).
@@ -291,11 +305,11 @@ export function KyaSheet({ open = true, onClose, title, closeLabel, children, fo
   }
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div className="setup-frame fixed inset-0 z-[70] flex items-end justify-center">
-      <button type="button" aria-label={closeLabel} tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-black/50" />
-      <div ref={dialogRef} role="dialog" aria-modal="true" className="relative flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-t-[26px] bg-white [max-height:90dvh]" style={{ color: K.forest }}>
+    <div className={`setup-frame fixed inset-0 z-[70] flex items-end justify-center${desk ? ` ${SHEET_DESK.frame}` : ""}`}>
+      <button type="button" aria-label={closeLabel} tabIndex={-1} onClick={onClose} className={`absolute inset-0 bg-black/50${desk ? ` ${SHEET_DESK.backdrop}` : ""}`} />
+      <div ref={dialogRef} role="dialog" aria-modal="true" className={`relative flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-t-[26px] bg-white [max-height:90dvh]${desk ? ` ${SHEET_DESK.panel}` : ""}`} style={{ color: K.forest }}>
         <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2.5 ${footer ? "pb-5" : "pb-[max(env(safe-area-inset-bottom),24px)]"}`}>
-          <div className="mx-auto h-1 w-10 rounded-full bg-[#d5dfd5]" />
+          <div className={`mx-auto h-1 w-10 rounded-full bg-[#d5dfd5]${desk ? ` ${SHEET_DESK.handle}` : ""}`} />
           <div className="mt-2 flex items-start gap-3">
             <div className="min-w-0 flex-1 pt-2">{title}</div>
             <button type="button" aria-label={closeLabel} onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-full active:scale-95" style={{ background: K.mist, color: K.forest }}>

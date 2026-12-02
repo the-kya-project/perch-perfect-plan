@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Link, useLocation } from "@tanstack/react-router";
 import { ChevronRight, MessageSquare, Route as RouteIcon, Scale, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { K, KyaHeading, isTopmostDialog } from "@/components/kya";
+import { K, KyaHeading, SHEET_DESK, isTopmostDialog } from "@/components/kya";
 import { rememberMode } from "@/lib/flock";
 import { FLOCK_SPACES, pickOptional } from "@/lib/flockNav";
 import { useYourJourneys } from "@/lib/journeyData";
@@ -112,8 +112,8 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
 
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div className="setup-frame fixed inset-0 z-[70] flex items-end justify-center">
-      <button type="button" aria-label={t("flock.add.close", "Close")} tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-black/50" />
+    <div className={`setup-frame fixed inset-0 z-[70] flex items-end justify-center ${SHEET_DESK.frame}`}>
+      <button type="button" aria-label={t("flock.add.close", "Close")} tabIndex={-1} onClick={onClose} className={`absolute inset-0 bg-black/50 ${SHEET_DESK.backdrop}`} />
       <div
         ref={dialogRef}
         role="dialog"
@@ -124,10 +124,10 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
-        className="relative flex max-h-[85vh] w-full max-w-md flex-col gap-2 overflow-y-auto rounded-t-[26px] bg-white px-4 pb-[max(env(safe-area-inset-bottom),28px)] pt-2.5"
+        className={`relative flex max-h-[85vh] w-full max-w-md flex-col gap-2 overflow-y-auto rounded-t-[26px] bg-white px-4 pb-[max(env(safe-area-inset-bottom),28px)] pt-2.5 ${SHEET_DESK.panel} desk:pb-5 desk:pt-4`}
         style={{ color: K.forest, transform: dragY ? `translateY(${dragY}px)` : undefined, transition: dragY ? "none" : "transform 160ms ease-out" }}
       >
-        <div className="mx-auto h-1 w-10 shrink-0 rounded-full bg-[#d6ddd4]" />
+        <div className={`mx-auto h-1 w-10 shrink-0 rounded-full bg-[#d6ddd4] ${SHEET_DESK.handle}`} />
         <div className="flex items-center gap-3 px-1 pb-1">
           <KyaHeading as="h2" size={24} className="min-w-0 flex-1"><span id={titleId}>{t("flock.add.title", "Add something")}</span></KyaHeading>
           <button ref={closeRef} type="button" aria-label={t("flock.add.close", "Close")} onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-full active:scale-95" style={{ background: K.mist, color: K.forest }}>

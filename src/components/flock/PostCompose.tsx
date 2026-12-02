@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { Camera, Check, Feather, Lock, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { K, KyaHeading, KyaSheet, SERIF } from "@/components/kya";
+import { DeskTask } from "@/components/flock/DeskTask";
 import { FlockAvatar } from "@/components/flock/FlockPeople";
 import { postSpaceLabel, VetNudgeCard } from "@/components/flock/PostParts";
 import { AvatarError } from "@/lib/flockAvatar";
@@ -74,6 +75,7 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const titleId = useId();
   const dirty = !!(body.trim() || title.trim() || photos.length);
   useFormInProgress(dirty && !busy);
 
@@ -163,18 +165,19 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
   const tiles = POST_TILES.filter((s) => spaces.includes(s));
 
   return (
-    <div className="flex min-h-screen flex-col" style={{ background: K.mist, color: K.forest }} data-testid="composer">
-      <header className="sticky top-0 z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-2 pb-3.5 pt-[max(16px,env(safe-area-inset-top))] text-white" style={{ background: K.forest }}>
+    <DeskTask onClose={cancel} labelledBy={titleId}>
+    <div className="flex min-h-screen flex-col desk:min-h-0" style={{ background: K.mist, color: K.forest }} data-testid="composer">
+      <header className="sticky top-0 z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-2 pb-3.5 pt-[max(16px,env(safe-area-inset-top))] text-white desk:pl-3 desk:pr-4 desk:pt-3.5" style={{ background: K.forest }}>
         <button type="button" onClick={cancel} className="min-h-[44px] justify-self-start px-2 text-[16px] font-[600]" data-testid="composer-cancel">{t("flock.posts.cancel", "Cancel")}</button>
         <KyaHeading as="h1" size={22} className="text-center text-white">
-          {editing ? t("flock.posts.editTitle", "Edit post") : challenge ? t("flock.challenges.entryTitle", "New entry") : t("flock.posts.newTitle", "New post")}
+          <span id={titleId}>{editing ? t("flock.posts.editTitle", "Edit post") : challenge ? t("flock.challenges.entryTitle", "New entry") : t("flock.posts.newTitle", "New post")}</span>
         </KyaHeading>
         <button type="button" onClick={() => void submit(false)} disabled={!canPost} data-testid="composer-post"
           className="min-h-[42px] justify-self-end rounded-full px-5 text-[15px] font-[700] disabled:opacity-50" style={{ background: K.gold, color: K.forest }}>
           {busy ? t("flock.posts.posting", "Posting…") : editing ? t("flock.posts.save", "Save") : space === "good" ? t("flock.posts.sendForReview", "Send for review") : t("flock.posts.post", "Post")}
         </button>
       </header>
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-3.5 px-4 py-4">
+      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-3.5 px-4 py-4 desk:px-5 desk:pb-5">
         {pod && !editing && (
           <p className="m-0 rounded-[14px] p-3 text-[15px] font-[700] leading-[1.4]" style={{ background: K.lime, color: K.forest }} data-testid="pod-prompt">{pod.prompt}</p>
         )}
@@ -324,6 +327,7 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
         </KyaSheet>
       )}
     </div>
+    </DeskTask>
   );
 }
 

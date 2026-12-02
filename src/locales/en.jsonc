@@ -2151,6 +2151,8 @@
   "flock.feed.journeys.yours": "Your journey",
   "flock.feed.journeys.yoursAria": "Your journeys: post an update",
   "flock.feed.seeHow": "See how everyone did",
+  "flock.feed.side.learning": "{{bird}} is learning {{skill}}",
+  "flock.feed.side.seeChapter": "See the chapter",
   "flock.feed.title": "Feed",
   "flock.feed.triedIt": "Tried it",
   "flock.feed.tryToday": "Try today",

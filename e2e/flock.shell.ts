@@ -1221,13 +1221,27 @@ for (const [size, width, sidebar] of [["desktop-narrow", 1024, false]] as const)
     await column.locator("[data-flock-add]").click();
     await expect(page.getByRole("dialog", { name: "Add something" })).toBeVisible();
     await page.keyboard.press("Escape");
-    // A full-screen task keeps today's screen: no column (until CD5).
+    // A task opens as a centered dialog over the column (CD5): 600px wide,
+    // 60px from the top, its own forest header; Cancel goes back.
     await page.goto("/flock/post/new");
-    await expect(page.getByTestId("post-to")).toBeVisible();
-    await expect(page.locator("nav.duo-rail-wide")).toHaveCount(0);
-    await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
-    await expect(html).not.toHaveClass(/(^|\s)duo-wide(\s|$)/);
+    const dialog = page.getByRole("dialog", { name: "New post" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByTestId("post-to")).toBeVisible();
+    const dBox = (await dialog.boundingBox())!;
+    expect([Math.round(dBox.width), Math.round(dBox.y), Math.round(dBox.x + dBox.width / 2)]).toEqual([600, 60, 512]);
+    await expect(dialog).toHaveCSS("border-top-left-radius", "24px");
+    await expect(dialog.locator("header")).toHaveCSS("background-color", "rgb(26, 61, 46)");
+    await expect(html).toHaveClass(/(^|\s)duo-wide(\s|$)/);
+    await expect(page.locator("nav.duo-rail-wide")).toBeVisible();
     await expect(page.getByTestId("flock-sidebar")).toHaveCount(0);
+    await dialog.getByTestId("composer-cancel").click();
+    await expect(page).toHaveURL(/\/flock\/library$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // Starting a journey is a dialog too; Escape closes it.
+    await page.goto("/flock/journeys/start");
+    await expect(page.getByRole("dialog", { name: "Pick a skill" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(/\/flock\/library$/);
     await context.close();
   });
 }
@@ -1329,12 +1343,159 @@ test("as an admin, desktop 1440px: the permanent sidebar", async ({ browser, bas
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(sidebar).toBeVisible();
 
-  // A full-screen task keeps today's screen: no sidebar (until CD5).
-  await page.goto("/flock/post/new");
-  await expect(page.getByTestId("post-to")).toBeVisible();
-  await expect(page.getByTestId("flock-sidebar")).toHaveCount(0);
+  // Add something is a centered dialog, not a bottom sheet (CD5).
+  await page.goto("/flock/library");
+  await add.click();
+  const addSheet = page.getByRole("dialog", { name: "Add something" });
+  await expect(addSheet).toBeVisible();
+  const sBox = (await addSheet.boundingBox())!;
+  expect(sBox.y).toBeGreaterThan(40);
+  expect(sBox.y + sBox.height).toBeLessThan(860);
+  expect(Math.round(sBox.x + sBox.width / 2)).toBe(720);
+  await expect(addSheet).toHaveCSS("border-bottom-left-radius", "24px");
+  // Its "Post to the community" opens New post as a dialog over the sidebar;
+  // Escape closes it and focus goes back to Add.
+  await addSheet.getByTestId("add-post").click();
+  const dialog = page.getByRole("dialog", { name: "New post" });
+  await expect(dialog).toBeVisible();
+  expect(Math.round((await dialog.boundingBox())!.width)).toBe(600);
+  await expect(sidebar).toBeVisible();
+  await expect(dialog.getByTestId("post-body-input")).toBeFocused();
+  // Tab stays inside the dialog.
+  for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
+  expect(await dialog.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/flock\/library$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(add).toBeFocused();
+  // A direct link still works.
+  await page.goto("/flock/post/new?space=good");
+  await expect(page.getByRole("dialog", { name: "New post" }).locator("[data-space='good']")).toHaveAttribute("aria-pressed", "true");
   await context.close();
 });
+
+// The Feed in a desktop window (backlog CD4, mockup Main.dc.html): the forest
+// band holds a larger title lined up with the content; the feed is a column
+// of at most 640px overlapping the band; the whole Feed has an "Ask a
+// question…" prompt under the Journeys row that opens New post; at 1280px and
+// wider a 328px right-hand column, 32px from the feed, with Today's idea, the
+// chapter's next live event and your open journeys, each only with real data,
+// and Try today moves there. Spaces keep the layout; 1024–1279px has no
+// right-hand column. No header search (there's no post search yet).
+test("as an admin, desktop: the Feed's band, 640px column, prompt and right-hand column", async ({ browser, baseURL }) => {
+  const echo = { id: "00000000-0000-4000-8000-0000000074c1", birdName: "Echo", slug: "step-up", done: 0, lastPostedDaysAgo: 2 };
+  const { context, page, state } = await open(browser, baseURL!, { admin: true, size: "desktop-wide", journeys: { seed: [echo] } });
+  state.idea = { idea_id: "00000000-0000-4000-8000-0000000082c1", shown_on: "2026-11-08", title: "Wrap a treat in a paper cup", category: "enrichment",
+    body: "Fold a plain paper cup around a favorite treat and hand it over.", has_photo: false, is_reused: false,
+    my_outcome: null, my_bird_id: null, my_has_photo: false, tried: null, loved_pct: null, top_species: null, photo_count: 0 };
+  const inDays = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
+  const event = { kind: "meetup", ends_at: null, mode: "in_person", spot_limit: null, going: 4, maybe: 0, my_answer: null, has_photo: false, is_mine: false };
+  state.events.push(
+    { ...event, event_id: "00000000-0000-4000-8000-0000000083c2", title: "Holiday volunteer day", starts_at: inDays(9), place_name: "Midwest Avian Rescue", status: "live" },
+    { ...event, event_id: "00000000-0000-4000-8000-0000000083c1", title: "Fall flock meetup", starts_at: inDays(3), place_name: "Ann Arbor District Library", status: "live" },
+    // A suggestion still waiting for review isn't the chapter's next event.
+    { ...event, event_id: "00000000-0000-4000-8000-0000000083c3", title: "My suggested swap", starts_at: inDays(1), place_name: "Gallup Park", status: "pending", is_mine: true },
+  );
+  await page.goto("/flock");
+  const h1 = page.getByRole("heading", { level: 1, name: "Feed" });
+  await expect(h1).toBeVisible();
+  await expect(h1).toHaveCSS("font-size", "36px");
+  await expect(page.getByRole("textbox", { name: /search/i })).toHaveCount(0);
+
+  const column = page.getByTestId("flock-feed-column");
+  const aside = page.getByTestId("flock-feed-aside");
+  await expect(aside).toBeVisible();
+  const colBox = (await column.boundingBox())!;
+  const asideBox = (await aside.boundingBox())!;
+  expect(colBox.width).toBeLessThanOrEqual(640);
+  expect(Math.round(asideBox.width)).toBe(328);
+  expect(Math.round(asideBox.x - (colBox.x + colBox.width))).toBe(32);
+  // The title lines up with the feed; the feed overlaps the band.
+  expect(Math.abs((await h1.boundingBox())!.x - colBox.x)).toBeLessThan(2);
+  const headerBox = (await page.locator("header").first().boundingBox())!;
+  expect(colBox.y).toBeLessThan(headerBox.y + headerBox.height);
+  expect(Math.abs(asideBox.y - colBox.y)).toBeLessThan(2);
+
+  // The three cards, in the mockup's order, from real data.
+  const cards = aside.locator("[data-testid^='feed-side-']");
+  await expect(cards).toHaveCount(3);
+  expect(await cards.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")))).toEqual(["feed-side-idea", "feed-side-event", "feed-side-journeys"]);
+  const idea = aside.getByTestId("feed-side-idea");
+  await expect(idea).toContainText("Today's idea");
+  await expect(idea).toContainText("Wrap a treat in a paper cup");
+  await expect(idea.getByRole("link", { name: "Share how it went" })).toHaveAttribute("href", "/flock/idea");
+  const ev = aside.getByTestId("feed-side-event");
+  await expect(ev).toContainText("Great Lakes chapter");
+  await expect(ev.getByRole("link", { name: "Fall flock meetup" })).toHaveAttribute("href", "/flock/events/00000000-0000-4000-8000-0000000083c1");
+  await expect(ev).toContainText("Ann Arbor District Library");
+  await expect(ev).not.toContainText("My suggested swap");
+  await expect(ev.getByRole("link", { name: "See the chapter" })).toHaveAttribute("href", "/flock/chapter");
+  const mine = aside.getByTestId("feed-side-journeys");
+  await expect(mine).toContainText("Your journeys");
+  await expect(mine.getByRole("link", { name: "Echo is learning step up" })).toHaveAttribute("href", `/flock/journeys/${echo.id}`);
+  await expect(mine).toContainText("Last posted 2 days ago");
+  await expect(mine.getByRole("link", { name: "Post an update" })).toHaveAttribute("href", `/flock/journeys/${echo.id}/post`);
+  // Try today is in the right-hand column now.
+  await expect(page.getByTestId("try-today")).toBeHidden();
+
+  // The prompt, right under the Journeys row (a white card here).
+  const journeysRow = page.getByTestId("feed-journeys");
+  await expect(journeysRow).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  const prompt = page.getByTestId("feed-prompt");
+  await expect(prompt).toContainText("Ask a question, share what worked, or say hello.");
+  const rowBox = (await journeysRow.boundingBox())!;
+  const promptBox = (await prompt.boundingBox())!;
+  expect(promptBox.y).toBeGreaterThan(rowBox.y + rowBox.height);
+  expect(promptBox.y).toBeLessThan(rowBox.y + rowBox.height + 30);
+
+  // A space keeps the layout and the right-hand column; the prompt is the whole Feed's.
+  await page.goto("/flock?space=learn");
+  await expect(page.getByRole("heading", { level: 1, name: "Flock talk" })).toHaveCSS("font-size", "36px");
+  await expect(aside).toBeVisible();
+  await expect(prompt).toHaveCount(0);
+
+  // 1024–1279px: no right-hand column, so Try today is back in the feed.
+  await page.goto("/flock");
+  await expect(aside).toBeVisible();
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await expect(aside).toHaveCount(0);
+  await expect(page.getByTestId("try-today")).toBeVisible();
+  await expect(prompt).toBeVisible();
+  expect((await column.boundingBox())!.width).toBeLessThanOrEqual(640);
+  await expect(h1).toHaveCSS("font-size", "36px");
+
+  // The prompt opens New post.
+  await prompt.click();
+  await expect(page).toHaveURL(/\/flock\/post\/new$/);
+  await expect(page.getByTestId("post-to")).toBeVisible();
+  await context.close();
+});
+
+test("as an admin, desktop 1440px: the right-hand column leaves out cards with nothing real", async ({ browser, baseURL }) => {
+  const { context, page } = await open(browser, baseURL!, { admin: true, size: "desktop-wide", journeys: { seed: [] } });
+  await page.goto("/flock");
+  await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
+  await expect(page.getByTestId("feed-prompt")).toBeVisible();
+  await expect(page.locator("[data-testid^='feed-side-']")).toHaveCount(0);
+  await context.close();
+});
+
+// Phones and the Duo keep the Feed exactly as before: no prompt, no
+// right-hand column, today's title size, and the feed column wrapper is
+// `display: contents`.
+for (const size of ["phone", "duo"] as const) {
+  test(`as an admin, ${size}: the Feed has no desktop layout`, async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true, size, journeys: { seed: [] } });
+    await page.goto("/flock");
+    const h1 = page.getByRole("heading", { level: 1, name: "Feed" });
+    await expect(h1).toBeVisible();
+    await expect(h1).toHaveCSS("font-size", "30px");
+    await expect(page.getByTestId("feed-prompt")).toHaveCount(0);
+    await expect(page.getByTestId("flock-feed-aside")).toHaveCount(0);
+    await expect(page.getByTestId("flock-feed-column")).toHaveCSS("display", "contents");
+    await context.close();
+  });
+}
 
 // Under 1024px on a desktop, a phone, and the Duo: no wide column on screen
 // and no column menu button in the page (CD2 changes nothing there), and no
@@ -1349,6 +1510,14 @@ for (const size of ["phone", "duo"] as const) {
     await expect(page.getByTestId("flock-column-menu-button")).toHaveCount(0);
     await expect(page.locator("html")).not.toHaveAttribute("data-duo-rail", "left");
     await expect(page.locator("header").first().getByTestId("flock-menu-button")).toBeVisible();
+    // Tasks stay full screens and sheets stay bottom sheets (CD5 is desktop only).
+    await page.goto("/flock/post/new");
+    await expect(page.getByTestId("composer")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const vw = page.viewportSize()!.width;
+    const cBox = (await page.getByTestId("composer").boundingBox())!;
+    expect(cBox.y).toBeLessThan(10);
+    expect(Math.round(cBox.width)).toBeGreaterThan(vw / 2 - 1);
     await context.close();
   });
 }

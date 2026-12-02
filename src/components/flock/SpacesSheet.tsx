@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Sprout, GraduationCap, HandHeart, ChevronRight, X, ScrollText } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { K, KyaHeading, isTopmostDialog } from "@/components/kya";
+import { K, KyaHeading, SHEET_DESK, isTopmostDialog } from "@/components/kya";
 import { FLOCK_SPACES, type FlockSpace } from "@/lib/flockNav";
 
 export function spaceLabel(t: TFunction, s: FlockSpace): string {
@@ -91,15 +91,15 @@ export function SpacesSheet({ onClose }: { onClose: () => void }) {
 
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div className="setup-frame fixed inset-0 z-[70] flex items-end justify-center">
-      <button type="button" aria-label={t("flock.spaces.close", "Close")} tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-black/50" />
+    <div className={`setup-frame fixed inset-0 z-[70] flex items-end justify-center ${SHEET_DESK.frame}`}>
+      <button type="button" aria-label={t("flock.spaces.close", "Close")} tabIndex={-1} onClick={onClose} className={`absolute inset-0 bg-black/50 ${SHEET_DESK.backdrop}`} />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         data-testid="spaces-sheet"
-        className="relative flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-t-[26px] bg-white [max-height:90dvh]"
+        className={`relative flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-t-[26px] bg-white [max-height:90dvh] ${SHEET_DESK.panel}`}
         style={{ color: K.forest, transform: dragY ? `translateY(${dragY}px)` : undefined, transition: drag.current ? undefined : "transform 160ms ease-out" }}
       >
         <div
@@ -110,7 +110,7 @@ export function SpacesSheet({ onClose }: { onClose: () => void }) {
           onPointerCancel={onPointerEnd}
           data-testid="spaces-sheet-handle"
         >
-          <div className="mx-auto h-1 w-10 rounded-full bg-[#d5dfd5]" />
+          <div className={`mx-auto h-1 w-10 rounded-full bg-[#d5dfd5] ${SHEET_DESK.handle}`} />
           <div className="mt-2 flex items-start gap-3">
             <div className="min-w-0 flex-1 pt-2">
               <KyaHeading as="h2" size={23}><span id={titleId}>{t("flock.spaces.title", "Spaces")}</span></KyaHeading>
