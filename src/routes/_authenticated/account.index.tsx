@@ -36,6 +36,7 @@ import { AccountDuo } from "@/components/duo/AccountDuo";
 import { useCareFeature } from "@/lib/careFeatures";
 import { useHomePostcode } from "@/lib/homePostcode";
 import { HomePostcodeSheet } from "@/components/HomePostcodeSheet";
+import { noteSignOutOnPurpose } from "@/lib/sessionEnd";
 
 // Each language is named in itself, never translated: someone looking for
 // Nederlands has to recognise it whatever language the app is showing.
@@ -216,6 +217,7 @@ function AccountPage({ openDelete = false }: { openDelete?: boolean }) {
   const goBack = () => (canGoBack ? router.history.back() : navigate({ to: "/dashboard" }));
 
   async function signOut() {
+    noteSignOutOnPurpose();
     await supabase.auth.signOut();
     toast.success(t("account.signedOut", "Signed out."));
     navigate({ to: "/", replace: true });
@@ -333,6 +335,7 @@ function AccountPage({ openDelete = false }: { openDelete?: boolean }) {
             await deleteFn();
             await qc.cancelQueries();
             qc.clear();
+            noteSignOutOnPurpose();
             await supabase.auth.signOut();
             toast.success(t("account.yourAccountAndAllData", "Your account and all data have been deleted."));
             navigate({ to: "/", replace: true });

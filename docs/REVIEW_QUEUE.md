@@ -1836,6 +1836,12 @@ No new strings: every line reuses existing wording, in new places (admins only).
 - **Decision:** `useAppSurface` gained `phoneWeb` ("a phone or tablet browser, installed or not"), which is exactly what `mobile-web` meant before. The two callers that checked `mobile-web` (the Home checklist's reminders step, Account's "Get the app") now check `phoneWeb`, so someone who added the web app to their iPhone's home screen still sees the store link, and an installed desktop web app still gets the desktop row.
 - **Decision:** the new test script isn't in the iPhone hydration workflow (runs can't push workflow changes); `scripts/duo.test.ts`, which the workflow already runs, runs it at the end. Add `npm run test:desktop-layout` to `.github/workflows/hydration.yml` if you'd rather it had its own line.
 
+### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) · 2.6 A dead session on an open screen goes to sign-in
+- **Decision:** a session only counts as dead when there's nothing live and no login saved on the device. A saved login that couldn't refresh (offline, a slow network) is left alone, as the route guard already does, so a bad connection never sends anyone to sign-in.
+- **Decision:** the session is checked when the auth client reports a sign-out and each time the screen comes back to the foreground. Nothing new runs on a timer.
+- **Decision:** sign-outs the person asked for (Settings → Sign out, Delete account, and the existing "this account no longer exists" sign-out) mark themselves first, so they still go where they did before (the home page, or sign-in with no return path).
+- **Decision:** the test kills the login the way an idle phone does: an expired token, the screen coming back to the foreground, and the server turning the refresh down. The mock Supabase now answers a refresh with `refresh_token_not_found` (it answered `flow_state_not_found` before, which also ends a login) and accepts a password sign-in for a seeded account.
+
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish
 - **Decision:** held 2.8 before changing any code instead of building it blind. Its done means asks for before and after screenshots at both iPad sizes, and the layout calls (how wide the weight card gets, what fills the space beside the Home list, how big the text gets) need someone to see the result. Holding the PR open keeps later runs from picking 2.8 again and hitting the same wall; they go on to 2.9.
 
@@ -2789,6 +2795,10 @@ PRs waiting on Brittany, and exactly what each one needs.
 
 ### [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625) · 2.9 Delete the `_to_delete/` folder (a command for you, not a held PR)
 - **Needs:** you to run one command on the Mac: `rm -r ~/perch-perfect-plan/_to_delete`. Checked read-only on Nov 30, 2026 at 03:35 EST: the folder holds exactly one file, `index.lock.stale`, 0 bytes, dated Sep 21, 2026, and nothing else. The `.gitignore` line stays. The PR itself is docs only and merged on its own (the item allows it).
+
+### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) · 2.6 A dead session on an open screen goes to sign-in
+- **Needs:** your review and word to merge (the backlog holds 2.6 for you: it changes what current users see). When the login ends with a signed-in screen open, the app now goes to sign-in with the place kept and returns there after sign-in, instead of leaving the screen empty. Signing out from Settings and deleting the account still go to the home page as before. No new wording, no database change.
+- **Worth a look on a phone:** leave the app open on the dashboard, sign out of the same account somewhere else ("sign out everywhere" or a password change), wait over an hour, and come back to the app. It should land on sign-in and then back on the dashboard. Browsers can't start in the hourly job's sandbox, so the end-to-end test (`e2e/session-end.spec.ts`) ran only in CI.
 
 ### [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608) · CR10 Share a moment with the community (care side)
 - **Needs:** your OK to merge, since it touches the care app's Moments page (the backlog asks for this). For free accounts the Add a milestone sheet should look and work exactly as before: the page reads the Community gate from the cache only and loads the switch's code only when the gate says yes (CI's new e2e test checks no Community code or call for a non-admin). The spec asks for before/after screenshots of the sheet as the free staging account; browsers can't start in the hourly job's sandbox, so that look is yours (the Free-user regression doesn't open Moments). No database change.

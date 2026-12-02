@@ -15,6 +15,11 @@
 //   POST /auth/v1/verify {token_hash, type}    verifyOtp, from our /verify page:
 //                                              current link → confirm + a session;
 //                                              used or old link → 403 otp_expired
+//   POST /auth/v1/token?grant_type=password    a seeded, confirmed account with a
+//                                              password → a session; else 400
+//                                              invalid_credentials
+//   POST /auth/v1/token?grant_type=refresh_token  always 400 refresh_token_not_found:
+//                                              a login the server has ended
 //   GET  /auth/v1/user                         the user behind a session issued above
 //   POST /rest/v1/rpc/auth_email_confirmed     the /link-expired server check
 //   GET  /rest/v1/<table>                      read-only rows from the sitter
@@ -24,7 +29,7 @@
 //   GET  /auth/v1/admin/users/<id>             the fixture's owner account
 //   everything else under /auth/v1             "no session"
 //
-// Test helpers (not Supabase): POST /__seed {email, confirmed} pre-creates an
+// Test helpers (not Supabase): POST /__seed {email, confirmed, password?} pre-creates an
 // account; GET /__links?email= returns its link tokens (and how many times
 // verifyOtp was called with any of them, `verifyCalls`); GET /__photo.png?delay=ms
 // is a bird photo that arrives late.
@@ -93,6 +98,15 @@ function userBody(email, u, identities) {
     created_at: now(), updated_at: now(), is_anonymous: false,
   };
 }
+/** A signed-in session for a confirmed account, recorded for /auth/v1/user. */
+function newSession(email, u, refresh_token) {
+  const user = { ...userBody(email, u), email_confirmed_at: now(), confirmed_at: now() };
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const access_token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: u.id, email, role: "authenticated", aud: "authenticated", exp })}.mock`;
+  sessions.set(access_token, user);
+  return { access_token, token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token, user };
+}
 function send(res, status, body, headers = {}) {
   res.writeHead(status, {
     "content-type": "application/json",
@@ -139,7 +153,7 @@ http
         return u ? send(res, 200, { ...u, aud: "authenticated", role: "authenticated", app_metadata: {}, identities: [], created_at: now() }) : send(res, 404, { code: 404, msg: "User not found" });
       }
       if (p === "/__seed") {
-        const u = { id: newId(), confirmed: !!body.confirmed, tokens: [], verifyCalls: 0 };
+        const u = { id: newId(), confirmed: !!body.confirmed, tokens: [], verifyCalls: 0, password: body.password ? String(body.password) : null };
         if (!u.confirmed) issue(u);
         users.set(email(body.email), u);
         return send(res, 200, { ok: true });
@@ -174,12 +188,18 @@ http
         }
         u.confirmed = true;
         u.token = null;
-        const user = { ...userBody(e, u), email_confirmed_at: now(), confirmed_at: now() };
-        const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-        const exp = Math.floor(Date.now() / 1000) + 3600;
-        const access_token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: u.id, email: e, role: "authenticated", aud: "authenticated", exp })}.mock`;
-        sessions.set(access_token, user);
-        return send(res, 200, { access_token, token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token: `refresh-${hash}`, user });
+        return send(res, 200, newSession(e, u, `refresh-${hash}`));
+      }
+      if (p === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
+        const e = email(body.email);
+        const u = users.get(e);
+        if (!u || !u.confirmed || !u.password || u.password !== String(body.password ?? "")) {
+          return send(res, 400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" });
+        }
+        return send(res, 200, newSession(e, u, `refresh-${u.id}-${++n}`));
+      }
+      if (p === "/auth/v1/token" && url.searchParams.get("grant_type") === "refresh_token") {
+        return send(res, 400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token: Refresh Token Not Found" });
       }
       if (p === "/auth/v1/user" && req.method === "GET") {
         const user = sessions.get(String(req.headers.authorization ?? "").replace(/^Bearer /i, ""));
