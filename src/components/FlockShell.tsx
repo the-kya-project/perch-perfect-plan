@@ -291,6 +291,22 @@ function MenuButton({ column }: { column?: boolean }) {
   );
 }
 
+/** FlockBody for a page that uses the whole desktop frame (Journeys, CD6,
+ *  mockup Journeys.dc.html): in a desktop window the content sits on the mist
+ *  under a `FlockHeader wide` band, overlapping it, 640px wide and 1000px at
+ *  1280px and wider (the Feed's two columns together). Everywhere else it's
+ *  FlockBody, class for class. */
+export function FlockWideBody({ children }: { children: ReactNode }) {
+  return (
+    <main
+      className="relative mx-auto -mt-[26px] flex min-h-[40vh] max-w-md flex-col gap-4 rounded-t-[26px] px-4 pb-6 pt-5 lg:max-w-2xl desk:max-w-[704px]! desk:px-8! desk-wide:max-w-[1064px]! desk:-mt-10! desk:rounded-none! desk:bg-transparent! desk:pb-12! desk:pt-0!"
+      style={{ background: K.mist }}
+    >
+      {children}
+    </main>
+  );
+}
+
 /** Updates: Community notifications, with a lime dot while any are unread. */
 function UpdatesBell() {
   const { t } = useTranslation();

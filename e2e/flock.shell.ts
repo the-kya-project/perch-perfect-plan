@@ -2201,6 +2201,90 @@ test.describe("journeys: pages, the Journeys tab, following and Today (admin, ph
     await context.close();
   });
 
+  // CD6 (mockup Journeys.dc.html): in a desktop window the band holds the
+  // description and Start a journey; Your journeys sit two across with their
+  // own Post an update; From the Flock is a grid (three across at 1280px and
+  // wider, two below) with a Following / Everyone switch in place of chips.
+  test("the Journeys tab on desktop: the band, Your journeys two across, and the grid with Following / Everyone", async ({ browser, baseURL }) => {
+    const done = { id: "00000000-0000-4000-8000-0000000074a5", birdName: "Max", slug: "wave", done: 0, status: "finished" };
+    const { context, page, journeys } = await open(browser, baseURL!, { admin: true, size: "desktop-wide", journeys: { seed: [mine, done, kiwi, { ...mango, following: true }] } });
+    await page.goto("/flock/journeys");
+    await expect(page.getByTestId("journeys-desktop")).toBeVisible();
+    // The band: title, description, and Start a journey level with them.
+    const header = page.locator("header").first();
+    await expect(header.getByRole("heading", { level: 1 })).toHaveText("Journeys");
+    await expect(header.getByTestId("journeys-desk-line")).toContainText("What members are teaching their birds, and how they're doing it.");
+    const start = header.getByTestId("journeys-desk-start");
+    await expect(start).toHaveText("Start a journey");
+    await expect(start).toHaveAttribute("href", "/flock/journeys/start");
+    await expect(start).toHaveCSS("background-color", "rgb(205, 234, 176)");
+    // The phone's buttons and chips aren't drawn.
+    await expect(page.getByTestId("start-journey")).toHaveCount(0);
+    await expect(page.getByTestId("post-update-any")).toHaveCount(0);
+    await expect(page.getByTestId("journeys-chips")).toHaveCount(0);
+
+    // Your journeys: two across; Post an update on the active one only.
+    const yours = page.getByTestId("your-journeys");
+    await expect(yours.getByRole("heading")).toHaveText("Your journeys");
+    const tiles = yours.locator("[data-your-journey]");
+    await expect(tiles).toHaveCount(2);
+    await expect(tiles.first()).toContainText("Echo is learning step up");
+    await expect(yours.locator(`[data-your-journey='${done.id}']`)).toContainText("Max · Wave");
+    await expect(yours.locator(`[data-your-journey='${done.id}']`)).toContainText(/Learned it · \d+ days?/);
+    const a = (await tiles.nth(0).boundingBox())!;
+    const b = (await tiles.nth(1).boundingBox())!;
+    expect(Math.round(a.y)).toBe(Math.round(b.y));
+    expect(b.x).toBeGreaterThan(a.x + a.width);
+    await expect(yours.getByTestId("journey-desk-post")).toHaveCount(1);
+    await expect(tiles.first().getByTestId("journey-desk-post")).toHaveAttribute("href", `/flock/journeys/${mine.id}/post`);
+
+    // From the Flock: three across, the skill on the cover, whose it is.
+    const flock = page.getByTestId("from-the-flock");
+    await expect(flock.getByRole("heading", { name: "From the Flock" })).toBeVisible();
+    const grid = flock.getByTestId("journey-cards");
+    const cards = grid.locator("[data-journey-card]");
+    await expect(cards).toHaveCount(2);
+    const columns = () => grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+    expect(await columns()).toBe(3);
+    const kiwiCard = page.locator(`[data-journey-card='${kiwi.id}']`);
+    await expect(kiwiCard.getByTestId("journey-card-skill")).toHaveText("Recall");
+    await expect(kiwiCard).toContainText("Kiwi is learning recall");
+    await expect(kiwiCard.getByTestId("journey-card-line")).toHaveText("Alex R. · Day 17");
+    // The content column: 1000px at 1440, beside the 260px sidebar.
+    const body = (await page.getByTestId("journeys-desktop").boundingBox())!;
+    expect(Math.round(body.width)).toBe(1000);
+
+    // Everyone is lit by default; Following reads journey_feed('following').
+    const show = page.getByTestId("journeys-show");
+    await expect(show).toHaveAttribute("aria-label", "Filter journeys");
+    await expect(show.locator("[data-show='everyone']")).toHaveAttribute("aria-pressed", "true");
+    await show.locator("[data-show='following']").click();
+    await expect(page).toHaveURL(/filter=following/);
+    await expect(show.locator("[data-show='following']")).toHaveAttribute("aria-pressed", "true");
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText("Mango is learning spin");
+    await show.locator("[data-show='everyone']").click();
+    await expect(page).not.toHaveURL(/filter=/);
+    await expect(cards).toHaveCount(2);
+    expect(journeys.calls.filter((c) => c.fn === "journey_feed").map((c) => c.args.p_filter)).toEqual(expect.arrayContaining(["for_you", "following"]));
+
+    // Narrower (the column, 1024–1279px): the same page, two across.
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await expect.poll(columns).toBe(2);
+    await expect(header.getByTestId("journeys-desk-start")).toBeVisible();
+    await context.close();
+  });
+
+  test("the Journeys tab on the Duo is the phone page", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true, size: "duo", journeys: { seed: [mine, kiwi] } });
+    await page.goto("/flock/journeys");
+    await expect(page.getByTestId("start-journey")).toHaveText("Start something new");
+    await expect(page.getByTestId("journeys-chips")).toBeVisible();
+    await expect(page.getByTestId("journeys-desktop")).toHaveCount(0);
+    await expect(page.getByTestId("journeys-desk-line")).toHaveCount(0);
+    await context.close();
+  });
+
   test("Feed: the Journeys row (Your journey, followed, community fill), big-moment and learned-it cards with reactions, and the story viewer", async ({ browser, baseURL }) => {
     const finished = { id: "00000000-0000-4000-8000-0000000074a6", birdName: "Sunny", slug: "wave", done: 0, owner: "Priya S.", status: "finished", following: true };
     const pip = { id: "00000000-0000-4000-8000-0000000074a7", birdName: "Pip", slug: "wave", done: 0, clips: 1, owner: "Jo L." };
