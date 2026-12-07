@@ -1757,6 +1757,12 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#651](https://github.com/the-kya-project/perch-perfect-plan/pull/651) · 2.11 "Open settings" on the Notifications are off card · **held: the plugin needs adding**
+- **Decision:** the hourly runs may not add packages, so the PR has the web side only. It talks to `capacitor-native-settings` by its registered name (`NativeSettings`), the way the app already talks to its own DuoBridge plugin, so the website needs no package and the button shows only in an app build that has the plugin. Today's store builds keep the sentence with no button, exactly as now.
+- **Decision:** the button opens the app's own page on both phones: Android's "App info" page for Kya & Co. (which has the Notifications row) and Kya & Co.'s page in iPhone Settings. Not Android's notification-settings page directly, because that option isn't in every version of the plugin.
+- **Decision:** the card is only used on Home now (Settings no longer shows it), so Home's card is the only place the button was wired. Tapping it is recorded as `push_banner_result` with `open_settings` (or `open_settings_failed`); coming back with notifications on hides the card through the existing foreground check.
+- **Decision:** if the phone refuses to open settings, nothing else happens (no error message), since the card's sentence already says where to go and the item adds no copy.
+
 ### [#648](https://github.com/the-kya-project/perch-perfect-plan/pull/648) · CD9 The "Get the app" card on desktop · **merged Dec 7, 2026, on Brittany's "merge on e2e" without screenshots**
 - **Decision:** the card shows on the whole Feed and on a space's page, wherever the Feed's layout is: in the right-hand column at 1280px and wider (which spaces have too), and at the very bottom of the Feed, after the posts and "Load more", from 1024 to 1279px.
 - **Decision:** the QR code is also a link to the same address, opening in a new tab so the Feed stays put. Its name for screen readers is the card's title, so no new wording was needed. The address is the current site's (`app.thekyaproject.com` in production, the preview's own in a preview), as `/get-app`'s own QR does.
@@ -2766,6 +2772,10 @@ Format:
 ## Held for Brittany
 
 PRs waiting on Brittany, and exactly what each one needs.
+
+### [#651](https://github.com/the-kya-project/perch-perfect-plan/pull/651) · 2.11 "Open settings" button on iPhone and Android (Dec 7)
+- **Needs:** the plugin added in this PR, because the hourly runs can't install packages: `npm install capacitor-native-settings` (the Capacitor 8 version), then check its `dist/esm` still registers as `NativeSettings` and its `open()` accepts `optionAndroid: "application_details"` and `optionIOS: "app"` (the names `src/lib/appSettings.ts` uses; the run couldn't download the package to confirm), then `npx cap sync ios` and `npx cap sync android`. Then your check on your iPhone and an Android phone with notifications turned off: the Home card shows "Open settings" and it opens Kya & Co.'s settings page. Ship with the next store builds.
+- **Worth knowing:** until a build has the plugin, nothing changes for anyone: the button stays hidden in today's apps and the website.
 
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · `main` merged in again (Dec 1, 07:19 run)
 - **Update:** after #639, #640 and #623 merged, it conflicted with `main` only in `docs/agent-log.md`. The 07:19 run merged `main` into it, kept both sides' entries, and pushed, so its checks run again. It stays held for your review.

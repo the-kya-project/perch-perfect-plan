@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-07 03:39 EST · 2.11 "Open settings" button when notifications are turned off (Android too)
+- **Built:** the "Open settings" button on Home's "Notifications are off" card now works on iPhone and Android, opening Kya & Co.'s own page in the phone's settings. It talks to a settings plugin that isn't installed yet (the hourly runs can't add packages), so the button stays hidden until an app build includes it; today's apps and the website look exactly as before. New test: `npm run test:app-settings`. Before picking: no lock; the only open PR, #650 (2.10), is held, mergeable and green, and already in "Held for Brittany", so nothing to do for it. 2.10 has that open PR, so 2.11 was next.
+- **PR:** [#651](https://github.com/the-kya-project/perch-perfect-plan/pull/651)
+- **Outcome:** Held: Brittany adds `capacitor-native-settings` to the PR (and checks its option names), then tests on her iPhone and an Android phone; ships with the next store builds.
+- **Problems:** couldn't download the plugin to confirm its option names (`application_details`, `app`), so they're from its documentation and listed for Brittany to check. `npx tsc` reports two errors in `e2e/helpers.ts` that are on `main` too, not from this change.
+
 ### 2026-12-07 EST · Backlog: 2.10 to 2.13 added (supervised session, not an hourly run)
 - **Built (at Brittany's request):** added four items from "Later" to "Ready to build", after CD9, in this order: 2.10 notifications that arrive while the app is open show in the app; 2.11 the "Open settings" button on Android too; 2.12 Sign in with Apple handling two requests at once; 2.13 the website security policy switched from report-only to on. Each moved bullet in "Later" now points to its new number. Docs only; nothing else changed.
 - **PR:** this docs-only PR

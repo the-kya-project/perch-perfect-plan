@@ -93,7 +93,7 @@ export function NotificationsCallout({
   birdLabel: string;
   busy?: boolean;
   onEnable: () => void;
-  /** Absent while nothing we ship can open the OS settings page. */
+  /** Opens the OS settings page; shown only when `state.canOpenSettings`. */
   onOpenSettings?: () => void;
   /** Home only: adds "Not now" to the two in-app states. Settings has none. */
   onDismiss?: () => void;
@@ -142,9 +142,9 @@ export function NotificationsCallout({
         title={t("notificationsCallout.notificationsAreOff", "Notifications are off")}
         body={t("notificationsCallout.notificationsAreOffBody", "To get reminders, turn on notifications for Kya & Co. in your phone's settings.")}
       >
-        {/* Android has no supported way to open the app's settings page
-            without another plugin, so it gets the sentence and no button
-            rather than a button that does nothing. */}
+        {/* The button needs the settings plugin (src/lib/appSettings.ts).
+            Builds without it get the sentence and no button rather than a
+            button that does nothing. */}
         {((state.canOpenSettings && onOpenSettings) || notNow) && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {state.canOpenSettings && onOpenSettings && (
