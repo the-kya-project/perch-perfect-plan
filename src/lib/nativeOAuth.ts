@@ -183,8 +183,11 @@ class NativeLoginTimeout extends Error {
  * didCompleteWithAuthorization has no else branch for a credential that is not an
  * ASAuthorizationAppleIDCredential. Either case leaves this promise pending
  * forever: no toast, no analytics, and the user just sits on an unchanged
- * sign-in screen -- which is exactly how App Review saw it. We patch the plugin
- * (patches/@capgo+capacitor-social-login+8.7.5.patch), but keep this so a hang
+ * sign-in screen -- which is exactly how App Review saw it. It also kept one
+ * shared handler, so a second login() before the first finished took over the
+ * first's result and left the first pending. We patch the plugin
+ * (patches/@capgo+capacitor-social-login+8.7.5.patch: one handler per request,
+ * backlog 2.12), but keep this so a hang
  * can never again be silent and untracked.
  */
 function withNativeTimeout<T>(work: Promise<T>): Promise<T> {

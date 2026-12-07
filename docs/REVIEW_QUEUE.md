@@ -1757,6 +1757,11 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#652](https://github.com/the-kya-project/perch-perfect-plan/pull/652) · 2.12 Sign in with Apple handles two requests at once · **held**
+- **Decision:** each request is keyed by its own Apple sheet (controller), and the controller is held in the same entry, which replaces the patch's separate "keep the controller alive" property. A reply for a sheet the provider no longer tracks is ignored rather than sent to some other sign-in.
+- **Decision:** the second sign-in isn't refused up front. iOS decides what happens to two sheets (usually it cancels one), and each attempt now gets its own outcome; the app's button already ignores a second tap while one runs (`inFlight` in `src/lib/nativeOAuth.ts`).
+- **Decision:** the "unit test" reads the patched Swift source and checks its structure, because Swift can't run in the Linux checks. It's added to the existing `test:native-oauth-flow` script rather than a new one, since that already runs in CI and the hourly runs can't change workflow files.
+
 ### [#648](https://github.com/the-kya-project/perch-perfect-plan/pull/648) · CD9 The "Get the app" card on desktop · **merged Dec 7, 2026, on Brittany's "merge on e2e" without screenshots**
 - **Decision:** the card shows on the whole Feed and on a space's page, wherever the Feed's layout is: in the right-hand column at 1280px and wider (which spaces have too), and at the very bottom of the Feed, after the posts and "Load more", from 1024 to 1279px.
 - **Decision:** the QR code is also a link to the same address, opening in a new tab so the Feed stays put. Its name for screen readers is the card's title, so no new wording was needed. The address is the current site's (`app.thekyaproject.com` in production, the preview's own in a preview), as `/get-app`'s own QR does.
@@ -2766,6 +2771,9 @@ Format:
 ## Held for Brittany
 
 PRs waiting on Brittany, and exactly what each one needs.
+
+### [#652](https://github.com/the-kya-project/perch-perfect-plan/pull/652) · 2.12 Sign in with Apple handles two requests at once (Dec 7)
+- **Needs:** a real-iPhone test once it's in a build: a normal Sign in with Apple, a cancel, and starting it twice quickly; each should end (signed in, or back on the sign-in screen) with no endless spinner. Then your word to merge, and it ships with the next iPhone build (with #650 and #651). The Swift wasn't compiled by the hourly run (no Xcode), so the first archive is also its first compile.
 
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · `main` merged in again (Dec 1, 07:19 run)
 - **Update:** after #639, #640 and #623 merged, it conflicted with `main` only in `docs/agent-log.md`. The 07:19 run merged `main` into it, kept both sides' entries, and pushed, so its checks run again. It stays held for your review.
