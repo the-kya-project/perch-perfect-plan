@@ -1237,6 +1237,11 @@ for (const [size, width, sidebar] of [["desktop-narrow", 1024, false]] as const)
     await dialog.getByTestId("composer-cancel").click();
     await expect(page).toHaveURL(/\/flock\/library$/);
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    // Wait for the Library to be back on screen (its desktop filter panel,
+    // CD7, loads a moment after the address changes) before the next page
+    // load, or that load can race the back step and Escape below goes back
+    // past the Library.
+    await expect(page.getByTestId("library-filter-panel")).toBeVisible();
     // Starting a journey is a dialog too; Escape closes it.
     await page.goto("/flock/journeys/start");
     await expect(page.getByRole("dialog", { name: "Pick a skill" })).toBeVisible();
