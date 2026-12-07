@@ -1757,6 +1757,14 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#650](https://github.com/the-kya-project/perch-perfect-plan/pull/650) · 2.10 Pushes that arrive while the app is open · **held for your phone test**
+- **Decision:** when the push has a link, the whole toast is the button (title and body inside it), rather than adding an "Open" action button, because the item says no new copy. The toast's own close button still dismisses it without going anywhere. A push with no link shows a plain toast.
+- **Decision:** the toast stays 6 seconds (sonner's default is 4), so there's time to read a two-line reminder.
+- **Decision:** "never twice" is checked two ways: each push's id (iOS's request id, Android's FCM message id) shows once per app session, and a push with no id counts as the same one when its title, body and link repeat within 30 seconds, so a reminder that really comes again later still shows. The toast's sonner id is the same key, as a second guard.
+- **Decision:** the link rule for tapping a notification is now shared with the toast (`inAppPushUrl`) and also refuses `//host` and `/\host`, which browsers read as another site. Before, any link starting with "/" was followed. Our own pushes always send a plain path, so nothing real changes.
+- **Decision:** a push with a body but no title uses the body as the toast's title.
+- **Backlog tidy-up:** removed the stray "Depends on: CD3 / Overnight alone: yes / Needs Brittany: nothing" lines under the CD rules, which belonged to no item (earlier runs flagged them for the next run with a PR).
+
 ### [#648](https://github.com/the-kya-project/perch-perfect-plan/pull/648) · CD9 The "Get the app" card on desktop · **merged Dec 7, 2026, on Brittany's "merge on e2e" without screenshots**
 - **Decision:** the card shows on the whole Feed and on a space's page, wherever the Feed's layout is: in the right-hand column at 1280px and wider (which spaces have too), and at the very bottom of the Feed, after the posts and "Load more", from 1024 to 1279px.
 - **Decision:** the QR code is also a link to the same address, opening in a new tab so the Feed stays put. Its name for screen readers is the card's title, so no new wording was needed. The address is the current site's (`app.thekyaproject.com` in production, the preview's own in a preview), as `/get-app`'s own QR does.
@@ -2766,6 +2774,10 @@ Format:
 ## Held for Brittany
 
 PRs waiting on Brittany, and exactly what each one needs.
+
+### [#650](https://github.com/the-kya-project/perch-perfect-plan/pull/650) · 2.10 Pushes that arrive while the app is open show in the app (Dec 7)
+- **Needs:** your test on your phone (send yourself a push with the app open: the toast shows its title and body, and tapping it opens the right screen), then your word to merge, as the backlog says. Ship it with the next iPhone and Android builds.
+- **Worth knowing:** the app loads its code from the website, so once merged this also reaches the store builds people already have, not only the next one. Native pushes only; the website and installed web app don't change.
 
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · `main` merged in again (Dec 1, 07:19 run)
 - **Update:** after #639, #640 and #623 merged, it conflicted with `main` only in `docs/agent-log.md`. The 07:19 run merged `main` into it, kept both sides' entries, and pushed, so its checks run again. It stays held for your review.

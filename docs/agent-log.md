@@ -20,11 +20,634 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-07 02:08 EST · 2.10 Notifications that arrive while the app is open show up on iPhone and Android
+- **Built:** when a push notification arrives while someone has the Kya & Co. app open on an iPhone or Android phone, the app now shows it as a small message at the edge of the screen, with the notification's own title and words, instead of nothing. Tapping it opens the same screen tapping the notification would. The same notification never shows twice. The website and the installed web app don't change. New test: `npm run test:push-foreground`.
+- **Open PRs checked first:** none were open (#648 and #649 merged since the last run). No "In progress" drafts, nothing closed. Moved the 87 entries from `~/.kya-agent/pending-log.md` (Dec 1 23:56 to Dec 7 01:07) into this log, and removed the stray CD block from the backlog that earlier runs flagged.
+- **PR:** [#650](https://github.com/the-kya-project/perch-perfect-plan/pull/650)
+- **Outcome:** Held: the backlog holds 2.10 for Brittany's test on her phone and the next store builds.
+- **Problems:** none new. `npx tsc` reports an error in `e2e/helpers.ts` and `npm run lint` four errors in other files (`scripts/flock-shell.test.ts`, `scripts/store-billing.test.ts`, `src/lib/vetSummaryPdf.tsx`); all were there before this change.
+
 ### 2026-12-07 EST · Backlog: 2.10 to 2.13 added (supervised session, not an hourly run)
 - **Built (at Brittany's request):** added four items from "Later" to "Ready to build", after CD9, in this order: 2.10 notifications that arrive while the app is open show in the app; 2.11 the "Open settings" button on Android too; 2.12 Sign in with Apple handling two requests at once; 2.13 the website security policy switched from report-only to on. Each moved bullet in "Later" now points to its new number. Docs only; nothing else changed.
 - **PR:** this docs-only PR
 - **Outcome:** Merged once every check passed, on Brittany's instruction.
 - **Problems:** none.
+
+### 2026-12-07 01:07 EST · No item: nothing left to build
+- **Built:** nothing. `main` is still `923eda3c`, so the backlog hasn't changed. The only item marked "Overnight alone: yes" is CD9, and it has an open PR (#648). Items 2.10–2.13 are only in the open PR #649 so far, so they can't be picked yet.
+- **Open PRs checked first:** **#648 (CD9)** got a commit from outside the hourly job at 00:48 EST: "Merge main into CD9 (#648); record it as merged on Brittany's 'merge on e2e'". GitHub now shows it as mergeable. When I checked, every check had passed except iPhone hydration, which was still running. I didn't touch or merge it: Brittany's OK is only in a commit message, an outside session is working on it right now, and a check was still running. **#649** ("Backlog: add 2.10 to 2.13 from Later, after CD9") is a supervised session's docs PR, not an agent PR, so I left it alone. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. I made no clone this run.
+
+### 2026-12-07 00:06 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved since the 22:05 run (still `923eda3c`), so the backlog is unchanged. The only item marked "Overnight alone: yes" is CD9, and it has an open PR (#648).
+- **Open agent PRs checked first:** #648 (CD9) is the only open PR. Its last commit is from Dec 2. It has no comment or review from Brittany, and it still conflicts only in the three record files, so I left it alone. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. I made no clone this run.
+
+### 2026-12-06 23:06 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved since the 22:05 run (still `923eda3c`), so the backlog is unchanged. The only item marked "Overnight alone: yes" is CD9, and it has an open PR (#648).
+- **Open agent PRs checked first:** #648 (CD9) is the only open PR. It hasn't been updated since Dec 2 and has no comment or review from Brittany. It still conflicts only in the three record files, so I left it alone. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. I made no clone this run.
+
+### 2026-12-06 22:05 EST · No item: nothing left to build
+- **Built:** nothing. `main` moved to `923eda3c`: #645 (CD8) merged. The only item still marked "Overnight alone: yes" is CD9, and it has an open PR (#648). 2.6–2.8's "pick even with an open PR" notes apply only after CD9 is done, so they aren't eligible yet.
+- **Open agent PRs checked first:** #648 (CD9) is the only open PR. It hasn't been updated since Dec 2 and has no comment or review from Brittany. A dry-run merge against the new `main` shows it conflicts only in the three record files (CD8's code changes merge cleanly). Since there's no merge OK from Brittany in the PR, I left it alone, as CLAUDE.md says. **For Brittany:** CD9 is the last CD item; once you say in #648 to merge it, a run can bring in `main`, wait for checks and merge. No "In progress" drafts were open, and no PRs were closed.
+- **Note for the next run with a PR:** the stray "Depends on: CD3 / Overnight alone: yes / Needs Brittany: nothing" block is still under the CD rules, now just above CD9 (`docs/BACKLOG.md` lines 39–41). Remove it when the backlog is next edited.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. A clone was made at `~/.kya-agent/work/agent-run-20261206-2205` with no changes; the job can remove it.
+
+### 2026-12-06 21:04 EST · No item: nothing left to build
+- **Built:** nothing. `main` moved to `4dd4458f`: #644 (CD7) merged. The only items still marked "Overnight alone: yes" are CD8 and CD9, and each has an open PR (#645, #648).
+- **Open agent PRs checked first:** **#645 (CD8)** got a commit from outside the hourly job at 20:48 EST, "Merge main into CD8 and record it as merged on Brittany's 'merge on e2e' (Dec 6, 2026)". It resolved the code conflicts (`FlockShell.tsx`, `FlockSubPage.tsx`, the CD8 desktop test) and the record files, and GitHub now shows it as mergeable. When I checked, the Free-user regression, Database checks, Clip playback and No Google Fonts had passed and iPhone hydration was still running. I didn't touch or merge it: Brittany's OK appears only in a commit message, an outside session is working on it right now, and a check was still running. **#648 (CD9)** hasn't been updated since Dec 2 and has no comment from Brittany, so I left it alone. No "In progress" drafts were open, and no PRs were closed.
+- **Note for the next run with a PR:** the backlog still has a stray "Depends on: CD3 / Overnight alone: yes / Needs Brittany: nothing" block under the CD rules, just above CD8 (`docs/BACKLOG.md` lines 39–41). It's left over from an earlier item. Remove it when the backlog is next edited.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. A clone was made at `~/.kya-agent/work/agent-run-20261206-2104` with no changes; the job can remove it.
+
+### 2026-12-06 20:03 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved since the 19:02 run (still `813410d2`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD7–CD9, and each has an open PR (#644, #645, #648).
+- **Open agent PRs checked first:** **#644 (CD7)** got two commits from outside the hourly job at 19:03 and 19:45 EST. The first, "Merge main into CD7 and record it as merged on Brittany's 'merge on e2e' (Dec 6, 2026)", resolved the record-file conflicts. The second fixed a race in the desktop 1024px test. Every check now passes, including iPhone hydration (done 20:03 EST) and the Free-user regression, and the PR can merge cleanly. I didn't merge it. Brittany's OK appears only in a commit message, not in the PR itself, and an outside session looks to be working on it right now. **For Brittany:** if you want #644 merged, merge it yourself or say so in the PR; nothing else is blocking it. #645 (CD8) and #648 (CD9) haven't changed since Dec 2: #648 still conflicts only in the record files, and #645 still conflicts in code (see the 18:00 entry). No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** a Bash heredoc that writes a file was refused by the job's permissions, so I used the Edit tool instead. I made no clone this run.
+
+### 2026-12-06 19:02 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved since the 18:00 run (still `813410d2`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD7–CD9, and each has an open held PR (#644, #645, #648).
+- **Open agent PRs checked first:** none of the three has been updated since Dec 2, so Brittany hasn't left a new comment. Their state is the same as in the 18:00 entry. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. I made no clone this run.
+
+### 2026-12-06 18:00 EST · No item: nothing left to build
+- **Built:** nothing. `main` moved to `813410d2`: Brittany merged #643 (CD6) at 17:13 EST. The only items still marked "Overnight alone: yes" are CD7–CD9, and each has an open held PR (#644, #645, #648).
+- **Open agent PRs checked first:** none of the three has been updated since Dec 2, and #643 has no comment asking for the others to be merged. Dry-run merges against the new `main`: #644 (CD7) and #648 (CD9) still conflict only in the three record files. CLAUDE.md says to leave those alone until Brittany says to merge, so I didn't push anything. #645 (CD8) still conflicts in code: `src/components/FlockShell.tsx`, `src/components/flock/FlockSubPage.tsx` and `e2e/flock.shell.ts`. It now has CD6's changes to reconcile as well as CD4's and CD5's (see the 2026-12-02 00:57 note for Brittany). No "In progress" drafts were open, and no PRs were closed.
+- **Note for the next run with a PR:** #643's Done line in `docs/BACKLOG.md` says "merged Dec 2, 2026", but it merged on Dec 6. An earlier item's leftover "Depends on / Overnight alone / Needs Brittany" lines are also still sitting under the CD rules, just above CD7. Fix both when the backlog is next edited.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. A clone was made at `~/.kya-agent/work/agent-run-20261206-1800` with no changes; the job can remove it.
+
+### 2026-12-06 17:00 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 15:59 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-06 15:59 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 14:58 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-06 14:58 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 13:57 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-06 13:57 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 12:56 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-06 12:56 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 11:56 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-06 11:56 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 10:55 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-06 10:55 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 09:54 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-06 09:54 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 08:54 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-06 08:54 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 07:52 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-06 07:52 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 06:52 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-06 06:52 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 05:51 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-06 05:51 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 04:50 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-06 04:50 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 03:50 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. A clean clone was made at `~/.kya-agent/work/agent-run-20261206-0450`. Nothing in it is uncommitted, so the job can remove it.
+
+### 2026-12-06 03:50 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 02:49 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-06 02:49 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 01:48 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-06 01:48 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 00:48 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-06 00:48 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 23:47 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 23:47 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 22:47 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 22:47 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 21:46 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 21:46 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 20:45 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 20:45 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 19:45 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 19:45 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 18:44 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 18:44 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 17:44 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 17:44 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 16:43 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 16:43 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 15:43 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 15:43 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 14:42 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 14:42 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 13:41 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 13:41 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 12:41 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 12:41 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 11:40 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 11:40 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 10:39 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 10:39 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 09:38 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. A clean clone was made at `~/.kya-agent/work/agent-run-20261205-1039` with nothing changed in it, so the job will remove it.
+
+### 2026-12-05 09:38 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 08:38 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 08:38 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 07:37 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 07:37 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 06:37 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 06:37 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 05:36 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 05:36 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 04:36 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 04:36 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 03:35 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 03:35 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 02:34 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 02:34 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 01:34 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 01:34 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 00:33 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-05 00:33 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 23:32 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. The clone at `~/.kya-agent/work/agent-run-20261205-0033` holds no changes.
+
+### 2026-12-04 23:32 EST · No item: nothing left to build
+- **Built:** nothing. `main` hasn't moved (still `482d4073`), so the backlog is unchanged. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first:** nothing has changed since the 22:31 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC, so there's no new comment from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none. No clone was made this run.
+
+### 2026-12-04 22:31 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 21:31 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC (#643), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261204-2231` holds no changes.
+
+### 2026-12-04 21:31 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 20:30 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC (#643), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261204-2131` holds no changes.
+
+### 2026-12-04 20:30 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 19:29 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC (#643), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261204-2030` holds no changes.
+
+### 2026-12-04 19:29 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 18:28 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC (#643), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261204-1929` holds no changes.
+
+### 2026-12-04 18:28 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 17:27 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC (#643), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261204-1828` holds no changes.
+
+### 2026-12-04 17:27 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 16:26 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC (#643), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-20261204-1727` holds no changes.
+
+### 2026-12-04 16:26 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 15:25 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC (#643), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261204-1626` holds no changes.
+
+### 2026-12-04 15:25 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 14:24 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC (#643), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261204-1525` holds no changes.
+
+### 2026-12-04 14:24 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 13:24 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC (#643), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261204-1424` holds no changes.
+
+### 2026-12-04 13:24 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 12:23 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC (#643), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261204-1324` holds no changes.
+
+### 2026-12-04 12:23 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 11:22 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC (#643), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261204-1223` holds no changes.
+
+### 2026-12-04 11:22 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 10:21 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC (#643), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261204-1122` holds no changes.
+
+### 2026-12-04 10:21 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 2026-12-03 18:44 entry. None of the four PRs has been updated since 2026-12-02 03:56 UTC (#643), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261204-1021` holds no changes.
+
+### 2026-12-03 18:44 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 16:04 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 2026-12-02 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261203-1844` holds no changes.
+
+### 2026-12-03 16:04 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 13:39 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 2026-12-02 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261203-1604` holds no changes.
+
+### 2026-12-03 13:39 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 12:38 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 2026-12-02 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261203-1339` holds no changes.
+
+### 2026-12-03 12:38 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 11:37 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 2026-12-02 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261203-1238` holds no changes.
+
+### 2026-12-03 11:37 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 10:37 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 2026-12-02 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261203-1137` holds no changes.
+
+### 2026-12-03 10:37 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 09:36 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 2026-12-02 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261203-1037` holds no changes.
+
+### 2026-12-03 09:36 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9 (CD5 is merged), and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 08:35 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 2026-12-02 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261203-0936` holds no changes.
+
+### 2026-12-03 08:35 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 2026-12-02 18:25 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 2026-12-02 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261203-0835` holds no changes.
+
+### 2026-12-02 18:25 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 15:17 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261202-1825` holds no changes.
+
+### 2026-12-02 15:17 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 14:16 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261202-1517` holds no changes.
+
+### 2026-12-02 14:16 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 13:15 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261202-1416` holds no changes.
+
+### 2026-12-02 13:15 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 12:14 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261202-1315` holds no changes.
+
+### 2026-12-02 12:14 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 11:13 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge, but its iPhone hydration check is still the cancelled run (46806004741). No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261202-1214` holds no changes.
+
+### 2026-12-02 11:13 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 10:12 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge, but its iPhone hydration check is still the cancelled run. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261202-1113` holds no changes.
+
+### 2026-12-02 10:12 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 09:11 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge, but its iPhone hydration check is still the cancelled run. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261202-1012` holds no changes.
+
+### 2026-12-02 09:11 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 07:49 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge, but its iPhone hydration check is still the cancelled run. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261202-0911` holds no changes.
+
+### 2026-12-02 07:49 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 06:03 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge, but its iPhone hydration check is still the cancelled run. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** the first clone failed partway (GitHub network error, "early EOF"), and the second try worked. The clone at `~/.kya-agent/work/agent-run-20261202-0749b` holds no changes.
+
+### 2026-12-02 06:03 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 05:03 entry. None of the four PRs has been updated since before that run (latest activity: #643 at 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge, but its iPhone hydration check is still the cancelled run. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261202-0603` holds no changes.
+
+### 2026-12-02 05:03 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 04:02 entry. No PR has been updated since before that run (latest activity: #643 at 03:56 UTC), so there's no new comment or review from Brittany. #644, #645 and #648 still conflict. #643 can still merge, but its hydration check is still the cancelled run. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261202-0503` holds no changes.
+
+### 2026-12-02 04:02 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 03:01 entry. None of the four PRs has had activity since before that run, and none has a new comment or review from Brittany. #644, #645 and #648 still show as conflicting. #643 can still merge, but its iPhone hydration check is still the cancelled run (46806004741). No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261202-0402` holds no changes.
+
+### 2026-12-02 03:01 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 01:59 entry. None of the four PRs has a new comment or review from Brittany. #644 and #648 still conflict only in the three record files and have no merge OK, so I left them alone, as CLAUDE.md says. #645 still conflicts in code (see the 00:57 note). #643's iPhone hydration check is still the cancelled run. I didn't try `gh run rerun`, because the job has refused it before. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261202-0301` holds no changes.
+
+### 2026-12-02 01:59 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648). `main` hasn't moved since the 00:57 run (still `482d4073`).
+- **Open agent PRs checked first:** nothing has changed since the 00:57 entry. #644 and #648 still conflict only in the three record files, and neither has a merge OK from Brittany in the PR, so I left them alone. #645 still conflicts in code (see the 00:57 note for Brittany). #643's iPhone hydration check is still the cancelled run. I didn't try `gh run rerun` again because the job refused it in the last two runs. None of the PRs has a new comment or review from Brittany. No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** none new. The clone at `~/.kya-agent/work/agent-run-20261202-0200` holds no changes.
+
+### 2026-12-02 00:57 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are still CD6–CD9, and each has an open held PR (#643, #644, #645, #648).
+- **Open agent PRs checked first.** `main` has moved on since the last run: #642 (CD5), #622 (2.6), #641 (CD4) and #647 merged.
+  - **#644 (CD7) and #648 (CD9)** now conflict with `main`, but only in the three record files. CLAUDE.md now says to leave those alone unless the PR is about to merge. Neither has a merge OK from Brittany, so I didn't merge `main` in or push anything.
+  - **#645 (CD8) conflicts with `main` in code** as well as the record files: `src/components/FlockShell.tsx`, `src/components/flock/FlockSubPage.tsx` and `e2e/flock.shell.ts`, after #642 (CD5) and #641 (CD4) merged. I left the branch as it is. **For Brittany (add under Held for Brittany):** #645 needs those three files reconciled with `main` (CD4 and CD5's changes) before it can merge. A run can do that once you say in the PR that you want it merged, or you can do it in a session.
+  - **#643 (CD6)** can still merge cleanly. Its iPhone hydration check is still the cancelled run from 03:54 UTC, and nothing else is red. I tried `gh run rerun 46806004741 --failed` again, and the job refused it again. I didn't push an empty commit (that's allowed only when GitHub refuses, and this was the job's own permission). I didn't merge: the PR has no merge OK from Brittany in the PR itself (only a commit message from an outside session mentions it), and a check is red. The note in the 23:56 entry still stands.
+  - No "In progress" drafts were open, and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** `gh run rerun` is still refused by the hourly job's permissions. Shell loops (`for …`) are refused too, so commands had to run one at a time. The clone at `~/.kya-agent/work/agent-run-20261202-0057` holds no changes.
+
+### 2026-12-01 23:56 EST · No item: nothing left to build
+- **Built:** nothing. The only items marked "Overnight alone: yes" are CD6–CD9, and each already has an open PR held for screenshots (#643, #644, #645, #648). Everything else in `docs/BACKLOG.md` is "no", needs Brittany, or is Done.
+- **Open agent PRs checked first:** #644, #645 and #648 pass every check, so I left them as they are. **#643 (CD6):** its newest commit (`c4a4e9c`, 22:54 EST, "Merge main into CD6 and record it as merged on Brittany's OK") came from outside the hourly job. That run's iPhone hydration check was cancelled at the job's 25-minute limit. Installing the browsers on GitHub's runner took 20 minutes (04:25–04:46 UTC), so the time ran out a minute into the test itself. That's an outside cause, not the PR's code. Every other check passes. I tried `gh run rerun 46806004741 --failed`, but the job refused it. I didn't push an empty commit (CLAUDE.md allows that only after GitHub refuses a re-run, and this was the job's own permission, not GitHub). I also didn't merge #643: the PR shows no merge OK from Brittany and the check is red. **For Brittany (Held for Brittany note):** re-run the failed iPhone hydration job on #643 (Actions → the run → "Re-run failed jobs"), then merge it if that's what your OK meant. Separately, the hourly job needs `gh run rerun` allowed, which CLAUDE.md now expects runs to use. No drafts were open and no PRs were closed.
+- **PR:** none
+- **Outcome:** Stopped: nothing it's allowed to build.
+- **Problems:** `gh run rerun` is refused in the hourly job's permissions. The clone at `~/.kya-agent/work/agent-run-20261201-2356` holds no changes.
 
 ### 2026-12-01 22:15 EST · Brittany's approvals: 2.6 merged, review queue cleared (not an hourly run)
 - **Built (Brittany's session):** merged the sign-in fix (2.6, #622) on her word after she tested it on her phone, and recorded her approvals in the review queue:
