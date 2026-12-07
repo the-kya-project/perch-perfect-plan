@@ -1,8 +1,8 @@
 /**
  * Native Apple / Google sign-in, the parts that don't need a device: which
  * way a button signs in on a given build (including a build with no
- * SocialLogin plugin), what each error leads to, and the 60-second abandon
- * watchdog.
+ * SocialLogin plugin), what each error leads to, the 60-second abandon
+ * watchdog, and the patched Apple provider (one handler per request).
  *
  *   npm run test:native-oauth-flow
  *
