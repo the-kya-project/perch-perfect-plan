@@ -45,7 +45,7 @@ function StartJourney() {
 
   if (birds && !bird) {
     return (
-      <FlockSubPage title={t("flock.journeys.start.pickTitle", "Pick a skill")} fallback="/flock/journeys">
+      <FlockSubPage title={t("flock.journeys.start.pickTitle", "Pick a skill")} fallback="/flock/journeys" dialog>
         <div className="flex flex-col gap-2" data-testid="pick-bird">
           <JourneyEyebrow>{t("flock.journeys.start.whichBird", "Which bird?")}</JourneyEyebrow>
           {birds.length === 0 && (
@@ -75,7 +75,7 @@ function StartJourney() {
   };
 
   return (
-    <FlockSubPage title={t("flock.journeys.start.pickTitle", "Pick a skill")} line={bird ? t("flock.journeys.start.for", "for {{name}}", { name: bird.name }) : " "} fallback="/flock/journeys">
+    <FlockSubPage title={t("flock.journeys.start.pickTitle", "Pick a skill")} line={bird ? t("flock.journeys.start.for", "for {{name}}", { name: bird.name }) : " "} fallback="/flock/journeys" dialog>
       <div className="flex flex-col gap-2" data-testid="template-list">
         {bird && (
           <KyaLink onClick={() => void navigate({ to: "/flock/journeys/known", search: { bird: bird.id } })} className="self-start">

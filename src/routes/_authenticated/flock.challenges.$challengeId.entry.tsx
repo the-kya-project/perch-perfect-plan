@@ -26,13 +26,13 @@ function ChallengeEntry() {
   const valid = ID.test(challengeId);
   const { data: c, isLoading } = useChallenge(valid ? challengeId : "");
   const title = t("flock.challenges.entryTitle", "New entry");
-  if (isLoading) return <FlockSubPage title={title} fallback="/flock">{null}</FlockSubPage>;
+  if (isLoading) return <FlockSubPage title={title} fallback="/flock" dialog>{null}</FlockSubPage>;
   const prompt = c?.kind === "standalone"
     ? (c.prompts.find((p) => p.position === wanted && !p.done) ?? nextPrompt(c))
     : null;
   if (!c || !c.joined || c.state !== "open" || (c.kind === "standalone" && !prompt)) {
     return (
-      <FlockSubPage title={title} fallback={valid ? `/flock/challenges/${challengeId}` : "/flock"}>
+      <FlockSubPage title={title} fallback={valid ? `/flock/challenges/${challengeId}` : "/flock"} dialog>
         <FlockEmpty icon={<Flag className="size-6" />} title={t("flock.challenges.noEntryTitle", "Nothing to post here")}>
           {!c ? t("flock.challenges.missing", "It may have ended a while ago, or it's for another chapter.")
             : c.state !== "open" ? t("flock.challenges.closedError", "This challenge has closed, so it isn't taking new entries.")

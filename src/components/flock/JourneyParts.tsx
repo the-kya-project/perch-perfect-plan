@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Check, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { K, KyaHeading, KyaPrimaryButton, KyaSheet } from "@/components/kya";
 import { flockSheetTitle, journeyDay, journeyDays, possessive, skillInSentence, type FlockSheetReason } from "@/lib/journeys";
 
@@ -174,6 +175,16 @@ export function DayBadge({ day, size = 40 }: { day: number; size?: number }) {
   );
 }
 
+/** "Last posted 3 days ago", from `daysSince` (lib/journeys.ts). */
+export function lastPostedLine(t: TFunction, d: number | null): string {
+  return d == null ? t("flock.journeys.which.never", "Nothing posted yet")
+    : d === 0 ? t("flock.journeys.which.today", "Last posted today")
+    : d === 1 ? t("flock.journeys.which.yesterday", "Last posted yesterday")
+    : d < 7 ? t("flock.journeys.which.days", "Last posted {{count}} days ago", { count: d })
+    : d < 14 ? t("flock.journeys.which.lastWeek", "Last posted last week")
+    : t("flock.journeys.which.weeks", "Last posted {{count}} weeks ago", { count: Math.floor(d / 7) });
+}
+
 /** "Post an update for…" (Batch 4, screen 1): which journey, with when each
  *  was last posted to, and "Or start a new journey". */
 export function WhichJourneySheet({ journeys, onPick, onStartNew, onClose }: {
@@ -183,12 +194,7 @@ export function WhichJourneySheet({ journeys, onPick, onStartNew, onClose }: {
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const last = (d: number | null) => d == null ? t("flock.journeys.which.never", "Nothing posted yet")
-    : d === 0 ? t("flock.journeys.which.today", "Last posted today")
-    : d === 1 ? t("flock.journeys.which.yesterday", "Last posted yesterday")
-    : d < 7 ? t("flock.journeys.which.days", "Last posted {{count}} days ago", { count: d })
-    : d < 14 ? t("flock.journeys.which.lastWeek", "Last posted last week")
-    : t("flock.journeys.which.weeks", "Last posted {{count}} weeks ago", { count: Math.floor(d / 7) });
+  const last = (d: number | null) => lastPostedLine(t, d);
   return (
     <KyaSheet onClose={onClose} closeLabel={t("flock.region.close", "Close")} title={<KyaHeading size={23}>{t("flock.journeys.which.title", "Post an update for…")}</KyaHeading>}>
       <div className="flex flex-col gap-2" data-testid="which-journey">
