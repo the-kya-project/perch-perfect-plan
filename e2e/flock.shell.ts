@@ -855,7 +855,7 @@ async function mockJourneys(context: BrowserContext, opts: JourneyMockOpts, bird
 }
 
 // Community code chunks (FlockHealthDuo is the care app's, not Community's).
-const FLOCK_CHUNK = /\/assets\/(?!FlockHealthDuo)(Flock\w+|SpacesSheet|SideMenu|CommentThread|ReportSheet|IdeaParts|EventParts|PodParts|admin\.(?:review|ideas|library|pods)|Library(?:Parts|Filters)|AdminOnly|Post(?:Compose|Feed|Parts)|Journey\w+|[jJ]ourney\w*(\.[\w$-]+)*|flock\w*(\.[\w$-]+)*)-[\w-]+\.js/;
+const FLOCK_CHUNK = /\/assets\/(?!FlockHealthDuo)(Flock\w+|SpacesSheet|SideMenu|CommentThread|ReportSheet|IdeaParts|EventParts|PodParts|admin\.(?:review|ideas|library|pods)|Library(?:Parts|Filters|Desktop)|AdminOnly|Post(?:Compose|Feed|Parts)|Journey\w+|[jJ]ourney\w*(\.[\w$-]+)*|flock\w*(\.[\w$-]+)*)-[\w-]+\.js/;
 
 const tabs = (page: Page) => page.locator("nav[aria-label='Community']:visible [data-flock-tab]");
 
@@ -1221,13 +1221,32 @@ for (const [size, width, sidebar] of [["desktop-narrow", 1024, false]] as const)
     await column.locator("[data-flock-add]").click();
     await expect(page.getByRole("dialog", { name: "Add something" })).toBeVisible();
     await page.keyboard.press("Escape");
-    // A full-screen task keeps today's screen: no column (until CD5).
+    // A task opens as a centered dialog over the column (CD5): 600px wide,
+    // 60px from the top, its own forest header; Cancel goes back.
     await page.goto("/flock/post/new");
-    await expect(page.getByTestId("post-to")).toBeVisible();
-    await expect(page.locator("nav.duo-rail-wide")).toHaveCount(0);
-    await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
-    await expect(html).not.toHaveClass(/(^|\s)duo-wide(\s|$)/);
+    const dialog = page.getByRole("dialog", { name: "New post" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByTestId("post-to")).toBeVisible();
+    const dBox = (await dialog.boundingBox())!;
+    expect([Math.round(dBox.width), Math.round(dBox.y), Math.round(dBox.x + dBox.width / 2)]).toEqual([600, 60, 512]);
+    await expect(dialog).toHaveCSS("border-top-left-radius", "24px");
+    await expect(dialog.locator("header")).toHaveCSS("background-color", "rgb(26, 61, 46)");
+    await expect(html).toHaveClass(/(^|\s)duo-wide(\s|$)/);
+    await expect(page.locator("nav.duo-rail-wide")).toBeVisible();
     await expect(page.getByTestId("flock-sidebar")).toHaveCount(0);
+    await dialog.getByTestId("composer-cancel").click();
+    await expect(page).toHaveURL(/\/flock\/library$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // Wait for the Library to be back on screen (its desktop filter panel,
+    // CD7, loads a moment after the address changes) before the next page
+    // load, or that load can race the back step and Escape below goes back
+    // past the Library.
+    await expect(page.getByTestId("library-filter-panel")).toBeVisible();
+    // Starting a journey is a dialog too; Escape closes it.
+    await page.goto("/flock/journeys/start");
+    await expect(page.getByRole("dialog", { name: "Pick a skill" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(/\/flock\/library$/);
     await context.close();
   });
 }
@@ -1329,12 +1348,122 @@ test("as an admin, desktop 1440px: the permanent sidebar", async ({ browser, bas
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(sidebar).toBeVisible();
 
-  // A full-screen task keeps today's screen: no sidebar (until CD5).
-  await page.goto("/flock/post/new");
-  await expect(page.getByTestId("post-to")).toBeVisible();
-  await expect(page.getByTestId("flock-sidebar")).toHaveCount(0);
+  // Add something is a centered dialog, not a bottom sheet (CD5).
+  await page.goto("/flock/library");
+  await add.click();
+  const addSheet = page.getByRole("dialog", { name: "Add something" });
+  await expect(addSheet).toBeVisible();
+  const sBox = (await addSheet.boundingBox())!;
+  expect(sBox.y).toBeGreaterThan(40);
+  expect(sBox.y + sBox.height).toBeLessThan(860);
+  expect(Math.round(sBox.x + sBox.width / 2)).toBe(720);
+  await expect(addSheet).toHaveCSS("border-bottom-left-radius", "24px");
+  // Its "Post to the community" opens New post as a dialog over the sidebar;
+  // Escape closes it and focus goes back to Add.
+  await addSheet.getByTestId("add-post").click();
+  const dialog = page.getByRole("dialog", { name: "New post" });
+  await expect(dialog).toBeVisible();
+  expect(Math.round((await dialog.boundingBox())!.width)).toBe(600);
+  await expect(sidebar).toBeVisible();
+  await expect(dialog.getByTestId("post-body-input")).toBeFocused();
+  // Tab stays inside the dialog.
+  for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
+  expect(await dialog.evaluate((d) => d.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/flock\/library$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(add).toBeFocused();
+  // A direct link still works.
+  await page.goto("/flock/post/new?space=good");
+  await expect(page.getByRole("dialog", { name: "New post" }).locator("[data-space='good']")).toHaveAttribute("aria-pressed", "true");
   await context.close();
 });
+
+// Every other Community screen in a desktop window (backlog CD8): the same
+// 672px frame as the Feed's column, centered in the room beside the column or
+// sidebar, never wider than the window; a post with its comments and who
+// reacted keep the column or sidebar beside them (writing a post is a
+// dialog over the page, CD5); pointer cursors, a hover tint and a focus ring. Screenshots of
+// each go in the test's output folder.
+const CD8_SCREENS = ["/flock/you", "/flock/you/edit", "/flock/you/notifications", "/flock/you/membership", "/flock/you/privacy", "/flock/you/badges",
+  "/flock/you/blocked", "/flock/guidelines", "/flock/founders", "/flock/events", "/flock/chapter", "/flock/pods", "/flock/members/00000000-0000-4000-8000-00000000e001"];
+const CD8_POST = "00000000-0000-4000-8000-0000000079d1";
+for (const [size, width, room] of [["desktop-wide", 1440, 260], ["desktop-narrow", 1024, 104]] as const) {
+  test(`as an admin, desktop ${width}px: every other screen uses the desktop frame`, async ({ browser, baseURL }, info) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: true, size });
+    state.posts.push({ post_id: CD8_POST, author_id: "00000000-0000-4000-8000-00000000e001", author_name: "Alex R.", space: "learn", title: "Recall treats",
+      body: "What treat works best for recall?", status: "live", created_at: new Date(Date.now() - 3 * 3_600_000).toISOString(), great_job: 2, been_there: 1, mine: [] });
+    const viewport = page.viewportSize()!;
+    const center = room + (viewport.width - room) / 2;
+    const noSideways = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    for (const path of CD8_SCREENS) {
+      await page.goto(path);
+      const main = page.locator("main").first();
+      await expect(main, path).toBeVisible();
+      const box = (await main.boundingBox())!;
+      expect(Math.round(box.width), `${path} width`).toBe(672);
+      expect(Math.abs(box.x + box.width / 2 - center), `${path} centered`).toBeLessThan(2);
+      expect(await noSideways(), `${path} no sideways scroll`).toBe(true);
+      await page.screenshot({ path: info.outputPath(`${size}${path.replaceAll("/", "_")}.png`) });
+    }
+    // A post with its comments: the column or sidebar stays beside it, and
+    // the post, the comments and the composer share the frame.
+    await page.goto(`/flock/post/${CD8_POST}`);
+    await expect(page.getByTestId("comments")).toBeVisible();
+    await expect(page.locator("html")).toHaveClass(/(^|\s)duo-wide(\s|$)/);
+    await expect(width >= 1280 ? page.getByTestId("flock-sidebar") : page.locator("nav.duo-rail-wide")).toBeVisible();
+    for (const id of ["comments", "comment-composer"]) {
+      const box = (await page.getByTestId(id).boundingBox())!;
+      expect(box.x, id).toBeGreaterThanOrEqual(room - 1);
+    }
+    const thread = (await page.getByTestId("comments").boundingBox())!;
+    expect(Math.round(thread.width)).toBe(672);
+    expect(Math.abs(thread.x + thread.width / 2 - center)).toBeLessThan(2);
+    expect(await noSideways()).toBe(true);
+    await page.screenshot({ path: info.outputPath(`${size}_post.png`) });
+    // Pointer cursor, hover tint and focus ring on the screen's own buttons.
+    const back = page.locator("header").getByRole("button", { name: "Back" });
+    await expect(back).toHaveCSS("cursor", "pointer");
+    await back.hover();
+    await expect(back).toHaveCSS("filter", "brightness(0.96)");
+    // From the comment box, Tab reaches the photo button (Send is disabled
+    // while the box is empty).
+    await page.getByTestId("comment-box").focus();
+    await page.keyboard.press("Tab");
+    const photo = page.getByTestId("comment-photo");
+    await expect(photo).toBeFocused();
+    await expect(photo).toHaveCSS("outline-style", "solid");
+    await expect(photo).toHaveCSS("outline-color", "rgb(45, 106, 79)");
+    // Who reacted keeps the column or sidebar too; writing a post opens as a
+    // dialog over the page, with the column or sidebar behind it (CD5).
+    await page.goto(`/flock/reactions/post/${CD8_POST}`);
+    await expect(page.getByTestId("reactors")).toBeVisible();
+    await expect(page.locator("html")).toHaveClass(/(^|\s)duo-wide(\s|$)/);
+    await page.goto("/flock/post/new");
+    await expect(page.getByRole("dialog", { name: "New post" }).getByTestId("post-to")).toBeVisible();
+    await expect(page.locator("html")).toHaveClass(/(^|\s)duo-wide(\s|$)/);
+    await context.close();
+  });
+}
+
+// CD8 changes nothing on a phone or the Duo: inner screens keep their phone
+// width (448px at most), and a post with its comments keeps its own screen.
+for (const size of ["phone", "duo"] as const) {
+  test(`as an admin, ${size}: inner screens keep their width (CD8)`, async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: true, size });
+    state.posts.push({ post_id: CD8_POST, author_id: "00000000-0000-4000-8000-00000000e001", author_name: "Alex R.", space: "learn", title: "Recall treats",
+      body: "What treat works best for recall?", status: "live", created_at: new Date(Date.now() - 3 * 3_600_000).toISOString(), great_job: 2, been_there: 1, mine: [] });
+    await page.goto("/flock/you/notifications");
+    const main = page.locator("main").first();
+    await expect(main).toBeVisible();
+    expect((await main.boundingBox())!.width).toBeLessThanOrEqual(448);
+    await page.goto(`/flock/post/${CD8_POST}`);
+    await expect(page.getByTestId("comments")).toBeVisible();
+    expect((await page.getByTestId("comments").boundingBox())!.width).toBeLessThanOrEqual(576);
+    await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
+    await context.close();
+  });
+}
 
 // The Feed in a desktop window (backlog CD4, mockup Main.dc.html): the forest
 // band holds a larger title lined up with the content; the feed is a column
@@ -1540,6 +1669,14 @@ for (const size of ["phone", "duo"] as const) {
     await expect(page.getByTestId("flock-column-menu-button")).toHaveCount(0);
     await expect(page.locator("html")).not.toHaveAttribute("data-duo-rail", "left");
     await expect(page.locator("header").first().getByTestId("flock-menu-button")).toBeVisible();
+    // Tasks stay full screens and sheets stay bottom sheets (CD5 is desktop only).
+    await page.goto("/flock/post/new");
+    await expect(page.getByTestId("composer")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const vw = page.viewportSize()!.width;
+    const cBox = (await page.getByTestId("composer").boundingBox())!;
+    expect(cBox.y).toBeLessThan(10);
+    expect(Math.round(cBox.width)).toBeGreaterThan(vw / 2 - 1);
     await context.close();
   });
 }
@@ -2220,6 +2357,90 @@ test.describe("journeys: pages, the Journeys tab, following and Today (admin, ph
     expect(journeys.calls.filter((c) => c.fn === "journey_feed").map((c) => c.args.p_filter)).toEqual(expect.arrayContaining(["for_you", "tricks", "following", "basics"]));
     await cards.first().click();
     await expect(page).toHaveURL(/\/flock\/journeys\/0000/);
+    await context.close();
+  });
+
+  // CD6 (mockup Journeys.dc.html): in a desktop window the band holds the
+  // description and Start a journey; Your journeys sit two across with their
+  // own Post an update; From the Flock is a grid (three across at 1280px and
+  // wider, two below) with a Following / Everyone switch in place of chips.
+  test("the Journeys tab on desktop: the band, Your journeys two across, and the grid with Following / Everyone", async ({ browser, baseURL }) => {
+    const done = { id: "00000000-0000-4000-8000-0000000074a5", birdName: "Max", slug: "wave", done: 0, status: "finished" };
+    const { context, page, journeys } = await open(browser, baseURL!, { admin: true, size: "desktop-wide", journeys: { seed: [mine, done, kiwi, { ...mango, following: true }] } });
+    await page.goto("/flock/journeys");
+    await expect(page.getByTestId("journeys-desktop")).toBeVisible();
+    // The band: title, description, and Start a journey level with them.
+    const header = page.locator("header").first();
+    await expect(header.getByRole("heading", { level: 1 })).toHaveText("Journeys");
+    await expect(header.getByTestId("journeys-desk-line")).toContainText("What members are teaching their birds, and how they're doing it.");
+    const start = header.getByTestId("journeys-desk-start");
+    await expect(start).toHaveText("Start a journey");
+    await expect(start).toHaveAttribute("href", "/flock/journeys/start");
+    await expect(start).toHaveCSS("background-color", "rgb(205, 234, 176)");
+    // The phone's buttons and chips aren't drawn.
+    await expect(page.getByTestId("start-journey")).toHaveCount(0);
+    await expect(page.getByTestId("post-update-any")).toHaveCount(0);
+    await expect(page.getByTestId("journeys-chips")).toHaveCount(0);
+
+    // Your journeys: two across; Post an update on the active one only.
+    const yours = page.getByTestId("your-journeys");
+    await expect(yours.getByRole("heading")).toHaveText("Your journeys");
+    const tiles = yours.locator("[data-your-journey]");
+    await expect(tiles).toHaveCount(2);
+    await expect(tiles.first()).toContainText("Echo is learning step up");
+    await expect(yours.locator(`[data-your-journey='${done.id}']`)).toContainText("Max · Wave");
+    await expect(yours.locator(`[data-your-journey='${done.id}']`)).toContainText(/Learned it · \d+ days?/);
+    const a = (await tiles.nth(0).boundingBox())!;
+    const b = (await tiles.nth(1).boundingBox())!;
+    expect(Math.round(a.y)).toBe(Math.round(b.y));
+    expect(b.x).toBeGreaterThan(a.x + a.width);
+    await expect(yours.getByTestId("journey-desk-post")).toHaveCount(1);
+    await expect(tiles.first().getByTestId("journey-desk-post")).toHaveAttribute("href", `/flock/journeys/${mine.id}/post`);
+
+    // From the Flock: three across, the skill on the cover, whose it is.
+    const flock = page.getByTestId("from-the-flock");
+    await expect(flock.getByRole("heading", { name: "From the Flock" })).toBeVisible();
+    const grid = flock.getByTestId("journey-cards");
+    const cards = grid.locator("[data-journey-card]");
+    await expect(cards).toHaveCount(2);
+    const columns = () => grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+    expect(await columns()).toBe(3);
+    const kiwiCard = page.locator(`[data-journey-card='${kiwi.id}']`);
+    await expect(kiwiCard.getByTestId("journey-card-skill")).toHaveText("Recall");
+    await expect(kiwiCard).toContainText("Kiwi is learning recall");
+    await expect(kiwiCard.getByTestId("journey-card-line")).toHaveText("Alex R. · Day 17");
+    // The content column: 1000px at 1440, beside the 260px sidebar.
+    const body = (await page.getByTestId("journeys-desktop").boundingBox())!;
+    expect(Math.round(body.width)).toBe(1000);
+
+    // Everyone is lit by default; Following reads journey_feed('following').
+    const show = page.getByTestId("journeys-show");
+    await expect(show).toHaveAttribute("aria-label", "Filter journeys");
+    await expect(show.locator("[data-show='everyone']")).toHaveAttribute("aria-pressed", "true");
+    await show.locator("[data-show='following']").click();
+    await expect(page).toHaveURL(/filter=following/);
+    await expect(show.locator("[data-show='following']")).toHaveAttribute("aria-pressed", "true");
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText("Mango is learning spin");
+    await show.locator("[data-show='everyone']").click();
+    await expect(page).not.toHaveURL(/filter=/);
+    await expect(cards).toHaveCount(2);
+    expect(journeys.calls.filter((c) => c.fn === "journey_feed").map((c) => c.args.p_filter)).toEqual(expect.arrayContaining(["for_you", "following"]));
+
+    // Narrower (the column, 1024–1279px): the same page, two across.
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await expect.poll(columns).toBe(2);
+    await expect(header.getByTestId("journeys-desk-start")).toBeVisible();
+    await context.close();
+  });
+
+  test("the Journeys tab on the Duo is the phone page", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true, size: "duo", journeys: { seed: [mine, kiwi] } });
+    await page.goto("/flock/journeys");
+    await expect(page.getByTestId("start-journey")).toHaveText("Start something new");
+    await expect(page.getByTestId("journeys-chips")).toBeVisible();
+    await expect(page.getByTestId("journeys-desktop")).toHaveCount(0);
+    await expect(page.getByTestId("journeys-desk-line")).toHaveCount(0);
     await context.close();
   });
 
@@ -5040,6 +5261,118 @@ test.describe("the library (admin, phone)", () => {
     await expect(page.getByTestId("editor-notice")).toHaveText("Published. Members can find it in the Library.");
     expect(lib.writes.at(-1)!.body).toMatchObject({ status: "published", external_url: "https://youtube.com/watch?v=abc" });
     await context.close();
+  });
+});
+
+// The Library on desktop (backlog CD7, mockup Library.dc.html): the search in
+// the header band beside the title, a checkbox filter panel on the left that
+// applies as you go (the same URL and flock_library_search_many as the phone's
+// sheet), the chosen filters as removable tags, and the grid three across at
+// 1280px and wider, two across below; the Duo keeps the phone page.
+test.describe("the library (admin, desktop)", () => {
+  test("1440px: header search, the filter panel, tags and a three-across grid", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true, size: "desktop-wide" });
+    const lib = await mockLibrary(context, LIBRARY_ROWS());
+    await page.goto("/flock/library");
+    const results = page.getByTestId("library-results");
+    await expect(results.locator("[data-resource]")).toHaveCount(3);
+
+    // The search sits in the header band, at the right, level with the title.
+    const header = page.locator("header").first();
+    const search = header.getByRole("searchbox", { name: "Search the library" });
+    await expect(search).toBeVisible();
+    await expect(page.getByRole("searchbox", { name: "Search the library" })).toHaveCount(1);
+    const [title, box] = [await header.getByRole("heading", { level: 1, name: "Library" }).boundingBox(), await header.getByTestId("library-desk-search").boundingBox()];
+    expect(box!.x).toBeGreaterThan(title!.x + 300);
+    expect(box!.y).toBeLessThan(title!.y + title!.height);
+    expect(box!.y + box!.height).toBeGreaterThan(title!.y);
+    // No Filters button, sort line or sheet: the panel instead, left of the grid.
+    await expect(page.getByTestId("library-filters-button")).toHaveCount(0);
+    await expect(page.getByTestId("library-sort-line")).toHaveCount(0);
+    const panel = page.getByTestId("library-filter-panel");
+    await expect(panel).toBeVisible();
+    const [p, r] = [await panel.boundingBox(), await results.boundingBox()];
+    expect(p!.width).toBeCloseTo(220, 0);
+    expect(r!.x).toBeGreaterThan(p!.x + p!.width);
+    await expect(panel.getByTestId("panel-types").locator("label")).toHaveText(["Guides", "Checklists", "Videos", "Links"]);
+    await expect(panel.getByTestId("panel-subjects").locator("label")).toHaveText(["Foraging", "Diet", "Training", "Hormones", "Conservation"]);
+    await expect(panel.getByTestId("panel-sort").locator("option")).toHaveText(["Newest first", "Oldest first", "A to Z"]);
+    await expect(panel.getByTestId("library-panel-clear")).toHaveCount(0);
+    await expect(page.getByTestId("manage-library")).toBeVisible();
+
+    // Three across, the content 1000px wide (the mockup).
+    const tiles = results.locator("> li");
+    const boxes = await Promise.all([0, 1, 2].map((i) => tiles.nth(i).boundingBox()));
+    expect(Math.abs(boxes[0]!.y - boxes[2]!.y)).toBeLessThan(2);
+    expect(boxes[2]!.x + boxes[2]!.width - p!.x).toBeCloseTo(1000, -1);
+    // Cards lift on hover.
+    await tiles.first().locator("a").hover();
+    await expect(tiles.first().locator("a")).toHaveCSS("box-shadow", /rgba\(26, 61, 46, 0\.1\)/);
+
+    // A checkbox applies at once: the URL, the search and a tag.
+    await panel.getByRole("checkbox", { name: "Videos" }).check();
+    await expect(page).toHaveURL(/type=videos/);
+    await expect(results.locator("[data-resource]")).toHaveCount(1);
+    expect(lib.searches.at(-1)).toMatchObject({ fn: "flock_library_search_many", p_types: ["video"], p_topics: null });
+    await panel.getByRole("checkbox", { name: "Checklists" }).check();
+    await panel.getByRole("checkbox", { name: "Hormones" }).check();
+    await expect(page).toHaveURL(/subject=hormones/);
+    // Types keep the app's order (LIBRARY_FILTER_TYPES), whatever order they were ticked in.
+    expect(lib.searches.at(-1)).toMatchObject({ p_types: ["checklist", "video"], p_topics: ["hormones"] });
+    const active = page.getByTestId("library-active-filters");
+    await expect(active.locator("[data-chip]")).toHaveText(["Checklists", "Videos", "Hormones"]);
+    // The panel has the only Clear all.
+    await expect(page.getByTestId("library-clear-filters")).toHaveCount(0);
+    // Removing a tag unchecks its box.
+    await active.getByRole("button", { name: "Remove Videos" }).click();
+    await expect(panel.getByRole("checkbox", { name: "Videos" })).not.toBeChecked();
+    await expect(page).not.toHaveURL(/videos/);
+    // Sort.
+    await panel.getByTestId("panel-sort").selectOption("az");
+    await expect(page).toHaveURL(/sort=az/);
+    expect(lib.searches.at(-1)).toMatchObject({ p_sort: "az" });
+    // Clear all resets types, subjects and sort.
+    await panel.getByTestId("library-panel-clear").click();
+    await expect(page).not.toHaveURL(/type=|subject=|sort=/);
+    await expect(active).toHaveCount(0);
+    await expect(results.locator("[data-resource]")).toHaveCount(3);
+
+    // A link with filters opens with its boxes checked; the header search reaches the URL.
+    await page.goto("/flock/library?type=guides&subject=foraging,diet&sort=oldest");
+    await expect(panel.getByRole("checkbox", { name: "Guides" })).toBeChecked();
+    await expect(panel.getByRole("checkbox", { name: "Diet" })).toBeChecked();
+    await expect(panel.getByRole("checkbox", { name: "Videos" })).not.toBeChecked();
+    await expect(panel.getByTestId("panel-sort")).toHaveValue("oldest");
+    await page.goto("/flock/library");
+    await search.fill("caique");
+    await expect(page).toHaveURL(/q=caique/);
+    await expect(results.locator("[data-resource]")).toHaveCount(1);
+    await expect(results).toContainText("Foraging for beginners");
+    await context.close();
+  });
+
+  test("1024px: the panel and two across; the Duo keeps the phone page", async ({ browser, baseURL }) => {
+    let o = await open(browser, baseURL!, { admin: true, size: "desktop-narrow" });
+    await mockLibrary(o.context, LIBRARY_ROWS());
+    await o.page.goto("/flock/library");
+    const tiles = o.page.getByTestId("library-results").locator("> li");
+    await expect(tiles).toHaveCount(3);
+    await expect(o.page.getByTestId("library-filter-panel")).toBeVisible();
+    const boxes = await Promise.all([0, 1, 2].map((i) => tiles.nth(i).boundingBox()));
+    expect(Math.abs(boxes[0]!.y - boxes[1]!.y)).toBeLessThan(2);
+    expect(boxes[2]!.y).toBeGreaterThan(boxes[0]!.y + boxes[0]!.height - 2);
+    await expect(o.page.locator("header").first().getByRole("searchbox", { name: "Search the library" })).toBeVisible();
+    await o.context.close();
+
+    o = await open(browser, baseURL!, { admin: true, size: "duo" });
+    await mockLibrary(o.context, LIBRARY_ROWS());
+    await o.page.goto("/flock/library");
+    await expect(o.page.getByTestId("library-results").locator("> li")).toHaveCount(3);
+    await expect(o.page.getByTestId("library-filters-button")).toBeVisible();
+    await expect(o.page.getByTestId("library-sort-line")).toHaveText("Newest first");
+    await expect(o.page.getByTestId("library-filter-panel")).toHaveCount(0);
+    await expect(o.page.getByTestId("library-desk-search")).toHaveCount(0);
+    await o.context.close();
   });
 });
 

@@ -35,6 +35,28 @@ export function destForPath(pathname: string): FlockTab | null {
   return "feed";
 }
 
+/** The desktop frame for every Community screen that isn't the Feed,
+ *  Journeys or the Library (backlog CD8): in a desktop window (the `desk:`
+ *  variant, lib/duo.ts) the header and body are 672px, the Feed column's
+ *  width with its padding, beside the column or sidebar. Nothing else
+ *  matches `desk:`, so phones, the Duo and iPads keep their own widths. */
+export const FLOCK_DESK_PAGE = "desk:max-w-2xl";
+
+/** The same 672px column for a full-width screen with no frame of its own
+ *  (the guidelines walk-through, "learned it!"): padding that keeps its
+ *  content inside the middle 672px of a desktop window, and its own padding
+ *  (at least 22px) anywhere narrower. `!` because those screens set their
+ *  padding inline. */
+export const FLOCK_DESK_GUTTER = "desk:px-[max(22px,50%_-_336px)]!";
+
+/** The full screens you read rather than write (a post with its comments, a
+ *  comment thread, who reacted): in a desktop window they keep the column or
+ *  sidebar beside them (backlog CD8). Writing or editing a post isn't one. */
+export function isFlockReadingPath(pathname: string): boolean {
+  if (/^\/flock\/post\/(new|[^/]+\/edit)\/?$/.test(pathname)) return false;
+  return /^\/flock\/(post|comments|reactions)\/[^/]/.test(pathname);
+}
+
 /** Full screens with no tab bar and no column tabs: welcome and setup, and the
  *  start-a-journey flow (pick, set up, known skills), which ends in its own
  *  footer button. */
@@ -49,6 +71,18 @@ export function isFlockOnboardingPath(pathname: string): boolean {
  *  editing a post, a post with its comments, a comment thread, who reacted. */
 export function isFlockFullScreenPath(pathname: string): boolean {
   return /^\/flock\/(post|comments|reactions)(\/|$)/.test(pathname);
+}
+
+/** The tasks that open as a centered dialog in a desktop window (backlog CD5,
+ *  components/flock/DeskTask.tsx): writing or editing a post, a pod check-in,
+ *  a challenge entry, Post an update, and starting a journey (pick a skill,
+ *  what the bird already knows, setup). Everywhere else they stay full screens. */
+export function isFlockDialogPath(pathname: string): boolean {
+  return /^\/flock\/post\/(new|[^/]+\/edit)\/?$/.test(pathname)
+    || /^\/flock\/journeys\/(start|setup|known)\/?$/.test(pathname)
+    || /^\/flock\/journeys\/[^/]+\/post\/?$/.test(pathname)
+    || /^\/flock\/pods\/[^/]+\/post\/?$/.test(pathname)
+    || /^\/flock\/challenges\/[^/]+\/entry\/?$/.test(pathname);
 }
 
 /** Old placeholder URLs and where they go now, so nothing 404s. */

@@ -4,7 +4,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { Rows2, Route as RouteIcon, Library, Bird, Plus, Menu, Bell } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { K, KyaHeading, SERIF } from "@/components/kya";
+import { K, KyaHeading, KyaSheetDesk, SERIF } from "@/components/kya";
 import { RAIL_TAB_CLASS, RAIL_TAB_OFF_STYLE, RAIL_TAB_ON_STYLE, useDuoRail, useTabFit, useWideRail } from "@/components/DuoRail";
 import { AddSheet } from "@/components/flock/AddSheet";
 import { SideMenu } from "@/components/flock/SideMenu";
@@ -14,7 +14,8 @@ import { useDesktopLayout } from "@/lib/duo";
 import { trackFlockActive } from "@/lib/flockAnalytics";
 import { menuHasNews, useMenuCounts } from "@/lib/flockMenuCounts";
 import { useUnreadNotifications } from "@/lib/flockModeration";
-import { FLOCK_BAR, FLOCK_DESTS, destForPath, isFlockFullScreenPath, isFlockOnboardingPath, type FlockDest } from "@/lib/flockNav";
+import { noteDialogTrigger } from "@/lib/flockDialogReturn";
+import { FLOCK_BAR, FLOCK_DESTS, destForPath, isFlockDialogPath, isFlockFullScreenPath, isFlockOnboardingPath, isFlockReadingPath, type FlockDest } from "@/lib/flockNav";
 
 // The Community's own chrome (the Flock; admins only until launch, the /flock
 // route guard keeps everyone else out). Five items in the same order
@@ -33,6 +34,10 @@ import { FLOCK_BAR, FLOCK_DESTS, destForPath, isFlockFullScreenPath, isFlockOnbo
 //   - A desktop window 1280px and wider (backlog CD3): the permanent sidebar
 //     (flock/FlockSidebar.tsx) instead of the column, and the header keeps
 //     only its title (the wordmark and bell are in the sidebar).
+//   - The tasks (writing a post, Post an update, starting a journey) are full
+//     screens with no nav, except in a desktop window (backlog CD5), where they
+//     open as a centered dialog (flock/DeskTask.tsx) over the dimmed column or
+//     sidebar.
 
 const ICONS: Record<FlockDest, typeof Rows2> = {
   feed: Rows2,
@@ -184,12 +189,16 @@ export function FlockShell({ children }: { children: ReactNode }) {
   const wide = useWideRail();
   const desktop = useDesktopLayout();
   const claimWide = wide?.claim;
-  // The full-screen tasks keep their own screen (no column) until CD5.
+  // A task in a desktop window is a dialog over the page, so the column or
+  // sidebar stays behind it (CD5); the screens you read (a post and its
+  // comments, who reacted) keep it beside them (CD8). Everywhere else tasks
+  // keep their own screen.
+  const chromeless = onboarding && !(desktop && (isFlockDialogPath(pathname) || isFlockReadingPath(pathname)));
   useLayoutEffect(() => {
     if (!claimWide) return;
-    claimWide(!onboarding);
+    claimWide(!chromeless);
     return () => claimWide(false);
-  }, [claimWide, onboarding]);
+  }, [claimWide, chromeless]);
   const [addOpen, setAddOpen] = useState(false);
   const trigger = useRef<HTMLElement | null>(null);
   const api = useMemo<AddApi>(() => ({ open: (el) => { trigger.current = el; setAddOpen(true); } }), []);
@@ -206,13 +215,24 @@ export function FlockShell({ children }: { children: ReactNode }) {
   // Daily active member (flock_active): only the first Flock screen of the
   // day sends, and only for a member or admin (src/lib/flockAnalytics.ts).
   useEffect(() => { trackFlockActive(); }, [pathname]);
+  // Desktop windows: note what opens a task dialog, so closing it can put
+  // focus back there (lib/flockDialogReturn.ts).
+  useEffect(() => {
+    if (!desktop) return;
+    const note = (e: Event) => noteDialogTrigger(e.target instanceof Element ? e.target : null, window.location.pathname + window.location.search);
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") note(e); };
+    document.addEventListener("click", note, true);
+    document.addEventListener("keydown", onKey, true);
+    return () => { document.removeEventListener("click", note, true); document.removeEventListener("keydown", onKey, true); };
+  }, [desktop]);
 
   return (
+    <KyaSheetDesk.Provider value={true}>
     <AddContext.Provider value={api}>
       <MenuContext.Provider value={menuApi}>
-        <div className={`min-h-screen ${onboarding ? "" : "pb-nav"} ${rail || onboarding ? "" : "lg:pb-10"}`} style={{ background: K.mist, color: K.forest }}>
+        <div className={`flock-shell min-h-screen ${onboarding ? "" : "pb-nav"} ${rail || onboarding ? "" : "lg:pb-10"}`} style={{ background: K.mist, color: K.forest }}>
           {children}
-          {onboarding ? null : rail
+          {chromeless ? null : rail
             ? rail.tabs && <DuoColumnTabs slot={rail.tabs} current={current} />
             : (
               <>
@@ -238,6 +258,7 @@ export function FlockShell({ children }: { children: ReactNode }) {
         {menuOpen && <SideMenu onClose={closeMenu} />}
       </MenuContext.Provider>
     </AddContext.Provider>
+    </KyaSheetDesk.Provider>
   );
 }
 
@@ -269,6 +290,22 @@ function MenuButton({ column }: { column?: boolean }) {
           style={{ background: K.lime, boxShadow: `0 0 0 2px ${K.forest}` }} />
       )}
     </button>
+  );
+}
+
+/** FlockBody for a page that uses the whole desktop frame (Journeys, CD6,
+ *  mockup Journeys.dc.html): in a desktop window the content sits on the mist
+ *  under a `FlockHeader wide` band, overlapping it, 640px wide and 1000px at
+ *  1280px and wider (the Feed's two columns together). Everywhere else it's
+ *  FlockBody, class for class. */
+export function FlockWideBody({ children }: { children: ReactNode }) {
+  return (
+    <main
+      className="relative mx-auto -mt-[26px] flex min-h-[40vh] max-w-md flex-col gap-4 rounded-t-[26px] px-4 pb-6 pt-5 lg:max-w-2xl desk:max-w-[704px]! desk:px-8! desk-wide:max-w-[1064px]! desk:-mt-10! desk:rounded-none! desk:bg-transparent! desk:pb-12! desk:pt-0!"
+      style={{ background: K.mist }}
+    >
+      {children}
+    </main>
   );
 }
 

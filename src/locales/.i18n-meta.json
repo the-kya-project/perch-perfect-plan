@@ -6945,6 +6945,12 @@
     "flock.journeys.dayShort": {
       "stamp": "d3234f936e818a35"
     },
+    "flock.journeys.desk.learning": {
+      "stamp": "7470cd608d3a02fa"
+    },
+    "flock.journeys.desk.line": {
+      "stamp": "7b7a5ad3b297c1c3"
+    },
     "flock.journeys.diet.disclaimer": {
       "stamp": "225e0f344b93ca92"
     },

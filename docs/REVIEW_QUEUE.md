@@ -22,7 +22,7 @@ Format:
   - After: "<new wording>"
 ```
 
-### [#648](https://github.com/the-kya-project/perch-perfect-plan/pull/648) · CD9 The "Get the app" card (admins only, desktop browsers; held for screenshots, so not merged yet)
+### [#648](https://github.com/the-kya-project/perch-perfect-plan/pull/648) · CD9 The "Get the app" card (admins only, desktop browsers) · **merged Dec 7, 2026, on Brittany's "merge on e2e" without screenshots; the Dutch hasn't been read by a native speaker yet**
 - The English is your approved wording, word for word: "Get the Kya & Co. app for daily care", "Weigh-ins, health checks, and reminders work best on your phone.", "Not now". Only the Dutch is new:
 - **Where:** the card's title
   - Before: new
@@ -34,6 +34,15 @@ Format:
   - Before: new
   - After: "Niet nu" (the app's usual Dutch for "Not now")
 
+### [#643](https://github.com/the-kya-project/perch-perfect-plan/pull/643) · CD6 The Journeys grid page (admins only, desktop windows) · **merged on Brittany's OK without screenshots (Dec 2, 2026); wording and Dutch not yet read**
+- **Where:** Journeys, the band under the title (only when the community's journeys are shown)
+  - Before: new
+  - After: "What members are teaching their birds, and how they're doing it." (the mockup's line; Dutch "Wat leden hun vogels leren, en hoe ze dat aanpakken.")
+- **Where:** Journeys, the titles in Your journeys and on the grid's cards
+  - Before: "[Bird] · [skill]" (the phone's, kept for finished journeys)
+  - After: "[Bird] is learning [skill]" for journeys still going (the mockup's; Dutch "[Bird] leert [skill]"). CD4 (#641) adds the same words under its own key for the Feed's right-hand column.
+- Reused, no new wording: "Start a journey" (Add something's), "Your journeys", "From the Flock", "Following", "Everyone", "Post an update", "Filter journeys" (the switch's label for screen readers), the phone's "Last posted…", "Paused" and "Learned it" lines.
+
 ### [#641](https://github.com/the-kya-project/perch-perfect-plan/pull/641) · CD4 The Feed's desktop layout and right-hand column (admins only, desktop windows) · **merged on Brittany's OK without screenshots (Dec 2, 2026); wording not yet read**
 - **Where:** the right-hand column's "Your journeys" card, each journey
   - Before: new
@@ -42,15 +51,6 @@ Format:
   - Before: new
   - After: "See the chapter" (Dutch "Bekijk de afdeling")
 - Everything else reuses existing wording: the prompt is New post's body placeholder, "Ask a question, share what worked, or say hello." (the mockup has no full stop); "Today's idea", "Share how it went" (the idea page's button) or "See how everyone did" once you've answered; "[chapter] chapter"; "Online"; "Your journeys"; "Post an update"; "Last posted 2 days ago" and the other "Last posted…" lines from "Post an update for…".
-
-### [#639](https://github.com/the-kya-project/perch-perfect-plan/pull/639) · CD3 The permanent sidebar at 1280px and wider (admins only, desktop windows)
-- **Where:** the sidebar's gold button
-  - Before: new (the bar's + has only the label "Add something" for screen readers)
-  - After: "Add" (Dutch "Toevoegen")
-- **Where:** the sidebar's account row, under your name
-  - Before: new
-  - After: "Profile, membership, settings" (Dutch "Profiel, lidmaatschap, instellingen")
-- Everything else reuses the drawer's wording: "Community guidelines", "How we take care of each other", "Feed", "Spaces", the three spaces and their lines, "Journeys", "[chapter] chapter", "Library", "Events", "My birds", "Home", "Sits", "Updates" / "Updates, new activity". Flock talk's line is the drawer's "Questions, wins, and everyday life with your bird" (the mockup shortens it to "…everyday life").
 
 ### [#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638) · 1.22 Membership in the apps (Apple and Google in-app purchase) · **draft, held, not merged; switched off**
 English only (Dutch after your read). Lines already approved in `docs/flock/specs/app-billing-copy.md` (sections 4 and 9) are used as written: "Pick your membership", "Start with your Apple ID. Apple charges your first payment today.", "Your membership renews automatically at the same price until you cancel.", the iPhone "cancel anytime" line, "Continue with Apple", "You'll pay {price} a year, and it renews automatically until you cancel.", "You'll pay with your Apple ID.", "Restore purchases", "Terms of Use", "Privacy Policy", "You pay through Apple.", "Manage in Settings", the Apple-handles-it line, "Please update the app to join the Flock from your iPhone.", both founder lines, the web-member line, both Restore results (Apple), the Ask to Buy line, and the failed-purchase line. **New, for your read:**
@@ -104,18 +104,6 @@ English only (Dutch after your read). Every line below is agent wording waiting 
 - **Membership summary card** (English only, as before): "Free trial until {date}", "Paused · add a card to pick up where you left off", "Your last payment didn't go through", "Founding · $15/mo for life".
 - **Founding payment alert** (to you only): subject "A founding member's payment didn't go through", with the member's email and links to the invoice and subscription in Stripe's test dashboard.
 
-
-### [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616), [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617), [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618) · Share card customization PRs 1–3 (recorded late, in #619)
-All new, on the share card screen; admins only while the Flock is closed. **Provisional:** placeholder English from section 7 of `docs/share-card-customization.md`, waiting on Brittany's approved English. No Dutch yet.
-- **Where:** the picture row and its sheet (#616)
-  - Before: new
-  - After: "{{name}}'s clip" / "{{name}}'s photo", "Change", "{{skill}} · {{date}}", "Journal", "Moment", "Care plan", "Profile", "Camera roll", "Choose a photo or clip", "{{name}}'s photos and clips, newest first", "Choose from your camera roll", "Show more", "No photos or clips for {{name}} yet. Choose one from your camera roll."
-- **Where:** Adjust framing (#617)
-  - Before: new
-  - After: "Adjust framing", "Move and zoom so {{name}} isn't cut off", "Drag to move, pinch to zoom", "Zoom", "Reset", "Done", "Post and Story each keep their own framing."
-- **Where:** save as a video (#618)
-  - Before: new
-  - After: "Picture", "Video", "Clip sound", "Videos use up to 30 seconds of the clip.", "Start at {{time}}", "Making your video… {{percent}}%", "Keep this screen open while it finishes.", "Cancel", "We couldn't make the video. Try again, or save it as a picture.", and "Your video is ready." (not in section 7)
 
 ### [#603](https://github.com/the-kya-project/perch-perfect-plan/pull/603) · CR9 Library search and filters
 English only; behind the Flock gate (admins only). Dutch waits for CR14 (English shows until then). From the mockups (Final-06-Library, Final-07-Filters) and spec §7.
@@ -1769,12 +1757,51 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
-### [#648](https://github.com/the-kya-project/perch-perfect-plan/pull/648) · CD9 The "Get the app" card on desktop
+### [#648](https://github.com/the-kya-project/perch-perfect-plan/pull/648) · CD9 The "Get the app" card on desktop · **merged Dec 7, 2026, on Brittany's "merge on e2e" without screenshots**
 - **Decision:** the card shows on the whole Feed and on a space's page, wherever the Feed's layout is: in the right-hand column at 1280px and wider (which spaces have too), and at the very bottom of the Feed, after the posts and "Load more", from 1024 to 1279px.
 - **Decision:** the QR code is also a link to the same address, opening in a new tab so the Feed stays put. Its name for screen readers is the card's title, so no new wording was needed. The address is the current site's (`app.thekyaproject.com` in production, the preview's own in a preview), as `/get-app`'s own QR does.
 - **Decision:** colors from the app's tokens, not the mockup's hex values: the body line is the app's pale green (#d6e8dc, the mockup has #c7d8cf); the card, the white QR square and the lime "Not now" match the mockup. The compact card (1024–1279px) is the same card with a 64px code instead of 76px and less padding.
 - **Decision:** "Not now" is remembered per device in local storage (`kya_get_app_card`: how many times, and when). Anything unreadable there counts as never dismissed; a store that refuses to save hides the card for that visit only.
 - **Decision:** the Dutch title says "Download de Kya & Co.-app voor de dagelijkse zorg", following Account's existing "Download de Kya & Co.-app".
+
+### [#645](https://github.com/the-kya-project/perch-perfect-plan/pull/645) · CD8 The widened frame for every other Community screen · **merged Dec 6, 2026, on Brittany's "merge on e2e" without screenshots (no new wording)**
+- **How wide:** 672px, the Feed column's width with its padding (CD4's 640px column), for every inner screen, at 1024 and at 1440. Not the Feed's 1064px at 1280px+: these are single-column screens (forms, a post, settings), and a wider line would be hard to read. The screens built on the shared header (`FlockHeader`: Chapter, Events) were already 672px on desktop and weren't changed.
+- **A post with its comments, a comment thread and who reacted** were full screens with no navigation; in a desktop window they now keep the column or sidebar beside them, since the item asks for "the sidebar or column" on post detail and comments. Writing or editing a post, Post an update and starting a journey stay as they are here; CD5 (#642) makes them dialogs.
+- **Screens with no navigation on purpose keep none:** the join step, the rescue code form, the guidelines walk-through, welcome, setup, "learned it!", the story viewer and the share card. The forms and the walk-through get the 672px column (the walk-through's forest header and white sheet still run edge to edge, with their content in the middle); welcome and the share card were already narrow; the story viewer is a full-screen player.
+- **Hover:** one light tint (`brightness(0.96)`) on every link and button inside the Community's screens in a desktop window, rather than a design per card; CD4, CD6 and CD7's tiles keep their own shadows on top. Focus ring: forest (`#2d6a4f`, the setup screens' color) on the mist and white, lime (`#cdeab0`, the sidebar's) on the forest headers.
+- **Merge with `main` (Dec 6, your session):** kept both sides of `FlockShell.tsx` and `FlockSubPage.tsx` as this PR said (dialog or reading paths keep the column; `dialog ? "desk:max-w-none" : FLOCK_DESK_PAGE`). CD8's desktop test said writing a post drops the column; since CD5 it's a dialog with the column behind, so that one assertion now checks the dialog and the column. The full Community suite passes.
+- **No new wording.**
+
+### [#644](https://github.com/the-kya-project/perch-perfect-plan/pull/644) · CD7 The Library filter panel and grid on desktop · **merged Dec 6, 2026, on Brittany's "merge on e2e" without screenshots (no new wording)**
+- **Decision:** built CD7 while CD4 (#641), CD5 (#642) and CD6 (#643) wait for screenshots, one item per PR as the CD5 and CD6 runs did. CD7 depends only on CD3, which is merged.
+- **Decision:** the Library needs the same taller band as CD4 and CD6, so this PR carries #643's `FlockShell.tsx` (CD4's `FlockHeader wide` plus CD6's `FlockWideBody`) byte for byte, and changes nothing else in it. Trial merges with #641, #642 and #643 are clean.
+- **Decision:** the header search is passed as the band's `line` and pulled up level with the title, the way CD6 placed "Start a journey", so `FlockHeader` needed no new prop.
+- **Decision:** the panel applies each tick at once (no "Show N resources" button), since the results sit right beside it. The phone's sheet still applies only on Show.
+- **Decision:** two across at 1024–1279px and three at 1280px and wider, as CD6 did: below 1280px the content is 640px wide, and with the 220px panel three cards would be about 125px each.
+- **Decision:** no new wording. The panel reuses the sheet's lines: "Filters", "Clear all" (the mockup says "Clear"), "Type", "Subject", "Sort" (the mockup says "Sort by") and the sort names "Newest first" / "Oldest first" / "A to Z"; the header search keeps "Search the library" (the mockup's placeholder is "Search guides, recordings, and episodes"). The mockup's "Showing" before the tags is left out; the tags keep their "Filters on" label for screen readers. On desktop the tag row drops its own "Clear all", since the panel has one.
+- **Decision:** "Manage library" (admins) sits at the right of the tag row, above the grid.
+- **Decision (Dec 6, your session):** after `main` (with CD5) was merged in, the desktop 1024px Community test failed about one run in three: it opened Pick a skill straight after Cancel, before the Library was back, and Escape then went back past it. The test now waits for the Library's filter panel first (30 of 30 runs and the full Community suite pass). The app was unchanged.
+- **Left out:** the mockup's white type badge on the cover and its read-time or length line. The tile already says "Guide · Foraging" above the title, and there's no read-time or length data.
+
+### [#643](https://github.com/the-kya-project/perch-perfect-plan/pull/643) · CD6 The Journeys grid page on desktop
+- **Decision:** built CD6 while CD4 (#641) and CD5 (#642) wait for screenshots, reading "in order, one at a time" as one item per PR, as the CD5 run did. CD6 depends only on CD3, which is merged.
+- **Decision:** CD6 needs the same taller band as the Feed, which CD4 adds (`FlockHeader wide`). Rather than a second version of it, this PR carries CD4's change to `FlockShell.tsx` and `JourneyParts.tsx` byte for byte, so #641 and #643 merge cleanly in either order (checked with a trial merge both ways, and with #642). The Journeys body is a new `FlockWideBody` placed away from the lines CD4 and CD5 touch. For the same reason CLAUDE.md's "Community shell" paragraph doesn't mention CD6 yet: #641 rewrites that one long line, so any edit here would conflict. The next run after #641 merges (or your session) can add a sentence.
+- **Decision:** widths follow the Feed's frame: 1000px of content at 1280px and wider (the mockup's), 640px from 1024 to 1279px, where the grid is two across instead of three.
+- **Decision:** "Start a journey" sits at the right of the band level with the description, as in the mockup. The description shows only when the community's journeys do (it describes them); the button always shows.
+- **Decision:** Your journeys lists all of yours (yours and your household's, the phone's order), not just two, so finished journeys stay reachable on desktop; there's no "See all yours" link because there's no page for it. Only active journeys (on a living bird) get "Post an update"; paused and finished ones show their line. Finished ones are titled "[Bird] · [skill]", since "is learning" would be wrong.
+- **Decision:** the switch: Everyone is `journey_feed('for_you')` (every community journey), Following is `journey_feed('following')`, the same reads and `?filter=` as the phone's chips. Everyone is lit by default (the mockup's Following is a sample state). A phone link with `?filter=tricks` or `basics` still narrows the grid, with neither lit.
+- **Decision:** species is left out of the cards: `journey_feed` doesn't return it, and CD items add no backend. Cards show the member and where the journey stands ("Alex R. · Day 17"); the phone's follower count is left off, as in the mockup.
+- **Decision:** the cover is the bird's round photo (or initial) on the phone card's forest gradient, as on the phone, rather than a full-bleed photo: there's no journey cover image, and other members' bird photos have no framing for a crop. A finished journey keeps the phone's "Learned it" pill, at the top right so it doesn't cover the skill tag.
+- **Decision:** the section keeps the phone's heading, "From the Flock", not the mockup's "From the community", so the two sizes say the same thing and no new wording is needed. The member label stays "Member-supplied journey" (CLAUDE.md's wording), not the mockup's "Member journey".
+
+### [#642](https://github.com/the-kya-project/perch-perfect-plan/pull/642) · CD5 Tasks and sheets as centered dialogs on desktop
+- **Decision:** built CD5 while CD4 (#641) waits for screenshots. CD5 depends only on CD3, which is merged, and I read "in order, one at a time" as one item per PR. The two touch different screens.
+- **Decision:** each task is still its own page. So a dialog dims the column or sidebar with the Community's mist background behind it. The page that opened it isn't shown behind it, as it is in the mockup. Showing it would mean keeping two screens on at once, which is a bigger router change than this item. Closing goes back to that page, and focus returns to what opened it.
+- **Decision:** focus goes back to the link or button that opened the task. When it was opened from Add something, focus goes back to the Add button, because the sheet's row is gone by then. After posting, focus goes wherever the post landed, as on a phone.
+- **Decision:** clicking the dimmed page doesn't close a task dialog, so nothing half-written is lost. Escape and Cancel (or Back or Close) do. The bottom sheets still close on an outside click, as today.
+- **Decision:** what counts as a task: New post, Edit post, a pod check-in, a challenge entry, both steps of Post an update (camera and post) and starting a journey (Pick a skill, what the bird already knows, setup). Reading screens (a post with comments, who reacted, the story viewer, share cards) are left to CD8's widened frame.
+- **Decision:** sheets keep their phone width (448px) as centered dialogs, with all four corners rounded and no drag handle. Only task screens are 600px wide. This covers every sheet inside the Community: Add something, Flag, Block, attach a bird, and the rest. The care app's sheets are unchanged. The Spaces sheet got the same treatment, but nothing opens it today.
+- **Decision:** the dimmed backdrop uses the mockup's forest tint (rgba(14,32,24,0.55)) on desktop. Phones keep today's black at 50%.
 
 ### [#641](https://github.com/the-kya-project/perch-perfect-plan/pull/641) · CD4 The Feed's desktop layout and right-hand column
 - **Decision:** header search is left out, as the backlog says: there's no post search yet. The band keeps only the title (and a space's "Feed ×" chip).
@@ -1790,15 +1817,6 @@ No new strings: every line reuses existing wording, in new places (admins only).
 - **Text:** body sizes up 10% and headings up 6%, by listing each fixed pixel class (`text-[15px]` → 16.5px and so on) inside the iPad block. Sizes set inline in `style` (65 places, mostly big serif headings) and the column's own labels keep theirs.
 - **Weight page:** the log card stops at 460px, so the chart and history take the rest. On an iPad there's no fold, so the gap no longer sits on the middle of the screen; the test now checks the card's width there instead.
 - **Column:** tabs sit 28px under Back (or at the top on Home) instead of at the bottom, so the tall iPad column has no empty middle. Top-aligned like iPad sidebars, rather than centered.
-
-### [#623](https://github.com/the-kya-project/perch-perfect-plan/pull/623) · 2.7 Vet summary PDF that works in the native apps
-- **Decision:** the website keeps print exactly as today; only the iPhone and Android apps get the generated PDF. The PR asked for your call on this; keeping print means no change on the web.
-- **Decision:** the button shows in an app only where its share can take a PDF (the iOS share sheet; Android's share menu in builds with the file-sharer plugin). An older Android build without that plugin keeps no button, as today; Share (as text) still works there.
-- **Decision:** the PDF goes to the share sheet ("Save to Files", Mail, AirDrop…), not straight to Photos: a PDF isn't a photo.
-- **Decision:** the PDF has the page's sections in the page's order (identity, weight, diet, meds, flagged checks, handling) and the weight log, which starts on its own page with its column headings repeated on every page, one line per weigh-in (date and time, then meal, who logged it and any note, then grams), so a few months fit on a page or two. The old version's emergency contacts and journal are left out, since today's page has neither.
-- **Decision:** US Letter paper when the app is in English, A4 in Dutch.
-- **Decision:** no page numbers: react-pdf 4.9 draws page-number text blank, and it broke long weight logs (200 entries) when tried. Instead every page ends with "Kiwi — vet summary · Generated Dec 1, 2026", so a loose page still says whose it is.
-- **Decision:** the PDF uses the built-in Helvetica font, which only has Western European letters; anything else (an emoji in a note, a name in another script) is left out rather than printed as a wrong glyph (`pdfSafe`). Dutch accents print.
 
 ### [#639](https://github.com/the-kya-project/perch-perfect-plan/pull/639) · CD3 The permanent sidebar at 1280px and wider
 - **Decision:** the sidebar needs the same claim as the CD2 column (`html.duo-wide` with `data-duo-rail="left"`), so it shows exactly where the left column would, and the full-screen tasks (writing a post, comments) keep their own screen with no sidebar until CD5. Narrowing the window under 1280px brings the column back at once (CSS only).
@@ -2749,34 +2767,12 @@ Format:
 
 PRs waiting on Brittany, and exactly what each one needs.
 
-### [#648](https://github.com/the-kya-project/perch-perfect-plan/pull/648) · CD9 The "Get the app" card on desktop
-- **Needs:** the CD items' before and after screenshots (phone, Duo, 1024×768, 1440×900), or "merge on e2e" as for #641. The hourly job still can't start a browser. Every other merge rule passes: behind the Flock gate, desktop browsers only, no backend, the approved English word for word; the Dutch lines are under "Copy that merged".
-- **Merge order:** any. It touches only `FeedDesktop.tsx` and the Feed page's bottom, which none of #642–#645 change; its e2e test sits next to CD4's.
-
-### [#645](https://github.com/the-kya-project/perch-perfect-plan/pull/645) · CD8 now conflicts with `main` outside the record files (Dec 1, 22:14 run)
-- **Why:** after #641 (CD4) merged, #645 conflicts with `main` in `e2e/flock.shell.ts` as well as the three record files, so a run can't bring it up to date on its own. It's left as it is. When you're ready to merge it, the e2e conflict needs resolving by hand (both sides' tests kept), or say so in the PR and a run will do it. #643 (CD6) and #644 (CD7) conflict only in the record files, so they're left alone until they're about to merge, as CLAUDE.md now says.
-
-### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) and [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · `main` merged in again (Dec 1, 07:19 run)
-- **Update:** after #639, #640 and #623 merged, both conflicted with `main` only in the record files (#622: `docs/BACKLOG.md`, `docs/agent-log.md`; #624: `docs/agent-log.md`). The 07:19 run merged `main` into each, kept both sides' entries (2.6 and 2.7 both stay in Done on #622), and pushed, so their checks run again. Both stay held for your review.
+### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · `main` merged in again (Dec 1, 07:19 run)
+- **Update:** after #639, #640 and #623 merged, it conflicted with `main` only in `docs/agent-log.md`. The 07:19 run merged `main` into it, kept both sides' entries, and pushed, so its checks run again. It stays held for your review.
 
 ### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · 2.8 iPad landscape polish, built (Dec 1)
 - **Needs:** your review of the before and after screenshots in the PR (both iPad sizes), and your word to merge. iPad owners see the change once it merges.
 - **What changed:** see the PR. Phones, the iPhone Duo (951px) and desktop windows are untouched; the full `screens:duo` run (486 screens) passes.
-
-### [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619) · Share card customization PR 4: edit the card's words
-- **Needs:** Brittany's review and her word to merge. New wording, **provisional** (not in section 7, so it's agent wording): "Card title", "Reset", "{{count}} of {{max}}" (reads "22 of 60"). English only.
-- **After it merges:** all four PRs are in, so #609's conflict with `main` gets resolved, followed by the list of what to check before the 1.3.0 store steps.
-
-### [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618) · Share card customization PR 3: save as a video
-- **Needs:** Brittany's review, then testing in production on her iPhone (and an Android phone if possible). Provisional copy: "Picture", "Video", "Clip sound", "Videos use up to 30 seconds of the clip.", "Start at {{time}}", "Making your video… {{percent}}%", "Keep this screen open while it finishes.", "Cancel", "We couldn't make the video. Try again, or save it as a picture.", and the new **"Your video is ready."** (not in section 7). Also: confirm Cloudflare doesn't charge extra for MP4 downloads.
-- **Merged** Nov 29 on Brittany's word ("Merge when green"), all checks passing. Still open: her phone test in production and the Cloudflare cost question.
-
-### [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617) · Share card customization PR 2: adjust framing
-- **Needs:** Brittany's review, after #616 (this PR is built on it). The provisional copy: "Adjust framing", "Move and zoom so {{name}} isn't cut off", "Drag to move, pinch to zoom", "Zoom", "Reset", "Done", "Post and Story each keep their own framing.". Check pinch-to-zoom on her iPhone.
-
-### [#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616) · Share card customization PR 1: change the picture
-- **Needs:** Brittany's review and test (Safari preview, photos only; see the next point). The provisional copy, listed in the PR: "Change", "{{name}}'s clip" / "{{name}}'s photo", "{{skill}} · {{date}}", "{{label}} · {{date}}", "Journal", "Moment", "Care plan", "Profile", "Camera roll", "Choose a photo or clip", "{{name}}'s photos and clips, newest first", "Choose from your camera roll", "Show more", "No photos or clips for {{name}} yet. Choose one from your camera roll.".
-- **Decision for Brittany:** clips can't be tested on a Vercel preview, because Preview has no Cloudflare Stream token. Either add a separate **test** Stream token to Preview, or rely on the "Clip playback" workflow plus a check after merge (admins only).
 
 ### [#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609) · Native Save to Photos (iOS 1.3.0 build 14, Android 5 / 1.3.0)
 - **Needs:** Brittany's review and merge, after #606 (I'll move it onto `main` once #606 merges). A read of the new Dutch iOS permission text: "Kya & Co. bewaart de kaarten die je maakt in je Foto's." Then the store steps together: Xcode archive, TestFlight, App Store submission, the Android bundle, internal testing and production. Nothing has been archived, uploaded or submitted.
@@ -2803,11 +2799,11 @@ PRs waiting on Brittany, and exactly what each one needs.
 ### [#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638) · 1.22 Membership in the iPhone and Android apps (Apple and Google in-app purchase)
 - **Merged on Brittany's word (Dec 1, 2026)**, switched off and sandbox only, with every check passing. **Still needs:** your setup checklist in `docs/BACKLOG.md` ("Before billing opens"); then a sandbox test on your iPhone and an Android phone, which I'll walk you through; then your go-ahead before anything is archived for TestFlight or uploaded to Play. Also: your read of the new copy above, the Apple price points you pick, and the offer-code recommendation.
 
-### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) and [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · `main` merged in again (19:42 run)
-- **Update:** both conflicted with `main` only in `docs/REVIEW_QUEUE.md` again (after #633). The 19:42 run merged `main` into each, which also brings in #632's Free-user fix, kept both sides' entries, and pushed, so their checks ran again. Every check now passes on both, including #624's Free-user regression. Both stay held for your review.
+### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · `main` merged in again (19:42 run)
+- **Update:** it conflicted with `main` only in `docs/REVIEW_QUEUE.md` again (after #633). The 19:42 run merged `main` into it, which also brings in #632's Free-user fix, kept both sides' entries, and pushed, so its checks ran again. Every check now passes, including the Free-user regression. It stays held for your review.
 
-### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) and [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · checks to run again after #632
-- **Needs:** fresh checks. The 17:19 run merged `main` (#628) into both branches (record-file conflicts only). #624's Free-user regression then failed at sign-in, in the window when #628 had broken that check for every PR; #632 fixed it on `main` minutes later. #622's GitHub checks didn't start at all on that push (only Vercel ran). Runs leave a branch with a failing check as it is, so neither was touched again. Merging `main` into each (no conflicts) would run them again with #632's fix. Both stay held for your review as before.
+### [#624](https://github.com/the-kya-project/perch-perfect-plan/pull/624) · checks to run again after #632
+- **Needs:** fresh checks. The 17:19 run merged `main` (#628) into the branch (record-file conflicts only). Its Free-user regression then failed at sign-in, in the window when #628 had broken that check for every PR; #632 fixed it on `main` minutes later. Runs leave a branch with a failing check as it is, so it wasn't touched again. Merging `main` into it (no conflicts) would run them again with #632's fix. It stays held for your review as before.
 
 ### [#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628) · Trial-first billing (replaces "free now, bill later")
 - **Needs:** your review and your word to merge (billing, so I didn't merge it). The migration changes existing objects (the entitlements status check, `join_flock`, rescue approval, the founding claim trigger) and deletes the one undated founding row in production, so merging is a production schema change. Before you merge: read the draft copy above ("Copy that merged" will move once you approve), look over the Apple note under "Decisions agents made". The Crew switch, the Stripe trial email and the founder rule are decided (Nov 30). Then the test-mode walkthrough results on the PR.
@@ -2821,10 +2817,6 @@ PRs waiting on Brittany, and exactly what each one needs.
 
 ### [#625](https://github.com/the-kya-project/perch-perfect-plan/pull/625) · 2.9 Delete the `_to_delete/` folder (a command for you, not a held PR)
 - **Needs:** you to run one command on the Mac: `rm -r ~/perch-perfect-plan/_to_delete`. Checked read-only on Nov 30, 2026 at 03:35 EST: the folder holds exactly one file, `index.lock.stale`, 0 bytes, dated Sep 21, 2026, and nothing else. The `.gitignore` line stays. The PR itself is docs only and merged on its own (the item allows it).
-
-### [#622](https://github.com/the-kya-project/perch-perfect-plan/pull/622) · 2.6 A dead session on an open screen goes to sign-in
-- **Needs:** your review and word to merge (the backlog holds 2.6 for you: it changes what current users see). When the login ends with a signed-in screen open, the app now goes to sign-in with the place kept and returns there after sign-in, instead of leaving the screen empty. Signing out from Settings and deleting the account still go to the home page as before. No new wording, no database change.
-- **Worth a look on a phone:** leave the app open on the dashboard, sign out of the same account somewhere else ("sign out everywhere" or a password change), wait over an hour, and come back to the app. It should land on sign-in and then back on the dashboard. Browsers can't start in the hourly job's sandbox, so the end-to-end test (`e2e/session-end.spec.ts`) ran only in CI.
 
 ### [#608](https://github.com/the-kya-project/perch-perfect-plan/pull/608) · CR10 Share a moment with the community (care side)
 - **Needs:** your OK to merge, since it touches the care app's Moments page (the backlog asks for this). For free accounts the Add a milestone sheet should look and work exactly as before: the page reads the Community gate from the cache only and loads the switch's code only when the gate says yes (CI's new e2e test checks no Community code or call for a non-admin). The spec asks for before/after screenshots of the sheet as the free staging account; browsers can't start in the hourly job's sandbox, so that look is yours (the Free-user regression doesn't open Moments). No database change.

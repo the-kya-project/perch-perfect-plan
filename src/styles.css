@@ -491,6 +491,34 @@ html.duo.duo-two-pane .duo-task-footer {
     }
   }
 }
+/* Every Community screen in a desktop window (backlog CD8; FlockShell's
+   .flock-shell, so never the care app, and the desk: rule from lib/duo.ts, so
+   never a phone, the Duo, an iPad or the native app): pointer cursors on what
+   can be clicked, a light tint on hover and one visible focus ring for the
+   keyboard. The column and sidebar keep their own (above); sheets render
+   outside the shell. */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  @supports not (-webkit-touch-callout: none) {
+    html:not(.native-app) .flock-shell :is(a[href], button:not(:disabled), summary, [role="button"], label:has(> input:is([type="checkbox"], [type="radio"], [type="file"]))):not(.flock-sidebar *) {
+      cursor: pointer;
+    }
+    html:not(.native-app) .flock-shell :is(a[href], button:not(:disabled), [role="button"]):not(.flock-sidebar *) {
+      transition: filter 120ms ease;
+    }
+    html:not(.native-app) .flock-shell :is(a[href], button:not(:disabled), [role="button"]):not(.flock-sidebar *):hover {
+      filter: brightness(0.96);
+    }
+    html:not(.native-app) .flock-shell :is(a[href], button, summary, [role="button"], [tabindex]:not([tabindex="-1"])):not(.flock-sidebar *):focus-visible {
+      outline: 2px solid #2d6a4f;
+      outline-offset: 2px;
+    }
+    /* On the forest headers, the sidebar's lime ring. */
+    html:not(.native-app) .flock-shell header:not(main header) :is(a[href], button, summary, [role="button"], [tabindex]:not([tabindex="-1"])):not(.flock-sidebar *):focus-visible {
+      outline: 2px solid #cdeab0;
+      outline-offset: 2px;
+    }
+  }
+}
 /* Side-by-side panes, each scrolling on its own. The content starts after
    --duo-left (the left safe area, plus the column when it's on the left), so a
    first column of 50vw minus that ends exactly on the middle of the screen
