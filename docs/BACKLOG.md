@@ -54,6 +54,40 @@ Spec: [`docs/specs/community-navigation-redesign.md`](specs/community-navigation
 
 **From "Later" (Brittany, Nov 30, 2026).** Build in this order, after CR14. 2.6 to 2.8 are held for Brittany's review, whatever the merge rules would allow; 2.9 may merge on its own when the merge rules pass.
 
+**From "Later" (Brittany, Dec 7, 2026).** Build in this order, after CD9.
+
+### 2.10 Notifications that arrive while the app is open show up on iPhone and Android
+- **Done means:** when a push notification arrives while the Kya & Co. app is open, the person sees it in the app instead of nothing. Handle `pushNotificationReceived` in `src/lib/pushNative.ts`, next to the existing `pushNotificationActionPerformed` listener in `attachNativePushHandlers`. Show the notification's own title and body in the app's existing toast. Tapping the toast goes where tapping the notification would (the same `url` handling). It never shows twice for the same notification, and the website and installed web app don't change.
+- **New copy:** none (the toast shows the notification's own words).
+- **Size:** S
+- **Depends on:** nothing
+- **Overnight alone:** yes
+- **Needs Brittany:** held for her, because it only takes effect in the next store build and she tests it on her phone first. Ship it with the next iPhone and Android builds.
+
+### 2.11 "Open settings" button when notifications are turned off (Android too)
+- **Done means:** on the "Notifications are off" card (`NotificationsCallout`, in Settings and on Home via `HomePushBanner`), the "Open settings" button appears on Android as well as iPhone and opens Kya & Co.'s own settings page on the phone. Add a settings plugin (for example `capacitor-native-settings`), pass `onOpenSettings` wherever the card is used in the apps, and set `canOpenSettings: true` in `HomePushBanner` where the plugin is available. The website doesn't change.
+- **New copy:** none ("Open settings" already exists in English and Dutch).
+- **Size:** S
+- **Depends on:** nothing
+- **Overnight alone:** yes
+- **Needs Brittany:** held for her, because it adds a native plugin and needs a store build. She checks it on her iPhone and an Android phone.
+
+### 2.12 Sign in with Apple handles two requests at once
+- **Done means:** if Sign in with Apple is started twice before the first finishes (for example, a double tap), neither attempt hangs or signs in the wrong way. Extend `patches/@capgo+capacitor-social-login+<version>.patch` so the Apple provider keeps one handler per request instead of one shared handler. Add a unit test for the patched behaviour where possible.
+- **New copy:** none.
+- **Size:** S
+- **Depends on:** nothing
+- **Overnight alone:** yes
+- **Needs Brittany:** held for her, because it needs a real-iPhone test and a store build.
+
+### 2.13 Website security policy switched from "report only" to on
+- **Done means:** the site's Content Security Policy (`vite.config.ts`, currently `Content-Security-Policy-Report-Only`) is enforced. First, a supervised session reads at least 7 days of `[csp-report]` lines in Vercel's runtime logs and lists every blocked host with what uses it. Real hosts are added to the policy, and the list goes in the PR. Then the header is renamed to `Content-Security-Policy`, with the report address kept so new problems still show up. Check the preview: sign-in, Stripe checkout, uploads, video, PostHog and the Library all still work.
+- **New copy:** none.
+- **Size:** M
+- **Depends on:** nothing
+- **Overnight alone:** no (the hourly runs can't read Vercel's logs; this needs a supervised session or Claude with the Vercel connector)
+- **Needs Brittany:** her OK to merge, since every visitor gets the stricter policy.
+
 
 ---
 
@@ -426,9 +460,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 ## Later (deferred, still applies)
 
 ### Push
-- **Foreground notifications show nothing on iOS.**
-  - Handle `pushNotificationReceived` in `src/lib/pushNative.ts` and show it in-app (a toast or an inbox badge).
-  - Needs a native build on both platforms.
+- **Foreground notifications show nothing on iOS:** moved to Ready to build as 2.10.
 - **Android push has never been tested on a real device.** Install from Play internal testing (create a tester list first), enable push, confirm a notification arrives.
 - **Duplicate notifications with both the PWA and the store app installed.** Simplest fix: remove the PWA. Only write code if real users hit it.
 
@@ -445,19 +477,16 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 
   (Vercel, Apple and Brevo steps are Brittany's.)
 - **`appendUserAgent: 'KyaApp'`** takes effect with the same store build.
-- **"Open settings" button when push is denied.** Needs a plugin such as `capacitor-native-settings` and a store build. The UI is ready (`canOpenSettings` in `scans.settings.tsx`).
+- **"Open settings" button when push is denied:** moved to Ready to build as 2.11.
 - **Duo cover screen side column.** The native app needs to report which screen it's on (`useDuoMode()`), and it needs a native build. Approved design: the "Proposed: Home folded (cover screen)" artboard.
-- **Sign in with Apple, overlapping requests.**
-  - Extend `patches/@capgo+capacitor-social-login+<version>.patch`, so the Apple provider keeps a handler per request.
-  - Test on a real iPhone.
-  - Needs a native build.
+- **Sign in with Apple, overlapping requests:** moved to Ready to build as 2.12.
 
 ### iPhone Duo: half-folded ideas (not now)
 - **Weigh station:** with the phone half-folded, the bird's photo shows on top and a number pad on the bottom, weighing the whole flock hands-free.
 - **Tripod mode:** filming hands-free. Needs native camera work and a store build.
 
 ### Security / infrastructure
-- **CSP is still report-only.** Read the `[csp-report]` lines in Vercel runtime logs, add any hosts that are really needed, then switch to enforcing. Never flip it blind.
+- **CSP is still report-only:** moved to Ready to build as 2.13.
 
 ### Product
 - **1.12 Flock insights.** On hold (Brittany, Nov 28, 2026): a later idea, not on the build list. Spec: [Flock insights](flock/specs/feature-specs.md#flock-insights-112) · Mockup: [`SpecInsights.dc.html`](flock/mockups/SpecInsights.dc.html). Already decided: Diet conversion shows no typical length, anywhere (no number, no range and no "usually takes" line), because it could read as health guidance (Brittany, Nov 24, 2026). Nothing is to be built until she reopens it; then it needs her before work starts.
