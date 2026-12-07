@@ -18,6 +18,7 @@ import {
 import type { PostPhoto } from "@/lib/flockPostMedia.functions";
 import { MAX_COMMENT, rateLimitKind, replyPrefix, threadComments, vetNudgeTier, type VetTier } from "@/lib/flockPosts";
 import { REACTIONS } from "@/lib/journeyData";
+import { FLOCK_DESK_PAGE } from "@/lib/flockNav";
 import { useFormInProgress } from "@/lib/formsInProgress";
 
 /** One comment: bubble, photo, time, its reaction and Reply. Press and hold
@@ -156,7 +157,7 @@ export function CommentThread({ type, id, ownerName, focus, canComment, top }: {
   return (
     <div className="flex min-h-[100dvh] flex-col" style={{ background: "#fff", color: K.forest }}>
       {top}
-      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-3 px-4 pb-40 pt-3" data-testid="comments">
+      <div className={`mx-auto flex w-full max-w-xl flex-1 flex-col gap-3 px-4 pb-40 pt-3 ${FLOCK_DESK_PAGE}`} data-testid="comments">
         {isLoading ? null : isError ? (
           <p className="m-0 py-6 text-center text-[14px]" style={{ color: K.quiet }}>{t("flock.posts.commentsError", "We couldn't load the comments.")}</p>
         ) : threads.length === 0 ? (
@@ -175,7 +176,7 @@ export function CommentThread({ type, id, ownerName, focus, canComment, top }: {
       </div>
       {canComment && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-white px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2" style={{ borderColor: K.line }} data-testid="comment-composer">
-          <div className="mx-auto flex max-w-xl flex-col gap-2">
+          <div className={`mx-auto flex max-w-xl flex-col gap-2 ${FLOCK_DESK_PAGE}`}>
             {nudge && <VetNudgeCard tier={nudge} busy={busy} onPostAnyway={() => void send(true)} />}
             {(replyTo || editing) && (
               <div className="flex items-center gap-2 text-[13px]" style={{ color: K.quiet }} data-testid="replying-to">
@@ -243,11 +244,13 @@ export function CommentThread({ type, id, ownerName, focus, canComment, top }: {
   );
 }
 
-/** The forest top bar for comment and reaction screens. */
+/** The forest top bar for comment and reaction screens. In a desktop window
+ *  its contents line up with the page's column (backlog CD8). */
 export function ThreadHeader({ title, onBack, children }: { title: string; onBack: () => void; children?: ReactNode }) {
   const { t } = useTranslation();
   return (
     <header className="sticky top-0 z-10 px-2 pb-3 pt-[max(10px,env(safe-area-inset-top))] text-white" style={{ background: K.forest }}>
+      <div className="desk:mx-auto desk:max-w-2xl">
       <div className="flex items-center gap-1">
         <button type="button" onClick={onBack} aria-label={t("headers.back", "Back")} className="grid size-11 place-items-center rounded-full">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
@@ -255,6 +258,7 @@ export function ThreadHeader({ title, onBack, children }: { title: string; onBac
         <KyaHeading as="h1" size={20} className="text-white">{title}</KyaHeading>
       </div>
       {children && <div className="px-3 pt-1 text-[13px]" style={{ color: K.teal }}>{children}</div>}
+      </div>
     </header>
   );
 }

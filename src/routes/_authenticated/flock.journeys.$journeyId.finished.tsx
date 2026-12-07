@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { K, KyaHeading, KyaPrimaryButton, SERIF } from "@/components/kya";
 import { saveFinisherTip, useInvalidateJourneys, useJourney, useJourneyAccess, useJourneyBirds } from "@/lib/journeyData";
 import { DIET_SLUG, journeyDays, possessive, skillInSentence } from "@/lib/journeys";
+import { FLOCK_DESK_GUTTER } from "@/lib/flockNav";
 
 // Finished (journeys redesign, screen 6): after "[Bird] learned it!",
 // "[Bird] learned [skill]!", the skill is on the bird's list (journey_finish
@@ -50,7 +51,7 @@ function Finished() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(48px,env(safe-area-inset-top))]" style={{ background: "#fff", color: K.forest }} data-testid="journey-finished">
+    <div className={`flex min-h-screen flex-col px-5 ${FLOCK_DESK_GUTTER} pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(48px,env(safe-area-inset-top))]`} style={{ background: "#fff", color: K.forest }} data-testid="journey-finished">
       <div className="flex flex-1 flex-col items-center gap-3 text-center">
         <span className="grid size-[92px] place-items-center rounded-full" style={{ background: K.lime, border: `3px solid ${K.moss}` }} aria-hidden="true">
           <Star className="size-10" style={{ color: K.forest }} />

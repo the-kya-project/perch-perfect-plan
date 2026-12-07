@@ -15,7 +15,7 @@ import { trackFlockActive } from "@/lib/flockAnalytics";
 import { menuHasNews, useMenuCounts } from "@/lib/flockMenuCounts";
 import { useUnreadNotifications } from "@/lib/flockModeration";
 import { noteDialogTrigger } from "@/lib/flockDialogReturn";
-import { FLOCK_BAR, FLOCK_DESTS, destForPath, isFlockDialogPath, isFlockFullScreenPath, isFlockOnboardingPath, type FlockDest } from "@/lib/flockNav";
+import { FLOCK_BAR, FLOCK_DESTS, destForPath, isFlockDialogPath, isFlockFullScreenPath, isFlockOnboardingPath, isFlockReadingPath, type FlockDest } from "@/lib/flockNav";
 
 // The Community's own chrome (the Flock; admins only until launch, the /flock
 // route guard keeps everyone else out). Five items in the same order
@@ -190,8 +190,10 @@ export function FlockShell({ children }: { children: ReactNode }) {
   const desktop = useDesktopLayout();
   const claimWide = wide?.claim;
   // A task in a desktop window is a dialog over the page, so the column or
-  // sidebar stays behind it (CD5); everywhere else tasks keep their own screen.
-  const chromeless = onboarding && !(desktop && isFlockDialogPath(pathname));
+  // sidebar stays behind it (CD5); the screens you read (a post and its
+  // comments, who reacted) keep it beside them (CD8). Everywhere else tasks
+  // keep their own screen.
+  const chromeless = onboarding && !(desktop && (isFlockDialogPath(pathname) || isFlockReadingPath(pathname)));
   useLayoutEffect(() => {
     if (!claimWide) return;
     claimWide(!chromeless);
@@ -228,7 +230,7 @@ export function FlockShell({ children }: { children: ReactNode }) {
     <KyaSheetDesk.Provider value={true}>
     <AddContext.Provider value={api}>
       <MenuContext.Provider value={menuApi}>
-        <div className={`min-h-screen ${onboarding ? "" : "pb-nav"} ${rail || onboarding ? "" : "lg:pb-10"}`} style={{ background: K.mist, color: K.forest }}>
+        <div className={`flock-shell min-h-screen ${onboarding ? "" : "pb-nav"} ${rail || onboarding ? "" : "lg:pb-10"}`} style={{ background: K.mist, color: K.forest }}>
           {children}
           {chromeless ? null : rail
             ? rail.tabs && <DuoColumnTabs slot={rail.tabs} current={current} />

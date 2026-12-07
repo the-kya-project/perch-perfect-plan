@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { K, KyaHeading, KyaLink } from "@/components/kya";
 import { BirdChips, FlockSection, RegionSheet } from "@/components/flock/FlockPeople";
-import { chapterLine } from "@/lib/flockNav";
+import { chapterLine, FLOCK_DESK_PAGE } from "@/lib/flockNav";
 import { defaultDisplayName, isAutomaticDisplayName } from "@/lib/flockProfile";
 import {
   saveFlockProfile, useCareName, useInvalidateFlock, useMyProfile, useMySetup, useOwnBirdPhotoUrls, useOwnBirds,
@@ -69,7 +69,7 @@ function FlockSetup() {
   return (
     <div className="min-h-[100dvh]" style={{ background: K.mist }}>
       <header className="text-white" style={{ background: K.forest }}>
-        <div className="mx-auto max-w-md px-5 pb-[46px] pt-[calc(env(safe-area-inset-top)+18px)]">
+        <div className={`mx-auto max-w-md px-5 pb-[46px] pt-[calc(env(safe-area-inset-top)+18px)] ${FLOCK_DESK_PAGE}`}>
           {/* Welcome is step 1, this is step 2; "follow a few journeys" will be step 3. */}
           <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ background: "rgba(255,255,255,0.18)" }}
             role="progressbar" aria-label={t("flock.setup.progressAria", "Setup progress")} aria-valuemin={0} aria-valuemax={3} aria-valuenow={2}>
@@ -81,7 +81,7 @@ function FlockSetup() {
           </p>
         </div>
       </header>
-      <main className="relative mx-auto -mt-[26px] flex max-w-md flex-col gap-4 rounded-t-[26px] px-4 pb-[calc(env(safe-area-inset-bottom)+28px)] pt-5" style={{ background: K.mist }}>
+      <main className={`relative mx-auto -mt-[26px] flex max-w-md flex-col gap-4 rounded-t-[26px] px-4 pb-[calc(env(safe-area-inset-bottom)+28px)] pt-5 ${FLOCK_DESK_PAGE}`} style={{ background: K.mist }}>
         <FlockSection title={t("flock.setup.chapter", "Your chapter")} hint={t("flock.setup.chapterHint", "Members see your region, never your address.")}>
           <div className="flex items-center justify-between gap-3">
             <span className="text-[16px] font-[700]" data-testid="setup-region" style={{ color: K.forest }}>

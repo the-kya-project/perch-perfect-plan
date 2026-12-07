@@ -10,7 +10,7 @@ import { ReactionIcon } from "@/components/flock/PostParts";
 import { useAvatarUrls } from "@/lib/flockData";
 import { useReactors, type ReactSubject } from "@/lib/flockPostData";
 import { REACTIONS, type ReactionKind } from "@/lib/journeyData";
-import { chapterName } from "@/lib/flockNav";
+import { chapterName, FLOCK_DESK_PAGE } from "@/lib/flockNav";
 
 // Who reacted (Batch 3, screen 5): everyone, filtered by reaction, with region.
 const SUBJECTS: ReactSubject[] = ["post", "comment", "journey_update", "journey_milestone"];
@@ -38,7 +38,7 @@ function WhoReacted() {
   return (
     <div className="min-h-[100dvh]" style={{ background: "#fff", color: K.forest }}>
       <ThreadHeader title={t("flock.posts.reactionsTitle", "Reactions")} onBack={back} />
-      <div className="mx-auto flex max-w-xl flex-col gap-3 px-4 py-3">
+      <div className={`mx-auto flex max-w-xl flex-col gap-3 px-4 py-3 ${FLOCK_DESK_PAGE}`}>
         <FlockChips label={t("flock.posts.reactionsFilter", "Filter reactions")} testId="reaction-chips" value={kind} onChange={(v) => setKind(v ?? "all")}
           options={[
             { value: "all" as const, label: t("flock.posts.allCount", "All {{count}}", { count: list.length }) },
