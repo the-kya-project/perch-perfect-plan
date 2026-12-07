@@ -17,6 +17,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { rememberMode, rememberedMode } from "@/lib/flock";
 import { avatarInitial } from "@/lib/accountInitial";
 import {
+  GET_APP_CARD_PATH, GET_APP_SNOOZE_DAYS, dismissGetAppCard, getAppCardDue, nextGetAppDismissal, parseGetAppDismissal, qrModulesPath, showsGetAppCard,
+} from "@/lib/getAppCard";
+import {
   CHAPTER_TABS, FLOCK_BAR, FLOCK_DESTS, FLOCK_REDIRECTS, FLOCK_SPACES, JOURNEYS_FILTERS, LIBRARY_SUBJECTS, LIBRARY_TYPES, TODAY_FILTERS,
   CHAPTER_NAMES, chapterLine, chapterName, destForPath, FLOCK_DESK_GUTTER, FLOCK_DESK_PAGE, isFlockFullScreenPath, isFlockOnboardingPath, isFlockReadingPath, pick, pickOptional, pickQuery,
   LIBRARY_RESOURCE_TYPES, resourceTypeFor, LIBRARY_FILTER_TYPES, LIBRARY_SORTS, pickList, listParam,
@@ -1711,6 +1714,71 @@ check("share a moment with the community (CR10): free accounts load and fetch no
   const sw = readFileSync("src/components/flock/MomentShareSwitch.tsx", "utf8");
   assert.match(sw, /noteServerFnError\(e, "flock_moment_share"\)/, "a failure records a save_errors row");
   assert.match(sw, /role="switch"/);
+});
+
+console.log("the Get the app card (CD9)");
+const DAY = 24 * 60 * 60 * 1000;
+check("never dismissed shows", () => {
+  assert.equal(showsGetAppCard(null, 0), true);
+});
+check("the first Not now hides it for 30 days, then it comes back once", () => {
+  assert.equal(GET_APP_SNOOZE_DAYS, 30);
+  const once = nextGetAppDismissal(null, 1_000);
+  assert.deepEqual(once, { count: 1, at: 1_000 });
+  assert.equal(showsGetAppCard(once, 1_000), false);
+  assert.equal(showsGetAppCard(once, 1_000 + 30 * DAY - 1), false);
+  assert.equal(showsGetAppCard(once, 1_000 + 30 * DAY), true);
+});
+check("a second Not now hides it for good", () => {
+  const twice = nextGetAppDismissal(nextGetAppDismissal(null, 0), 31 * DAY);
+  assert.equal(twice.count, 2);
+  assert.equal(showsGetAppCard(twice, 31 * DAY + 10_000 * DAY), false);
+});
+check("anything unexpected in storage counts as never dismissed", () => {
+  for (const raw of [null, "", "yes", "{}", '{"count":"1","at":5}', '{"count":0,"at":5}', '{"count":1}', "[1,2]"]) {
+    assert.equal(parseGetAppDismissal(raw), null, String(raw));
+  }
+  assert.deepEqual(parseGetAppDismissal('{"count":1,"at":5}'), { count: 1, at: 5 });
+});
+check("Not now is remembered on the device", () => {
+  g.localStorage = memoryStorage();
+  assert.equal(getAppCardDue(0), true);
+  dismissGetAppCard(0);
+  assert.equal(getAppCardDue(29 * DAY), false);
+  assert.equal(getAppCardDue(30 * DAY), true);
+  dismissGetAppCard(30 * DAY);
+  assert.equal(getAppCardDue(5_000 * DAY), false);
+});
+check("a blocked store just shows the card, and Not now never throws", () => {
+  const blocked = memoryStorage();
+  blocked.getItem = () => { throw new Error("SecurityError"); };
+  blocked.setItem = () => { throw new Error("QuotaExceededError"); };
+  g.localStorage = blocked;
+  assert.equal(getAppCardDue(0), true);
+  assert.doesNotThrow(() => dismissGetAppCard(0));
+  assert.equal(getAppCardDue(0), true);
+});
+check("the QR code goes to /get-app, tracked as the Flock's desktop card", () => {
+  assert.equal(GET_APP_CARD_PATH, "/get-app?utm_source=flock&utm_medium=desktop_card");
+});
+check("the QR path draws one square per dark module", () => {
+  assert.equal(qrModulesPath(2, (r, c) => r === c), "M0 0h1v1h-1zM1 1h1v1h-1z");
+  assert.equal(qrModulesPath(3, () => false), "");
+});
+check("the card: approved wording, desktop browsers only, in both places, QR library loaded lazily", () => {
+  const src = readFileSync("src/components/flock/FeedDesktop.tsx", "utf8");
+  assert.match(src, /"Get the Kya & Co\. app for daily care"/);
+  assert.match(src, /"Weigh-ins, health checks, and reminders work best on your phone\."/);
+  assert.match(src, /"Not now"/);
+  assert.match(src, /surface === "desktop" && due/, "only when useAppSurface says desktop");
+  assert.match(src, /import\("qrcode-generator"\)/, "the QR library is a lazy chunk");
+  assert.doesNotMatch(src, /^import .*qrcode-generator/m, "never a static import");
+  assert.match(src, /<YourJourneysCard \/>\n\s*<GetAppCard \/>/, "the last card in the right-hand column");
+  const feed = readFileSync("src/routes/_authenticated/flock.index.tsx", "utf8");
+  assert.match(feed, /desktop === "column" && <GetAppCard compact \/>/, "1024 to 1279px: at the bottom of the Feed");
+  const en = readFileSync("src/locales/en.jsonc", "utf8");
+  assert.match(en, /"flock\.feed\.getApp\.title": "Get the Kya & Co\. app for daily care"/);
+  assert.match(en, /"flock\.feed\.getApp\.body": "Weigh-ins, health checks, and reminders work best on your phone\."/);
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

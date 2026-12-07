@@ -22,6 +22,18 @@ Format:
   - After: "<new wording>"
 ```
 
+### [#648](https://github.com/the-kya-project/perch-perfect-plan/pull/648) · CD9 The "Get the app" card (admins only, desktop browsers) · **merged Dec 7, 2026, on Brittany's "merge on e2e" without screenshots; the Dutch hasn't been read by a native speaker yet**
+- The English is your approved wording, word for word: "Get the Kya & Co. app for daily care", "Weigh-ins, health checks, and reminders work best on your phone.", "Not now". Only the Dutch is new:
+- **Where:** the card's title
+  - Before: new
+  - After: "Download de Kya & Co.-app voor de dagelijkse zorg"
+- **Where:** the card's body
+  - Before: new
+  - After: "Wegen, gezondheidschecks en herinneringen werken het best op je telefoon."
+- **Where:** the card's button
+  - Before: new
+  - After: "Niet nu" (the app's usual Dutch for "Not now")
+
 ### [#643](https://github.com/the-kya-project/perch-perfect-plan/pull/643) · CD6 The Journeys grid page (admins only, desktop windows) · **merged on Brittany's OK without screenshots (Dec 2, 2026); wording and Dutch not yet read**
 - **Where:** Journeys, the band under the title (only when the community's journeys are shown)
   - Before: new
@@ -1744,6 +1756,13 @@ No new strings: every line reuses existing wording, in new places (admins only).
 ---
 
 ## Decisions agents made
+
+### [#648](https://github.com/the-kya-project/perch-perfect-plan/pull/648) · CD9 The "Get the app" card on desktop · **merged Dec 7, 2026, on Brittany's "merge on e2e" without screenshots**
+- **Decision:** the card shows on the whole Feed and on a space's page, wherever the Feed's layout is: in the right-hand column at 1280px and wider (which spaces have too), and at the very bottom of the Feed, after the posts and "Load more", from 1024 to 1279px.
+- **Decision:** the QR code is also a link to the same address, opening in a new tab so the Feed stays put. Its name for screen readers is the card's title, so no new wording was needed. The address is the current site's (`app.thekyaproject.com` in production, the preview's own in a preview), as `/get-app`'s own QR does.
+- **Decision:** colors from the app's tokens, not the mockup's hex values: the body line is the app's pale green (#d6e8dc, the mockup has #c7d8cf); the card, the white QR square and the lime "Not now" match the mockup. The compact card (1024–1279px) is the same card with a 64px code instead of 76px and less padding.
+- **Decision:** "Not now" is remembered per device in local storage (`kya_get_app_card`: how many times, and when). Anything unreadable there counts as never dismissed; a store that refuses to save hides the card for that visit only.
+- **Decision:** the Dutch title says "Download de Kya & Co.-app voor de dagelijkse zorg", following Account's existing "Download de Kya & Co.-app".
 
 ### [#645](https://github.com/the-kya-project/perch-perfect-plan/pull/645) · CD8 The widened frame for every other Community screen · **merged Dec 6, 2026, on Brittany's "merge on e2e" without screenshots (no new wording)**
 - **How wide:** 672px, the Feed column's width with its padding (CD4's 640px column), for every inner screen, at 1024 and at 1440. Not the Feed's 1064px at 1280px+: these are single-column screens (forms, a post, settings), and a wider line would be hard to read. The screens built on the shared header (`FlockHeader`: Chapter, Events) were already 672px on desktop and weren't changed.

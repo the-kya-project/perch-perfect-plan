@@ -1571,6 +1571,73 @@ test("as an admin, desktop 1440px: the right-hand column leaves out cards with n
   await context.close();
 });
 
+// The "Get the app" card (backlog CD9): the last card in the right-hand
+// column at 1280px and wider, a compact card at the bottom of the Feed from
+// 1024 to 1279px, a QR code drawn in the page that goes to /get-app with the
+// Flock's UTMs, and "Not now" remembered on the device (30 days, then for
+// good after a second one; the timing is unit-tested in test:flock-shell).
+const GET_APP_KEY = "kya_get_app_card";
+test("as an admin, desktop: the Get the app card, its QR code and Not now", async ({ browser, baseURL }) => {
+  const echo = { id: "00000000-0000-4000-8000-0000000074c2", birdName: "Echo", slug: "step-up", done: 0, lastPostedDaysAgo: 2 };
+  const { context, page } = await open(browser, baseURL!, { admin: true, size: "desktop-wide", journeys: { seed: [echo] } });
+  await page.goto("/flock");
+  const aside = page.getByTestId("flock-feed-aside");
+  const card = aside.getByTestId("get-app-card");
+  await expect(card).toBeVisible();
+  await expect(card).toContainText("Get the Kya & Co. app for daily care");
+  await expect(card).toContainText("Weigh-ins, health checks, and reminders work best on your phone.");
+  // The last card in the column, under Your journeys.
+  expect(await aside.evaluate((el) => el.lastElementChild?.getAttribute("data-testid"))).toBe("get-app-card");
+  expect((await card.boundingBox())!.y).toBeGreaterThan((await aside.getByTestId("feed-side-journeys").boundingBox())!.y);
+  const qr = card.getByTestId("get-app-qr");
+  await expect(qr).toHaveAttribute("href", `${new URL(baseURL!).origin}/get-app?utm_source=flock&utm_medium=desktop_card`);
+  await expect(qr).toHaveAccessibleName("Get the Kya & Co. app for daily care");
+  await expect(qr.locator("svg path")).toHaveAttribute("d", /^M\d+ \d+h1v1h-1z/);
+
+  // Not now hides it and stays hidden on this device.
+  await card.getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByTestId("get-app-card")).toHaveCount(0);
+  const stored = JSON.parse((await page.evaluate((k) => localStorage.getItem(k), GET_APP_KEY))!);
+  expect(stored.count).toBe(1);
+  await page.reload();
+  await expect(page.getByTestId("feed-side-journeys")).toBeVisible();
+  await expect(page.getByTestId("get-app-card")).toHaveCount(0);
+
+  // 30 days later it comes back once; a second Not now is for good.
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ count: 1, at: Date.now() - 31 * 86_400_000 })), GET_APP_KEY);
+  await page.reload();
+  await expect(page.getByTestId("get-app-card")).toBeVisible();
+  await page.getByTestId("get-app-card").getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByTestId("get-app-card")).toHaveCount(0);
+  expect(JSON.parse((await page.evaluate((k) => localStorage.getItem(k), GET_APP_KEY))!).count).toBe(2);
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ count: 2, at: 0 })), GET_APP_KEY);
+  await page.reload();
+  await expect(page.getByTestId("feed-side-journeys")).toBeVisible();
+  await expect(page.getByTestId("get-app-card")).toHaveCount(0);
+
+  // 1024–1279px: one compact card at the bottom of the Feed.
+  await page.evaluate((k) => localStorage.removeItem(k), GET_APP_KEY);
+  await page.reload();
+  await expect(aside.getByTestId("get-app-card")).toBeVisible();
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await expect(aside).toHaveCount(0);
+  const compact = page.getByTestId("flock-feed-column").getByTestId("get-app-card");
+  await expect(compact).toBeVisible();
+  await expect(compact).toHaveAttribute("data-compact", "true");
+  await expect(page.getByTestId("get-app-card")).toHaveCount(1);
+  expect((await compact.boundingBox())!.y).toBeGreaterThan((await page.getByTestId("feed-prompt").boundingBox())!.y);
+  await context.close();
+});
+
+test("as an admin, desktop: no Get the app card in an installed web app", async ({ browser, baseURL }) => {
+  const { context, page } = await open(browser, baseURL!, { admin: true, size: "desktop-wide", journeys: { seed: [] } });
+  await page.addInitScript(() => { Object.defineProperty(navigator, "standalone", { get: () => true }); });
+  await page.goto("/flock");
+  await expect(page.getByTestId("feed-prompt")).toBeVisible();
+  await expect(page.getByTestId("get-app-card")).toHaveCount(0);
+  await context.close();
+});
+
 // Phones and the Duo keep the Feed exactly as before: no prompt, no
 // right-hand column, today's title size, and the feed column wrapper is
 // `display: contents`.
@@ -1583,6 +1650,7 @@ for (const size of ["phone", "duo"] as const) {
     await expect(h1).toHaveCSS("font-size", "30px");
     await expect(page.getByTestId("feed-prompt")).toHaveCount(0);
     await expect(page.getByTestId("flock-feed-aside")).toHaveCount(0);
+    await expect(page.getByTestId("get-app-card")).toHaveCount(0);
     await expect(page.getByTestId("flock-feed-column")).toHaveCSS("display", "contents");
     await context.close();
   });

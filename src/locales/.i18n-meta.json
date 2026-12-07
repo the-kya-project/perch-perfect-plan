@@ -6399,6 +6399,15 @@
     "flock.feed.fromSpaces": {
       "stamp": "fd3a92802ed30af9"
     },
+    "flock.feed.getApp.body": {
+      "stamp": "7f8856afa64473b4"
+    },
+    "flock.feed.getApp.notNow": {
+      "stamp": "e09226312af9076b"
+    },
+    "flock.feed.getApp.title": {
+      "stamp": "03cf7fd473703bf9"
+    },
     "flock.feed.journeys.circle": {
       "stamp": "ad519ef3c29c983f"
     },
