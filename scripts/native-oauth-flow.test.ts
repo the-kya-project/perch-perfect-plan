@@ -155,8 +155,11 @@ await check("the 30 minutes match applyOAuthAttribution's fresh sign-up window",
 await check("Apple sign-in: the patch is keyed to the installed plugin version", async () => {
   const { readFileSync, readdirSync } = await import("node:fs");
   const version = JSON.parse(readFileSync("node_modules/@capgo/capacitor-social-login/package.json", "utf8")).version;
+  // One patch, or a numbered sequence (+001+…, +002+…) applied in order.
   const patches = readdirSync("patches").filter((f) => f.startsWith("@capgo+capacitor-social-login+"));
-  assert.deepEqual(patches, [`@capgo+capacitor-social-login+${version}.patch`], "carry the Apple fix over to the new plugin version (CLAUDE.md, iOS native shell)");
+  assert.ok(patches.length > 0, "the Apple fix patch is missing");
+  const keyed = new RegExp(`^@capgo\\+capacitor-social-login\\+${version.replace(/\./g, "\\.")}(\\+\\d{3}\\+[\\w-]+)?\\.patch$`);
+  for (const p of patches) assert.ok(keyed.test(p), `${p}: carry the Apple fix over to plugin ${version} (CLAUDE.md, iOS native shell)`);
 });
 
 await check("Apple sign-in: one handler per request, settled once by its own controller", async () => {

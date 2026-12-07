@@ -186,8 +186,8 @@ class NativeLoginTimeout extends Error {
  * sign-in screen -- which is exactly how App Review saw it. It also kept one
  * shared handler, so a second login() before the first finished took over the
  * first's result and left the first pending. We patch the plugin
- * (patches/@capgo+capacitor-social-login+8.7.5.patch: one handler per request,
- * backlog 2.12), but keep this so a hang
+ * (patches/@capgo+capacitor-social-login+8.7.5+001…/+002…: one handler per
+ * request in 002, backlog 2.12), but keep this so a hang
  * can never again be silent and untracked.
  */
 function withNativeTimeout<T>(work: Promise<T>): Promise<T> {
