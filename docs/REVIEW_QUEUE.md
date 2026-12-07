@@ -1745,6 +1745,17 @@ No new strings: every line reuses existing wording, in new places (admins only).
 
 ## Decisions agents made
 
+### [#644](https://github.com/the-kya-project/perch-perfect-plan/pull/644) · CD7 The Library filter panel and grid on desktop · **merged Dec 6, 2026, on Brittany's "merge on e2e" without screenshots (no new wording)**
+- **Decision:** built CD7 while CD4 (#641), CD5 (#642) and CD6 (#643) wait for screenshots, one item per PR as the CD5 and CD6 runs did. CD7 depends only on CD3, which is merged.
+- **Decision:** the Library needs the same taller band as CD4 and CD6, so this PR carries #643's `FlockShell.tsx` (CD4's `FlockHeader wide` plus CD6's `FlockWideBody`) byte for byte, and changes nothing else in it. Trial merges with #641, #642 and #643 are clean.
+- **Decision:** the header search is passed as the band's `line` and pulled up level with the title, the way CD6 placed "Start a journey", so `FlockHeader` needed no new prop.
+- **Decision:** the panel applies each tick at once (no "Show N resources" button), since the results sit right beside it. The phone's sheet still applies only on Show.
+- **Decision:** two across at 1024–1279px and three at 1280px and wider, as CD6 did: below 1280px the content is 640px wide, and with the 220px panel three cards would be about 125px each.
+- **Decision:** no new wording. The panel reuses the sheet's lines: "Filters", "Clear all" (the mockup says "Clear"), "Type", "Subject", "Sort" (the mockup says "Sort by") and the sort names "Newest first" / "Oldest first" / "A to Z"; the header search keeps "Search the library" (the mockup's placeholder is "Search guides, recordings, and episodes"). The mockup's "Showing" before the tags is left out; the tags keep their "Filters on" label for screen readers. On desktop the tag row drops its own "Clear all", since the panel has one.
+- **Decision:** "Manage library" (admins) sits at the right of the tag row, above the grid.
+- **Decision (Dec 6, your session):** after `main` (with CD5) was merged in, the desktop 1024px Community test failed about one run in three: it opened Pick a skill straight after Cancel, before the Library was back, and Escape then went back past it. The test now waits for the Library's filter panel first (30 of 30 runs and the full Community suite pass). The app was unchanged.
+- **Left out:** the mockup's white type badge on the cover and its read-time or length line. The tile already says "Guide · Foraging" above the title, and there's no read-time or length data.
+
 ### [#643](https://github.com/the-kya-project/perch-perfect-plan/pull/643) · CD6 The Journeys grid page on desktop
 - **Decision:** built CD6 while CD4 (#641) and CD5 (#642) wait for screenshots, reading "in order, one at a time" as one item per PR, as the CD5 run did. CD6 depends only on CD3, which is merged.
 - **Decision:** CD6 needs the same taller band as the Feed, which CD4 adds (`FlockHeader wide`). Rather than a second version of it, this PR carries CD4's change to `FlockShell.tsx` and `JourneyParts.tsx` byte for byte, so #641 and #643 merge cleanly in either order (checked with a trial merge both ways, and with #642). The Journeys body is a new `FlockWideBody` placed away from the lines CD4 and CD5 touch. For the same reason CLAUDE.md's "Community shell" paragraph doesn't mention CD6 yet: #641 rewrites that one long line, so any edit here would conflict. The next run after #641 merges (or your session) can add a sentence.
