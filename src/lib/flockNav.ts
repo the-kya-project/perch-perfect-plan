@@ -51,6 +51,18 @@ export function isFlockFullScreenPath(pathname: string): boolean {
   return /^\/flock\/(post|comments|reactions)(\/|$)/.test(pathname);
 }
 
+/** The tasks that open as a centered dialog in a desktop window (backlog CD5,
+ *  components/flock/DeskTask.tsx): writing or editing a post, a pod check-in,
+ *  a challenge entry, Post an update, and starting a journey (pick a skill,
+ *  what the bird already knows, setup). Everywhere else they stay full screens. */
+export function isFlockDialogPath(pathname: string): boolean {
+  return /^\/flock\/post\/(new|[^/]+\/edit)\/?$/.test(pathname)
+    || /^\/flock\/journeys\/(start|setup|known)\/?$/.test(pathname)
+    || /^\/flock\/journeys\/[^/]+\/post\/?$/.test(pathname)
+    || /^\/flock\/pods\/[^/]+\/post\/?$/.test(pathname)
+    || /^\/flock\/challenges\/[^/]+\/entry\/?$/.test(pathname);
+}
+
 /** Old placeholder URLs and where they go now, so nothing 404s. */
 export const FLOCK_REDIRECTS = {
   "/flock/spaces": "/flock",

@@ -64,7 +64,7 @@ function KnownSkills() {
   };
 
   return (
-    <FlockSubPage title={bird ? t("flock.journeys.known.title", "What does {{name}} already know?", { name: bird.name }) : " "} fallback="/flock/journeys/start">
+    <FlockSubPage title={bird ? t("flock.journeys.known.title", "What does {{name}} already know?", { name: bird.name }) : " "} fallback="/flock/journeys/start" dialog>
       <div className="flex flex-col gap-3" data-testid="known-skills">
         {bird && <p className="m-0 text-[14.5px] leading-[1.45]" style={{ color: K.ink }}>{introLine(t, bird.name, birdPronoun(bird.sex))}</p>}
         <div className="flex flex-wrap gap-2">

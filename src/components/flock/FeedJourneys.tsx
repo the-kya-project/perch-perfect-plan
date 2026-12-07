@@ -50,7 +50,8 @@ function StoryCircle({ item, photo, onOpen }: { item: StoryRowItem; photo: Flock
 
 /** The Feed's Journeys row (CR4, spec §4.1): "Your journey" with a gold plus,
  *  then journeys you follow, then community journeys to fill the row. A
- *  moss ring means a clip you haven't seen; tapping opens the story viewer. */
+ *  moss ring means a clip you haven't seen; tapping opens the story viewer.
+ *  In a desktop window it sits on a white card (CD4, mockup Main.dc.html). */
 export function FeedJourneysRow() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -69,14 +70,14 @@ export function FeedJourneysRow() {
     else setPicking(true);
   };
   return (
-    <section className="flex flex-col gap-2.5" data-testid="feed-journeys">
+    <section className="flex flex-col gap-2.5 desk:rounded-[20px] desk:bg-white desk:px-5 desk:pb-4 desk:pt-[18px]" data-testid="feed-journeys">
       <div className="flex items-baseline justify-between px-1">
         <KyaHeading size={20} as="h2">{t("flock.feed.journeys.title", "Journeys")}</KyaHeading>
         <Link to="/flock/journeys" className="text-[14px] font-[600]" style={{ color: K.moss }} data-testid="feed-journeys-all">
           {t("flock.feed.journeys.seeAll", "See all")}
         </Link>
       </div>
-      <div className="-mx-4 flex gap-2.5 overflow-x-auto px-3 pb-1" data-testid="story-row">
+      <div className="-mx-4 flex gap-2.5 overflow-x-auto px-3 pb-1 desk:mx-0 desk:px-0" data-testid="story-row">
         <Circle label={t("flock.feed.journeys.yours", "Your journey")} ring={K.moss} badge onClick={openYours} testId="your-journey"
           ariaLabel={open.length === 0 ? t("flock.feed.journeys.startAria", "Start a journey") : t("flock.feed.journeys.yoursAria", "Your journeys: post an update")}>
           {yourBird && yourPhotos[yourBird.id]

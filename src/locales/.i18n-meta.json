@@ -6423,6 +6423,12 @@
     "flock.feed.seeHow": {
       "stamp": "a26d080c9de5ebd0"
     },
+    "flock.feed.side.learning": {
+      "stamp": "7470cd608d3a02fa"
+    },
+    "flock.feed.side.seeChapter": {
+      "stamp": "6f89a00d32c87c5a"
+    },
     "flock.feed.title": {
       "stamp": "adce1c8628974107"
     },
@@ -6929,6 +6935,12 @@
     },
     "flock.journeys.dayShort": {
       "stamp": "d3234f936e818a35"
+    },
+    "flock.journeys.desk.learning": {
+      "stamp": "7470cd608d3a02fa"
+    },
+    "flock.journeys.desk.line": {
+      "stamp": "7b7a5ad3b297c1c3"
     },
     "flock.journeys.diet.disclaimer": {
       "stamp": "225e0f344b93ca92"
