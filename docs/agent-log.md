@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-07 EST · Backlog: 2.10 to 2.13 added (supervised session, not an hourly run)
+- **Built (at Brittany's request):** added four items from "Later" to "Ready to build", after CD9, in this order: 2.10 notifications that arrive while the app is open show in the app; 2.11 the "Open settings" button on Android too; 2.12 Sign in with Apple handling two requests at once; 2.13 the website security policy switched from report-only to on. Each moved bullet in "Later" now points to its new number. Docs only; nothing else changed.
+- **PR:** this docs-only PR
+- **Outcome:** Merged once every check passed, on Brittany's instruction.
+- **Problems:** none.
+
 ### 2026-12-01 22:15 EST · Brittany's approvals: 2.6 merged, review queue cleared (not an hourly run)
 - **Built (Brittany's session):** merged the sign-in fix (2.6, #622) on her word after she tested it on her phone, and recorded her approvals in the review queue:
   - **#622 (2.6):** `main` (#646) merged into the branch first (no conflicts); every check passed; squash-merged at 22:12 EST (merge commit `33370e8`, confirmed on `main`). Removed from "Held for Brittany"; 2.6's Done entry now says merged. The three older "#622 and #624" branch-refresh notes now name #624 only.
