@@ -20,6 +20,19 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-12 08:50 EST · Review queue approvals (supervised session, not an hourly run)
+- **Built (at Brittany's request):** worked through `docs/REVIEW_QUEUE.md` on Brittany's approval of everything a yes can settle.
+  - **Merged:** [#652](https://github.com/the-kya-project/perch-perfect-plan/pull/652) (2.12, Sign in with Apple handles two requests at once; on `main` as `5a35a3d`). It was already level with `main`, so no merge was needed first, and every required check passed. Its Swift had never been compiled, so it was built in Xcode for the iPhone simulator first, and the build succeeded. Only a new store build contains the change; the apps people have today stay as they are. It still needs a real-iPhone test in the next build.
+  - **Held, [#650](https://github.com/the-kya-project/perch-perfect-plan/pull/650) (2.10, pushes while the app is open):** merging it would change the apps people have installed today, because they load their code from the website. Needs Brittany's word that it may reach today's apps, then her phone test right after the merge (push is off in previews, so it can't be tried on a phone before that).
+  - **Held, [#651](https://github.com/the-kya-project/perch-perfect-plan/pull/651) (2.11, "Open settings"):** today's apps wouldn't change, but the native plugin it depends on was never added to the PR. Needs that done in a supervised session, then tests on an iPhone and an Android phone.
+  - **Already merged before this session:** every other PR under "Held for Brittany" (#602, #606, #608, #609, #612, #613, #615, #624, #625, #628, #638).
+  - **Review queue:** approved items removed. Left in: the Dutch that needs a native speaker's read, the Apple checkout question (#628), the picks (Apple price points, Apple's grace period, the share card's extra ideas and big-moment default), the avian vet's review, phone tests and store steps, and the token reminder.
+  - **Backlog:** finished items that still said "held" now say merged, native Save to Photos (#609) and share card customization are in "Done", and two follow-ups that were only in the queue are now under "Before billing opens": canceling the Stripe subscription when a member deletes their account, and when a membership is refunded. Neither is built.
+  - **Cleanup:** deleted `_to_delete/` on the Mac after checking it held only `index.lock.stale`.
+- **PR:** this docs-only PR for the records
+- **Outcome:** Merged once every check passed, on Brittany's instruction. No switch, Vercel or Supabase setting was changed, and no store build was archived, uploaded or submitted.
+- **Problems:** none. This session held the agent lock while it ran, so an hourly run that started meanwhile stopped at once.
+
 ### 2026-12-07 05:03 EST · 2.12 Sign in with Apple handles two requests at once
 - **Built:** a fix inside the iPhone app's Sign in with Apple code. Before, if sign-in was started twice before the first finished, the second start replaced the first one's "answer back" slot: the first attempt could wait forever and the second could receive the first sheet's result. Now each attempt keeps its own slot, and Apple's reply goes only to the attempt that opened that sheet, once. The app's own button already ignores a second tap while one is running, so this is the safety net underneath it. Checked by `npm run test:native-oauth-flow`, which reads the patched plugin code (Swift can't run on the Linux checks) and fails if the patch stops matching the installed plugin version. Nothing changes until the next iPhone build.
 - **PR:** [#652](https://github.com/the-kya-project/perch-perfect-plan/pull/652)
