@@ -22,7 +22,7 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ### 2026-12-12 13:41 EST · Community clips play on Android (supervised session, not an hourly run)
 - **Built (at Brittany's request):** journey clips, Day one vs. now, and Library videos now use Cloudflare's player on Android. Android's web view says it can play the stream itself, then the phone's media player refuses it, so every clip said "We couldn't play this clip." Found testing app 1.4.0 (16) on the Android emulator. iPhone and desktop are unchanged. On Android, Day one vs. now no longer offers Slow motion, which needs the plain video.
-- **PR:** PR_LINK
+- **PR:** [#657](https://github.com/the-kya-project/perch-perfect-plan/pull/657)
 - **Outcome:** Waiting on checks
 - **Problems:** Not yet seen on a real Android phone. On the emulator, a care-plan clip plays through the same Cloudflare player in the same app; journey clips get the same check once this is live.
 
