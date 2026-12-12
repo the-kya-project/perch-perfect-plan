@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-12 11:28 EST · 1.22 App Store subscriptions wait for the next app version (supervised session, not an hourly run)
+- **Built (at Brittany's request):** a note under 1.22: the four App Store subscriptions are submitted with the app version after 1.4.0, when billing is switched on before the Flock opens, with review screenshots from that build. The setup checklist and the phone checklist now say the same. Brittany's project folder was updated to `main`, installed and synced for the 1.4.0 (16) archive.
+- **PR:** this docs-only PR
+- **Outcome:** Waiting on checks
+- **Problems:** `npx cap sync` copies an old local website build (`.vercel/output/static`), source maps included, into both apps when there is one on the Mac. The apps never use it. The source maps were removed from the copies before archiving; another `cap sync` would bring them back.
+
 ### 2026-12-12 10:20 EST · Store release 1.4.0 (16), iPhone and Android, prepared (supervised session, not an hourly run)
 - **Built (at Brittany's request):**
   - **Merged:** [#651](https://github.com/the-kya-project/perch-perfect-plan/pull/651) (2.11, "Open settings"; on `main` as `78952d2`). Its missing plugin, `capacitor-native-settings` 8.2.0, was added, `main` was merged in, and every check passed. Today's apps don't have the plugin, so they don't show the button.
