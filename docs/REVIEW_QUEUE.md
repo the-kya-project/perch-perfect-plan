@@ -383,12 +383,17 @@ Format:
   - How it fits: an iPhone member who joins inside the app would start the same no-card trial (a Stripe subscription on our side, so Apple sells nothing during it). When the trial nears its end, the app's "Add a card" can't open Stripe outside the US storefront, so the iPhone needs an Apple in-app purchase there (RevenueCat, `source = 'apple'`), started on the day the trial ends, and the Stripe trial subscription is then canceled so the member isn't billed twice. In the US storefront the button can link to our web checkout.
   - What to check: whether the US storefront still allows linking out to web purchase (the Epic v. Apple order and the Ninth Circuit's December 2025 decision; Apple asked the trial court for a commission on link-out sales in August 2026), whether a commission now applies to linked-out web sales, whether a free trial run entirely on our side (no Apple purchase) is fine under 3.1.1 and 3.1.3(b) when the paid continuation is also offered through Apple, and whether "Add a card" emails linking to the web are still allowed (3.1.3 lets you contact customers outside the app).
 
-### [#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638) · 1.22 Apple's price points (your pick)
-- **Needs:** the price points you choose in App Store Connect (checklist B4 in `docs/BACKLOG.md`).
-- **Price points.**
-  - **Google** takes exact prices: $300.00, $30.00, $444.00 and $45.00 all match.
-  - **Apple** only offers its own price points. Apple's documentation doesn't list the US points between $200 and $1,000, so I couldn't confirm them. Your checklist (B4) says to pick the exact price if App Store Connect lists it, otherwise the nearest .99 below (the payments plan's rule): $300.00 or $299.99, $30.00 or $29.99, $45.00 or $44.99, and for Crew yearly $444.00, else $443.99, else the nearest price below. **$444 is the one most likely not to exist**, so tell me what you pick.
-  - The app always shows the store's own price text, so the screens are right whatever you choose.
+### [#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638) · 1.22 Apple's price points (picked Dec 12, 2026)
+- **Your pick:** $300.00, $30.00 and $45.00 as planned, and **$439.99 for Kya's Crew yearly**, because Apple has no $444 price point. The website and Google Play stay at $444.
+- **Nothing in the app assumes the prices match.** The purchase screen shows the store's own price.
+- **Needs:** one line in the legal update (1.5) before it's published. The draft gives Crew as "$37 a month billed annually ($444 a year)" without saying the App Store price is different.
+
+### 1.22 The purchase screen may promise a free trial to someone who has used theirs (not confirmed)
+- **What:** the screen takes "6 months free" from the product itself (`introTrialDays` in `src/lib/storeBilling.ts`). On iPhone, RevenueCat may return that offer even when this Apple ID has already used it, and Apple would then charge that day. Apple's own payment sheet would still show the right terms.
+- **Needs:** step B5 of the [phone checklist](release/1.4.0-phone-test-checklist.md) shows whether it happens. If it does, fix it before billing opens. It's web code, so it doesn't need a store build.
+
+### [#654](https://github.com/the-kya-project/perch-perfect-plan/pull/654) · Version numbers for the store release
+- **Decided:** 1.4.0 (16) on both. 1.4.0 was never uploaded to Apple, so it stays. Android goes from code 6 to 16 so both numbers match; after an upload, Android codes can't go back down.
 
 ### [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615) · 1.22 Apple's grace period for failed renewals (your pick)
 - **Needs:** 3, 16 or 28 days. Apple has no 7-day option. **Recommended: 16 days,** the length already in `docs/flock/payments-plan.md`.
@@ -421,9 +426,11 @@ Format:
 
 ### Open PRs held on Dec 12, 2026
 Each PR's description and its own branch's queue entry have the full detail.
-- None: #651 was finished and merged the same day.
+- None. The store release 1.4.0 (16) ([#654](https://github.com/the-kya-project/perch-perfect-plan/pull/654)) was merged on your word the same day.
 
 ### Phone tests and store steps for merged work
+**All of these are in one checklist:** [`docs/release/1.4.0-phone-test-checklist.md`](release/1.4.0-phone-test-checklist.md).
+
 Nothing was archived, uploaded or submitted in the Dec 12, 2026 session.
 - **Pushes while the app is open** ([#650](https://github.com/the-kya-project/perch-perfect-plan/pull/650)): merged on Brittany's word (Dec 12, 2026), and it reaches the apps people have installed today. **Needs:** your phone test now that it's live: with the app open, send yourself a push. The toast shows its title and body once, and a tap opens the right screen.
 - **Sign in with Apple, two requests at once** ([#652](https://github.com/the-kya-project/perch-perfect-plan/pull/652)): merged Dec 12, 2026 after it compiled in Xcode. **Needs:** a test on a real iPhone, in the next build: a normal sign-in, a cancel, and two quick starts. Each should end, with no endless spinner.

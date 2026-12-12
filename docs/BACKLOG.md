@@ -102,6 +102,14 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
 - [ ] Run two test checkouts during a test free season, one with a "20% off for 3 months" promotion code and one with a "once" code, to see whether Stripe counts the months from when the card is added or from the first charge (1.17, #543).
 - [x] ~~Build 1.21~~: replaced by 1.24 (rescue codes are now a Stripe trial of the partner's length with no card; gift holders get a trial at least as long as the gift).
 - [ ] Build 1.22: membership in the iPhone and Android apps. **Built and merged (Dec 1, 2026, #638), switched off; still needs the checklist below and sandbox tests on real phones**: Apple and Google in-app purchase through RevenueCat, switched off (`IAP_ENABLED` + `BILLING_ENABLED`) and sandbox only in code. It ships in the same release as web billing: Apple's rule 3.1.3(b) lets the iPhone app honor web memberships only while the same plans can also be bought through Apple. Before submitting the build, add the account-deletion line for store subscribers (below).
+- [ ] **Where the checklist below stands (Dec 12, 2026).**
+  - **Done by Brittany:** the App Store subscription group and its four products, with US prices and a free 6-month introductory offer from Dec 12, 2026 with no end date; two sandbox testers (US and Netherlands); the in-app purchase key; the RevenueCat sandbox project with the App Store app, the products, the entitlements and the current offering `default`; the Google Play merchant account.
+  - **Checked by Claude:** the product IDs, entitlements and bundle id in the code match. The code finds plans by product ID in the current offering, so the package names (`$rc_annual`, `$rc_monthly`, `crew_annual`, `crew_monthly`) don't matter to it, but `default` must stay the current offering.
+  - **Still to do, Apple:** a review screenshot on each of the four subscriptions (all four say Missing Metadata without it); the server notification URL (B6), if it isn't in yet; a Dutch name and description for each, if wanted.
+  - **Still to do, RevenueCat:** the sandbox webhook (D8), and the Play Store app once Google's subscriptions exist.
+  - **Still to do, Vercel:** the six Preview variables (E). None of them is set yet.
+  - **Still to do, Google:** the four subscriptions and their offers (C2, C3), after a build with the BILLING permission is in internal testing.
+  - **Step F (Xcode) is done:** merged in [#654](https://github.com/the-kya-project/perch-perfect-plan/pull/654).
 - [ ] **Your checklist for in-app membership (1.22).** Only you can do these. Never paste a key or secret into chat: each one goes straight into the dashboard named here. Product IDs must be typed exactly as written.
 
   **A. App Store Connect: agreements (appstoreconnect.apple.com)**
@@ -118,7 +126,7 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
      - `Kya's Crew monthly` / `kya_crew_monthly` / 1 month
   3. **Levels** (the group's upgrade order; level 1 is the highest): 1 Kya's Crew yearly, 2 Kya's Crew monthly, 3 Flock yearly, 4 Flock monthly.
   4. For each subscription:
-     - **Subscription Prices** → **Add Subscription Price** → United States. Pick: Flock yearly **$300.00**, or $299.99 if $300.00 isn't in the list; Flock monthly **$30.00**, or $29.99; Crew yearly **$444.00**, or $443.99, or the nearest price below if neither is listed; Crew monthly **$45.00**, or $44.99. Let Apple set the other countries. Write down the four you picked and tell Claude, so the backlog and the review queue match.
+     - **Subscription Prices** → **Add Subscription Price** → United States. Pick: Flock yearly **$300.00**, or $299.99 if $300.00 isn't in the list; Flock monthly **$30.00**, or $29.99; Crew yearly **$439.99** (Apple has no $444 price point); Crew monthly **$45.00**, or $44.99. Let Apple set the other countries. **Picked by Brittany (Dec 12, 2026): $300.00, $30.00, $439.99 and $45.00.**
      - **App Store Localization**: a display name and a one-line description.
      - **Review Information**: a screenshot of the purchase screen (from a sandbox build, step G).
   5. **Introductory Offers** on each subscription (this is where the trial length lives, and where you change it):
@@ -231,6 +239,8 @@ Brittany's decisions: rescue adopters on Nov 28, 2026, gift holders and the foll
 - **Google Play billing on Android** (this replaces 1.22c's "no payment in the Android app").
 
 Each app sells only through its own store, via RevenueCat. The web keeps Stripe. One membership per person: store purchases write the same `entitlements` rows, and the web and app each send members who pay the other way to where they manage it. Founders, rescue codes and Stripe promo codes stay web-only. Trials are the stores' introductory offers (6 months for the opening season, 14 days after), rolling only. Code: `src/lib/storeBilling.ts`, `src/lib/storeWebhook.ts`, `src/lib/iap.ts`, `src/components/flock/StoreMembership.tsx`, `/api/public/revenuecat/webhook`, `20261201100000_store_billing.sql`. Tests: `npm run test:store-billing`, `supabase/checks/store_billing_checks.sql`. Brittany's setup checklist is under "Before billing opens".
+
+**Crew yearly costs $439.99 in the App Store, not $444 (Brittany, Dec 12, 2026),** because Apple has no $444 price point. The website (Stripe) and Google Play stay at $444. The other three match everywhere: $300, $30 and $45. The app shows the store's own price, so its screens are right. Nothing in the app's code or copy assumes the two prices are equal. Two places still describe the old plan: the reference note `STORE_TARGET_PRICES_USD` in `src/lib/storeBilling.ts` (nothing reads it), and the unpublished legal draft (`docs/legal/drafts/2026-11-flock-legal-update.md`), which gives $444 a year without saying the App Store price differs.
 
 Brittany's decision (Nov 29, 2026): adding a card has to work in the apps, not only on the web (#613). Later the same day she set the direction below and approved its mockups and copy (#615). Today the card step never runs in the native apps (CLAUDE.md, "Flock billing"). That line is updated as part of this build, which also needs a new App Store and Play Store build, archived after `npx cap sync` (see CLAUDE.md, "Conventions and gotchas") and shipped early enough that most people have it before billing opens. The same rules apply as on the web: no charge without the member starting it, free months and grace counted the same, and nothing combined with a founding spot.
 
@@ -425,15 +435,18 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 - **Duplicate notifications with both the PWA and the store app installed.** Simplest fix: remove the PWA. Only write code if real users hit it.
 
 ### Native app
-- **Share cards: save straight to Photos:** built and merged ([#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609), see Done). Still to do with Brittany: the archive, TestFlight, Play upload and submission steps.
+- **Store release 1.4.0 (16), iPhone and Android.** Prepared and merged Dec 12, 2026 in [#654](https://github.com/the-kya-project/perch-perfect-plan/pull/654): the same version and build number on both. It carries everything waiting on a store build: #609, 2.7, 2.11, 2.12, 1.22 (switched off), the Android launcher name, `KyaApp` and the links that open the app. 2.10 is web code and is already live. Nothing is archived, uploaded or submitted. Brittany's phone tests: [`docs/release/1.4.0-phone-test-checklist.md`](release/1.4.0-phone-test-checklist.md).
+- **Share cards: save straight to Photos:** built and merged ([#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609), see Done). Still to do with Brittany: the archive, TestFlight, Play upload and submission steps, as part of 1.4.0 (16).
 - **Deep links for email links.** The code is built. Still to do, in order:
-  1. Android app-signing SHA-256 into `ANDROID_APP_SIGNING_SHA256`.
-  2. Associated Domains on the Apple identifier, then regenerate the profiles.
-  3. `links.thekyaproject.com` on Vercel.
-  4. New store builds.
+  1. Android app-signing SHA-256 into `ANDROID_APP_SIGNING_SHA256`. Not set yet (checked Dec 12, 2026), so Android links stay in the browser until it is.
+  2. ~~Associated Domains on the Apple identifier, then regenerate the profiles.~~ Done (checked Dec 12, 2026).
+  3. ~~`links.thekyaproject.com` on Vercel.~~ Done (checked Dec 12, 2026).
+  4. New store builds: 1.4.0 (16), merged in [#654](https://github.com/the-kya-project/perch-perfect-plan/pull/654), not uploaded.
   5. `EMAIL_CLICK_ORIGIN`.
   6. Turn off Brevo click tracking for transactional sends.
   7. Test in Apple Mail and Gmail.
+
+  Not built: household invite (`/invite`) and sign-in email (`/verify`) links open the app on iPhone only. Android needs them added to its manifest, in a later store build.
 
   (Vercel, Apple and Brevo steps are Brittany's.)
 - **`appendUserAgent: 'KyaApp'`** takes effect with the same store build.
