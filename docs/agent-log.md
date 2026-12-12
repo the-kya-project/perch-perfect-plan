@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-07 05:03 EST · 2.12 Sign in with Apple handles two requests at once
+- **Built:** a fix inside the iPhone app's Sign in with Apple code. Before, if sign-in was started twice before the first finished, the second start replaced the first one's "answer back" slot: the first attempt could wait forever and the second could receive the first sheet's result. Now each attempt keeps its own slot, and Apple's reply goes only to the attempt that opened that sheet, once. The app's own button already ignores a second tap while one is running, so this is the safety net underneath it. Checked by `npm run test:native-oauth-flow`, which reads the patched plugin code (Swift can't run on the Linux checks) and fails if the patch stops matching the installed plugin version. Nothing changes until the next iPhone build.
+- **PR:** [#652](https://github.com/the-kya-project/perch-perfect-plan/pull/652)
+- **Outcome:** Held: a real-iPhone test of Sign in with Apple (a normal sign-in, a cancel, and a quick double start) and the next store build, as the backlog item says.
+- **Problems:** the start-of-run check found two open agent PRs, #650 (2.10) and #651 (2.11), both held for Brittany, mergeable, with every check passing; nothing to do for them. No abandoned drafts. The first version rewrote the single patch file, and the Vercel preview failed twice (so the Free-user regression failed too), most likely because Vercel's cached `node_modules` already had the old patch applied; the fix moved to a second, numbered patch after the unchanged first one (see "Decisions agents made"). The patch couldn't be compiled here (no Xcode in the hourly job), so the first Xcode build is also the first compile.
+
 ### 2026-12-07 EST · Backlog: 2.10 to 2.13 added (supervised session, not an hourly run)
 - **Built (at Brittany's request):** added four items from "Later" to "Ready to build", after CD9, in this order: 2.10 notifications that arrive while the app is open show in the app; 2.11 the "Open settings" button on Android too; 2.12 Sign in with Apple handling two requests at once; 2.13 the website security policy switched from report-only to on. Each moved bullet in "Later" now points to its new number. Docs only; nothing else changed.
 - **PR:** this docs-only PR

@@ -1,8 +1,8 @@
 /**
  * Native Apple / Google sign-in, the parts that don't need a device: which
  * way a button signs in on a given build (including a build with no
- * SocialLogin plugin), what each error leads to, and the 60-second abandon
- * watchdog.
+ * SocialLogin plugin), what each error leads to, the 60-second abandon
+ * watchdog, and the patched Apple provider (one handler per request).
  *
  *   npm run test:native-oauth-flow
  *
@@ -145,6 +145,40 @@ await check("the 30 minutes match applyOAuthAttribution's fresh sign-up window",
   assert.equal(M.OAUTH_MODE_MAX_AGE_MS, 30 * 60 * 1000);
   assert.ok(/const mode = takeOAuthMode\(\);[\s\S]{0,400}track\("owner_signup"/.test(src), "owner_signup reads the mode");
   assert.ok(readFileSync("src/lib/nativeOAuth.ts", "utf8").includes("rememberOAuthMode(a.mode, provider)"), "sign-in remembers the mode");
+});
+
+// Sign in with Apple, two requests at once (backlog 2.12). The fix is in the
+// plugin's Swift (patches/@capgo+capacitor-social-login+<version>.patch), which
+// can't run here (Linux, no Xcode), so these read the patched source that
+// patch-package leaves in node_modules: each login() keeps its own handler, and
+// each Apple callback settles only the call that started its controller, once.
+await check("Apple sign-in: the patch is keyed to the installed plugin version", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const version = JSON.parse(readFileSync("node_modules/@capgo/capacitor-social-login/package.json", "utf8")).version;
+  // One patch, or a numbered sequence (+001+…, +002+…) applied in order.
+  const patches = readdirSync("patches").filter((f) => f.startsWith("@capgo+capacitor-social-login+"));
+  assert.ok(patches.length > 0, "the Apple fix patch is missing");
+  const keyed = new RegExp(`^@capgo\\+capacitor-social-login\\+${version.replace(/\./g, "\\.")}(\\+\\d{3}\\+[\\w-]+)?\\.patch$`);
+  for (const p of patches) assert.ok(keyed.test(p), `${p}: carry the Apple fix over to plugin ${version} (CLAUDE.md, iOS native shell)`);
+});
+
+await check("Apple sign-in: one handler per request, settled once by its own controller", async () => {
+  const { readFileSync } = await import("node:fs");
+  const swift = readFileSync("node_modules/@capgo/capacitor-social-login/ios/Sources/SocialLoginPlugin/AppleProvider.swift", "utf8");
+  assert.ok(swift.includes("private var pendingRequests: [ObjectIdentifier: PendingAppleRequest]"), "patch not applied: run npx patch-package");
+  assert.ok(!/var completion: \(\(Result<AppleProviderResponse/.test(swift), "no shared completion property");
+  assert.ok(!/\bcompletion\?\(/.test(swift), "nothing settles through a shared completion");
+
+  const login = swift.slice(swift.indexOf("func login(payload"), swift.indexOf("func logout("));
+  const register = login.indexOf("self.pendingRequests[ObjectIdentifier(authorizationController)] = PendingAppleRequest(controller: authorizationController, completion: completion)");
+  assert.ok(register > 0, "login() registers its own completion under its controller");
+  assert.ok(register < login.indexOf("authorizationController.performRequests()"), "registered before the sheet opens");
+  assert.ok(login.includes("pendingRequests.removeValue(forKey: ObjectIdentifier(controller))?.completion"), "taking a handler removes it, so it runs once");
+
+  const success = swift.slice(swift.indexOf("didCompleteWithAuthorization"), swift.indexOf("func sendRequest("));
+  assert.ok(/didCompleteWithAuthorization authorization: ASAuthorization\) \{\s*guard let completion = takeCompletion\(for: controller\) else \{ return \}/.test(success), "success settles only its own request, and ignores one it no longer tracks");
+  assert.ok(success.includes("completion(.failure(AppleProviderError.unknownError))"), "a credential that isn't an Apple ID still settles the call");
+  assert.ok(/didCompleteWithError error: Error\) \{\s*takeCompletion\(for: controller\)\?\(\.failure\(error\)\)/.test(swift), "an error (including the cancelled first sheet) settles only its own request");
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);
