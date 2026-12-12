@@ -20,6 +20,18 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-12 14:35 EST · Sample members: the cleanup to run before opening (supervised session, not an hourly run)
+- **Built (at Brittany's request):** a two-step cleanup for the eight made-up Community members in production (Brittany confirmed they're samples), everything they made, and the "Test voting" vote: `docs/release/flock-sample-cleanup/1-preview.sql` only looks; `2-remove.sql` deletes, all or nothing. It's on the opening checklist, right before step 9. Not run on production.
+- **PR:** PR_LINK
+- **Outcome:** Waiting on checks, then Brittany's word
+- **Problems:** none. Tested on staging with eight made-up copies and a member who had to stay; the test data was removed again (staging is back to 13 accounts).
+
+### 2026-12-12 14:21 EST · Community clips play on Android, merged (supervised session, not an hourly run)
+- **Built (Brittany's session):** merged on Brittany's word once every check passed. Live as build `8fe382d`. In app 1.4.0 (16) on the Android emulator, Buzz's clips play in Day one vs. now (both at once) and in the story viewer, where they failed before. This replaces the "Waiting on checks" outcome in #657's own entry.
+- **PR:** [#657](https://github.com/the-kya-project/perch-perfect-plan/pull/657)
+- **Outcome:** Merged
+- **Problems:** Not yet tried on a real Android phone.
+
 ### 2026-12-12 13:41 EST · Community clips play on Android (supervised session, not an hourly run)
 - **Built (at Brittany's request):** journey clips, Day one vs. now, and Library videos now use Cloudflare's player on Android. Android's web view says it can play the stream itself, then the phone's media player refuses it, so every clip said "We couldn't play this clip." Found testing app 1.4.0 (16) on the Android emulator. iPhone and desktop are unchanged. On Android, Day one vs. now no longer offers Slow motion, which needs the plain video.
 - **PR:** [#657](https://github.com/the-kya-project/perch-perfect-plan/pull/657)
