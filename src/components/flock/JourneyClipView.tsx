@@ -5,6 +5,7 @@ import { K } from "@/components/kya";
 import { CLIP_PROCESSING_BUDGET_MS, clipProcessingSince, resetClipWait } from "@/lib/journeyData";
 import type { JourneyClip } from "@/lib/journeyMedia.functions";
 import { clipPhase, type ClipPhase } from "@/lib/journeys";
+import { playsHlsNatively } from "@/lib/hlsPlayback";
 import { noteMediaError } from "@/lib/saveErrors";
 
 // Journey clips on every screen (story viewer, Day one vs. now, the journey
@@ -17,7 +18,8 @@ import { noteMediaError } from "@/lib/saveErrors";
 //     moment." + Try again, and one save_errors row (noteMediaError).
 // Where the browser plays HLS itself (Safari and the iPhone app's WebKit view)
 // the clip plays in a plain <video>, whose errors the app can see; elsewhere
-// in Cloudflare's player, watched for 15 seconds for a load.
+// in Cloudflare's player, watched for 15 seconds for a load. Android always
+// gets Cloudflare's player (src/lib/hlsPlayback.ts).
 
 const LOAD_TIMEOUT_MS = 15_000;
 
@@ -85,12 +87,6 @@ export function ClipState({ phase, onRetry, compact = false }: { phase: ClipPhas
       </div>
     </div>
   );
-}
-
-/** Can this browser play HLS itself (Safari, the iPhone app's WebKit view)? */
-export function playsHlsNatively(): boolean {
-  if (typeof document === "undefined") return false;
-  try { return document.createElement("video").canPlayType("application/vnd.apple.mpegurl") !== ""; } catch { return false; }
 }
 
 /** A ready clip: plain <video> over HLS where the browser can, otherwise

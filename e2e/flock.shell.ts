@@ -4209,6 +4209,29 @@ test.describe("photos and clips at their own shape, never the player's error (ad
     await both;
     await context.close();
   });
+
+  test("on Android, which says it can play HLS and then can't, clips use Cloudflare's player and never a <video>", async ({ browser, baseURL }) => {
+    const id = "00000000-0000-4000-8000-0000000074a1";
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [{ id, birdName: "Buzz", slug: "step-up", done: 1, clips: 2 }] } });
+    await context.addInitScript(() => {
+      Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (Linux; Android 15; Pixel 7; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.0.0 Mobile Safari/537.36" });
+      HTMLMediaElement.prototype.canPlayType = () => "maybe";
+    });
+    const signed = (n: number) => ({ player: `https://iframe.videodelivery.net/signed-token-${n}`, thumbnail: svgPhoto(270, 480), hls: `https://videodelivery.net/signed-token-${n}/manifest/video.m3u8` });
+    await mockMediaFns(context, { clips: () => [0, 1].map((n) => ({ updateId: `00000000-0000-4000-8000-00000000900${n}`, status: "ready", ...signed(n) })) });
+    await context.route("https://iframe.videodelivery.net/**", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>player</title>" }));
+    await page.goto(`/flock/journeys/${id}/story?u=00000000-0000-4000-8000-000000009001`);
+    await expect(page.getByTestId("clip-iframe")).toHaveAttribute("src", /signed-token-1/);
+    await expect(page.locator("video")).toHaveCount(0);
+    await page.goto(`/flock/journeys/${id}/compare`);
+    await expect(page.getByTestId("compare-a").locator("iframe")).toHaveAttribute("src", /signed-token-0/);
+    await expect(page.getByTestId("compare-b").locator("iframe")).toHaveAttribute("src", /signed-token-1/);
+    await expect(page.locator("video")).toHaveCount(0);
+    await expect(page.getByTestId("slow")).toHaveCount(0);
+    await page.getByTestId("play-both").click();
+    await expect(page.getByTestId("compare-a").locator("iframe")).toHaveAttribute("src", /autoplay=true/);
+    await context.close();
+  });
 });
 
 // ---- Share cards (backlog 1.7) --------------------------------------------------------------

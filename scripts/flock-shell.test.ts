@@ -32,6 +32,7 @@ import {
   thumbnailAt, thumbSeconds, focusPosition, pic, firstPic, focusFromPoint, nudgeFocus, centredPosition,
 } from "@/lib/flockLibraryRules";
 import { birdsLine, filterRoster, speciesGroup, topGroups } from "@/lib/flockMembers";
+import { hlsInVideoWorks } from "@/lib/hlsPlayback";
 import { TALLEST, WIDEST, jpegSize, photoFrame } from "@/lib/flockPhotos";
 import { CARD_MARK, CARD_SIZES, canMakeJourneyCard, cardFileName, layoutJourneyCard } from "@/lib/journeyCard";
 import { dateBlock, eventIcs, goersLine, longWhen, shortWhen } from "@/lib/flockEvents";
@@ -1779,6 +1780,20 @@ check("the card: approved wording, desktop browsers only, in both places, QR lib
   const en = readFileSync("src/locales/en.jsonc", "utf8");
   assert.match(en, /"flock\.feed\.getApp\.title": "Get the Kya & Co\. app for daily care"/);
   assert.match(en, /"flock\.feed\.getApp\.body": "Weigh-ins, health checks, and reminders work best on your phone\."/);
+});
+
+check("clips: plain video where the browser plays HLS itself, never on Android", () => {
+  const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KyaApp";
+  const android = "Mozilla/5.0 (Linux; Android 15; Pixel 7 Build/AP3A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 KyaApp";
+  assert.equal(hlsInVideoWorks("maybe", iphone), true);
+  assert.equal(hlsInVideoWorks("", iphone), false);
+  assert.equal(hlsInVideoWorks("maybe", android), false, "Android answers maybe, then can't play it");
+  assert.equal(hlsInVideoWorks("probably", android), false);
+  for (const file of ["src/components/flock/JourneyClipView.tsx", "src/routes/_authenticated/flock.journeys.$journeyId.compare.tsx"]) {
+    const src = readFileSync(file, "utf8");
+    assert.match(src, /playsHlsNatively\(\)/, `${file} asks the shared rule`);
+    assert.doesNotMatch(src, /canPlayType/, `${file} never asks the browser on its own`);
+  }
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);
