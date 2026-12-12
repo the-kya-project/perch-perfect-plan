@@ -353,6 +353,12 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
+### [#651](https://github.com/the-kya-project/perch-perfect-plan/pull/651) · 2.11 "Open settings" on the Notifications are off card · **merged Dec 12, 2026 (supervised session)**
+- **Decision:** the hourly runs may not add packages, so the PR has the web side only. It talks to `capacitor-native-settings` by its registered name (`NativeSettings`), the way the app already talks to its own DuoBridge plugin, so the website needs no package and the button shows only in an app build that has the plugin. Today's store builds keep the sentence with no button, exactly as now.
+- **Decision:** the button opens the app's own page on both phones: Android's "App info" page for Kya & Co. (which has the Notifications row) and Kya & Co.'s page in iPhone Settings. Not Android's notification-settings page directly, because that option isn't in every version of the plugin.
+- **Decision:** the card is only used on Home now (Settings no longer shows it), so Home's card is the only place the button was wired. Tapping it is recorded as `push_banner_result` with `open_settings` (or `open_settings_failed`); coming back with notifications on hides the card through the existing foreground check.
+- **Decision:** if the phone refuses to open settings, nothing else happens (no error message), since the card's sentence already says where to go and the item adds no copy.
+
 Judgment calls a run made on its own, even small ones: a name, an order, a default, how an unclear spec was read.
 
 Format:
@@ -415,12 +421,13 @@ Format:
 
 ### Open PRs held on Dec 12, 2026
 Each PR's description and its own branch's queue entry have the full detail.
-- **2.11, "Open settings" button** ([#651](https://github.com/the-kya-project/perch-perfect-plan/pull/651)): today's apps wouldn't change, but the PR isn't finished: its native plugin was never added. **Needs:** your OK for a supervised session to add `capacitor-native-settings` to the PR and check it, then your test on an iPhone and an Android phone with notifications off.
+- None: #651 was finished and merged the same day.
 
 ### Phone tests and store steps for merged work
 Nothing was archived, uploaded or submitted in the Dec 12, 2026 session.
 - **Pushes while the app is open** ([#650](https://github.com/the-kya-project/perch-perfect-plan/pull/650)): merged on Brittany's word (Dec 12, 2026), and it reaches the apps people have installed today. **Needs:** your phone test now that it's live: with the app open, send yourself a push. The toast shows its title and body once, and a tap opens the right screen.
 - **Sign in with Apple, two requests at once** ([#652](https://github.com/the-kya-project/perch-perfect-plan/pull/652)): merged Dec 12, 2026 after it compiled in Xcode. **Needs:** a test on a real iPhone, in the next build: a normal sign-in, a cancel, and two quick starts. Each should end, with no endless spinner.
+- **"Open settings" button** ([#651](https://github.com/the-kya-project/perch-perfect-plan/pull/651)): merged Dec 12, 2026 with its plugin added. **Needs:** a test on an iPhone and an Android phone, in the next build, with notifications turned off for Kya & Co.: the Home card shows "Open settings", it opens Kya & Co.'s settings page, and coming back with notifications on hides the card.
 - **Native Save to Photos** ([#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609)): **Needs:** the store steps together: Xcode archive, TestFlight, App Store submission, then the Android bundle, internal testing and production.
 - **Share card video** ([#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618), spike in [#612](https://github.com/the-kya-project/perch-perfect-plan/pull/612)): **Needs:** a check on a real Android phone. The emulator only reached 720p.
 - **Membership in the apps** ([#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638)): switched off and sandbox only. **Needs:** your setup checklist in `docs/BACKLOG.md` ("Before billing opens"), then a sandbox purchase on your iPhone and on an Android phone.

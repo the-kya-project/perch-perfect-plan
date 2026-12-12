@@ -30,6 +30,7 @@ import {
   setNativePushOptedOut,
   syncNativePushToken,
 } from "@/lib/pushNative";
+import { canOpenAppSettings, openAppSettings } from "@/lib/appSettings";
 
 const SNOOZE_KEY = "kya_home_push_banner_snoozed_until";
 const SNOOZE_MS = 14 * 86_400_000;
@@ -47,6 +48,9 @@ export function HomePushBanner({ birdNames }: { birdNames: string[] }) {
   const surface = useAppSurface();
   const saveToken = useServerFn(savePushToken);
   const [available, setAvailable] = useState(false);
+  // Read after mount: only the native shell, in a build with the settings
+  // plugin, can open the phone's settings page.
+  const [canOpenSettings, setCanOpenSettings] = useState(false);
   const [hidden, setHidden] = useState(() => snoozed() || nativePushOptedOut());
   const [busy, setBusy] = useState(false);
   // Set when the prompt is declined here. The system alert does not reliably
@@ -56,6 +60,7 @@ export function HomePushBanner({ birdNames }: { birdNames: string[] }) {
   useEffect(() => {
     if (surface.surface !== "native") return;
     let cancelled = false;
+    setCanOpenSettings(canOpenAppSettings());
     void nativePushAvailable().then((ok) => {
       if (!cancelled) setAvailable(ok);
     });
@@ -115,6 +120,13 @@ export function HomePushBanner({ birdNames }: { birdNames: string[] }) {
     }
   }
 
+  // Coming back from Settings with notifications on hides the card through
+  // useAppSurface's foreground check, and the effect above saves the token.
+  async function openSettings() {
+    const opened = await openAppSettings();
+    track("push_banner_result", { result: opened ? "open_settings" : "open_settings_failed" });
+  }
+
   function dismiss() {
     try {
       window.localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_MS));
@@ -129,12 +141,13 @@ export function HomePushBanner({ birdNames }: { birdNames: string[] }) {
     <NotificationsCallout
       state={
         deniedHere || surface.nativePermission === "denied"
-          ? { kind: "native-denied", canOpenSettings: false }
+          ? { kind: "native-denied", canOpenSettings }
           : { kind: "native-prompt" }
       }
       birdLabel={birdNames.length === 1 ? birdNames[0] : t("homePushBanner.yourBirds", "your birds")}
       busy={busy}
       onEnable={enable}
+      onOpenSettings={openSettings}
       onDismiss={dismiss}
       secondaryButton
     />
