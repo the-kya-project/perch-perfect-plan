@@ -22,7 +22,7 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ### 2026-12-12 14:35 EST · Sample members: the cleanup to run before opening (supervised session, not an hourly run)
 - **Built (at Brittany's request):** a two-step cleanup for the eight made-up Community members in production (Brittany confirmed they're samples), everything they made, and the "Test voting" vote: `docs/release/flock-sample-cleanup/1-preview.sql` only looks; `2-remove.sql` deletes, all or nothing. It's on the opening checklist, right before step 9. Not run on production.
-- **PR:** PR_LINK
+- **PR:** [#658](https://github.com/the-kya-project/perch-perfect-plan/pull/658)
 - **Outcome:** Waiting on checks, then Brittany's word
 - **Problems:** none. Tested on staging with eight made-up copies and a member who had to stay; the test data was removed again (staging is back to 13 accounts).
 
