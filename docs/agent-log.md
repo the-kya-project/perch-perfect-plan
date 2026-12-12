@@ -20,7 +20,7 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
-### 2026-12-12 10:45 EST · Store release 1.4.0 (16), iPhone and Android, prepared (supervised session, not an hourly run)
+### 2026-12-12 10:20 EST · Store release 1.4.0 (16), iPhone and Android, prepared (supervised session, not an hourly run)
 - **Built (at Brittany's request):**
   - **Merged:** [#651](https://github.com/the-kya-project/perch-perfect-plan/pull/651) (2.11, "Open settings"; on `main` as `78952d2`). Its missing plugin, `capacitor-native-settings` 8.2.0, was added, `main` was merged in, and every check passed. Today's apps don't have the plugin, so they don't show the button.
   - **Release PR, open:** [#654](https://github.com/the-kya-project/perch-perfect-plan/pull/654) sets iPhone build 15 → 16 and Android code 6 → 16, both 1.4.0, and adds the In-App Purchase entry the Xcode project didn't have. `npx cap sync` ran for both. Both apps compile unsigned, and the Android build has the BILLING permission.
