@@ -1,0 +1,117 @@
+diff --git a/node_modules/@capgo/capacitor-social-login/ios/Sources/SocialLoginPlugin/AppleProvider.swift b/node_modules/@capgo/capacitor-social-login/ios/Sources/SocialLoginPlugin/AppleProvider.swift
+index 606ce0b..556585a 100644
+--- a/node_modules/@capgo/capacitor-social-login/ios/Sources/SocialLoginPlugin/AppleProvider.swift
++++ b/node_modules/@capgo/capacitor-social-login/ios/Sources/SocialLoginPlugin/AppleProvider.swift
+@@ -142,18 +142,32 @@ private enum AppleProviderHTTP {
+     }
+ }
+
++/// A Sign in with Apple request in flight: its controller and the completion of
++/// the login() call that started it.
++private final class PendingAppleRequest {
++    let controller: ASAuthorizationController
++    let completion: (Result<AppleProviderResponse, Error>) -> Void
++
++    init(controller: ASAuthorizationController, completion: @escaping (Result<AppleProviderResponse, Error>) -> Void) {
++        self.controller = controller
++        self.completion = completion
++    }
++}
++
+ // Basic Sign in with Apple uses AuthenticationServices only.
+ // redirectUrl / backend token-exchange flows use URLSession (Foundation).
+ class AppleProvider: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+     /// Capacitor bridge view controller, used to present in the scene that started the call.
+     weak var hostViewController: UIViewController?
+-    private var completion: ((Result<AppleProviderResponse, Error>) -> Void)?
+
+-    // ASAuthorizationController does not reliably keep itself alive for the
+-    // duration of the sheet. Held as a local, ARC can release it while the user
+-    // is still authenticating, after which NEITHER delegate method fires and the
+-    // JS promise awaiting login() never settles - a silent hang with no error.
+-    private var authorizationControllerRef: ASAuthorizationController?
++    // One entry per Sign in with Apple request, keyed by its controller. A single
++    // shared completion let a second login() (a double tap) overwrite the first:
++    // the first JS call never settled and the second got the first sheet's result.
++    // Each delegate callback now settles only the call that started its controller,
++    // once. Holding the controller here also keeps it alive for the whole sheet:
++    // held as a local, ARC can release it while the user is still authenticating,
++    // after which NEITHER delegate method fires and the JS promise never settles.
++    private var pendingRequests: [ObjectIdentifier: PendingAppleRequest] = [:]
+
+     // Instance variables
+     var idToken: String?
+@@ -238,8 +252,6 @@ class AppleProvider: NSObject, ASAuthorizationControllerDelegate, ASAuthorizatio
+     }
+
+     func login(payload: [String: Any], completion: @escaping (Result<AppleProviderResponse, Error>) -> Void) {
+-        self.completion = completion
+-
+         DispatchQueue.main.async { [weak self] in
+             guard let self = self else {
+                 completion(.failure(NSError(domain: "AppleProvider", code: -1, userInfo: [NSLocalizedDescriptionKey: "AppleProvider was deallocated before login could run."])))
+@@ -262,11 +274,17 @@ class AppleProvider: NSObject, ASAuthorizationControllerDelegate, ASAuthorizatio
+             let authorizationController = ASAuthorizationController(authorizationRequests: [request])
+             authorizationController.delegate = self
+             authorizationController.presentationContextProvider = self
+-            self.authorizationControllerRef = authorizationController
++            self.pendingRequests[ObjectIdentifier(authorizationController)] = PendingAppleRequest(controller: authorizationController, completion: completion)
+             authorizationController.performRequests()
+         }
+     }
+
++    /// The completion of the login() call that started `controller`, removed so it
++    /// runs at most once. nil for a controller this provider no longer tracks.
++    private func takeCompletion(for controller: ASAuthorizationController) -> ((Result<AppleProviderResponse, Error>) -> Void)? {
++        return pendingRequests.removeValue(forKey: ObjectIdentifier(controller))?.completion
++    }
++
+     func logout(clearCachedUserInfo: Bool = false, completion: @escaping (Result<Void, Error>) -> Void) {
+         // First, so it also happens without a session: the cached name outlives the tokens.
+         if clearCachedUserInfo {
+@@ -297,6 +315,7 @@ class AppleProvider: NSObject, ASAuthorizationControllerDelegate, ASAuthorizatio
+     // MARK: - ASAuthorizationControllerDelegate
+
+     func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
++        guard let completion = takeCompletion(for: controller) else { return }
+         if let appleIDCredential = authorization.credential as? ASAuthorizationAppleIDCredential {
+             let userIdentifier = appleIDCredential.user
+             let fullName = appleIDCredential.fullName
+@@ -365,23 +384,23 @@ class AppleProvider: NSObject, ASAuthorizationControllerDelegate, ASAuthorizatio
+                 self.sendRequest(code: response.accessToken?.token ?? "", identityToken: response.idToken ?? "", email: decodedEmail ?? "", firstName: firstName, lastName: lastName, completion: { result in
+                     switch result {
+                     case .success(let appleResponse):
+-                        self.completion?(.success(appleResponse))
++                        completion(.success(appleResponse))
+                     case .failure(let error):
+-                        self.completion?(.failure(error))
++                        completion(.failure(error))
+                     }
+                 }, skipUser: fullName?.givenName == nil)
+             } else {
+                 do {
+                     try self.persistState(idToken: response.idToken ?? "", refreshToken: "", accessToken: "")
+-                    self.completion?(.success(response))
++                    completion(.success(response))
+                 } catch {
+-                    self.completion?(.failure(AppleProviderError.specificJsonWritingError(error)))
++                    completion(.failure(AppleProviderError.specificJsonWritingError(error)))
+                 }
+             }
+         } else {
+             // Without this, a credential that is not an ASAuthorizationAppleIDCredential
+             // leaves `completion` uncalled and the caller waiting forever.
+-            self.completion?(.failure(AppleProviderError.unknownError))
++            completion(.failure(AppleProviderError.unknownError))
+         }
+     }
+
+@@ -685,7 +704,7 @@ class AppleProvider: NSObject, ASAuthorizationControllerDelegate, ASAuthorizatio
+     }
+
+     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+-        completion?(.failure(error))
++        takeCompletion(for: controller)?(.failure(error))
+     }
+
+     // MARK: - ASAuthorizationControllerPresentationContextProviding

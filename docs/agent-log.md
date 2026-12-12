@@ -20,6 +20,31 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-12 08:55 EST · 2.10 Pushes while the app is open, merged on Brittany's word (supervised session, not an hourly run)
+- **Built (Brittany's session):** Brittany approved [#650](https://github.com/the-kya-project/perch-perfect-plan/pull/650) reaching the apps people have installed today, with a phone test right after the merge. `main` was merged into the branch first; only the three record files conflicted. Its queue entries are cleared, its Done entry says merged, and the phone test is listed under "Phone tests and store steps".
+- **PR:** [#650](https://github.com/the-kya-project/perch-perfect-plan/pull/650)
+- **Outcome:** Merged once every check passed. #651 stays held.
+- **Problems:** none.
+
+### 2026-12-12 08:50 EST · Review queue approvals (supervised session, not an hourly run)
+- **Built (at Brittany's request):** worked through `docs/REVIEW_QUEUE.md` on Brittany's approval of everything a yes can settle.
+  - **Merged:** [#652](https://github.com/the-kya-project/perch-perfect-plan/pull/652) (2.12, Sign in with Apple handles two requests at once; on `main` as `5a35a3d`). It was already level with `main`, so no merge was needed first, and every required check passed. Its Swift had never been compiled, so it was built in Xcode for the iPhone simulator first, and the build succeeded. Only a new store build contains the change; the apps people have today stay as they are. It still needs a real-iPhone test in the next build.
+  - **Held, [#650](https://github.com/the-kya-project/perch-perfect-plan/pull/650) (2.10, pushes while the app is open):** merging it would change the apps people have installed today, because they load their code from the website. Needs Brittany's word that it may reach today's apps, then her phone test right after the merge (push is off in previews, so it can't be tried on a phone before that).
+  - **Held, [#651](https://github.com/the-kya-project/perch-perfect-plan/pull/651) (2.11, "Open settings"):** today's apps wouldn't change, but the native plugin it depends on was never added to the PR. Needs that done in a supervised session, then tests on an iPhone and an Android phone.
+  - **Already merged before this session:** every other PR under "Held for Brittany" (#602, #606, #608, #609, #612, #613, #615, #624, #625, #628, #638).
+  - **Review queue:** approved items removed. Left in: the Dutch that needs a native speaker's read, the Apple checkout question (#628), the picks (Apple price points, Apple's grace period, the share card's extra ideas and big-moment default), the avian vet's review, phone tests and store steps, and the token reminder.
+  - **Backlog:** finished items that still said "held" now say merged, native Save to Photos (#609) and share card customization are in "Done", and two follow-ups that were only in the queue are now under "Before billing opens": canceling the Stripe subscription when a member deletes their account, and when a membership is refunded. Neither is built.
+  - **Cleanup:** deleted `_to_delete/` on the Mac after checking it held only `index.lock.stale`.
+- **PR:** this docs-only PR for the records
+- **Outcome:** Merged once every check passed, on Brittany's instruction. No switch, Vercel or Supabase setting was changed, and no store build was archived, uploaded or submitted.
+- **Problems:** none. This session held the agent lock while it ran, so an hourly run that started meanwhile stopped at once.
+
+### 2026-12-07 05:03 EST · 2.12 Sign in with Apple handles two requests at once
+- **Built:** a fix inside the iPhone app's Sign in with Apple code. Before, if sign-in was started twice before the first finished, the second start replaced the first one's "answer back" slot: the first attempt could wait forever and the second could receive the first sheet's result. Now each attempt keeps its own slot, and Apple's reply goes only to the attempt that opened that sheet, once. The app's own button already ignores a second tap while one is running, so this is the safety net underneath it. Checked by `npm run test:native-oauth-flow`, which reads the patched plugin code (Swift can't run on the Linux checks) and fails if the patch stops matching the installed plugin version. Nothing changes until the next iPhone build.
+- **PR:** [#652](https://github.com/the-kya-project/perch-perfect-plan/pull/652)
+- **Outcome:** Held: a real-iPhone test of Sign in with Apple (a normal sign-in, a cancel, and a quick double start) and the next store build, as the backlog item says.
+- **Problems:** the start-of-run check found two open agent PRs, #650 (2.10) and #651 (2.11), both held for Brittany, mergeable, with every check passing; nothing to do for them. No abandoned drafts. The first version rewrote the single patch file, and the Vercel preview failed twice (so the Free-user regression failed too), most likely because Vercel's cached `node_modules` already had the old patch applied; the fix moved to a second, numbered patch after the unchanged first one (see "Decisions agents made"). The patch couldn't be compiled here (no Xcode in the hourly job), so the first Xcode build is also the first compile.
+
 ### 2026-12-07 02:08 EST · 2.10 Notifications that arrive while the app is open show up on iPhone and Android
 - **Built:** when a push notification arrives while someone has the Kya & Co. app open on an iPhone or Android phone, the app now shows it as a small message at the edge of the screen, with the notification's own title and words, instead of nothing. Tapping it opens the same screen tapping the notification would. The same notification never shows twice. The website and the installed web app don't change. New test: `npm run test:push-foreground`.
 - **Open PRs checked first:** none were open (#648 and #649 merged since the last run). No "In progress" drafts, nothing closed. Moved the 87 entries from `~/.kya-agent/pending-log.md` (Dec 1 23:56 to Dec 7 01:07) into this log, and removed the stray CD block from the backlog that earlier runs flagged.
@@ -1526,6 +1551,7 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 - **PR:** [#565](https://github.com/the-kya-project/perch-perfect-plan/pull/565)
 - **Outcome:** Held, then merged on Brittany's OK in the session (Nov 26, 2026). Her answer: founding claims stay as they are.
 - **Problems:** one existing Flock browser test ("a free account: Community opens the Part of the Flock sheet…") fails on this Mac on a clean `main` too (Today's calls get recorded after joining). This change doesn't cause it; CI is the judge. Docker isn't installed here, so the SQL checks ran in CI ("Database checks").
+
 ### 2026-11-26 13:29 EST · 1.20f Co-carers read comments on their bird's journeys (Brittany asked, in a session)
 - **Built:** a bird's household (owner or co-carer) can now read the comments on that bird's journeys without being in the Flock, and still can't write, react to or report them. The database change lets them read the comment list, the counts and comment photos; the comment screen shows no box, reaction button, Reply or menu for them. Nobody outside the household gains anything.
 - **PR:** [#569](https://github.com/the-kya-project/perch-perfect-plan/pull/569)
@@ -1693,6 +1719,7 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 - **PR:** [#552](https://github.com/the-kya-project/perch-perfect-plan/pull/552)
 - **Outcome:** Held: it changes existing journey functions and the template rows (your approval, Flock safety rule), and the template text needs your copy read. Best merged just before 1.20b and 1.20d (see the review queue).
 - **Problems:** At the start, #549 had merged, so #548 (1.11) conflicted with `main` in the three record files only. Merged `main` into it in a separate copy (`update-548-1312`), kept both sides (1.11 stays in Done, the new 1.20 items and every review-queue and log entry kept, log entries in time order) and pushed; GitHub accepted it and #548 is mergeable again, with its checks re-running. #543 still conflicts in code (already noted in the review queue). #547 and #533 are mergeable. During the run, Brittany merged #547 (1.10). That left #552 conflicting in the record files: merged `main` in, kept both sides, and the checks ran again. It also left #548 conflicting in code (posts code, tests, the Flock shell test), so the merge was cancelled before any commit and #548 is in the review queue under "Held for Brittany". #551 isn't an agent PR. No drafts to close and nothing waiting on checks. Production read-only: `members_open` off, no opening day; 14 templates, all draft. The database checks can't run on this machine, so CI ran them. The first push (migration only) applied cleanly, and only the old journey checks failed. With those updated, every database check passed, as did the Free-user regression. Two shell commands (a `sed`/`awk` pipeline and a file rewrite through `$TMPDIR`) were refused; those edits were made in the editor. No lock at start. Moved two pending-log entries (07:27 and 12:10 EST) below. The copies `agent-run-20261124-1312` and `update-548-1312` have nothing uncommitted or unpushed, so the job can remove them.
+
 ### 2026-11-24 · 1.10 Challenges: Brittany's decisions recorded, branch updated, merged (Brittany asked, in a session)
 - **Built:** nothing new in code. Recorded Brittany's decisions on #547 in `docs/REVIEW_QUEUE.md` and `docs/BACKLOG.md`: the unmocked screens and copy approved, no clips for now (new item 1.10a under "Later"), an entry still needs a few words with a photo, and journey challenges stay (a note for 1.20b: no milestone progress in the new design; finished when the journey ends with "learned it" before the end date). Merged `main` into the branch (no force-push); only the three record files conflicted, and both sides' entries were kept. #547's "Held for Brittany" item was removed, since she has answered it.
 - **PR:** [#547](https://github.com/the-kya-project/perch-perfect-plan/pull/547)
@@ -1796,6 +1823,7 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 - **Tested:** `npm run test:billing`, types, translations, and every screen rendered at phone and desktop width with made-up billing data.
 - **Not tested:** a real Stripe Checkout or Customer Portal page. Billing is off and this run has no Stripe test key.
 - **Outcome:** held for Brittany.
+
 ### 2026-11-23 14:20 EST · 1.8 Do good voting: Brittany's approved mockups
 - **Built:** Changed the vote from "one winner" to a shared donation: every choice gets 10%, the votes share out the rest, and the shares always total 100%. A vote is now final, enforced in the database. The vote, thank-you and results screens match the approved mockups, which are saved in `docs/flock/mockups/voting/`. Admin choices now take a logo or photo, and a closed vote shows the shares to send. Founders-only votes keep plain results, as Brittany chose.
 - **PR:** [#529](https://github.com/the-kya-project/perch-perfect-plan/pull/529)
