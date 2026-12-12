@@ -7,12 +7,13 @@ import { K, KyaHeading, KyaPrimaryButton, KyaSheet } from "@/components/kya";
 import { FlockSubPage } from "@/components/flock/FlockSubPage";
 import { useBigMoments, useJourneyClips, useJourneyView, useJourneyViewUpdates, type ViewUpdate } from "@/lib/journeyData";
 import { journeyDays } from "@/lib/journeys";
+import { playsHlsNatively } from "@/lib/hlsPlayback";
 
 // Day one vs. now (Batch 4, screen 2): two clips side by side, Play both, Slow
 // motion, Pick clips, and a short factual summary. Where the browser plays
 // HLS itself (Safari, the iPhone app) the clips are <video> elements, so
 // "Play both" starts them together and "Slow motion" halves the speed;
-// elsewhere they're the Stream player and "Play both" starts both players
+// elsewhere, Android included, they're the Stream player and "Play both" starts both players
 // (no slow motion there). Your own journeys get "Make a share card" (1.7),
 // with a still from each of the two clips.
 export const Route = createFileRoute("/_authenticated/flock/journeys/$journeyId/compare")({
@@ -41,7 +42,7 @@ function Compare() {
   const [picking, setPicking] = useState<"a" | "b" | null>(null);
   const va = useRef<HTMLVideoElement>(null);
   const vb = useRef<HTMLVideoElement>(null);
-  useEffect(() => { setHls(typeof document !== "undefined" && document.createElement("video").canPlayType("application/vnd.apple.mpegurl") !== ""); }, []);
+  useEffect(() => { setHls(playsHlsNatively()); }, []);
   useEffect(() => { for (const v of [va.current, vb.current]) if (v) v.playbackRate = slow ? 0.5 : 1; }, [slow, left, right]);
 
   const day = (u: ViewUpdate) => new Date(u.created_at).toLocaleDateString(i18n.language, { month: "short", day: "numeric" });
