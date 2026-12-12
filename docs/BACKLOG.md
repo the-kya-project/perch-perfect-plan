@@ -109,7 +109,7 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
   - **Still to do, RevenueCat:** the sandbox webhook (D8), and the Play Store app once Google's subscriptions exist.
   - **Still to do, Vercel:** the six Preview variables (E). None of them is set yet.
   - **Still to do, Google:** the four subscriptions and their offers (C2, C3), after a build with the BILLING permission is in internal testing.
-  - **Step F (Xcode) is in the release PR,** [#654](https://github.com/the-kya-project/perch-perfect-plan/pull/654).
+  - **Step F (Xcode) is done:** merged in [#654](https://github.com/the-kya-project/perch-perfect-plan/pull/654).
 - [ ] **Your checklist for in-app membership (1.22).** Only you can do these. Never paste a key or secret into chat: each one goes straight into the dashboard named here. Product IDs must be typed exactly as written.
 
   **A. App Store Connect: agreements (appstoreconnect.apple.com)**
@@ -435,13 +435,13 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 - **Duplicate notifications with both the PWA and the store app installed.** Simplest fix: remove the PWA. Only write code if real users hit it.
 
 ### Native app
-- **Store release 1.4.0 (16), iPhone and Android.** Prepared Dec 12, 2026 in [#654](https://github.com/the-kya-project/perch-perfect-plan/pull/654): the same version and build number on both. It carries everything waiting on a store build: #609, 2.7, 2.11, 2.12, 1.22 (switched off), the Android launcher name, `KyaApp` and the links that open the app. 2.10 is web code and is already live. Nothing is archived, uploaded or submitted. Brittany's phone tests: [`docs/release/1.4.0-phone-test-checklist.md`](release/1.4.0-phone-test-checklist.md).
+- **Store release 1.4.0 (16), iPhone and Android.** Prepared and merged Dec 12, 2026 in [#654](https://github.com/the-kya-project/perch-perfect-plan/pull/654): the same version and build number on both. It carries everything waiting on a store build: #609, 2.7, 2.11, 2.12, 1.22 (switched off), the Android launcher name, `KyaApp` and the links that open the app. 2.10 is web code and is already live. Nothing is archived, uploaded or submitted. Brittany's phone tests: [`docs/release/1.4.0-phone-test-checklist.md`](release/1.4.0-phone-test-checklist.md).
 - **Share cards: save straight to Photos:** built and merged ([#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609), see Done). Still to do with Brittany: the archive, TestFlight, Play upload and submission steps, as part of 1.4.0 (16).
 - **Deep links for email links.** The code is built. Still to do, in order:
   1. Android app-signing SHA-256 into `ANDROID_APP_SIGNING_SHA256`. Not set yet (checked Dec 12, 2026), so Android links stay in the browser until it is.
   2. ~~Associated Domains on the Apple identifier, then regenerate the profiles.~~ Done (checked Dec 12, 2026).
   3. ~~`links.thekyaproject.com` on Vercel.~~ Done (checked Dec 12, 2026).
-  4. New store builds: 1.4.0 (16), prepared in [#654](https://github.com/the-kya-project/perch-perfect-plan/pull/654), not uploaded.
+  4. New store builds: 1.4.0 (16), merged in [#654](https://github.com/the-kya-project/perch-perfect-plan/pull/654), not uploaded.
   5. `EMAIL_CLICK_ORIGIN`.
   6. Turn off Brevo click tracking for transactional sends.
   7. Test in Apple Mail and Gmail.

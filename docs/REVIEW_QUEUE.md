@@ -426,7 +426,7 @@ Format:
 
 ### Open PRs held on Dec 12, 2026
 Each PR's description and its own branch's queue entry have the full detail.
-- **Store release 1.4.0 (16)** ([#654](https://github.com/the-kya-project/perch-perfect-plan/pull/654)). **Needs:** the highest Android version code in Play Console (it must be below 16), then your word to merge, before anything is archived.
+- None. The store release 1.4.0 (16) ([#654](https://github.com/the-kya-project/perch-perfect-plan/pull/654)) was merged on your word the same day.
 
 ### Phone tests and store steps for merged work
 **All of these are in one checklist:** [`docs/release/1.4.0-phone-test-checklist.md`](release/1.4.0-phone-test-checklist.md).
