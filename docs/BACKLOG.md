@@ -105,7 +105,7 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
 - [ ] **Where the checklist below stands (Dec 12, 2026).**
   - **Done by Brittany:** the App Store subscription group and its four products, with US prices and a free 6-month introductory offer from Dec 12, 2026 with no end date; two sandbox testers (US and Netherlands); the in-app purchase key; the RevenueCat sandbox project with the App Store app, the products, the entitlements and the current offering `default`; the Google Play merchant account.
   - **Checked by Claude:** the product IDs, entitlements and bundle id in the code match. The code finds plans by product ID in the current offering, so the package names (`$rc_annual`, `$rc_monthly`, `crew_annual`, `crew_monthly`) don't matter to it, but `default` must stay the current offering.
-  - **Still to do, Apple:** a review screenshot on each of the four subscriptions (all four say Missing Metadata without it); the server notification URL (B6), if it isn't in yet; a Dutch name and description for each, if wanted.
+  - **Still to do, Apple:** the review screenshots, from the next app version's build (see 1.22); all four subscriptions say Missing Metadata until then. The server notification URL (B6), if it isn't in yet; a Dutch name and description for each, if wanted.
   - **Still to do, RevenueCat:** the sandbox webhook (D8), and the Play Store app once Google's subscriptions exist.
   - **Still to do, Vercel:** the six Preview variables (E). None of them is set yet.
   - **Still to do, Google:** the four subscriptions and their offers (C2, C3), after a build with the BILLING permission is in internal testing.
@@ -128,7 +128,7 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
   4. For each subscription:
      - **Subscription Prices** → **Add Subscription Price** → United States. Pick: Flock yearly **$300.00**, or $299.99 if $300.00 isn't in the list; Flock monthly **$30.00**, or $29.99; Crew yearly **$439.99** (Apple has no $444 price point); Crew monthly **$45.00**, or $44.99. Let Apple set the other countries. **Picked by Brittany (Dec 12, 2026): $300.00, $30.00, $439.99 and $45.00.**
      - **App Store Localization**: a display name and a one-line description.
-     - **Review Information**: a screenshot of the purchase screen (from a sandbox build, step G).
+     - **Review Information**: a screenshot of the purchase screen, taken from the next app version's build (Brittany, Dec 12, 2026; see 1.22).
   5. **Introductory Offers** on each subscription (this is where the trial length lives, and where you change it):
      - Offer 1: **Free**, **6 months**, all countries. Start date: opening day. End date: the day the opening season ends.
      - Offer 2: **Free**, **2 weeks**, starting the day the opening season ends, no end date.
@@ -239,6 +239,8 @@ Brittany's decisions: rescue adopters on Nov 28, 2026, gift holders and the foll
 - **Google Play billing on Android** (this replaces 1.22c's "no payment in the Android app").
 
 Each app sells only through its own store, via RevenueCat. The web keeps Stripe. One membership per person: store purchases write the same `entitlements` rows, and the web and app each send members who pay the other way to where they manage it. Founders, rescue codes and Stripe promo codes stay web-only. Trials are the stores' introductory offers (6 months for the opening season, 14 days after), rolling only. Code: `src/lib/storeBilling.ts`, `src/lib/storeWebhook.ts`, `src/lib/iap.ts`, `src/components/flock/StoreMembership.tsx`, `/api/public/revenuecat/webhook`, `20261201100000_store_billing.sql`. Tests: `npm run test:store-billing`, `supabase/checks/store_billing_checks.sql`. Brittany's setup checklist is under "Before billing opens".
+
+**The App Store subscriptions go in with the next app version, not 1.4.0 (Brittany, Dec 12, 2026).** Version 1.4.0 (16) is submitted without them, because buying is switched off in the live app and a reviewer couldn't find them. The next version is submitted with all four attached, when billing is switched on before the Flock opens. Their review screenshots are taken from that build.
 
 **Crew yearly costs $439.99 in the App Store, not $444 (Brittany, Dec 12, 2026),** because Apple has no $444 price point. The website (Stripe) and Google Play stay at $444. The other three match everywhere: $300, $30 and $45. The app shows the store's own price, so its screens are right. Nothing in the app's code or copy assumes the two prices are equal. Two places still describe the old plan: the reference note `STORE_TARGET_PRICES_USD` in `src/lib/storeBilling.ts` (nothing reads it), and the unpublished legal draft (`docs/legal/drafts/2026-11-flock-legal-update.md`), which gives $444 a year without saying the App Store price differs.
 
@@ -367,7 +369,7 @@ No new screens either way.
 - **Offer codes**, made in App Store Connect to mirror the Stripe codes in use (the table in the payments plan, section d): free months on all four plans, reduced monthly on the monthly plans, a reduced first year on the yearly plans. There's no founding code. Lengths are fixed and whole months only.
 - **Legal:** the Terms of Use (EULA) link (Apple's standard EULA or our own `/terms`) in App Store Connect and on the screens, and the privacy line about payment processors (part of 1.5).
 - **Google Play:** nothing for now. Enrolling in a program is only needed if 1.22c changes.
-- **Release:** submit the iOS build with the products attached. Allow a week for a first-subscription rejection and resubmission.
+- **Release:** submit the next app version after 1.4.0 with the products attached, when billing is switched on before the Flock opens. Allow a week for a first-subscription rejection and resubmission.
 
 ---
 
