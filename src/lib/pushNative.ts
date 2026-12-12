@@ -10,6 +10,9 @@
  * import would cost bytes for nothing.
  */
 import { isNativeApp } from "./nativeApp";
+import type { SeenPushes } from "./pushForeground";
+
+let seenPushes: SeenPushes | null = null;
 
 export type NativeRegisterResult =
   | { ok: true; token: string; transport: "apns" | "fcm" }
@@ -176,22 +179,41 @@ export async function unregisterNativePush(): Promise<void> {
 }
 
 /**
- * Wire up tap handling once, at app boot.
+ * Wire up push handling once, at app boot.
  *
  * The server sends a `url` alongside the alert (see pushSender.server.ts), so a
  * tapped notification lands on the relevant screen instead of just opening the
  * app. Navigation is delegated so this module stays router-agnostic.
+ *
+ * A push that arrives while the app is open isn't shown by iOS or Android, so
+ * it's shown as a toast instead (backlog 2.10, rules in pushForeground.ts).
  */
 export async function attachNativePushHandlers(navigate: (url: string) => void): Promise<void> {
   if (!isNativeApp()) return;
   try {
-    const { PushNotifications } = await import("@capacitor/push-notifications");
+    // Loaded here, at boot, rather than when a push arrives: a release in
+    // between would leave the toast's code file missing. Native only, so the
+    // web bundle doesn't carry them.
+    const [
+      { PushNotifications },
+      { createSeenPushes, foregroundPush, inAppPushUrl },
+      { showForegroundPush },
+    ] = await Promise.all([
+      import("@capacitor/push-notifications"),
+      import("./pushForeground"),
+      import("./foregroundPushToast"),
+    ]);
     await PushNotifications.addListener("pushNotificationActionPerformed", (action) => {
-      const data = action.notification.data as Record<string, unknown> | undefined;
-      const url = typeof data?.url === "string" ? data.url : "";
       // Only ever follow in-app paths. A push payload is remote input; sending
       // the shell to an arbitrary origin off the back of one is not acceptable.
-      if (url.startsWith("/")) navigate(url);
+      const url = inAppPushUrl(action.notification.data);
+      if (url) navigate(url);
+    });
+    // One memory for every listener, so attaching twice still shows a push once.
+    const seen = (seenPushes ??= createSeenPushes());
+    await PushNotifications.addListener("pushNotificationReceived", (notification) => {
+      const push = foregroundPush(notification, seen, Date.now());
+      if (push) showForegroundPush(push, navigate);
     });
   } catch (err) {
     console.error("[push] could not attach native push handlers", err);

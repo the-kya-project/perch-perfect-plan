@@ -415,11 +415,11 @@ Format:
 
 ### Open PRs held on Dec 12, 2026
 Each PR's description and its own branch's queue entry have the full detail.
-- **2.10, pushes that arrive while the app is open** ([#650](https://github.com/the-kya-project/perch-perfect-plan/pull/650)): held because merging it changes the iPhone and Android apps people have installed today, not only the next build. **Needs:** your word that it may reach today's apps. Push is off in previews, so the phone test comes right after the merge: with the app open, send yourself a push; the toast shows its title and body, and a tap opens the right screen.
 - **2.11, "Open settings" button** ([#651](https://github.com/the-kya-project/perch-perfect-plan/pull/651)): today's apps wouldn't change, but the PR isn't finished: its native plugin was never added. **Needs:** your OK for a supervised session to add `capacitor-native-settings` to the PR and check it, then your test on an iPhone and an Android phone with notifications off.
 
 ### Phone tests and store steps for merged work
 Nothing was archived, uploaded or submitted in the Dec 12, 2026 session.
+- **Pushes while the app is open** ([#650](https://github.com/the-kya-project/perch-perfect-plan/pull/650)): merged on Brittany's word (Dec 12, 2026), and it reaches the apps people have installed today. **Needs:** your phone test now that it's live: with the app open, send yourself a push. The toast shows its title and body once, and a tap opens the right screen.
 - **Sign in with Apple, two requests at once** ([#652](https://github.com/the-kya-project/perch-perfect-plan/pull/652)): merged Dec 12, 2026 after it compiled in Xcode. **Needs:** a test on a real iPhone, in the next build: a normal sign-in, a cancel, and two quick starts. Each should end, with no endless spinner.
 - **Native Save to Photos** ([#609](https://github.com/the-kya-project/perch-perfect-plan/pull/609)): **Needs:** the store steps together: Xcode archive, TestFlight, App Store submission, then the Android bundle, internal testing and production.
 - **Share card video** ([#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618), spike in [#612](https://github.com/the-kya-project/perch-perfect-plan/pull/612)): **Needs:** a check on a real Android phone. The emulator only reached 720p.
