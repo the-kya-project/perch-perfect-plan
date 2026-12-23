@@ -64,6 +64,7 @@ export type EmailTag =
   | "trial_reminder"
   // To Brittany: a founding membership payment failed
   | "founding_payment_failed"
+  | "membership_refund_kept"
   | "gift_receipt"
   | "gift_recipient"
   // To Brittany: saves in the app are failing (save-error-alerts hook)

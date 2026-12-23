@@ -5,7 +5,9 @@
  *     file (the 30-day one is skipped for trials shorter than 30 days), sent
  *     by the daily hook /api/public/hooks/trial-reminders;
  *   - the founding payment alert to Brittany, for every failed payment on a
- *     founding membership, sent by the billing webhook.
+ *     founding membership, sent by the billing webhook;
+ *   - the refund alert to Brittany, for a refund that left the membership in
+ *     place (part of a payment, or an older one), sent by the same webhook.
  *
  * The reminder wording is a DRAFT for Brittany's review (docs/REVIEW_QUEUE.md,
  * "Copy that merged" once she approves it), English only until then. It's
@@ -15,6 +17,7 @@
 import { flockShell, type FlockBlock } from "./flockClub";
 import { escapeHtml, type BuiltEmail } from "./emailTemplates";
 import type { ReminderKind } from "./billingTrials";
+import type { RefundAlert } from "./billingRefunds";
 
 const APP_URL = "https://app.thekyaproject.com";
 /** The screen where a member adds a card. */
@@ -99,4 +102,31 @@ export function buildFoundingFailureEmail(input: { invoiceId: string; subscripti
     input.test ? '<p style="display:inline-block;padding:4px 10px;border-radius:999px;background:#fde68a;font-weight:700">TEST</p>' : ""
   }${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}</div>`;
   return { subject, html, text };
+}
+
+/** To Brittany only: a refund that didn't end the membership. Stripe ids, never
+ *  the member's name or email. */
+export function buildRefundKeptEmail(input: Omit<RefundAlert, "userId"> & { test?: boolean }): BuiltEmail {
+  const money = (cents: number) => refundMoney(cents, input.currency);
+  const active = ["active", "trialing", "past_due"].includes(input.subscriptionStatus);
+  const subject = `${input.test ? "TEST · " : ""}A refund went through, and the membership is still ${active ? "active" : "there"}`;
+  const dash = (kind: string, id: string) => `https://dashboard.stripe.com/test/${kind}/${encodeURIComponent(id)}`;
+  const lines = [
+    input.why === "partial"
+      ? `${money(input.refundCents)} was refunded on a ${money(input.chargeCents)} membership payment (${money(input.chargeRefundedCents)} refunded so far). It was only part of the payment, so the membership wasn't canceled.`
+      : `${money(input.refundCents)} was refunded, and that payment of ${money(input.chargeCents)} is now fully refunded. It wasn't the payment for the latest paid period, so the membership wasn't canceled.`,
+    `The membership is still ${active ? "active" : "in place"} (Stripe status: ${input.subscriptionStatus}). To end it, cancel the subscription in Stripe.`,
+    `Refund: ${input.refundId}`,
+    `Payment: ${dash("payments", input.chargeId)}`,
+    `Invoice: ${dash("invoices", input.invoiceId)}`,
+    `Subscription: ${dash("subscriptions", input.subscriptionId)}`,
+  ];
+  const html = `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a3d2e">${
+    input.test ? '<p style="display:inline-block;padding:4px 10px;border-radius:999px;background:#fde68a;font-weight:700">TEST</p>' : ""
+  }${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}</div>`;
+  return { subject, html, text: lines.join("\n\n") };
+}
+
+function refundMoney(cents: number, currency: string): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() }).format(cents / 100);
 }

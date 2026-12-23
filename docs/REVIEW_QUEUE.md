@@ -362,6 +362,13 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
+### [#664](https://github.com/the-kya-project/perch-perfect-plan/pull/664) · Refunding a membership also cancels it
+- **Decision:** "the latest paid period" is the newest paid invoice that really paid for a period. A trial's $0 invoice doesn't count, and neither does a small charge for the difference when someone changes plans partway through a month: refunding that difference keeps the membership and emails you.
+- **Decision:** a refund on a membership that has already ended sends no email, since "still active" wouldn't be true.
+- **Decision:** when part refunds add up to the full payment, the earlier ones have each been emailed; the last one cancels without an email.
+- **Decision:** the emails go to the same address as the failed founding payment alerts (`FOUNDING_ALERT_TO`, otherwise brittany@thekyaproject.com). Each refund is remembered in a small new table, `billing_refund_alerts` (admins read it; ids only).
+- **To change it:** `src/lib/billingRefunds.ts`.
+
 ### [#663](https://github.com/the-kya-project/perch-perfect-plan/pull/663) · Deleting an account cancels its Stripe membership · **merged on Brittany's approval (Dec 23, 2026)**
 - **Decision:** the Apple / Google note is behind the same Community gate as everything else (`flock_enabled()`), so free accounts read and load nothing new. If the kill switch is ever on, an Apple or Google member who deletes their account then won't see the note.
 - **Decision:** the note also shows to someone who has already turned off renewal in their store but still has time left, and to someone whose store membership is paused.
@@ -427,6 +434,16 @@ Format:
 ---
 
 ## Held for Brittany
+
+### [#664](https://github.com/the-kya-project/perch-perfect-plan/pull/664) · Refunding a membership also cancels it
+- **Needs:** your OK to merge. Merging also adds one new, empty table to production (`billing_refund_alerts`). Billing stays switched off, so nothing else changes.
+- **Needs, before billing opens:** add `charge.refunded` to the billing webhook in Stripe.
+- **Your read of the new email** (to you only, never to members):
+  - Subject: "A refund went through, and the membership is still active"
+  - Part of a payment: "$10.00 was refunded on a $30.00 membership payment ($10.00 refunded so far). It was only part of the payment, so the membership wasn't canceled."
+  - An older payment: "$30.00 was refunded, and that payment of $30.00 is now fully refunded. It wasn't the payment for the latest paid period, so the membership wasn't canceled."
+  - Both end: "The membership is still active (Stripe status: active). To end it, cancel the subscription in Stripe.", then the Stripe IDs and links.
+- **Your read of the guide:** `docs/flock/refunds.md`.
 
 PRs waiting on Brittany, and exactly what each one needs.
 
