@@ -4,6 +4,9 @@
  *   - the trial reminder, 30 and 7 days before a trial ends with no card on
  *     file (the 30-day one is skipped for trials shorter than 30 days), sent
  *     by the daily hook /api/public/hooks/trial-reminders;
+ *   - the emails before a charge (billingNotices.ts, same hook): a yearly
+ *     renewal 30 days ahead, and a trial with a card saved 7 days ahead, plus
+ *     an alert to Brittany when one couldn't go;
  *   - the founding payment alert to Brittany, for every failed payment on a
  *     founding membership, sent by the billing webhook;
  *   - the refund alert to Brittany, for a refund that left the membership in
@@ -18,6 +21,8 @@ import { flockShell, type FlockBlock } from "./flockClub";
 import { escapeHtml, type BuiltEmail } from "./emailTemplates";
 import type { ReminderKind } from "./billingTrials";
 import type { RefundAlert } from "./billingRefunds";
+import { isCrewPlan, type PaidPlan } from "./billing";
+import { isYearly, type ChargePreview, type NoticeAlertReason, type NoticeKind, type UpcomingCharge } from "./billingNotices";
 
 const APP_URL = "https://app.thekyaproject.com";
 /** The screen where a member adds a card. */
@@ -82,6 +87,91 @@ export function buildTrialReminderEmail(kind: ReminderKind, opts: { trialEnd: st
     link: APP_URL,
     locale: "en",
   });
+}
+
+/** The words of the two emails before a charge. A DRAFT for Brittany's review
+ *  (docs/REVIEW_QUEUE.md), English only until the Dutch is written. */
+export function chargeNoticeCopy(kind: NoticeKind, opts: { chargeOn: string; plan: PaidPlan; charge: ChargePreview }) {
+  const { plan, charge } = opts;
+  const date = trialDay(opts.chargeOn);
+  const amount = refundMoney(charge.firstCents, charge.currency);
+  const later = refundMoney(charge.laterCents, charge.currency);
+  const every = isYearly(plan) ? "every year" : "every month";
+  if (kind === "yearly_renewal") {
+    return {
+      subject: `Your yearly membership renews on ${date}`,
+      preheader: `We'll charge ${amount} to the card you have on file.`,
+      body: [
+        `Your yearly ${isCrewPlan(plan) ? "Kya's Crew" : "Flock"} membership renews on ${date}. We'll charge ${amount} to the card you have on file, and you'll have another year in the Flock.`,
+        `If you'd like to stay, there's nothing you need to do. If you'd like to update your card, change your plan, or cancel, you can do that in Membership and billing any time before ${date}.`,
+        "If you change your mind after it renews, let us know within 14 days and we'll refund that payment in full. Your birds and the care app stay free either way.",
+      ],
+      button: "Manage my membership",
+    };
+  }
+  const lower = charge.lower;
+  const starts = `Your free time in the Flock ends on ${date}, and your paid membership starts that day.`;
+  const pays =
+    charge.firstCents <= 0 ? "Nothing will be charged that day."
+    : lower || charge.laterCents !== charge.firstCents ? `We'll charge ${amount} to the card you have on file.`
+    : `We'll charge ${amount} to the card you have on file, then the same amount ${every} until you cancel.`;
+  const after =
+    lower?.why === "first" ? `${charge.firstCents <= 0 ? "Your discount covers the first payment." : "That first payment is lower because of your discount."} After that, we'll charge ${later} ${every} until you cancel.`
+    : lower?.why === "until" ? `Your discount lasts until ${trialDay(lower.until)}. After that, we'll charge ${later} ${every} until you cancel.`
+    : lower?.why === "steps" ? `Your discounts end at different times, so later payments will be higher, up to ${later} ${every} until you cancel.`
+    : lower?.why === "credit" ? `${charge.firstCents <= 0 ? "The credit on your account covers the first payment." : "That first payment is lower because of a credit on your account."} After that, we'll charge ${later} ${every} until you cancel.`
+    : charge.laterCents !== charge.firstCents ? `After that, we'll charge ${later} ${every} until you cancel.`
+    : null;
+  return {
+    subject: `Your free trial ends on ${date}`,
+    preheader: charge.firstCents <= 0 ? "Your paid membership starts that day." : `We'll charge ${amount} to the card you have on file.`,
+    body: [
+      [starts, pays, after].filter(Boolean).join(" "),
+      `If you'd like to stay, there's nothing you need to do. If you'd rather not, cancel in Membership and billing before ${date} and you won't be charged.`,
+      "Your birds and the care app stay free either way.",
+    ],
+    button: "Manage my membership",
+  };
+}
+
+export function buildChargeNoticeEmail(kind: NoticeKind, opts: { chargeOn: string; plan: PaidPlan; charge: ChargePreview; firstName?: string | null }): BuiltEmail {
+  const c = chargeNoticeCopy(kind, opts);
+  const first = opts.firstName ? escapeHtml(opts.firstName.trim().split(/\s+/)[0]) : "";
+  return flockShell({
+    headline: c.subject,
+    preheader: c.preheader,
+    pill: "The Flock",
+    blocks: [
+      { kind: "p", text: first ? `Hi ${first},` : "Hi there," },
+      ...c.body.map((text) => ({ kind: "p" as const, text: escapeHtml(text) })),
+      { kind: "button", label: c.button, href: `${APP_URL}${ADD_CARD_PATH}` },
+      { kind: "signature" } as FlockBlock,
+    ],
+    footerWhy: `You're getting this because your ${kind === "yearly_renewal" ? "yearly membership is about to renew" : "free trial is ending and you have a card on file"}. It's about your account, so there's no unsubscribe link.`,
+    link: APP_URL,
+    locale: "en",
+  });
+}
+
+/** To Brittany only: an email before a charge that couldn't go. Stripe ids,
+ *  never the member's name or email. */
+export function buildNoticeAlertEmail(input: { item: UpcomingCharge; reason: NoticeAlertReason; test?: boolean }): BuiltEmail {
+  const { item, reason } = input;
+  const yearly = item.kind === "yearly_renewal";
+  const date = trialDay(item.charge_on);
+  const subject = `${input.test ? "TEST · " : ""}A member wasn't emailed before their ${yearly ? "yearly renewal" : "trial ends"}`;
+  const what = yearly ? `A yearly membership renews on ${date}` : `A free trial with a card on file ends on ${date}`;
+  const lines = [
+    reason === "late"
+      ? `${what}, and the member hasn't had the email about it. There are fewer than ${yearly ? 15 : 3} days left, so it wasn't sent.${yearly ? "" : " This can simply mean they added their card in the last few days."}`
+      : `${what}, and the email about it can't reach the member: there's no address on the account, or our email service won't deliver to it (an earlier bounce, complaint or unsubscribe).`,
+    "They'll still be charged on that day unless they cancel. You can write to them yourself, or change the subscription in Stripe. You won't get another email about this one.",
+    `Subscription: https://dashboard.stripe.com/test/subscriptions/${encodeURIComponent(item.subscription_id)}`,
+  ];
+  const html = `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a3d2e">${
+    input.test ? '<p style="display:inline-block;padding:4px 10px;border-radius:999px;background:#fde68a;font-weight:700">TEST</p>' : ""
+  }${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}</div>`;
+  return { subject, html, text: lines.join("\n\n") };
 }
 
 /** To Brittany only. Plain, so it reads the same in any mail app. */

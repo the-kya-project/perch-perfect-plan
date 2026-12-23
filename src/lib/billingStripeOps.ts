@@ -7,6 +7,8 @@
 import type Stripe from "stripe";
 import type { StripeCancelOps } from "./accountBilling";
 import { paidForPeriod, type RefundedCharge } from "./billingRefunds";
+import { subscriptionRow, type BillingPrices, type SubscriptionLike } from "./billing";
+import { isYearly, lowerPrice, type ChargePreview, type FreshSubscription, type PreviewDiscount } from "./billingNotices";
 
 /**
  * A card added to a paused membership: resume the same subscription, billing
@@ -119,6 +121,65 @@ export function refundOps(stripe: Stripe) {
       } catch (err) {
         if ((err as { code?: string } | null)?.code !== "resource_missing") throw err;
       }
+    },
+  };
+}
+
+/** What the emails before a charge ask Stripe (billingNotices.ts). */
+export function noticeOps(stripe: Stripe, prices: BillingPrices) {
+  const opts = { timeout: 10_000, maxNetworkRetries: 1 };
+  const read = async (id: string) => {
+    const sub = await stripe.subscriptions.retrieve(id, { expand: ["customer"] }, opts);
+    const parsed = subscriptionRow(sub as unknown as SubscriptionLike, prices);
+    const customer = typeof sub.customer === "string" || sub.customer.deleted ? null : sub.customer;
+    return { sub, row: parsed.ok ? parsed.row : null, customer };
+  };
+  return {
+    readSubscription: async (id: string): Promise<FreshSubscription> => {
+      const { sub, row, customer } = await read(id);
+      return {
+        plan: row?.plan ?? null,
+        status: sub.status,
+        chargeOn: row?.currentPeriodEnd ?? null,
+        canceling: sub.cancel_at_period_end || !!sub.cancel_at,
+        paused: !!sub.pause_collection,
+        // Stripe charges the subscription's card, or else the customer's.
+        hasCard: !!(sub.default_payment_method ?? sub.default_source ?? customer?.invoice_settings?.default_payment_method ?? customer?.default_source),
+      };
+    },
+    /** Stripe's own preview of the next invoice, and of a regular one once
+     *  every discount that ends has ended. */
+    previewCharge: async (id: string): Promise<ChargePreview> => {
+      const { sub, row, customer } = await read(id);
+      const item = sub.items.data[0];
+      if (!row?.currentPeriodEnd || !customer) throw new Error("subscription can't be previewed");
+      const next = await stripe.invoices.createPreview({ subscription: id, expand: ["discounts.source.coupon"] }, opts);
+      // It has to be the charge the email is about: this plan, from that day.
+      const starts = Date.parse(row.currentPeriodEnd) / 1000;
+      if (!next.lines.data.some((l) => l.period.start === starts && l.pricing?.price_details?.price === item.price.id)) {
+        throw new Error("Stripe's next invoice isn't for this plan and date");
+      }
+      const coupons = next.discounts.map((d) => {
+        const c = typeof d === "string" || d.deleted ? null : d.source.coupon;
+        if (!c || typeof c === "string") throw new Error("a discount couldn't be read");
+        return { coupon: c, end: (d as Stripe.Discount).end };
+      });
+      const kept = coupons.filter((c) => c.coupon.duration === "forever").map((c) => ({ coupon: c.coupon.id }));
+      const later = await stripe.invoices.createPreview({
+        customer: customer.id,
+        automatic_tax: { enabled: sub.automatic_tax.enabled },
+        subscription_details: { items: [{ price: item.price.id, quantity: item.quantity ?? 1 }] },
+        discounts: kept.length ? kept : "",
+      }, opts);
+      const discounts: PreviewDiscount[] = coupons.map((c) => ({
+        duration: c.coupon.duration, months: c.coupon.duration_in_months, end: c.end ? new Date(c.end * 1000).toISOString() : null,
+      }));
+      return {
+        firstCents: next.amount_due,
+        laterCents: later.total,
+        currency: next.currency,
+        lower: lowerPrice({ dueCents: next.amount_due, totalCents: next.total }, later.total, discounts, row.currentPeriodEnd, isYearly(row.plan)),
+      };
     },
   };
 }

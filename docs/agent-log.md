@@ -20,11 +20,18 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 16:10 EST · Emails before a yearly renewal and before a trial with a card ends (supervised session, not an hourly run)
+- **Built (at Brittany's request):** two emails to members who pay on the website, sent by the existing daily job. A yearly membership (Flock or Kya's Crew) gets one 30 days before it renews; a free trial with a card saved gets one 7 days before it ends, founding members included. Each says the exact amount, taken from Stripe. Each goes once, and a failed one is tried again the next day. One that would be too late, or can't reach the member, alerts Brittany instead. Switched off with billing. One new table and two new database functions; nothing existing changed.
+- **Tested:** with stand-ins, and in real Stripe test mode with sending off: 15 members on test clocks, and Stripe took exactly what each email said.
+- **PR:** [#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667)
+- **Outcome:** Held: Brittany's OK on the wording and the merge
+- **Problems:** none
+
 ### 2026-12-23 15:41 EST · Browser checks keep their Ubuntu packages between runs (supervised session, not an hourly run)
 - **Built (at Brittany's request):** the browser checks (iPhone hydration, Clip playback, Free-user regression) no longer download about 140 MB of Ubuntu packages every time. They reuse a saved copy, tied to the Ubuntu image and the Playwright version, after checking each file against Ubuntu's current list. With no saved copy, or a damaged one, they download as before, now giving up on a stalled server sooner and trying another. A small daily job on `main` keeps the copy every PR can use. No time limit, test, required check or app code changed.
 - **Timed on the same commit:** download step 52 s with nothing saved, 35 s with the saved copy (0 MB of packages downloaded). Same tests both times (364 browser tests passed, 107 skipped). The whole job took 19 min 50 s and 22 min 18 s: the second machine was slower at the tests, so on a normal day this doesn't make the check faster. What it prevents is the 8 to 21 minute downloads of Dec 2 and Dec 23.
 - **PR:** [#665](https://github.com/the-kya-project/perch-perfect-plan/pull/665)
-- **Outcome:** Held: Brittany's OK to merge
+- **Outcome:** Merged on Brittany's approval (Dec 23, 2026), once every required check passed
 - **Problems:** the check is close to its 25-minute limit even without a slow download (23 min 21 s at the longest among recent passing runs). `main`'s own saved copy can only be made after the merge.
 
 ### 2026-12-23 15:15 EST · Refund PR recorded, and what the app can do about removed members (supervised session, not an hourly run)

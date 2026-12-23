@@ -27,18 +27,25 @@ History, short: written Nov 17, 2026. Rewritten Nov 18 for the free-season decis
    - a rescue code gives a trial of the partner's length (6 months by default), on the regular Flock plan;
    - a trial is never shorter than a gift or comp they already have.
 3. **Reminders.** 30 days before the trial ends (skipped for trials shorter than 30 days) and again 7 days before, a member with no card gets a reminder in the app (Membership and the top of the Feed) and an email, linking to the screen where they add a card.
+   - **Emails before a charge** (Brittany, Dec 23, 2026; switched off with billing). Nobody who pays on the website is charged for a yearly renewal, or at the end of a free trial, without an email first. The app sends both from the same daily job:
+     - **Yearly renewal, 30 days ahead:** active yearly memberships, Flock or Kya's Crew, that are set to renew. Never sent with fewer than 15 days left.
+     - **Trial ending with a card saved, 7 days ahead:** founding members included, at their price. Never sent with fewer than 3 days left.
+     - Each goes once per renewal or trial end. A failed one is tried again the next day. One that would be too late, or that can't reach the member, isn't sent, and Brittany gets an alert instead.
+     - The amount is Stripe's own preview of the invoice. If Stripe can't give it, the email waits for the next day.
+     - Not sent to: Apple and Google members (the stores send their own notices), gifts and comped members, trials with no card, and anyone set to cancel, canceled or paused.
+     - Someone who adds a card with 3 to 7 days left gets the email on the next daily run. With fewer than 3 days left there's no email, and Brittany gets an alert; the card page they just used says "You won't be charged until {date}."
 4. **Adding a card.** Any time during the trial: nothing is charged until the trial ends, then they're billed on their plan. A promotion code (regular Flock and Kya's Crew only, never founding) added at signup or during the trial applies once paid billing starts.
 5. **No card when the trial ends.** The subscription **pauses** (never cancels). They lose Flock access; their posts, journeys and profile stay saved, and the care app is untouched. A founder keeps the founding price while paused.
 6. **Coming back.** Adding a card resumes the same subscription and charges that day. No new signup.
 7. **Paid.** Renewals, failed payments (past due: access while Stripe retries; unpaid: none) and cancellation (access ends; a founder's price is forfeited) follow Stripe's status. Every failed payment on a founding membership emails Brittany.
 
-**Where it lives:** rules in `src/lib/billingTrials.ts`; signup, add-a-card, promotion codes and returning members in `src/lib/billing.functions.ts`; the webhook in `src/lib/billingWebhook.ts` (trial start, trial ending soon, card added, paused, resumed, canceled, payment failed); reminders in `src/lib/billingReminders.ts` and the daily hook `/api/public/hooks/trial-reminders` (job `billing-trial-reminders-daily`, 14:20 UTC); the database in `20261130150000_billing_trial_first.sql`.
+**Where it lives:** rules in `src/lib/billingTrials.ts`; signup, add-a-card, promotion codes and returning members in `src/lib/billing.functions.ts`; the webhook in `src/lib/billingWebhook.ts` (trial start, trial ending soon, card added, paused, resumed, canceled, payment failed); reminders in `src/lib/billingReminders.ts`, emails before a charge in `src/lib/billingNotices.ts`, both run by the daily hook `/api/public/hooks/trial-reminders` (job `billing-trial-reminders-daily`, 14:20 UTC); the database in `20261130150000_billing_trial_first.sql`.
 
 **What it retired:** free-season rows (`flock_join()` now answers `member` or `trial_needed`), the founding claim's own row, rescue rows on approval, the save-the-card checkout for the season's last 49 hours, the end-of-season founder release job (decision 16), and the "add your card" emails Brittany would send (decision 5 and section d's "Emails"). Gifts, comps and chapter leads are unchanged.
 
 **Opening now depends on billing:** with free-season rows gone, a new member's Flock access comes only from their Stripe trial, so billing has to be on (and live, a code change Brittany approves) before the Flock opens to members.
 
-**Changed decisions:** 5 (no card before or at opening: still true, but there are no card emails or release; trials pause), 16 (no grace week or release), pricing answer 7 (trials for everyone, Crew included while the switch is on; the trial is a Stripe trial with no card, not a row on our side), and section d's emails (the app sends the two reminders).
+**Changed decisions:** 5 (no card before or at opening: still true, but there are no card emails or release; trials pause), 16 (no grace week or release), pricing answer 7 (trials for everyone, Crew included while the switch is on; the trial is a Stripe trial with no card, not a row on our side), and section d's emails (the app sends the two reminders and, since Dec 23, 2026, the emails before a charge).
 
 **Decided by Brittany (Nov 30, 2026):**
 - **Kya's Crew in the opening trial:** the switch (`crew_in_season`) stays on. She makes the final call at opening.
@@ -207,7 +214,7 @@ Why this split:
   - A founder with a claim that isn't released or forfeited gets the founding price.
   - Everyone else picks monthly ($30) or yearly ($300). Both use the same `trial_end`, so a yearly member's first $300 charge is on the free season's end and renews on that date each year.
   - The server function checks this; the native app never shows it.
-- **Emails (Brittany sends all of them from Brevo; the app sends none):**
+- **Emails (Brittany sends these from Brevo; the app itself sends the trial reminders and the emails before a charge, described near the top):**
   - "Add your card" about 30 days before the free season ends, to every member with a free-season or founding row and no subscription;
   - suggested reminders about a week before and the day before the end;
   - after the end, "your free season ended" (regular) or "your founding spot was released" (founder).
@@ -322,7 +329,7 @@ Every PR follows the Flock safety rules: database changes are additive only (any
    - 6d. **Kya's Crew** (backlog 1.15): `crew_monthly` / `crew_annual` (an `entitlements` check change, which needs Brittany's approval), counted by `is_flock_member()`, 25% giving, no trial (sponsored seats aren't tracked: Brittany, Nov 23, 2026); Stripe and App Store products.
    - 6f. **14-day free trial** after the free season, for new members only. **Card-free** (Brittany, Nov 29, 2026): a server-side row like the free-season one gives 14 days of access with no card or Apple purchase. Then the 1.23 reminder, grace week and pause apply. There is no Stripe or Apple trial. Copy: "Try it free for 14 days. No card needed." (`docs/flock/specs/app-billing-copy.md`).
    - 6g. **Cancel online** in Membership and billing.
-   - 6h. **Yearly renewal reminder** list for Brittany to send (ask the lawyer whether a reminder sent by hand meets California's automatic renewal law).
+   - 6h. **Yearly renewal email**, sent by the app 30 days ahead (Brittany, Dec 23, 2026; it was a list for her to send by hand). See "Emails before a charge" near the top. A lawyer still checks the timing and wording before billing opens (`docs/BACKLOG.md`).
 7. **iOS:** native plugin build (`@revenuecat/purchases-capacitor`, guarded by `nativePluginAvailable("Purchases")`), RevenueCat webhook and `syncMyPurchases`, the iOS paywall inside `/flock`, and account deletion and settings text for subscriptions. Ship the plugin build early enough that most people have it before payments go live.
 
 **Later:** Android Play billing (only after the Google Play check, h14).

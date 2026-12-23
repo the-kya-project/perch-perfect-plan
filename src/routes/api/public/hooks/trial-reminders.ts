@@ -8,6 +8,11 @@
  * src/lib/billingReminders.ts and src/lib/billingTrials.ts; the words in
  * src/lib/billingEmails.ts (a draft for Brittany's review).
  *
+ * The same run then sends the emails before a charge (src/lib/billingNotices.ts):
+ * a yearly renewal 30 days ahead, and a trial with a card saved 7 days ahead.
+ * Neither part stops the other: a part that breaks is reported (500) after both
+ * have run.
+ *
  * Does nothing unless BILLING_ENABLED is exactly "true". Previews never email
  * (brevoEmail.server.ts).
  *
@@ -35,8 +40,9 @@ export const Route = createFileRoute("/api/public/hooks/trial-reminders")({
           const { buildTrialReminderEmail } = await import("@/lib/billingEmails");
           const { sendTransactionalEmail } = await import("@/lib/brevoEmail.server");
 
-          const result = await runTrialReminders({
-            enabled: billingEnabled(process.env.BILLING_ENABLED),
+          const enabled = billingEnabled(process.env.BILLING_ENABLED);
+          const reminders = runTrialReminders({
+            enabled,
             ending: async () => {
               const { data, error } = await sb.rpc("billing_trials_ending", { p_within_days: 31 });
               if (error) throw new Error(`billing_trials_ending: ${error.message}`);
@@ -67,8 +73,15 @@ export const Route = createFileRoute("/api/public/hooks/trial-reminders")({
                 .eq("subscription_id", t.subscription_id).eq("kind", kind).eq("trial_end", t.trial_end);
             },
           });
-          const failed = !result.off && result.failed > 0;
-          return Response.json({ ok: !failed, ...result }, { status: failed ? 500 : 200 });
+          const [reminded] = await Promise.allSettled([reminders]);
+          const { sendChargeNotices } = await import("@/lib/billingNotices.server");
+          const [noticed] = await Promise.allSettled([sendChargeNotices(enabled)]);
+          if (reminded.status === "rejected") throw reminded.reason;
+          if (noticed.status === "rejected") throw noticed.reason;
+          const result = reminded.value;
+          const notices = noticed.value;
+          const failed = (!result.off && result.failed > 0) || (!notices.off && notices.failed > 0);
+          return Response.json({ ok: !failed, ...result, notices }, { status: failed ? 500 : 200 });
         }),
       ),
     },

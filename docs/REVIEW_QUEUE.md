@@ -362,7 +362,13 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
-### [#665](https://github.com/the-kya-project/perch-perfect-plan/pull/665) · Browser checks keep their Ubuntu packages between runs
+### [#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667) · Emails before a yearly renewal and before a trial with a card ends
+- **A card added with 3 to 7 days left** still gets the email, on the next daily run. With fewer than 3 days left there's no email and you get an alert, as you asked for late ones. That can be someone who has only just added their card.
+- **An address we can't reach** (no address, or one our email service won't deliver to after a bounce, complaint or unsubscribe): you get an alert at once, rather than a try every day until it's too late.
+- **Nothing to charge:** no email when a yearly renewal costs $0, or when a trial leads to a membership that's free for good. A trial whose first payment is $0 but that charges later still gets one.
+- **The run:** the same daily job as the trial reminders, after them. If one part breaks, the other still runs.
+
+### [#665](https://github.com/the-kya-project/perch-perfect-plan/pull/665) · Browser checks keep their Ubuntu packages between runs · **merged on Brittany's approval (Dec 23, 2026)**
 - **Decision:** the Ubuntu packages are saved, not the browsers. The browsers come from another server and take about 15 seconds.
 - **Decision:** the normal install still runs every time and decides whether the step passes. The saved copy only spares it the download.
 - **Decision:** a new workflow, "Browser packages", runs daily and when the installed packages change, because GitHub shares a copy with every PR only when it was saved on `main`. It isn't a required check, and if it fails the other checks download as before.
@@ -442,6 +448,19 @@ Format:
 
 ## Held for Brittany
 
+### [#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667) · Emails before a yearly renewal and before a trial with a card ends
+- **Needs:** your OK to merge (it adds a table and two functions to production), and your read of the wording below. English only; the Dutch and a lawyer's check are on "Before billing opens".
+- **Your wording, as you wrote it:** both subjects, all the paragraphs and the button. The amount, date and plan are filled in.
+- **New wording: when later payments cost more than the first** (trial email). It replaces "We'll charge {amount} to the card you have on file, then the same amount every month until you cancel."
+  - A discount on the first payment only: "We'll charge $250.00 to the card you have on file. That first payment is lower because of your discount. After that, we'll charge $300.00 every year until you cancel."
+  - A discount that lasts a few months: "We'll charge $24.00 to the card you have on file. Your discount lasts until March 23, 2027. After that, we'll charge $30.00 every month until you cancel."
+  - The first payment is free: "Nothing will be charged that day. Your discount covers the first payment. After that, we'll charge $45.00 every month until you cancel."
+  - Discounts ending at different times: "We'll charge $10.00 to the card you have on file. Your discounts end at different times, so later payments will be higher, up to $30.00 every month until you cancel."
+  - A credit on the account: "That first payment is lower because of a credit on your account. After that, we'll charge $30.00 every month until you cancel." (or "The credit on your account covers the first payment.")
+- **New wording: the small print at the bottom:** "You're getting this because your yearly membership is about to renew. It's about your account, so there's no unsubscribe link." (trial: "because your free trial is ending and you have a card on file")
+- **New wording: the inbox preview line:** "We'll charge $300.00 to the card you have on file." (or "Your paid membership starts that day." when nothing is charged)
+- **The alert to you:** "A member wasn't emailed before their yearly renewal" (or "before their trial ends"), with why, what happens next, and the Stripe link. No name or email address.
+
 ### [#664](https://github.com/the-kya-project/perch-perfect-plan/pull/664) · Refunding a membership also cancels it · **merged on Brittany's approval (Dec 23, 2026)**
 - **Approved by Brittany (Dec 23, 2026):** the merge, the refund guide (`docs/flock/refunds.md`) and the new email, both as written, and the new `billing_refund_alerts` table in production.
 - **Still needs, before billing opens:** add `charge.refunded` to the billing webhook in Stripe.
@@ -461,7 +480,7 @@ Format:
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
 
-### [#665](https://github.com/the-kya-project/perch-perfect-plan/pull/665) · Browser checks keep their Ubuntu packages between runs
+### [#665](https://github.com/the-kya-project/perch-perfect-plan/pull/665) · Browser checks keep their Ubuntu packages between runs · **merged on Brittany's approval (Dec 23, 2026)**
 - **Needs:** your OK to merge. Nothing to set up.
 
 ### [#660](https://github.com/the-kya-project/perch-perfect-plan/pull/660) · Joining before opening day stays on "You're in" · **merged on Brittany's word (Dec 23, 2026)**
