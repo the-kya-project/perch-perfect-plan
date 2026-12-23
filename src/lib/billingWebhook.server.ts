@@ -6,7 +6,7 @@
  */
 import type { SubscriptionLike } from "./billing";
 import { handleBillingEvent, type BillingDeps, type BillingEventLike } from "./billingWebhook";
-import { resumeAndCharge } from "./billingStripeOps";
+import { refundOps, resumeAndCharge } from "./billingStripeOps";
 
 export async function handleStripeBillingEvent(event: BillingEventLike) {
   const { getBillingStripe, billingPrices } = await import("./stripe.server");
@@ -86,6 +86,29 @@ export async function handleStripeBillingEvent(event: BillingEventLike) {
         throw new Error(`founding payment alert not sent: ${sent.error ?? sent.status}`);
       } else {
         console.warn("[billing] founding payment alert skipped", sent.skipped);
+      }
+    },
+    ...refundOps(stripe),
+    alertRefund: async (input) => {
+      const { error: insErr } = await db.from("billing_refund_alerts")
+        .upsert({ refund_id: input.refundId, user_id: input.userId, subscription_id: input.subscriptionId, charge_id: input.chargeId }, { onConflict: "refund_id", ignoreDuplicates: true });
+      if (insErr) throw new Error(`billing_refund_alerts insert failed: ${insErr.message}`);
+      const { data: row, error: readErr } = await db.from("billing_refund_alerts").select("emailed_at").eq("refund_id", input.refundId).maybeSingle();
+      if (readErr) throw new Error(`billing_refund_alerts read failed: ${readErr.message}`);
+      if (row?.emailed_at) return;
+      const { buildRefundKeptEmail, foundingAlertTo } = await import("./billingEmails");
+      const { ALERT_SENDER_NAME } = await import("./saveErrorAlerts");
+      const { sendTransactionalEmail } = await import("./brevoEmail.server");
+      const mail = buildRefundKeptEmail(input);
+      const sent = await sendTransactionalEmail({ to: foundingAlertTo(process.env), subject: mail.subject, htmlContent: mail.html, textContent: mail.text, senderName: ALERT_SENDER_NAME, tag: "membership_refund_kept" });
+      if (sent.ok) {
+        const { error } = await db.from("billing_refund_alerts").update({ emailed_at: new Date().toISOString() }).eq("refund_id", input.refundId);
+        if (error) console.error("[billing] refund alert sent but not marked", input.refundId, error.message);
+      } else if (!sent.skipped) {
+        // Stripe retries the event, and this sends again until it goes.
+        throw new Error(`refund alert not sent: ${sent.error ?? sent.status}`);
+      } else {
+        console.warn("[billing] refund alert skipped", sent.skipped);
       }
     },
   };

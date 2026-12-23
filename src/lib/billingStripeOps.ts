@@ -1,11 +1,12 @@
 /**
  * Stripe steps the billing webhook and account deletion take, shared with the
  * test-mode scripts (scripts/billing-walkthrough.ts,
- * scripts/account-billing-stripe.ts) so both run exactly the same code.
+ * scripts/account-billing-stripe.ts, scripts/billing-refund-stripe.ts) so both run exactly the same code.
  * Server-only: imported by billingWebhook.server.ts and account.functions.ts.
  */
 import type Stripe from "stripe";
 import type { StripeCancelOps } from "./accountBilling";
+import { paidForPeriod, type RefundedCharge } from "./billingRefunds";
 
 /**
  * A card added to a paused membership: resume the same subscription, billing
@@ -72,6 +73,52 @@ export function stripeCancelOps(stripe: Stripe): StripeCancelOps {
     cancelNow: async (id) => {
       const s = await stripe.subscriptions.cancel(id, { prorate: false, invoice_now: false }, opts);
       return { status: s.status };
+    },
+  };
+}
+
+/** What the webhook asks Stripe about a refund (billingRefunds.ts). */
+export function refundOps(stripe: Stripe) {
+  return {
+    /** Re-reads the charge, its refunds, and what it paid for. Invoices and
+     *  charges are linked through invoice payments (API 2025-03-31 and later);
+     *  charge.invoice no longer exists. */
+    readRefundedCharge: async (chargeId: string): Promise<RefundedCharge> => {
+      const charge = await stripe.charges.retrieve(chargeId);
+      const out: RefundedCharge = {
+        chargeId, fullyRefunded: charge.refunded, amountCents: charge.amount, amountRefundedCents: charge.amount_refunded,
+        currency: charge.currency, refunds: [], invoiceId: null, subscriptionId: null,
+      };
+      const intent = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+      if (!intent) return out;
+      const payments = await stripe.invoicePayments.list({ payment: { type: "payment_intent", payment_intent: intent }, limit: 1 });
+      const paidFor = payments.data[0]?.invoice;
+      const invoiceId = typeof paidFor === "string" ? paidFor : paidFor?.id;
+      if (!invoiceId) return out;
+      const invoice = await stripe.invoices.retrieve(invoiceId);
+      const subscription = invoice.parent?.subscription_details?.subscription;
+      out.invoiceId = invoiceId;
+      out.subscriptionId = (typeof subscription === "string" ? subscription : subscription?.id) ?? null;
+      for await (const r of stripe.refunds.list({ charge: chargeId, limit: 100 })) {
+        if (r.status !== "failed" && r.status !== "canceled") out.refunds.push({ id: r.id, amountCents: r.amount });
+      }
+      return out;
+    },
+    /** The newest invoice that paid for a period of this subscription. */
+    latestPeriodInvoice: async (subscriptionId: string): Promise<string | null> => {
+      for await (const i of stripe.invoices.list({ subscription: subscriptionId, status: "paid", limit: 20 })) {
+        if (i.id && paidForPeriod(i, subscriptionId)) return i.id;
+      }
+      return null;
+    },
+    /** Ends it now, with the same call account deletion uses. Already gone
+     *  counts as done; the caller re-reads the subscription either way. */
+    cancelNow: async (subscriptionId: string): Promise<void> => {
+      try {
+        await stripeCancelOps(stripe).cancelNow(subscriptionId);
+      } catch (err) {
+        if ((err as { code?: string } | null)?.code !== "resource_missing") throw err;
+      }
     },
   };
 }
