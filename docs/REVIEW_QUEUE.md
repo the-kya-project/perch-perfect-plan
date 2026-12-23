@@ -353,6 +353,12 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
+### [#660](https://github.com/the-kya-project/perch-perfect-plan/pull/660) · Joining before opening day stays on "You're in"
+- **Decision:** in the iPhone and Android apps, someone who joins before opening day with a gift that hasn't started also stays on "You're in", instead of going to the purchase screen.
+- **Why:** they already have a membership waiting, and it was the same bug.
+- **Decision:** the "You're in" screen shows only while opening day is still ahead. Once the Flock is open, someone whose gift starts later (at the free season's end) can join like anyone, instead of reading that it "opens on" a past day.
+- **To change it:** `isWaitingForOpening` and `afterJoin` in `src/lib/flockJoin.ts`.
+
 ### [#651](https://github.com/the-kya-project/perch-perfect-plan/pull/651) · 2.11 "Open settings" on the Notifications are off card · **merged Dec 12, 2026 (supervised session)**
 - **Decision:** the hourly runs may not add packages, so the PR has the web side only. It talks to `capacitor-native-settings` by its registered name (`NativeSettings`), the way the app already talks to its own DuoBridge plugin, so the website needs no package and the button shows only in an app build that has the plugin. Today's store builds keep the sentence with no button, exactly as now.
 - **Decision:** the button opens the app's own page on both phones: Android's "App info" page for Kya & Co. (which has the Notifications row) and Kya & Co.'s page in iPhone Settings. Not Android's notification-settings page directly, because that option isn't in every version of the plugin.
@@ -414,6 +420,9 @@ Format:
 ### <PR link> · <item ID> <item title>
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
+
+### [#660](https://github.com/the-kya-project/perch-perfect-plan/pull/660) · Joining before opening day stays on "You're in" · **merged on Brittany's word (Dec 23, 2026)**
+- **Needs:** an answer, separate from that PR: if the members switch goes on before opening day, should people who join on the website get in right away? Today joining there starts their free trial at once, and a running trial opens the Flock, so new members, founders and gift holders would be let in before opening day. It doesn't matter if both happen at the same moment.
 
 ### [#659](https://github.com/the-kya-project/perch-perfect-plan/pull/659) · Saves survive a brief connection drop
 - **Needs:** Brittany's word to merge, and a native speaker's read of one Dutch line: "We konden Kya & Co. niet bereiken. Controleer je verbinding en probeer het opnieuw."

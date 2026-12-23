@@ -95,6 +95,8 @@ type FlockState = {
   /** Build C: where this account stands (flock_my_access), and its join calls. */
   access: { member_now: boolean; has_membership: boolean; agreed: boolean; is_admin: boolean; guidelines_version: string; opens_at: string | null; season_ends_at: string | null };
   joinResult: string;
+  /** The account's membership is paused: joining leaves it with none that counts. */
+  joinPaused: boolean;
   /** The guidelines walk-through (20261128180000): has_agreed_to_guidelines, and whether saving the agreement fails. */
   guidelinesAgreed: boolean;
   agreeFails: boolean;
@@ -147,6 +149,7 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
     access: { member_now: true, has_membership: true, agreed: true, is_admin: true, guidelines_version: "2026-12", opens_at: null, season_ends_at: "2027-07-06T04:00:00Z" },
     guidelinesAgreed: true,
     agreeFails: false,
+    joinPaused: false,
     joinResult: "member", // trial-first billing: flock_join answers member | trial_needed
     rescue: { mine: null, partners: [], pending: [] },
     pods: { canWait: true, journey: {}, pod: null, members: [], feed: [], mine: [], admin: [], adminMembers: [] },
@@ -268,7 +271,7 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
       state.calls.push({ fn, args });
       if (!state.access.agreed) return json(route, { code: "42501", message: "agree_first" }, 403);
       const started = !state.access.opens_at || new Date(state.access.opens_at) <= new Date();
-      state.access = { ...state.access, has_membership: true, member_now: state.access.member_now || started };
+      if (!state.joinPaused) state.access = { ...state.access, has_membership: true, member_now: state.access.member_now || started };
       return json(route, [{ result: state.joinResult, starts_at: state.access.opens_at, ends_at: state.access.season_ends_at }]);
     }
     if (fn === "flock_my_setup") return json(route, [{ suggested_region: "great-lakes", founding_spot: 7, setup_completed_at: state.profile?.setup_completed_at ?? null }]);
@@ -5586,16 +5589,46 @@ test.describe("joining the Flock (members switch on, phone)", () => {
 
   test("joining before opening day: You're in, with the date it opens", async ({ browser, baseURL }) => {
     const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: false });
-    state.access = { ...NOT_JOINED, opens_at: "2027-01-05T06:00:00Z" };
+    // Far off, so the test never outlives its own opening day.
+    state.access = { ...NOT_JOINED, opens_at: "2099-01-05T06:00:00Z" };
     await page.goto("/flock/join?source=gift");
     await page.getByTestId("join-flock-sheet").getByRole("button", { name: "Join the Flock free" }).click();
     await page.getByRole("button", { name: "Choose" }).click();
     await page.getByRole("dialog").getByText("Texas").click();
     await page.getByTestId("join-adult").check();
+    // Every address the page goes to from here on, so even a brief detour shows.
+    const visited: string[] = [];
+    page.on("framenavigated", (f) => { if (f === page.mainFrame()) visited.push(new URL(f.url()).pathname); });
+    const joined = page.waitForResponse((res) => res.url().includes("/rpc/flock_join"));
     await page.getByTestId("join-submit").click();
-    await expect(page.getByTestId("flock-join-waiting")).toContainText("The Flock opens on January 5, 2027.");
+    await joined;
+    await expect(page.getByTestId("flock-join-waiting")).toContainText("The Flock opens on January 5, 2099.");
+    // And it stays there: the join step reads access again after this screen
+    // first shows, and once sent them on to Membership and billing.
+    await page.waitForTimeout(2000);
+    expect(visited.filter((path) => path !== "/flock/join"), "never leaves the join step").toEqual([]);
+    await expect(page).toHaveURL(/\/flock\/join(\?|$)/);
+    await expect(page.getByTestId("flock-join-waiting")).toBeVisible();
     await page.goto("/flock");
     await expect(page.getByTestId("flock-join-waiting")).toBeVisible();
+    await context.close();
+  });
+
+  test("joining with a paused membership: on to Membership and billing, never the waiting screen", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: false });
+    // flock_my_access counts a paused membership as none (entitlement_grants_now).
+    state.access = { ...NOT_JOINED, opens_at: "2099-01-05T06:00:00Z" };
+    state.joinPaused = true;
+    await page.goto("/flock/join");
+    await page.getByTestId("join-flock-sheet").getByRole("button", { name: "Join the Flock free" }).click();
+    await page.getByRole("button", { name: "Choose" }).click();
+    await page.getByRole("dialog").getByText("Texas").click();
+    await page.getByTestId("join-adult").check();
+    await page.getByTestId("join-submit").click();
+    await expect(page).toHaveURL(/\/flock\/you\/membership$/);
+    await page.waitForTimeout(1000);
+    await expect(page).toHaveURL(/\/flock\/you\/membership$/);
+    await expect(page.getByTestId("flock-join-waiting")).toHaveCount(0);
     await context.close();
   });
 

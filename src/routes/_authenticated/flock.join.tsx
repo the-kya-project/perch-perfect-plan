@@ -8,7 +8,7 @@ import { FlockSection, RegionSheet } from "@/components/flock/FlockPeople";
 import { chapterLine, FLOCK_DESK_PAGE } from "@/lib/flockNav";
 import { defaultDisplayName } from "@/lib/flockProfile";
 import { useCareName, useRegions } from "@/lib/flockData";
-import { FLOCK_ACCESS_QUERY, agreeAndJoin, finishJoin, joinErrorKind } from "@/lib/flockJoin";
+import { FLOCK_ACCESS_QUERY, afterJoin, agreeAndJoin, finishJoin, isWaitingForOpening, joinErrorKind } from "@/lib/flockJoin";
 import { isNativeApp } from "@/lib/nativeApp";
 import { useServerFn } from "@tanstack/react-start";
 import { startMembershipTrial } from "@/lib/billing.functions";
@@ -69,7 +69,7 @@ function FlockJoin() {
   const [error, setError] = useState<string | null>(null);
 
   const done = !!access && access.agreed && access.member_now && !access.is_admin;
-  const waiting = !!access && access.agreed && access.has_membership && !access.member_now;
+  const waiting = isWaitingForOpening(access);
   // Already in (a member who has agreed): straight to the Flock.
   useEffect(() => { if (done) void navigate({ to: "/flock", replace: true }); }, [done, navigate]);
   // Someone re-agreeing to new guidelines doesn't need the intro.
@@ -77,6 +77,14 @@ function FlockJoin() {
 
   const r = regions?.find((x) => x.slug === region);
   const ready = !!region && adult && !saving;
+
+  // Read access again, then go where it says. A membership that starts on
+  // opening day stays here, on the waiting screen.
+  const goOn = async () => {
+    await qc.invalidateQueries({ queryKey: ["flock"] });
+    const to = afterJoin(await qc.fetchQuery({ ...FLOCK_ACCESS_QUERY, staleTime: 0 }));
+    if (to) void navigate({ to, replace: true });
+  };
 
   const join = async () => {
     if (!region) { setError(t("flock.join.needRegion", "Choose your chapter first.")); return; }
@@ -88,8 +96,7 @@ function FlockJoin() {
       // In the apps, membership is bought through Apple or Google on
       // Membership and billing (backlog 1.22), never a Stripe trial.
       if (result === "trial_needed" && isNativeApp()) {
-        await qc.invalidateQueries({ queryKey: ["flock"] });
-        void navigate({ to: "/flock/you/membership", replace: true });
+        await goOn();
         return;
       }
       const outcome = await finishJoin(result, (input) => trialFn({ data: input as { choice: CheckoutChoice; promo?: string } }), { plan, promo });
@@ -103,11 +110,7 @@ function FlockJoin() {
         if (outcome === "trial_used") void navigate({ to: "/flock/you/membership" });
         return;
       }
-      await qc.invalidateQueries({ queryKey: ["flock"] });
-      const next = await qc.fetchQuery({ ...FLOCK_ACCESS_QUERY, staleTime: 0 });
-      if (next?.member_now) void navigate({ to: "/flock", replace: true });
-      // A paused membership (or one that's had its trial) adds a card there.
-      else void navigate({ to: "/flock/you/membership", replace: true });
+      await goOn();
     } catch (e) {
       const kind = joinErrorKind(e);
       setError(

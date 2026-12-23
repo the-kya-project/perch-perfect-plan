@@ -26,8 +26,14 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
   - **Apple's grace period for failed renewals:** 16 days (#615). Brittany still has to set it in App Store Connect.
   - **Share cards:** both choices stay as built.
 - **PR:** [#661](https://github.com/the-kya-project/perch-perfect-plan/pull/661)
-- **Outcome:** Waiting on checks, then merge (Brittany asked for the merge once every check passes)
+- **Outcome:** Merged on Brittany's word (Dec 23, 2026), once every check passed
 - **Problems:** none
+
+### 2026-12-23 11:32 EST · Joining the Flock before opening day stays on "You're in" (supervised session, not an hourly run)
+- **Built:** someone who joins before opening day, with a membership that hasn't started yet, now stays on "You're in. The Flock opens on {date}." Before, that screen flashed up and they were sent on to Membership and billing. Paused memberships and used-up trials still go to Membership and billing. The test now checks that the screen stays and the page never leaves the join step, and a new test covers a paused membership. No database change.
+- **PR:** [#660](https://github.com/the-kya-project/perch-perfect-plan/pull/660)
+- **Outcome:** Merged on Brittany's word (Dec 23, 2026), once every check passed
+- **Problems:** the old test usually caught the brief flash, so it passed until it failed once on [#659](https://github.com/the-kya-project/perch-perfect-plan/pull/659). Also found, not changed: on the web, joining before opening day starts a free trial at once, which lets people in early (in the review queue).
 
 ### 2026-12-23 08:20 EST · Saves survive a brief connection drop (supervised session, not an hourly run)
 - **Built (at Brittany's request):** when the connection drops during a journal, health check or weight save, the app tries once more a second later and never makes a second copy. If it still fails, the owner sees "We couldn't reach Kya & Co. Check your connection and try again." and keeps what they typed. Weights that don't save with a health check are now recorded, and network errors name their table. On the flock check, a weight that didn't save no longer disappears.
