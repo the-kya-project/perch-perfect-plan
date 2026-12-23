@@ -22,6 +22,9 @@
 **Decisions (Brittany, Nov 29):**
 1. **The starting image:** a big moment card starts with that moment's own clip or photo. If the moment has neither, it starts with the bird's newest item, never the profile photo just because it's the profile photo. Finished and day-one-vs-now cards start with the newest item (day one vs. now keeps its two clip stills).
 2. **Extras:** build "Edit the card's words" (section 6, idea 1). Card color and journey day are skipped for now.
+
+   **Both confirmed by Brittany, Dec 23, 2026, as built:** decision 1 (a big moment card starts with that moment's own clip or photo, otherwise the bird's newest item) and decision 2 (only editing the card's title is built; card color and the "Day 14" line stay skipped).
+
 3. **Copy:** section 7 is on hold while Brittany reviews it. No Dutch until she sends approved English.
 
 | Source | Kind | Where it lives |

@@ -23,8 +23,17 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 ### 2026-12-23 13:09 EST · Deleting an account cancels its Stripe membership (supervised session, not an hourly run)
 - **Built (at Brittany's request):** when someone deletes their account, every membership they bought on the website is canceled in Stripe right away, before anything is deleted. A payment page left open in another tab is closed too (added on Brittany's word), so nobody can pay for an account that's gone; gift checkouts are left alone. If Stripe can't confirm it, nothing is deleted and they're asked to try again or email Brittany. Members billed by Apple or Google see a note on the delete screen saying to cancel there. Free accounts never touch Stripe, and their delete screen is pixel-identical to before. Checked with stand-ins and in real Stripe test mode (trialing, active, paused, unfinished, several at once). Stripe events that arrive after the account is gone already finished cleanly; a test now pins that. No database change.
 - **PR:** [#663](https://github.com/the-kya-project/perch-perfect-plan/pull/663)
-- **Outcome:** Held: Brittany's OK to merge, her read of the wording, and a native speaker's read of the Dutch
+- **Outcome:** Merged on Brittany's approval (Dec 23, 2026), once every required check passed. She approved the new error message as written. The three Dutch lines still need a native speaker's read.
 - **Problems:** couldn't check whether production has any Stripe customers yet: the read-only role can't see that table.
+
+### 2026-12-23 12:30 EST · Three decisions recorded: Apple trial, grace period, share cards (supervised session, not an hourly run)
+- **Built (at Brittany's request):** docs only, no code. Recorded Brittany's Dec 23 decisions:
+  - **Apple trial:** iPhone sign-ups use Apple's own free trial, the apps never link to web checkout, and "Add a card" emails keep linking to the website for members who joined there. The question (#628) is closed.
+  - **Apple's grace period for failed renewals:** 16 days (#615). Brittany still has to set it in App Store Connect.
+  - **Share cards:** both choices stay as built.
+- **PR:** [#661](https://github.com/the-kya-project/perch-perfect-plan/pull/661)
+- **Outcome:** Merged on Brittany's word (Dec 23, 2026), once every check passed
+- **Problems:** none
 
 ### 2026-12-23 12:01 EST · Saves survive a brief connection drop, merged (supervised session, not an hourly run)
 - **Built (Brittany's session):** merged on Brittany's word once every check passed and she'd tried the journal and weight saves on her phone. Live as build `7d9e8a1`. She accepted the Dutch message as it is, so #659's review queue entry is cleared. This replaces the "Held" outcome in #659's own entry.
