@@ -21,6 +21,15 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### [#663](https://github.com/the-kya-project/perch-perfect-plan/pull/663) · Deleting an account cancels its Stripe membership · **merged on Brittany's approval (Dec 23, 2026)**
+- **English approved by Brittany (Dec 23, 2026). Still needs:** a native Dutch speaker's read of the three Dutch lines below.
+  - Delete account, billed by Apple: "Your Flock membership is billed through Apple. Deleting your account doesn't cancel it. Cancel it in your iPhone's Settings, under your name, then Subscriptions." (your wording)
+    - Dutch: "Je Flock-lidmaatschap wordt via Apple betaald. Als je je account verwijdert, wordt het niet opgezegd. Zeg het op in Instellingen op je iPhone: tik op je naam en dan op Abonnementen."
+  - Delete account, billed by Google Play: "Your Flock membership is billed through Google Play. Deleting your account doesn't cancel it. Cancel it in Google Play, under Payments and subscriptions." (your wording)
+    - Dutch: "Je Flock-lidmaatschap wordt via Google Play betaald. Als je je account verwijdert, wordt het niet opgezegd. Zeg het op in Google Play, onder Betalingen en abonnementen."
+  - When a cancellation can't be confirmed (approved as written): "We couldn't confirm that any paid membership is canceled, so we haven't deleted your account. Please try again, or email brittany@thekyaproject.com."
+    - Dutch: "We konden niet bevestigen dat een eventueel betaald lidmaatschap is opgezegd, dus we hebben je account niet verwijderd. Probeer het opnieuw of mail naar brittany@thekyaproject.com."
+
 ### Dutch not written yet
 - **English approved by Brittany (Dec 12, 2026). Still needs:** the Dutch written, then a native speaker's read, for the trial reminder email and trial-first billing screens ([#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628)), membership in the apps ([#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638)) and the share card wording in section 7 of `docs/share-card-customization.md` ([#616](https://github.com/the-kya-project/perch-perfect-plan/pull/616), [#617](https://github.com/the-kya-project/perch-perfect-plan/pull/617), [#618](https://github.com/the-kya-project/perch-perfect-plan/pull/618), [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619)). Dutch readers see the English until then.
 
@@ -352,6 +361,13 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 ---
 
 ## Decisions agents made
+
+### [#663](https://github.com/the-kya-project/perch-perfect-plan/pull/663) · Deleting an account cancels its Stripe membership · **merged on Brittany's approval (Dec 23, 2026)**
+- **Decision:** the Apple / Google note is behind the same Community gate as everything else (`flock_enabled()`), so free accounts read and load nothing new. If the kill switch is ever on, an Apple or Google member who deletes their account then won't see the note.
+- **Decision:** the note also shows to someone who has already turned off renewal in their store but still has time left, and to someone whose store membership is paused.
+- **Decision:** one message covers every way the cancellation can fail, so it says "any paid membership": a failed lookup can happen to someone who never paid.
+- **Decision:** if Stripe says it doesn't know the customer at all, the deletion stops instead of assuming there's nothing to cancel, because it could mean the wrong Stripe mode or account. **Before going live:** clear `billing_customers` rows made in test mode, or those accounts can't be deleted with a live key.
+- **To change it:** `src/lib/accountBilling.ts`, `src/components/flock/StoreMembershipDeleteNote.tsx`.
 
 ### [#660](https://github.com/the-kya-project/perch-perfect-plan/pull/660) · Joining before opening day stays on "You're in"
 - **Decision:** in the iPhone and Android apps, someone who joins before opening day with a gift that hasn't started also stays on "You're in", instead of going to the purchase screen.

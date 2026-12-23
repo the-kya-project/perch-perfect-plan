@@ -1,9 +1,11 @@
 /**
- * Stripe steps the billing webhook takes, shared with the test-mode
- * walkthrough (scripts/billing-walkthrough.ts) so both run exactly the same
- * code. Server-only: imported by billingWebhook.server.ts.
+ * Stripe steps the billing webhook and account deletion take, shared with the
+ * test-mode scripts (scripts/billing-walkthrough.ts,
+ * scripts/account-billing-stripe.ts) so both run exactly the same code.
+ * Server-only: imported by billingWebhook.server.ts and account.functions.ts.
  */
 import type Stripe from "stripe";
+import type { StripeCancelOps } from "./accountBilling";
 
 /**
  * A card added to a paused membership: resume the same subscription, billing
@@ -30,4 +32,46 @@ export async function resumeAndCharge(stripe: Stripe, subscriptionId: string): P
     }
   }
   return stripe.subscriptions.retrieve(subscriptionId);
+}
+
+/**
+ * The Stripe calls account deletion makes (accountBilling.ts): closing open
+ * membership checkouts (gifts are one-time payments, so "payment" mode is
+ * skipped; they carry no customer either), then every
+ * subscription on the customer, whatever its status, and an immediate cancel
+ * with no proration, no final invoice and no refund. Each call gives up after
+ * 10 seconds a try, so a Stripe outage ends in our own message, not a timeout.
+ */
+export function stripeCancelOps(stripe: Stripe): StripeCancelOps {
+  const opts = { timeout: 10_000, maxNetworkRetries: 1 };
+  return {
+    listOpenCheckouts: async (customerId) => {
+      const open: { id: string }[] = [];
+      for await (const s of stripe.checkout.sessions.list({ customer: customerId, status: "open", limit: 100 }, opts)) {
+        if (s.mode !== "payment") open.push({ id: s.id });
+      }
+      return open;
+    },
+    closeCheckout: async (id) => {
+      try {
+        return { status: (await stripe.checkout.sessions.expire(id, {}, opts)).status };
+      } catch (err) {
+        // Stripe refuses when it was just paid or has already expired: ask which.
+        const { status } = await stripe.checkout.sessions.retrieve(id, {}, opts);
+        if (status === "open") throw err;
+        return { status };
+      }
+    },
+    listSubscriptions: async (customerId) => {
+      const all: { id: string; status: string }[] = [];
+      for await (const s of stripe.subscriptions.list({ customer: customerId, status: "all", limit: 100 }, opts)) {
+        all.push({ id: s.id, status: s.status });
+      }
+      return all;
+    },
+    cancelNow: async (id) => {
+      const s = await stripe.subscriptions.cancel(id, { prorate: false, invoice_now: false }, opts);
+      return { status: s.status };
+    },
+  };
 }

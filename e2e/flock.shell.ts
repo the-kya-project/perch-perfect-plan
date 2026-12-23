@@ -2812,6 +2812,53 @@ test.describe("share a moment with the community (CR10, care side)", () => {
   });
 });
 
+test.describe("the delete account screen (care side)", () => {
+  const paid = (source: string, status = "active") => ({ source, status, plan: "monthly", current_period_end: new Date(Date.now() + 20 * 86_400_000).toISOString() });
+
+  test("a member billed by Apple or Google is told to cancel there; a web member and an ended one see no note", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: false, membersOpen: true });
+    let rows: unknown[] = [];
+    let reads = 0;
+    await context.route(`${MOCK}/rest/v1/entitlements**`, (route) => {
+      reads++;
+      return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(rows) });
+    });
+    const note = page.getByTestId("store-membership-note");
+    const openSheet = async (next: unknown[]) => {
+      rows = next;
+      reads = 0;
+      await page.goto("/account");
+      await page.getByRole("button", { name: "Delete account" }).click();
+      await expect(page.getByText("Type DELETE to confirm")).toBeVisible();
+      await expect.poll(() => reads).toBeGreaterThan(0);
+    };
+    await openSheet([paid("apple")]);
+    await expect(note).toHaveText("Your Flock membership is billed through Apple. Deleting your account doesn't cancel it. Cancel it in your iPhone's Settings, under your name, then Subscriptions.");
+    await openSheet([paid("google", "trialing")]);
+    await expect(note).toHaveText("Your Flock membership is billed through Google Play. Deleting your account doesn't cancel it. Cancel it in Google Play, under Payments and subscriptions.");
+    for (const none of [[], [paid("stripe")], [paid("apple", "canceled")]]) {
+      await openSheet(none);
+      await page.waitForTimeout(300);
+      await expect(note).toHaveCount(0);
+    }
+    await context.close();
+  });
+
+  test("everyone else: the screen is unchanged, and nothing about memberships is read or loaded", async ({ browser, baseURL }) => {
+    const { context, page, flockChunks } = await open(browser, baseURL!, { admin: false });
+    const calls: string[] = [];
+    context.on("request", (r) => { if (/\/rest\/v1\/(entitlements|billing_)|StoreMembershipDeleteNote|storeBilling/.test(r.url())) calls.push(r.url()); });
+    await page.goto("/account");
+    await page.getByRole("button", { name: "Delete account" }).click();
+    await expect(page.getByText("Type DELETE to confirm")).toBeVisible();
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await expect(page.getByTestId("store-membership-note")).toHaveCount(0);
+    expect(flockChunks, "Community code downloaded").toEqual([]);
+    expect(calls, "membership reads or code").toEqual([]);
+    await context.close();
+  });
+});
+
 test.describe("posts, comments and reactions (admin, phone)", () => {
   const ALEX = "00000000-0000-4000-8000-00000000e001";
   const PRIYA = "00000000-0000-4000-8000-00000000e002";

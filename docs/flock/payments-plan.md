@@ -194,7 +194,7 @@ Why this split:
 | Restore (iOS) | n/a | `restorePurchases()`, then `syncMyPurchases` | row reappears; transfer setting "keep with original" |
 | Free season ends, no card | n/a | n/a | the free-season row simply ends; a founder's claim gets `released_at` (end-of-season job) |
 | New device | access follows the Supabase account | | |
-| Account deletion | cancel the Stripe subscription in `deleteMyAccount`; tell iOS users to cancel in Apple | | rows cascade, as today |
+| Account deletion | cancel the Stripe subscription in `deleteMyAccount` (`src/lib/accountBilling.ts`); tell Apple and Google members to cancel in their store | | rows cascade, as today |
 
 ---
 

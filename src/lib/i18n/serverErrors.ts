@@ -87,6 +87,10 @@ export function translateServerError(raw: string, tr?: TFunction): string | null
     case "We couldn't finish removing this bird's photos and videos, so the bird is still here. Please try again.":
       return birdMediaPurgeFailedText(t);
 
+    // ---- Account deletion (MEMBERSHIP_CANCEL_FAILED in accountBilling.ts) ----
+    case "We couldn't confirm that any paid membership is canceled, so we haven't deleted your account. Please try again, or email brittany@thekyaproject.com.":
+      return t("serverError.membershipCancelFailed", "We couldn't confirm that any paid membership is canceled, so we haven't deleted your account. Please try again, or email brittany@thekyaproject.com.");
+
     // ---- Client libs (thrown in English so analytics stay groupable) ----
     case "Google sign-in isn't set up yet on this build.":
       return t("serverError.googleNotConfigured", "Google sign-in isn't set up yet on this build.");

@@ -4,6 +4,7 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { cancelMembershipForDeletion } from "./accountBilling";
 import { finishAccountDeletion } from "./accountDeletion";
 import type { SweepFailure } from "./storageSweep";
 
@@ -30,6 +31,25 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
     // deleted below, so stop here (nothing deleted yet) and let them retry.
     if (birdsError) throw new Error(`Could not read your birds: ${birdsError.message}`);
     const birdIds = (birds ?? []).map((b: any) => b.id as string);
+
+    // Before anything is deleted: cancel a web (Stripe) membership, so they're
+    // never charged again. An account with no Stripe customer never touches
+    // Stripe. If a cancellation can't be confirmed this throws, with nothing
+    // deleted. Apple and Google memberships can't be canceled from here; the
+    // delete screen says so (StoreMembershipDeleteNote). See accountBilling.ts.
+    await cancelMembershipForDeletion(
+      {
+        readCustomer: async (id) =>
+          (supabaseAdmin as any).from("billing_customers").select("stripe_customer_id").eq("user_id", id).maybeSingle(),
+        loadStripe: async () => {
+          const { getBillingStripe } = await import("./stripe.server");
+          const { stripeCancelOps } = await import("./billingStripeOps");
+          return stripeCancelOps(getBillingStripe());
+        },
+        logError: (line) => console.error(line),
+      },
+      userId,
+    );
 
     // Every media object we could not remove. Deleting the account is the
     // promise we make to the user (and to Play); a file we cannot delete must

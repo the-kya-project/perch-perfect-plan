@@ -311,6 +311,26 @@ await check("events out of order: an old event still writes today's state", asyn
   assert.equal(f.rows.length, 1);
   assert.equal(f.rows[0].row.status, "canceled");
 });
+await check("events that arrive after the account was deleted finish cleanly and write nothing", async () => {
+  // billing_customers went with the account, so Stripe's customer is unknown.
+  const gone = sub({ status: "canceled", ended_at: unix("2027-03-01T10:00:00Z") });
+  const f = fakeDeps({ sub_1: gone }, {});
+  const e = ev("evt_gone", "customer.subscription.deleted", { id: "sub_1", status: "canceled" });
+  assert.deepEqual(await handleBillingEvent(e, f.deps), { handled: "ignored", why: "unknown customer" });
+  assert.equal(f.rows.length, 0);
+  assert.equal(f.events.get("evt_gone")?.done, true, "finished, so Stripe gets a 200 and stops");
+  assert.deepEqual(await handleBillingEvent(e, f.deps), { handled: "duplicate" });
+
+  // The account goes between the lookup and the write: that try fails, and
+  // Stripe's next one finds no customer and finishes.
+  const customers: Record<string, string> = { cus_1: "user_1" };
+  const r = fakeDeps({ sub_1: gone }, customers);
+  r.deps.record = async () => { delete customers.cus_1; throw new Error("violates foreign key constraint"); };
+  const e2 = ev("evt_race", "customer.subscription.deleted", { id: "sub_1", status: "canceled" });
+  await assert.rejects(handleBillingEvent(e2, r.deps));
+  assert.deepEqual(await handleBillingEvent(e2, r.deps), { handled: "ignored", why: "unknown customer" });
+  assert.equal(r.events.get("evt_race")?.done, true);
+});
 await check("a failed payment marks the row past_due", async () => {
   const f = fakeDeps({ sub_1: sub({ status: "past_due", trial_end: null }) });
   await handleBillingEvent(ev("evt_f", "invoice.payment_failed", { id: "in_1", parent: { subscription_details: { subscription: "sub_1" } } }), f.deps);

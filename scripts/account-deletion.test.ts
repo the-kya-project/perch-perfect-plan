@@ -1,9 +1,13 @@
 // Account deletion also deletes the person's PostHog data: their person,
 // events and recordings, by the same hashed id the app identifies with
-// (accountDeletion.ts, posthogPersons.server.ts, deleteMyAccount).
+// (accountDeletion.ts, posthogPersons.server.ts, deleteMyAccount). Before any of
+// it, a web (Stripe) membership is canceled (accountBilling.ts); the same code
+// against real Stripe test mode is scripts/account-billing-stripe.ts.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { cancelMembershipForDeletion, MEMBERSHIP_CANCEL_FAILED, type CancelMembershipDeps } from "@/lib/accountBilling";
 import { finishAccountDeletion } from "@/lib/accountDeletion";
+import { translateServerError } from "@/lib/i18n/serverErrors";
 import { deletePostHogPerson } from "@/lib/posthogPersons.server";
 import { hashUserId } from "@/lib/userHash";
 
@@ -87,6 +91,177 @@ await check("deleteMyAccount goes through finishAccountDeletion with the real Po
   // drift back out of order.
   assert.equal(src.match(/auth\.admin\.deleteUser/g)?.length, 1);
   assert.match(src, /deleteAuthUser: \(id\) => supabaseAdmin\.auth\.admin\.deleteUser\(id\)/);
+});
+
+// ---------------- canceling a web membership first ----------------
+
+const stripeError = (code: string, message: string) => Object.assign(new Error(message), { code });
+
+/** A stand-in Stripe account and billing_customers row. `failing` makes a
+ *  subscription's cancel fail; "list" makes the list call fail. */
+function fakeStripe(subs: Record<string, string>, opts: { customer?: string | null; readError?: { code?: string; message?: string }; failing?: Set<string>; checkouts?: string[] } = {}) {
+  const f = { subs, checkouts: opts.checkouts ?? [], order: [] as string[], loaded: 0, listed: 0, canceled: [] as string[], logs: [] as string[], failing: opts.failing ?? new Set<string>() };
+  const deps: CancelMembershipDeps = {
+    readCustomer: async () =>
+      opts.readError ? { data: null, error: opts.readError }
+        : { data: opts.customer === null ? null : { stripe_customer_id: opts.customer ?? "cus_1" }, error: null },
+    loadStripe: async () => {
+      f.loaded++;
+      if (f.failing.has("load")) throw Object.assign(new Error("Stripe is not configured: sk_test_secret"), { name: "StripeNotConfigured" });
+      return {
+        listOpenCheckouts: async () => {
+          if (f.failing.has("checkouts")) throw Object.assign(new Error("down for jo@example.com"), { type: "StripeConnectionError" });
+          return f.checkouts.map((id) => ({ id }));
+        },
+        closeCheckout: async (id) => {
+          if (f.failing.has(id)) throw stripeError("api_error", "Stripe is down for jo@example.com");
+          f.order.push(`close ${id}`);
+          f.checkouts = f.checkouts.filter((c) => c !== id);
+          return { status: "expired" };
+        },
+        listSubscriptions: async () => {
+          f.order.push("list subscriptions");
+          f.listed++;
+          if (f.failing.has("list")) throw Object.assign(new Error("connection lost for jo@example.com"), { type: "StripeConnectionError" });
+          return Object.entries(f.subs).map(([id, status]) => ({ id, status }));
+        },
+        cancelNow: async (id) => {
+          if (f.failing.has(id)) throw stripeError("api_error", "Stripe is down for jo@example.com, key sk_test_secret");
+          if (!(id in f.subs) || f.subs[id] === "canceled") throw stripeError("resource_missing", `No such subscription: '${id}'`);
+          f.canceled.push(id);
+          f.subs[id] = f.subs[id] === "incomplete" ? "incomplete_expired" : "canceled";
+          return { status: f.subs[id] };
+        },
+      };
+    },
+    logError: (l) => { f.logs.push(l); },
+  };
+  return { ...f, f, deps };
+}
+
+/** deleteMyAccount's shape: cancel, then delete. */
+async function deleteWith(deps: CancelMembershipDeps) {
+  let deleted = false;
+  const error = await cancelMembershipForDeletion(deps, USER).then(() => { deleted = true; return null; }, (e: Error) => e);
+  return { deleted, error };
+}
+
+await check("no Stripe customer: Stripe is never loaded or called", async () => {
+  const { f, deps } = fakeStripe({ sub_other: "active" }, { customer: null, failing: new Set(["load"]) });
+  assert.deepEqual(await cancelMembershipForDeletion(deps, USER), { canceled: 0 });
+  assert.equal(f.loaded, 0);
+  assert.equal(f.logs.length, 0);
+});
+
+for (const status of ["trialing", "paused", "active", "past_due", "unpaid", "incomplete"]) {
+  await check(`one ${status} subscription is canceled`, async () => {
+    const { f, deps } = fakeStripe({ sub_1: status });
+    assert.deepEqual(await cancelMembershipForDeletion(deps, USER), { canceled: 1 });
+    assert.deepEqual(f.canceled, ["sub_1"]);
+  });
+}
+
+await check("several at once: every live one is canceled, ended ones are left alone", async () => {
+  const { f, deps } = fakeStripe({ sub_1: "active", sub_2: "canceled", sub_3: "trialing", sub_4: "incomplete_expired", sub_5: "paused" });
+  assert.deepEqual(await cancelMembershipForDeletion(deps, USER), { canceled: 3 });
+  assert.deepEqual(f.canceled, ["sub_1", "sub_3", "sub_5"]);
+});
+
+await check("already canceled, or gone between the list and the cancel, counts as success", async () => {
+  const done = fakeStripe({ sub_1: "canceled" });
+  assert.deepEqual(await cancelMembershipForDeletion(done.deps, USER), { canceled: 0 });
+  const race = fakeStripe({ sub_1: "active" });
+  const load = race.deps.loadStripe;
+  race.deps.loadStripe = async () => {
+    const s = await load();
+    return { ...s, listSubscriptions: async (c) => { const l = await s.listSubscriptions(c); race.f.subs.sub_1 = "canceled"; return l; } };
+  };
+  assert.equal((await deleteWith(race.deps)).deleted, true);
+});
+
+await check("Stripe down or not set up: nothing is deleted, the person sees the friendly message, and logs hold ids only", async () => {
+  for (const where of ["load", "checkouts", "list", "sub_1"]) {
+    const { f, deps } = fakeStripe({ sub_1: "active" }, { failing: new Set([where]) });
+    const { deleted, error } = await deleteWith(deps);
+    assert.equal(deleted, false, where);
+    assert.equal(error?.message, MEMBERSHIP_CANCEL_FAILED, where);
+    assert.equal(f.logs.length, 1);
+    assert.match(f.logs[0], new RegExp(`user=${USER}.*cus_1`));
+    assert.doesNotMatch(f.logs[0], /@|sk_test/, "no email or key");
+  }
+});
+
+await check("a failed billing_customers read stops the deletion before Stripe", async () => {
+  const { f, deps } = fakeStripe({ sub_1: "active" }, { readError: { code: "57014", message: "timeout for jo@example.com" } });
+  const { deleted, error } = await deleteWith(deps);
+  assert.equal(deleted, false);
+  assert.equal(error?.message, MEMBERSHIP_CANCEL_FAILED);
+  assert.equal(f.loaded, 0);
+  assert.doesNotMatch(f.logs[0], /@/);
+});
+
+await check("a subscription Stripe still reports as live after the cancel isn't treated as canceled", async () => {
+  const { deps } = fakeStripe({ sub_1: "active" });
+  const load = deps.loadStripe;
+  deps.loadStripe = async () => ({ ...(await load()), cancelNow: async () => ({ status: "active" }) });
+  assert.equal((await deleteWith(deps)).deleted, false);
+});
+
+await check("trying again after a failure cancels only what's left, then deletes", async () => {
+  const { f, deps } = fakeStripe({ sub_1: "active", sub_2: "trialing", sub_3: "paused" }, { failing: new Set(["sub_2"]) });
+  assert.equal((await deleteWith(deps)).deleted, false);
+  assert.deepEqual(f.canceled, ["sub_1", "sub_3"], "one failure doesn't stop the others");
+  f.failing.clear();
+  assert.equal((await deleteWith(deps)).deleted, true);
+  assert.deepEqual(f.canceled, ["sub_1", "sub_3", "sub_2"]);
+});
+
+await check("open payment pages are closed before subscriptions are listed", async () => {
+  const { f, deps } = fakeStripe({ sub_1: "trialing" }, { checkouts: ["cs_1", "cs_2"] });
+  assert.equal((await deleteWith(deps)).deleted, true);
+  assert.deepEqual(f.order, ["close cs_1", "close cs_2", "list subscriptions"]);
+  assert.deepEqual(f.canceled, ["sub_1"]);
+});
+
+await check("a payment that finishes just before its page is closed is canceled too", async () => {
+  const { f, deps } = fakeStripe({}, { checkouts: ["cs_1"] });
+  const load = deps.loadStripe;
+  deps.loadStripe = async () => ({ ...(await load()), closeCheckout: async () => { f.subs.sub_new = "active"; return { status: "complete" }; } });
+  assert.equal((await deleteWith(deps)).deleted, true);
+  assert.deepEqual(f.canceled, ["sub_new"]);
+});
+
+await check("a customer already deleted in Stripe doesn't block the deletion", async () => {
+  // Stripe answers "no such customer" for its checkouts, and an ended list for its subscriptions.
+  const { deps } = fakeStripe({ sub_1: "canceled" });
+  const load = deps.loadStripe;
+  deps.loadStripe = async () => ({ ...(await load()), listOpenCheckouts: async () => { throw stripeError("resource_missing", "No such customer"); } });
+  assert.equal((await deleteWith(deps)).deleted, true);
+});
+
+await check("a payment page that won't close stops the deletion, still cancels the membership, and a retry finishes", async () => {
+  const { f, deps } = fakeStripe({ sub_1: "active" }, { checkouts: ["cs_1"], failing: new Set(["cs_1"]) });
+  const first = await deleteWith(deps);
+  assert.equal(first.deleted, false);
+  assert.equal(first.error?.message, MEMBERSHIP_CANCEL_FAILED);
+  assert.deepEqual(f.canceled, ["sub_1"]);
+  assert.match(f.logs[0], /cs_1/);
+  assert.doesNotMatch(f.logs[0], /@/);
+  f.failing.clear();
+  assert.equal((await deleteWith(deps)).deleted, true);
+});
+
+await check("deleteMyAccount cancels before anything is deleted, in test mode only, and the message is translated", () => {
+  const src = readFileSync(new URL("../src/lib/account.functions.ts", import.meta.url), "utf8");
+  const cancel = src.indexOf("await cancelMembershipForDeletion(");
+  assert.ok(cancel > 0);
+  for (const later of ["await deleteAccountMedia(", ".delete()", "await finishAccountDeletion("]) {
+    assert.ok(src.indexOf(later) > cancel, `${later} must come after the cancellation`);
+  }
+  assert.match(src, /getBillingStripe\(\)/);
+  assert.doesNotMatch(src, /\bgetStripe\(\)|^import .*stripe/im, "never the live-capable client, never loaded up front");
+  const t = ((_k: string, d: string) => `nl:${d}`) as never;
+  assert.equal(translateServerError(MEMBERSHIP_CANCEL_FAILED, t), `nl:${MEMBERSHIP_CANCEL_FAILED}`);
 });
 
 // ---------------- the PostHog request ----------------

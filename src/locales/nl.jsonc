@@ -27,6 +27,10 @@
   "account.delete": "DELETE",
   // Delete account
   "account.deleteAccount": "Account verwijderen",
+  // Your Flock membership is billed through Apple. Deleting your account doesn't cancel it. Cancel it in your iPhone's Settings, under your name, then Subscriptions.
+  "account.deleteAppleMembership": "Je Flock-lidmaatschap wordt via Apple betaald. Als je je account verwijdert, wordt het niet opgezegd. Zeg het op in Instellingen op je iPhone: tik op je naam en dan op Abonnementen.",
+  // Your Flock membership is billed through Google Play. Deleting your account doesn't cancel it. Cancel it in Google Play, under Payments and subscriptions.
+  "account.deleteGoogleMembership": "Je Flock-lidmaatschap wordt via Google Play betaald. Als je je account verwijdert, wordt het niet opgezegd. Zeg het op in Google Play, onder Betalingen en abonnementen.",
   // This permanently deletes your account and <1>everything in it</1> — your birds, care plans, clips, sits, sitter logs, and your contact record. Sitter links stop working. This cannot be undone.
   "account.deletePermanentlyBody": "Hiermee verwijder je je account en <1>alles erin</1> definitief — je vogels, verzorgingsplannen, clips, oppasperiodes, notities van oppassen en je contactgegevens. Oppaslinks werken niet meer. Dit kan niet ongedaan worden gemaakt.",
   // Deleting…
@@ -9547,6 +9551,8 @@
   "serverError.inviteOnlyOwnBirds": "Je kunt alleen mensen uitnodigen voor vogels die van jou zijn.",
   // This invite was sent to {{email}}. Sign in with that email to accept.
   "serverError.inviteWrongEmail": "Deze uitnodiging is verstuurd naar {{email}}. Log in met dat e-mailadres om te accepteren.",
+  // We couldn't confirm that any paid membership is canceled, so we haven't deleted your account. Please try again, or email brittany@thekyaproject.com.
+  "serverError.membershipCancelFailed": "We konden niet bevestigen dat een eventueel betaald lidmaatschap is opgezegd, dus we hebben je account niet verwijderd. Probeer het opnieuw of mail naar brittany@thekyaproject.com.",
   // No Apple identity token returned.
   "serverError.noAppleToken": "Geen Apple-identiteitstoken ontvangen.",
   // No Google identity token returned.
