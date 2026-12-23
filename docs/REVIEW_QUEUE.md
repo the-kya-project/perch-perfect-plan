@@ -433,9 +433,6 @@ Format:
 ### [#660](https://github.com/the-kya-project/perch-perfect-plan/pull/660) · Joining before opening day stays on "You're in" · **merged on Brittany's word (Dec 23, 2026)**
 - **Needs:** an answer, separate from that PR: if the members switch goes on before opening day, should people who join on the website get in right away? Today joining there starts their free trial at once, and a running trial opens the Flock, so new members, founders and gift holders would be let in before opening day. It doesn't matter if both happen at the same moment.
 
-### [#659](https://github.com/the-kya-project/perch-perfect-plan/pull/659) · Saves survive a brief connection drop
-- **Needs:** Brittany's word to merge, and a native speaker's read of one Dutch line: "We konden Kya & Co. niet bereiken. Controleer je verbinding en probeer het opnieuw."
-
 ### Open PRs held on Dec 12, 2026
 Each PR's description and its own branch's queue entry have the full detail.
 - None. The store release 1.4.0 (16) ([#654](https://github.com/the-kya-project/perch-perfect-plan/pull/654)) was merged on your word the same day.
