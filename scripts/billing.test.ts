@@ -35,12 +35,13 @@ import {
   STRIPE_MAX_TRIAL_MS, trialEndFor, trialPlan, trialSubscriptionParams, type TrialSettings,
 } from "@/lib/billingTrials";
 import { runTrialReminders, type EndingTrial } from "@/lib/billingReminders";
-import { resumeAndCharge } from "@/lib/billingStripeOps";
+import { noticeOps, resumeAndCharge } from "@/lib/billingStripeOps";
+import { lowerPrice, noticeSkip, noticeTiming, runChargeNotices, type ChargePreview, type FreshSubscription, type NoticeDeps, type UpcomingCharge } from "@/lib/billingNotices";
 import { runMembershipTrial, type StartTrialDeps } from "@/lib/billingStart";
 import { finishJoin } from "@/lib/flockJoin";
 import type { RefundAlert, RefundedCharge } from "@/lib/billingRefunds";
 import { paidForPeriod } from "@/lib/billingRefunds";
-import { buildFoundingFailureEmail, buildRefundKeptEmail, buildTrialReminderEmail, foundingAlertTo, trialReminderCopy } from "@/lib/billingEmails";
+import { buildFoundingFailureEmail, buildRefundKeptEmail, buildTrialReminderEmail, buildChargeNoticeEmail, buildNoticeAlertEmail, chargeNoticeCopy, foundingAlertTo, trialReminderCopy } from "@/lib/billingEmails";
 
 let passed = 0;
 async function check(name: string, fn: () => void | Promise<void>) {
@@ -787,6 +788,206 @@ await check("the migration retires the deferred-billing rows and keeps billing d
   assert.doesNotMatch(sql, /entitlements admin read" on public\.entitlements\s+for select/, "no admin policy on entitlements (app reads rely on own-rows RLS)");
 });
 
+
+// ── Emails before a charge (billingNotices.ts) ─────────────────────────────
+const RENEWS = "2028-09-01T04:00:00.000Z"; // midnight Eastern
+const before = (iso: string, days: number) => new Date(Date.parse(iso) - days * 86_400_000);
+const plain = (cents: number): ChargePreview => ({ firstCents: cents, laterCents: cents, currency: "usd", lower: null });
+
+/** A run over one membership, with Stripe, the database and email as stand-ins. */
+function noticeRun(over: { kind?: UpcomingCharge["kind"]; fresh?: Partial<FreshSubscription>; charge?: ChargePreview } & Partial<NoticeDeps> = {}) {
+  const { kind = "yearly_renewal", fresh, charge = plain(30000), ...deps } = over;
+  const item: UpcomingCharge = { user_id: "u", subscription_id: "sub_n", kind, charge_on: RENEWS };
+  const log: string[] = [];
+  const rows = new Map<string, "claimed" | "sent" | "alerted">();
+  let now = before(RENEWS, 30);
+  const all: NoticeDeps = {
+    enabled: true,
+    now: () => now,
+    upcoming: async () => [item],
+    readSubscription: async () => ({ plan: kind === "trial_card" ? "monthly" : "annual", status: kind === "trial_card" ? "trialing" : "active", chargeOn: RENEWS, canceling: false, paused: false, hasCard: true, ...fresh }),
+    previewCharge: async () => charge,
+    claim: async (i) => { if (rows.has(i.charge_on)) return false; rows.set(i.charge_on, "claimed"); return true; },
+    finish: async (i, o) => { rows.set(i.charge_on, o); },
+    release: async (i) => { rows.delete(i.charge_on); },
+    send: async (_i, plan, c) => { log.push(`email ${plan} ${c.firstCents}`); return "sent"; },
+    alert: async (_i, why) => { log.push(`alert ${why}`); return true; },
+    ...deps,
+  };
+  return { log, rows, on: async (daysBefore: number) => { now = before(RENEWS, daysBefore); return runChargeNotices(all); } };
+}
+const count = (r: Awaited<ReturnType<typeof runChargeNotices>>) => (r.off ? "off" : Object.entries(r).filter(([k, v]) => k !== "off" && v).map(([k, v]) => `${k} ${v}`).join(", "));
+
+await check("notice timing: the 30th or 7th day before, never under 15 or 3 full days", () => {
+  const at = (kind: UpcomingCharge["kind"], d: number) => noticeTiming(kind, RENEWS, before(RENEWS, d));
+  assert.deepEqual([32, 30, 29, 15, 14.99, 0.1, 0].map((d) => at("yearly_renewal", d)), ["wait", "send", "send", "send", "late", "late", "past"]);
+  assert.deepEqual([9, 7, 6, 3, 2.99, 0].map((d) => at("trial_card", d)), ["wait", "send", "send", "send", "late", "past"]);
+  // The daily run (14:20 UTC) on the 30th day before, whatever hour the charge is.
+  assert.equal(noticeTiming("yearly_renewal", "2028-10-01T23:00:00Z", new Date("2028-09-01T14:20:00Z")), "send");
+  assert.equal(noticeTiming("yearly_renewal", "2028-10-01T23:00:00Z", new Date("2028-08-31T14:20:00Z")), "wait");
+});
+for (const [plan, kind] of [["annual", "yearly_renewal"], ["crew_annual", "yearly_renewal"], ["founding", "trial_card"], ["monthly", "trial_card"], ["annual", "trial_card"], ["crew_monthly", "trial_card"], ["crew_annual", "trial_card"]] as const) {
+  await check(`${kind}, ${plan}: sent on time, once; a missed day is caught up; too late alerts Brittany once instead`, async () => {
+    const { ahead, late } = kind === "yearly_renewal" ? { ahead: 30, late: 14 } : { ahead: 7, late: 2 };
+    const a = noticeRun({ kind, fresh: { plan }, charge: plain(4400) });
+    assert.equal(count(await a.on(ahead + 2)), "", "not yet");
+    assert.equal(count(await a.on(ahead)), "sent 1");
+    assert.equal(count(await a.on(ahead - 1)), "already 1");
+    assert.equal(count(await a.on(late)), "already 1", "no alert for one that went");
+    assert.deepEqual(a.log, [`email ${plan} 4400`]);
+    const b = noticeRun({ kind, fresh: { plan } });
+    assert.equal(count(await b.on(ahead - 1)), "sent 1", "one missed day");
+    const c = noticeRun({ kind, fresh: { plan } });
+    assert.equal(count(await c.on(late)), "alerted 1");
+    assert.equal(count(await c.on(late - 1)), "already 1");
+    assert.deepEqual(c.log, ["alert late"], "never emailed late");
+  });
+}
+await check("monthly plans get no renewal email; Stripe's version wins: set to cancel, canceled, paused, no card, another date", async () => {
+  const cases: [string, Partial<FreshSubscription>][] = [
+    ["canceling", { canceling: true }], ["not_active", { status: "canceled" }], ["not_active", { status: "past_due" }], ["paused", { status: "paused" }],
+    ["paused", { paused: true }], ["no_card", { hasCard: false }], ["other_date", { chargeOn: "2028-10-01T04:00:00.000Z" }],
+  ];
+  for (const kind of ["yearly_renewal", "trial_card"] as const) {
+    for (const [why, fresh] of cases) {
+      for (const day of [kind === "yearly_renewal" ? 30 : 7, 1]) {
+        const r = noticeRun({ kind, fresh });
+        assert.equal(count(await r.on(day)), "skipped 1", `${kind} ${why}`);
+        assert.deepEqual([r.log, r.rows.size], [[], 0], "no email, no alert, nothing recorded");
+      }
+      const base: FreshSubscription = { plan: "annual", status: kind === "trial_card" ? "trialing" : "active", chargeOn: RENEWS, canceling: false, paused: false, hasCard: true };
+      assert.equal(noticeSkip({ user_id: "u", subscription_id: "s", kind, charge_on: RENEWS }, { ...base, ...fresh }), why);
+    }
+  }
+  assert.equal(count(await noticeRun({ fresh: { plan: "monthly" } }).on(30)), "skipped 1");
+  assert.equal(count(await noticeRun({ fresh: { plan: null } }).on(30)), "skipped 1", "a price that isn't ours");
+});
+await check("a failed send, or Stripe not answering, tries again the next day; the amount is never guessed", async () => {
+  let ok = false;
+  const send = noticeRun({ send: async () => (ok ? "sent" : "failed") });
+  assert.equal(count(await send.on(30)), "failed 1");
+  assert.equal(send.rows.size, 0);
+  ok = true;
+  assert.equal(count(await send.on(29)), "sent 1");
+  const down = async (): Promise<never> => { throw new Error("Stripe is down"); };
+  for (const dep of ["readSubscription", "previewCharge", "claim"] as const) {
+    const r = noticeRun({ [dep]: down });
+    assert.equal(count(await r.on(30)), "failed 1", dep);
+    assert.deepEqual([r.log, r.rows.size], [[], 0]);
+  }
+  const threw = noticeRun({ send: down });
+  assert.equal(count(await threw.on(30)), "failed 1");
+  assert.equal(threw.rows.size, 0, "let go, so tomorrow tries again");
+  // Too late and still no amount: Brittany hears anyway. A failed alert is tried again too.
+  const late = noticeRun({ previewCharge: down });
+  assert.equal(count(await late.on(10)), "alerted 1");
+  const quiet = noticeRun({ alert: async () => false });
+  assert.equal(count(await quiet.on(10)), "failed 1");
+  assert.equal(quiet.rows.size, 0);
+});
+await check("an address that can't be reached alerts Brittany at once, and only once", async () => {
+  const r = noticeRun({ send: async () => "unreachable" });
+  assert.equal(count(await r.on(30)), "alerted 1");
+  assert.equal(count(await r.on(29)), "already 1");
+  assert.deepEqual(r.log, ["alert unreachable"]);
+});
+await check("one that breaks doesn't stop the others; a run out of time leaves the rest for tomorrow, soonest first", async () => {
+  const items = ["a", "b", "c", "d", "e", "f"].map((id, i): UpcomingCharge => ({ user_id: id, subscription_id: `sub_${id}`, kind: "yearly_renewal", charge_on: before(RENEWS, i).toISOString() }));
+  const sent: string[] = [];
+  const base = noticeRun();
+  const deps = (over: Partial<NoticeDeps>): NoticeDeps => ({
+    enabled: true, now: () => before(RENEWS, 28), upcoming: async () => items,
+    readSubscription: async (id) => { if (id === "sub_c") throw new Error("broken"); return { plan: "annual", status: "active", chargeOn: items.find((i) => i.subscription_id === id)!.charge_on, canceling: false, paused: false, hasCard: true }; },
+    previewCharge: async () => plain(30000), claim: async () => true, finish: async () => {}, release: async () => {}, alert: async () => true,
+    send: async (i) => { sent.push(i.subscription_id); return "sent"; }, ...over,
+  });
+  assert.equal(count(await runChargeNotices(deps({}))), "sent 5, failed 1");
+  sent.length = 0;
+  let t = before(RENEWS, 28).getTime();
+  assert.equal(count(await runChargeNotices(deps({ now: () => new Date((t += 1000)), budgetMs: 8_000 }))).includes("left"), true);
+  assert.equal(sent[0], "sub_f", "the soonest charge goes first");
+  assert.equal(base.log.length, 0);
+});
+await check("billing off: nothing is read or sent, and the hook needs no Stripe key", async () => {
+  const boom = async (): Promise<never> => { throw new Error("touched"); };
+  assert.deepEqual(await runChargeNotices({ enabled: false, now: () => NOW, upcoming: boom, readSubscription: boom, previewCharge: boom, claim: boom, finish: boom, release: boom, send: boom, alert: boom }), { off: true });
+  const { sendChargeNotices } = await import("@/lib/billingNotices.server");
+  assert.deepEqual(await sendChargeNotices(false), { off: true });
+  const hook = readFileSync("src/routes/api/public/hooks/trial-reminders.ts", "utf8");
+  assert.match(hook, /const enabled = billingEnabled\(process\.env\.BILLING_ENABLED\);/);
+  assert.match(hook, /sendChargeNotices\(enabled\)/);
+});
+await check("a comped membership, or a renewal that costs nothing, gets no email; a free first payment with a charge later does", async () => {
+  const free = plain(0);
+  assert.equal(count(await noticeRun({ charge: free }).on(30)), "skipped 1");
+  assert.equal(count(await noticeRun({ kind: "trial_card", charge: free }).on(7)), "skipped 1");
+  assert.equal(count(await noticeRun({ kind: "trial_card", charge: { firstCents: 0, laterCents: 3000, currency: "usd", lower: { why: "first" } } }).on(7)), "sent 1");
+});
+await check("how long a lower price lasts", () => {
+  const on = "2028-09-01T04:00:00.000Z";
+  const once = { duration: "once", months: null, end: null };
+  const rep = (end: string | null, months = 3) => ({ duration: "repeating", months, end });
+  const d = (cents: number) => ({ dueCents: cents, totalCents: cents });
+  assert.equal(lowerPrice(d(3000), 3000, [{ duration: "forever", months: null, end: null }], on, false), null);
+  assert.deepEqual(lowerPrice(d(2000), 3000, [once], on, false), { why: "first" });
+  assert.deepEqual(lowerPrice(d(2400), 3000, [rep("2028-12-01T04:00:00.000Z")], on, false), { why: "until", until: "2028-12-01T04:00:00.000Z" });
+  assert.deepEqual(lowerPrice(d(2400), 3000, [rep("2028-09-20T04:00:00.000Z")], on, false), { why: "first" }, "ends before the second payment");
+  assert.deepEqual(lowerPrice(d(24000), 30000, [rep("2028-12-01T04:00:00.000Z")], on, true), { why: "first" }, "yearly: only the first payment falls inside it");
+  assert.deepEqual(lowerPrice(d(1000), 3000, [once, rep("2028-12-01T04:00:00.000Z")], on, false), { why: "steps" });
+  assert.deepEqual(lowerPrice({ dueCents: 1000, totalCents: 3000 }, 3000, [], on, false), { why: "credit" });
+});
+await check("Email A says what Brittany wrote, for the Flock and Kya's Crew", () => {
+  const c = chargeNoticeCopy("yearly_renewal", { chargeOn: RENEWS, plan: "crew_annual", charge: plain(44400) });
+  assert.equal(c.subject, "Your yearly membership renews on September 1, 2028");
+  assert.deepEqual(c.body, [
+    "Your yearly Kya's Crew membership renews on September 1, 2028. We'll charge $444.00 to the card you have on file, and you'll have another year in the Flock.",
+    "If you'd like to stay, there's nothing you need to do. If you'd like to update your card, change your plan, or cancel, you can do that in Membership and billing any time before September 1, 2028.",
+    "If you change your mind after it renews, let us know within 14 days and we'll refund that payment in full. Your birds and the care app stay free either way.",
+  ]);
+  assert.equal(c.button, "Manage my membership");
+  assert.match(chargeNoticeCopy("yearly_renewal", { chargeOn: RENEWS, plan: "annual", charge: plain(30000) }).body[0], /^Your yearly Flock membership/);
+});
+await check("Email B says what Brittany wrote, and says so when later payments cost more", () => {
+  const b = (plan: "monthly" | "annual" | "founding", charge: ChargePreview) => chargeNoticeCopy("trial_card", { chargeOn: RENEWS, plan, charge }).body[0].replace("Your free time in the Flock ends on September 1, 2028, and your paid membership starts that day. ", "");
+  const c = chargeNoticeCopy("trial_card", { chargeOn: RENEWS, plan: "founding", charge: plain(1500) });
+  assert.equal(c.subject, "Your free trial ends on September 1, 2028");
+  assert.deepEqual(c.body, [
+    "Your free time in the Flock ends on September 1, 2028, and your paid membership starts that day. We'll charge $15.00 to the card you have on file, then the same amount every month until you cancel.",
+    "If you'd like to stay, there's nothing you need to do. If you'd rather not, cancel in Membership and billing before September 1, 2028 and you won't be charged.",
+    "Your birds and the care app stay free either way.",
+  ]);
+  assert.match(b("annual", plain(30000)), /then the same amount every year until you cancel\.$/);
+  const less = (firstCents: number, laterCents: number, lower: ChargePreview["lower"]): ChargePreview => ({ firstCents, laterCents, currency: "usd", lower });
+  assert.equal(b("annual", less(25000, 30000, { why: "first" })), "We'll charge $250.00 to the card you have on file. That first payment is lower because of your discount. After that, we'll charge $300.00 every year until you cancel.");
+  assert.equal(b("monthly", less(2400, 3000, { why: "until", until: "2028-12-01T05:00:00.000Z" })), "We'll charge $24.00 to the card you have on file. Your discount lasts until December 1, 2028. After that, we'll charge $30.00 every month until you cancel.");
+  assert.equal(b("monthly", less(0, 3000, { why: "first" })), "Nothing will be charged that day. Your discount covers the first payment. After that, we'll charge $30.00 every month until you cancel.");
+  assert.match(b("monthly", less(1000, 3000, { why: "steps" })), /later payments will be higher, up to \$30\.00 every month/);
+  assert.match(b("monthly", less(1000, 3000, { why: "credit" })), /credit on your account\. After that, we'll charge \$30\.00 every month/);
+  assert.match(b("monthly", less(3500, 3000, null)), /\$35\.00 to the card you have on file\. After that, we'll charge \$30\.00 every month/);
+});
+await check("both emails link to Membership and billing; the alert carries the Stripe id and no name or address", () => {
+  for (const kind of ["yearly_renewal", "trial_card"] as const) {
+    const m = buildChargeNoticeEmail(kind, { chargeOn: RENEWS, plan: "annual", charge: plain(30000), firstName: "Sam <b>Lee" });
+    assert.match(m.html, /app\.thekyaproject\.com\/flock\/you\/membership/);
+    assert.match(m.html, /Hi Sam,/);
+    assert.match(m.html, /no unsubscribe link/);
+    for (const reason of ["late", "unreachable"] as const) {
+      const a = buildNoticeAlertEmail({ item: { user_id: "user-uuid", subscription_id: "sub_x", kind, charge_on: RENEWS }, reason });
+      assert.match(a.text, /dashboard\.stripe\.com\/test\/subscriptions\/sub_x/);
+      assert.doesNotMatch(a.text + a.html, /user-uuid|@/);
+    }
+  }
+});
+await check("Stripe's next invoice must be for this plan and date, or it counts as no answer", async () => {
+  const start = Date.parse(RENEWS) / 1000;
+  const fake = (lineStart: number, price: string) => noticeOps({
+    subscriptions: { retrieve: async () => ({ id: "sub_n", status: "active", customer: { id: "cus" }, automatic_tax: { enabled: false }, default_payment_method: "pm", items: { data: [{ current_period_end: start, price: { id: "price_yearly", product: "p" } }] } }) },
+    invoices: { createPreview: async () => ({ amount_due: 30000, total: 30000, currency: "usd", discounts: [], lines: { data: [{ period: { start: lineStart }, pricing: { price_details: { price } } }] } }) },
+  } as unknown as Stripe, PRICES);
+  assert.deepEqual(await fake(start, "price_yearly").previewCharge("sub_n"), plain(30000));
+  await assert.rejects(fake(start + 60, "price_yearly").previewCharge("sub_n"), /isn't for this plan and date/);
+  await assert.rejects(fake(start, "price_monthly").previewCharge("sub_n"), /isn't for this plan and date/, "a switch to monthly is waiting");
+});
 
 await check("resume after a pause pays the first invoice now; a declined card leaves it paused (found in the #628 walkthrough)", async () => {
   const calls: string[] = [];

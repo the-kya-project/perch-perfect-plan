@@ -205,9 +205,55 @@ begin
   reset role;
   if n = 0 then passed := passed + 1; else failed := array_append(failed, 'entitlements stay own-rows only'); end if;
 
+  -- 13b) Emails before a charge: only website memberships that will be charged
+  --      soon are listed, each is claimed once, and app users can't write or
+  --      call any of it. m2 is a yearly trial with a card (section 11).
+  delete from public.billing_charge_notices;
+  perform public.billing_record_stripe_subscription(m2, 'cus_m2_' || tag, 'sub_m2_' || tag, 'annual', 'trialing', null,
+    now() + interval '7 days', false, true, true, now() + interval '7 days');
+  select count(*) into n from public.billing_charges_upcoming() x where x.subscription_id = 'sub_m2_' || tag and x.kind = 'trial_card';
+  perform public.billing_record_stripe_subscription(m2, 'cus_m2_' || tag, 'sub_m2_' || tag, 'annual', 'trialing', null,
+    now() + interval '7 days', false, true, false, now() + interval '7 days');
+  select n + 10 * count(*) into n from public.billing_charges_upcoming() x where x.subscription_id = 'sub_m2_' || tag; -- no card
+  perform public.billing_record_stripe_subscription(m2, 'cus_m2_' || tag, 'sub_m2_' || tag, 'monthly', 'active', null,
+    now() + interval '30 days', false, true, true, null);
+  select n + 100 * count(*) into n from public.billing_charges_upcoming() x where x.subscription_id = 'sub_m2_' || tag; -- monthly renewal
+  perform public.billing_record_stripe_subscription(m2, 'cus_m2_' || tag, 'sub_m2_' || tag, 'crew_annual', 'active', null,
+    now() + interval '30 days', false, true, true, null);
+  select n + 1000 * count(*) into n from public.billing_charges_upcoming() x where x.subscription_id = 'sub_m2_' || tag and x.kind = 'yearly_renewal';
+  update public.entitlements set source = 'apple' where external_ref = 'sub_m2_' || tag;
+  select n + 10000 * count(*) into n from public.billing_charges_upcoming() x where x.subscription_id = 'sub_m2_' || tag; -- a store member
+  update public.entitlements set source = 'stripe' where external_ref = 'sub_m2_' || tag;
+  if n = 1001 then passed := passed + 1; else failed := array_append(failed, 'charges upcoming: who is listed ' || n); end if;
+
+  ok := public.billing_claim_charge_notice(m2, 'sub_m2_' || tag, 'yearly_renewal', now() + interval '30 days')
+    and not public.billing_claim_charge_notice(m2, 'sub_m2_' || tag, 'yearly_renewal', now() + interval '30 days');
+  update public.billing_charge_notices set claimed_at = now() - interval '2 hours' where subscription_id = 'sub_m2_' || tag;
+  ok := ok and public.billing_claim_charge_notice(m2, 'sub_m2_' || tag, 'yearly_renewal', now() + interval '30 days'); -- a run that died
+  update public.billing_charge_notices set claimed_at = now() - interval '2 hours', outcome = 'sent', done_at = now() where subscription_id = 'sub_m2_' || tag;
+  ok := ok and not public.billing_claim_charge_notice(m2, 'sub_m2_' || tag, 'yearly_renewal', now() + interval '30 days')
+    and not exists (select 1 from public.billing_charges_upcoming() x where x.subscription_id = 'sub_m2_' || tag);
+  if ok then passed := passed + 1; else failed := array_append(failed, 'charge notices: claimed once'); end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', m2, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  ok := (select count(*) from public.billing_charge_notices) = 0;
+  st := null; begin insert into public.billing_charge_notices (user_id, subscription_id, kind, charge_on) values (m2, 'x', 'trial_card', now()); exception when others then st := sqlstate; end;
+  ok := ok and st = '42501';
+  st := null; begin perform * from public.billing_charges_upcoming(); exception when others then st := sqlstate; end;
+  ok := ok and st = '42501';
+  st := null; begin perform public.billing_claim_charge_notice(m2, 'x', 'trial_card', now()); exception when others then st := sqlstate; end;
+  ok := ok and st = '42501';
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  ok := ok and (select count(*) from public.billing_charge_notices) = 1;
+  reset role;
+  if ok then passed := passed + 1; else failed := array_append(failed, 'charge notices: admins read, nobody else'); end if;
+
   -- 14) Deleting an account removes its reminders.
   delete from auth.users where id = m2;
-  if not exists (select 1 from public.billing_trial_reminders where user_id = m2) then passed := passed + 1; else failed := array_append(failed, 'account deletion cascades'); end if;
+  if not exists (select 1 from public.billing_trial_reminders where user_id = m2) and not exists (select 1 from public.billing_charge_notices where user_id = m2) then passed := passed + 1; else failed := array_append(failed, 'account deletion cascades'); end if;
 
   raise exception 'BILLING TRIALS CHECKS: % passed, % failed%', passed, coalesce(array_length(failed, 1), 0),
     case when array_length(failed, 1) > 0 then ': ' || array_to_string(failed, '; ') else '' end;

@@ -62,6 +62,10 @@ export type EmailTag =
   | "auth_reauthentication"
   // Gift memberships: the buyer's receipt and the recipient's gift email
   | "trial_reminder"
+  // Emails before a charge (billingNotices.ts), and Brittany's alert when one couldn't go
+  | "yearly_renewal_notice"
+  | "trial_charge_notice"
+  | "charge_notice_alert"
   // To Brittany: a founding membership payment failed
   | "founding_payment_failed"
   | "membership_refund_kept"
