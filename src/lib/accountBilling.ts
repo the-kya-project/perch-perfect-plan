@@ -8,7 +8,11 @@
 // the auth user, and they're the only record of the Stripe ids.
 //   - No billing_customers row: Stripe is never loaded or called, so a free
 //     account needs no Stripe setting.
-//   - Otherwise every subscription Stripe has for that customer (not just the
+//   - Otherwise, any membership payment page still open (in another tab, say)
+//     is closed first, so nobody can finish paying for an account that's gone.
+//     Before the subscriptions, so a payment that finishes just ahead of the
+//     close has its subscription in the list. Gift checkouts are never touched.
+//   - Then every subscription Stripe has for that customer (not just the
 //     ones in our tables) that hasn't ended is canceled at once.
 //   - Anything that can't be confirmed throws MEMBERSHIP_CANCEL_FAILED, and the
 //     caller stops with nothing deleted. Trying again is safe: what's already
@@ -21,6 +25,11 @@ export const MEMBERSHIP_CANCEL_FAILED =
   "We couldn't confirm that any paid membership is canceled, so we haven't deleted your account. Please try again, or email brittany@thekyaproject.com.";
 
 export type StripeCancelOps = {
+  /** The customer's open membership checkouts (never a gift's). */
+  listOpenCheckouts(customerId: string): Promise<{ id: string }[]>;
+  /** Closes one; resolves with its status afterwards ("complete" when it was
+   *  paid first). */
+  closeCheckout(sessionId: string): Promise<{ status: string | null }>;
   /** Every subscription the customer has, ended ones included. */
   listSubscriptions(customerId: string): Promise<{ id: string; status: string }[]>;
   /** Cancels now; resolves with the status Stripe reports afterwards. */
@@ -61,16 +70,35 @@ export async function cancelMembershipForDeletion(
   if (!customerId) return { canceled: 0 };
 
   let stripe!: StripeCancelOps;
-  let live: { id: string }[] = [];
+  let open: { id: string }[] = [];
   try {
     stripe = await deps.loadStripe();
+    open = await stripe.listOpenCheckouts(customerId);
+  } catch (err) {
+    // "No such customer" also means one deleted in Stripe, which has nothing
+    // left to pay. The subscription list below tells the two apart: it answers
+    // for a deleted customer and fails for an unknown one.
+    if (codeOf(err) !== "resource_missing") stop(`could not list open checkouts for ${customerId} (${codeOf(err)})`);
+  }
+  const failed: string[] = [];
+  for (const { id } of open) {
+    try {
+      const { status } = await stripe.closeCheckout(id);
+      if (status !== "expired" && status !== "complete") failed.push(`${id} (still ${status})`);
+    } catch (err) {
+      if (codeOf(err) !== "resource_missing") failed.push(`${id} (${codeOf(err)})`);
+    }
+  }
+
+  // Even if a checkout wouldn't close, still cancel what can be canceled.
+  let live: { id: string }[] = [];
+  try {
     live = (await stripe.listSubscriptions(customerId)).filter((s) => !hasEnded(s.status));
   } catch (err) {
     stop(`could not list subscriptions for ${customerId} (${codeOf(err)})`);
   }
 
   // Try every one before giving up, so one failure leaves as little as possible.
-  const failed: string[] = [];
   for (const { id } of live) {
     try {
       const { status } = await stripe.cancelNow(id);

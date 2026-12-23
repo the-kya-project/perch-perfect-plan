@@ -445,7 +445,7 @@ Format:
     - Dutch: "Je Flock-lidmaatschap wordt via Google Play betaald. Als je je account verwijdert, wordt het niet opgezegd. Zeg het op in Google Play, onder Betalingen en abonnementen."
   - When a cancellation can't be confirmed (new wording): "We couldn't confirm that any paid membership is canceled, so we haven't deleted your account. Please try again, or email brittany@thekyaproject.com."
     - Dutch: "We konden niet bevestigen dat een eventueel betaald lidmaatschap is opgezegd, dus we hebben je account niet verwijderd. Probeer het opnieuw of mail naar brittany@thekyaproject.com."
-- **Also worth deciding, not built:** a paid checkout page left open in another tab still works after the account is deleted, so someone could finish paying with no account. Closing open checkouts during deletion would fix it.
+- Closing payment pages left open in another tab was added on Brittany's word (Dec 23, 2026).
 
 ### [#660](https://github.com/the-kya-project/perch-perfect-plan/pull/660) · Joining before opening day stays on "You're in" · **merged on Brittany's word (Dec 23, 2026)**
 - **Needs:** an answer, separate from that PR: if the members switch goes on before opening day, should people who join on the website get in right away? Today joining there starts their free trial at once, and a running trial opens the Flock, so new members, founders and gift holders would be let in before opening day. It doesn't matter if both happen at the same moment.

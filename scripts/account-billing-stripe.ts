@@ -78,6 +78,20 @@ try {
   const charges = await stripe.charges.list({ customer: b, limit: 10 });
   expect(charges.data.length === 1 && charges.data[0].amount_refunded === 0, "the one real test charge wasn't refunded");
 
+  // Payment pages left open: a membership's and a card's close, a one-time one (a gift's kind) doesn't.
+  const d = await customer();
+  const back = "https://example.com/";
+  const joining = await stripe.checkout.sessions.create({ mode: "subscription", customer: d, line_items: [{ price, quantity: 1 }], success_url: back });
+  const addingCard = await stripe.checkout.sessions.create({ mode: "setup", customer: d, payment_method_types: ["card"], success_url: back });
+  const oneTime = await stripe.checkout.sessions.create({ mode: "payment", customer: d, line_items: [{ price_data: { currency: "usd", product: product.id, unit_amount: 500 }, quantity: 1 }], success_url: back });
+  await run(d);
+  const state = async (id: string) => (await stripe.checkout.sessions.retrieve(id)).status;
+  expect(await state(joining.id) === "expired", "an open membership checkout is closed");
+  expect(await state(addingCard.id) === "expired", "an open add-a-card page is closed");
+  expect(await state(oneTime.id) === "open", "a one-time (gift-style) checkout is left alone");
+  expect((await stripeCancelOps(stripe).closeCheckout(joining.id)).status === "expired", "closing one twice is safe");
+  await stripe.checkout.sessions.expire(oneTime.id);
+
   // A trial that ended with no card, so Stripe paused it (needs a test clock).
   const start = Math.floor(Date.now() / 1000);
   const clock = await stripe.testHelpers.testClocks.create({ frozen_time: start, name: "kya account deletion check" });
@@ -96,7 +110,7 @@ try {
   await make(c, { trial_period_days: 30 });
   await stripe.customers.del(c);
   const deletedCustomer = await run(c).then((r) => `finishes, ${r.canceled} to cancel`, () => "stops");
-  console.log(`note   a customer already deleted in Stripe: ${deletedCustomer}`);
+  expect(deletedCustomer === "finishes, 0 to cancel", `a customer already deleted in Stripe: ${deletedCustomer}`);
   const unknown = await run("cus_kyaDoesNotExist").then(() => "finishes", () => "stops");
   expect(unknown === "stops", `a customer Stripe doesn't know: ${unknown}`);
   expect(logs.every((l) => !l.includes(key) && !l.includes("@")), "no key or email in the logs");

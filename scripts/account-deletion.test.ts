@@ -99,8 +99,8 @@ const stripeError = (code: string, message: string) => Object.assign(new Error(m
 
 /** A stand-in Stripe account and billing_customers row. `failing` makes a
  *  subscription's cancel fail; "list" makes the list call fail. */
-function fakeStripe(subs: Record<string, string>, opts: { customer?: string | null; readError?: { code?: string; message?: string }; failing?: Set<string> } = {}) {
-  const f = { subs, loaded: 0, listed: 0, canceled: [] as string[], logs: [] as string[], failing: opts.failing ?? new Set<string>() };
+function fakeStripe(subs: Record<string, string>, opts: { customer?: string | null; readError?: { code?: string; message?: string }; failing?: Set<string>; checkouts?: string[] } = {}) {
+  const f = { subs, checkouts: opts.checkouts ?? [], order: [] as string[], loaded: 0, listed: 0, canceled: [] as string[], logs: [] as string[], failing: opts.failing ?? new Set<string>() };
   const deps: CancelMembershipDeps = {
     readCustomer: async () =>
       opts.readError ? { data: null, error: opts.readError }
@@ -109,7 +109,18 @@ function fakeStripe(subs: Record<string, string>, opts: { customer?: string | nu
       f.loaded++;
       if (f.failing.has("load")) throw Object.assign(new Error("Stripe is not configured: sk_test_secret"), { name: "StripeNotConfigured" });
       return {
+        listOpenCheckouts: async () => {
+          if (f.failing.has("checkouts")) throw Object.assign(new Error("down for jo@example.com"), { type: "StripeConnectionError" });
+          return f.checkouts.map((id) => ({ id }));
+        },
+        closeCheckout: async (id) => {
+          if (f.failing.has(id)) throw stripeError("api_error", "Stripe is down for jo@example.com");
+          f.order.push(`close ${id}`);
+          f.checkouts = f.checkouts.filter((c) => c !== id);
+          return { status: "expired" };
+        },
         listSubscriptions: async () => {
+          f.order.push("list subscriptions");
           f.listed++;
           if (f.failing.has("list")) throw Object.assign(new Error("connection lost for jo@example.com"), { type: "StripeConnectionError" });
           return Object.entries(f.subs).map(([id, status]) => ({ id, status }));
@@ -169,7 +180,7 @@ await check("already canceled, or gone between the list and the cancel, counts a
 });
 
 await check("Stripe down or not set up: nothing is deleted, the person sees the friendly message, and logs hold ids only", async () => {
-  for (const where of ["load", "list", "sub_1"]) {
+  for (const where of ["load", "checkouts", "list", "sub_1"]) {
     const { f, deps } = fakeStripe({ sub_1: "active" }, { failing: new Set([where]) });
     const { deleted, error } = await deleteWith(deps);
     assert.equal(deleted, false, where);
@@ -203,6 +214,41 @@ await check("trying again after a failure cancels only what's left, then deletes
   f.failing.clear();
   assert.equal((await deleteWith(deps)).deleted, true);
   assert.deepEqual(f.canceled, ["sub_1", "sub_3", "sub_2"]);
+});
+
+await check("open payment pages are closed before subscriptions are listed", async () => {
+  const { f, deps } = fakeStripe({ sub_1: "trialing" }, { checkouts: ["cs_1", "cs_2"] });
+  assert.equal((await deleteWith(deps)).deleted, true);
+  assert.deepEqual(f.order, ["close cs_1", "close cs_2", "list subscriptions"]);
+  assert.deepEqual(f.canceled, ["sub_1"]);
+});
+
+await check("a payment that finishes just before its page is closed is canceled too", async () => {
+  const { f, deps } = fakeStripe({}, { checkouts: ["cs_1"] });
+  const load = deps.loadStripe;
+  deps.loadStripe = async () => ({ ...(await load()), closeCheckout: async () => { f.subs.sub_new = "active"; return { status: "complete" }; } });
+  assert.equal((await deleteWith(deps)).deleted, true);
+  assert.deepEqual(f.canceled, ["sub_new"]);
+});
+
+await check("a customer already deleted in Stripe doesn't block the deletion", async () => {
+  // Stripe answers "no such customer" for its checkouts, and an ended list for its subscriptions.
+  const { deps } = fakeStripe({ sub_1: "canceled" });
+  const load = deps.loadStripe;
+  deps.loadStripe = async () => ({ ...(await load()), listOpenCheckouts: async () => { throw stripeError("resource_missing", "No such customer"); } });
+  assert.equal((await deleteWith(deps)).deleted, true);
+});
+
+await check("a payment page that won't close stops the deletion, still cancels the membership, and a retry finishes", async () => {
+  const { f, deps } = fakeStripe({ sub_1: "active" }, { checkouts: ["cs_1"], failing: new Set(["cs_1"]) });
+  const first = await deleteWith(deps);
+  assert.equal(first.deleted, false);
+  assert.equal(first.error?.message, MEMBERSHIP_CANCEL_FAILED);
+  assert.deepEqual(f.canceled, ["sub_1"]);
+  assert.match(f.logs[0], /cs_1/);
+  assert.doesNotMatch(f.logs[0], /@/);
+  f.failing.clear();
+  assert.equal((await deleteWith(deps)).deleted, true);
 });
 
 await check("deleteMyAccount cancels before anything is deleted, in test mode only, and the message is translated", () => {
