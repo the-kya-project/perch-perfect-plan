@@ -20,6 +20,15 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 11:55 EST · Three decisions recorded: Apple trial, grace period, share cards (supervised session, not an hourly run)
+- **Built (at Brittany's request):** docs only, no code. Recorded Brittany's Dec 23 decisions:
+  - **Apple trial:** iPhone sign-ups use Apple's own free trial, the apps never link to web checkout, and "Add a card" emails keep linking to the website for members who joined there. The question (#628) is closed.
+  - **Apple's grace period for failed renewals:** 16 days (#615). Brittany still has to set it in App Store Connect.
+  - **Share cards:** both choices stay as built.
+- **PR:** [#PRNUM](https://github.com/the-kya-project/perch-perfect-plan/pull/PRNUM)
+- **Outcome:** Waiting on checks, then merge (Brittany asked for the merge once every check passes)
+- **Problems:** none
+
 ### 2026-12-23 08:20 EST · Saves survive a brief connection drop (supervised session, not an hourly run)
 - **Built (at Brittany's request):** when the connection drops during a journal, health check or weight save, the app tries once more a second later and never makes a second copy. If it still fails, the owner sees "We couldn't reach Kya & Co. Check your connection and try again." and keeps what they typed. Weights that don't save with a health check are now recorded, and network errors name their table. On the flock check, a weight that didn't save no longer disappears.
 - **PR:** [#659](https://github.com/the-kya-project/perch-perfect-plan/pull/659)
