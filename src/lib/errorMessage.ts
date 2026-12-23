@@ -30,7 +30,7 @@
  */
 import i18next, { type TFunction } from "i18next";
 import { translateServerError } from "@/lib/i18n/serverErrors";
-import { noteSaveError } from "@/lib/saveErrors";
+import { isNetworkError, noteSaveError } from "@/lib/saveErrors";
 
 /** SQLSTATEs worth explaining specifically rather than generically. */
 function sqlstateCopy(code: string, t: TFunction): string | undefined {
@@ -104,6 +104,13 @@ export function friendlyError(err: unknown, fallback?: string, tr?: TFunction): 
   }
 
   if (!raw) return fb;
+
+  // The browser's own words ("Load failed", "Failed to fetch") mean nothing to
+  // an owner, and the caller's fallback doesn't say it's the connection.
+  if (isNetworkError(err)) {
+    logRaw(raw, code);
+    return t("dbError.network", "We couldn't reach Kya & Co. Check your connection and try again.");
+  }
 
   if (RAW_DATABASE_TEXT.test(raw)) {
     logRaw(raw, code);

@@ -1,7 +1,7 @@
 // Save-error alerting: what a failed save records (saveErrors.ts), and when
 // that becomes an urgent or daily email (saveErrorAlerts.ts).
 import assert from "node:assert/strict";
-import { classifySaveError, noteSaveError, saveErrorSignature, setSaveErrorRecorder, type SaveErrorShape } from "@/lib/saveErrors";
+import { classifySaveError, nameSaveTarget, noteSaveError, saveErrorSignature, setSaveErrorRecorder, type SaveErrorShape } from "@/lib/saveErrors";
 import { friendlyError } from "@/lib/errorMessage";
 import { listAddFailureShape, QUIET_LIST_SKIPS } from "@/lib/brevoListFailures";
 import { addContactToList, listContactAttributes } from "@/lib/brevoContacts.server";
@@ -111,6 +111,27 @@ check("validation copy through friendlyError records nothing", () => {
   assert.equal(friendlyError(new Error("Pick a start and end date."), undefined, t), "Pick a start and end date.");
   assert.equal(recorded.length, 0);
 });
+check("a dropped connection reads clearly, whatever the browser called it, and never shows the raw words", () => {
+  const clear = "We couldn't reach Kya & Co. Check your connection and try again.";
+  for (const m of ["Load failed", "TypeError: Load failed", "Failed to fetch", "TypeError: Failed to fetch", "NetworkError when attempting to fetch resource.", "The network connection was lost.", "The Internet connection appears to be offline."]) {
+    assert.equal(friendlyError({ message: m, code: "", details: "", hint: "" }, "Couldn't save the entry.", t), clear, m);
+  }
+  const en = readFileSync(new URL("../src/locales/en.jsonc", import.meta.url), "utf8");
+  const nl = readFileSync(new URL("../src/locales/nl.jsonc", import.meta.url), "utf8");
+  assert.ok(en.includes(`"dbError.network": "${clear}"`));
+  assert.match(nl, /"dbError\.network": "We konden Kya & Co\. niet bereiken\. [^"]+"/);
+});
+check("a network error carries the table when the save named it; a database error keeps its own", () => {
+  recorded.length = 0;
+  const drop = { message: "TypeError: Load failed", code: "" };
+  nameSaveTarget(drop, "journal_entries");
+  noteSaveError(drop);
+  noteSaveError({ message: "TypeError: Load failed", code: "" });
+  const refused = { ...SITS_RLS };
+  nameSaveTarget(refused, "journal_entries");
+  noteSaveError(refused);
+  assert.deepEqual(recorded.map(saveErrorSignature), ["network|-|journal_entries|write", "network|-|-|-", "permission|42501|sits|write"]);
+});
 check("a recorder that throws can't break friendlyError", () => {
   setSaveErrorRecorder(() => { throw new Error("recorder down"); });
   assert.equal(friendlyError({ code: "42501", message: "permission denied for table birds" }, undefined, t), "You don't have permission to do that.");
@@ -166,6 +187,11 @@ check("network and expired sessions never make an urgent email", () => {
   const rows = ["a", "b", "c", "d"].map((u, i) => row(i + 1, u, { category: "network", sqlstate: null, target: null, operation: null }))
     .concat([row(5, "e", { category: "auth", sqlstate: "PGRST301", target: null, operation: null })]);
   assert.equal(planUrgent(rows, NOW, { known: new Set(), alertedToday: new Set(), spikeUsers: 3 }).length, 0);
+});
+check("a network error that names its table is still only in the daily summary", () => {
+  const rows = ["a", "b", "c", "d"].map((u, i) => row(i + 1, u, { category: "network", sqlstate: null, target: "journal_entries", operation: "write" }));
+  assert.equal(planUrgent(rows, NOW, { known: new Set(), alertedToday: new Set(), spikeUsers: 3 }).length, 0);
+  assert.match(buildDailyEmail(groupSaveErrors(rows), { urgentToday: new Set() })!.text, /never reached the server \(connection dropped\), saving to journal_entries/);
 });
 check("errors older than a day don't count as new", () => {
   assert.equal(planUrgent([row(25 * 60, "a")], NOW, { known: new Set(), alertedToday: new Set(), spikeUsers: 3 }).length, 0);

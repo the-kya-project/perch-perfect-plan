@@ -62,7 +62,8 @@ const MESSAGE_SQLSTATE: Array<[RegExp, string]> = [
   [/function .* does not exist/i, "42883"],
 ];
 
-const NETWORK = /failed to fetch|load failed|networkerror|network request failed|fetch failed/i;
+// Each browser's words for "no answer": Chrome, Safari (several), Firefox, Node.
+const NETWORK = /failed to fetch|load failed|network ?error|network request failed|fetch failed|network connection was lost|internet connection appears to be offline|the request timed out/i;
 const AUTH_TEXT = /JWSError|JWTExpired|JWSInvalidSignature|jwt expired|invalid jwt/i;
 const SCHEMA_CACHE = /could not find the .* in the schema cache/i;
 
@@ -134,6 +135,22 @@ export function classifySaveError(err: unknown): SaveErrorShape | null {
   };
 }
 
+/** The request never got an answer (the connection dropped). The server may
+ *  still have received it. */
+export function isNetworkError(err: unknown): boolean {
+  return classifySaveError(err)?.category === "network";
+}
+
+// A dropped request's error says nothing about what was being saved, so the
+// save that knows says it here, before the error reaches noteSaveError.
+const saveTargets = new WeakMap<object, string>();
+
+/** Name the table a failed save was writing to. Only network errors use it: a
+ *  database error names its own table. */
+export function nameSaveTarget(err: unknown, table: string): void {
+  if (err && typeof err === "object") saveTargets.set(err, table);
+}
+
 /** One error type, for counting and for "at most one urgent email per type
  *  per day": category, SQLSTATE, table and operation. Route and platform are
  *  reported but don't split a type. */
@@ -158,7 +175,9 @@ export function noteSaveError(err: unknown): void {
     if (seen.has(err)) return;
     seen.add(err);
     const shape = classifySaveError(err);
-    if (shape) recorder(shape);
+    if (!shape) return;
+    const table = saveTargets.get(err);
+    recorder(shape.category === "network" && table ? { ...shape, target: table, operation: shape.operation ?? "write" } : shape);
   } catch {
     /* recording must never break the screen that failed */
   }
