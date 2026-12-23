@@ -20,11 +20,18 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 16:28 EST · Emails before a charge, merged and recorded (supervised session, not an hourly run)
+- **Built (at Brittany's request):** docs only. Recorded her approval of #667 and marked it done. "Before billing opens" now lists three things as required: plan switching in Stripe's Customer Portal, `payment_method.attached` on the billing webhook, and one real run of the daily job in a test setup to see both emails arrive.
+- **Checked in production after the merge:** `billing_charge_notices` exists and is empty, only admins can read it, and ordinary users can't run its two functions.
+- **PR:** [#668](https://github.com/the-kya-project/perch-perfect-plan/pull/668)
+- **Outcome:** Merged on Brittany's word (Dec 23, 2026), once the required checks passed
+- **Problems:** preview links refuse to send email, so the real run needs a test setup that can.
+
 ### 2026-12-23 16:10 EST · Emails before a yearly renewal and before a trial with a card ends (supervised session, not an hourly run)
 - **Built (at Brittany's request):** two emails to members who pay on the website, sent by the existing daily job. A yearly membership (Flock or Kya's Crew) gets one 30 days before it renews; a free trial with a card saved gets one 7 days before it ends, founding members included. Each says the exact amount, taken from Stripe. Each goes once, and a failed one is tried again the next day. One that would be too late, or can't reach the member, alerts Brittany instead. Switched off with billing. One new table and two new database functions; nothing existing changed.
 - **Tested:** with stand-ins, and in real Stripe test mode with sending off: 15 members on test clocks, and Stripe took exactly what each email said.
 - **PR:** [#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667)
-- **Outcome:** Held: Brittany's OK on the wording and the merge
+- **Outcome:** Merged on Brittany's approval (Dec 23, 2026), once every required check passed. She approved all the wording as written, and the new table and its two functions in production.
 - **Problems:** none
 
 ### 2026-12-23 15:41 EST · Browser checks keep their Ubuntu packages between runs (supervised session, not an hourly run)

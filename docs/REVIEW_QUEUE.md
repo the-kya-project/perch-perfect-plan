@@ -362,7 +362,7 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
-### [#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667) · Emails before a yearly renewal and before a trial with a card ends
+### [#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667) · Emails before a yearly renewal and before a trial with a card ends · **merged on Brittany's approval (Dec 23, 2026)**
 - **A card added with 3 to 7 days left** still gets the email, on the next daily run. With fewer than 3 days left there's no email and you get an alert, as you asked for late ones. That can be someone who has only just added their card.
 - **An address we can't reach** (no address, or one our email service won't deliver to after a bounce, complaint or unsubscribe): you get an alert at once, rather than a try every day until it's too late.
 - **Nothing to charge:** no email when a yearly renewal costs $0, or when a trial leads to a membership that's free for good. A trial whose first payment is $0 but that charges later still gets one.
@@ -448,8 +448,9 @@ Format:
 
 ## Held for Brittany
 
-### [#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667) · Emails before a yearly renewal and before a trial with a card ends
-- **Needs:** your OK to merge (it adds a table and two functions to production), and your read of the wording below. English only; the Dutch and a lawyer's check are on "Before billing opens".
+### [#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667) · Emails before a yearly renewal and before a trial with a card ends · **merged on Brittany's approval (Dec 23, 2026)**
+- **Approved by Brittany (Dec 23, 2026):** the merge, all the wording below as written (the discount versions, the small print, the preview lines and the alert to her), and the `billing_charge_notices` table and its two functions in production.
+- **Still needs, before billing opens** (`docs/BACKLOG.md`): plan switching in Stripe's Customer Portal, `payment_method.attached` on the billing webhook, one real run of the daily job in a test setup, the Dutch, and a lawyer's check.
 - **Your wording, as you wrote it:** both subjects, all the paragraphs and the button. The amount, date and plan are filled in.
 - **New wording: when later payments cost more than the first** (trial email). It replaces "We'll charge {amount} to the card you have on file, then the same amount every month until you cancel."
   - A discount on the first payment only: "We'll charge $250.00 to the card you have on file. That first payment is lower because of your discount. After that, we'll charge $300.00 every year until you cancel."
