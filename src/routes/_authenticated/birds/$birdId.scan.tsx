@@ -8,8 +8,8 @@ import { useCapability, useMyPermissions } from "@/lib/useCapability";
 import { useActiveSitIdForBird } from "@/components/CaregiverHome";
 import { toast } from "sonner";
 import { buildDailyLogRow, type ScanAnswers } from "@/lib/dailyLog";
-import { FULL_CHECK_PHOTO_NOTE, insertWithKind } from "@/lib/checkKind";
-import { saveWeight, invalidateAfterCheck } from "@/lib/dailyCheck";
+import { FULL_CHECK_PHOTO_NOTE } from "@/lib/checkKind";
+import { newCheckDraft, saveCheckRow, saveWeight, invalidateAfterCheck } from "@/lib/dailyCheck";
 import { mergeEmergency, pickVet } from "@/lib/emergency";
 import { useBirdOwnerEmergency } from "@/lib/useOwnerEmergency";
 import { FullHealthCheck, type FullCheckSubmit } from "@/components/FullHealthCheck";
@@ -18,6 +18,7 @@ import { TaskHeader, useGoBack } from "@/components/headers";
 import { track } from "@/lib/analytics";
 import { uploadScanPhotoOrInline } from "@/lib/scanPhoto";
 import { friendlyError } from "@/lib/errorMessage";
+import { noteSaveError } from "@/lib/saveErrors";
 import { localDateISO } from "@/lib/localDay";
 import i18next from "i18next";
 import { useTranslation } from "react-i18next";
@@ -57,6 +58,8 @@ function OwnerScan() {
   const activeSitId = useActiveSitIdForBird(birdId);
   const [result, setResult] = useState<Result | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Names this check's rows, so Save again after a dropped connection can't double them.
+  const [draft] = useState(newCheckDraft);
 
   const { data: bird } = useQuery({
     queryKey: ["full-check-bird", birdId],
@@ -87,16 +90,11 @@ function OwnerScan() {
         kind: "full", birdId, sitId: activeSitId, source: scanSource, runBy, logDate: localDateISO(),
         notes: p.notes ?? null, itemNotes: p.itemNotes ?? null,
       });
-      const a = p.answers;
-      const { data: row, error } = await insertWithKind(logRow, (r) => supabase
-        .from("daily_logs")
-        .insert(r as any)
-        .select()
-        .single());
-      if (error) throw error;
+      const row = await saveCheckRow(logRow, p.answers.vomiting, draft.log);
+      if (row.error) throw row.error;
 
-      // vomiting_status / photo / weight — best-effort, never block the scan.
-      if (a.vomiting) await supabase.from("daily_logs").update({ vomiting_status: a.vomiting } as any).eq("id", row.id);
+      // vomiting_status (in saveCheckRow) / photo / weight: best-effort, never
+      // block the scan.
       let photoFallback = false;
       if (p.photoDataUrl) {
         // New scans upload the image to the scan-photos bucket and store the
@@ -109,8 +107,11 @@ function OwnerScan() {
       if (typeof p.weightGrams === "number") {
         // Same weight_entries row as before (bird, grams, source, logged_by,
         // sit_id) plus meal_relation when chosen, via the daily check's helper.
-        const err = await saveWeight({ birdId, grams: p.weightGrams, meal: p.meal, source: scanSource, sitId: activeSitId, loggedBy: runBy });
-        if (err) toast.error(t("fullCheck.weightFailed", "The check saved, but the weight didn't. Add it from the weight page."));
+        const err = await saveWeight({ birdId, grams: p.weightGrams, meal: p.meal, source: scanSource, sitId: activeSitId, loggedBy: runBy, draft: draft.weight });
+        if (err) {
+          noteSaveError(err);
+          toast.error(t("fullCheck.weightFailed", "The check saved, but the weight didn't. Add it from the weight page."));
+        }
       }
 
       track("health_scan_run", { severity: triage.status, had_photo: !!p.photoDataUrl, source: scanSource, photo_fallback: photoFallback });

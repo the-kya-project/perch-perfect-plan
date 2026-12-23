@@ -96,6 +96,7 @@ jobs:
           npm run test:preview-services
           npm run test:release-check
           npm run test:save-errors
+          npm run test:save-retry
           npm run test:seasonal-calendar
           npm run test:setup-progress
           npm run test:signup-existing

@@ -158,6 +158,7 @@ export function describeGroup(g: Pick<SaveErrorGroup, "category" | "target" | "o
   const what = CATEGORY_TEXT[g.category] ?? "A save failed";
   // Brevo list adds name the setting involved: the list's env var, or the API key.
   if (g.operation === "brevo_list") return `${what} (${OPERATION_TEXT.brevo_list})${g.target ? `: ${g.target.toUpperCase()}` : ""}`;
+  if (g.target && g.operation === "storage") return `${what}, ${OPERATION_TEXT.storage} for ${g.target}`;
   if (g.target) return `${what}, ${OPERATION_TEXT[g.operation ?? ""] ?? "on"} ${g.target}`;
   if (g.operation === "storage") return `${what}, ${OPERATION_TEXT.storage}`;
   return what;
