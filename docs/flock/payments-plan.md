@@ -190,7 +190,7 @@ Why this split:
 | Turn it back on | `subscription.updated` | `UNCANCELLATION` | `will_renew = true` |
 | Ends | `customer.subscription.deleted` | `EXPIRATION` | `canceled`; **founding: `forfeited_at`** |
 | Failed payment | `invoice.payment_failed` (Smart Retries) | `BILLING_ISSUE` (16-day grace) | `past_due`, access through the grace period |
-| Refund | `charge.refunded` | `CANCELLATION` (`CUSTOMER_SUPPORT`) | a full refund ends access now; a partial one keeps it |
+| Refund | `charge.refunded` (`src/lib/billingRefunds.ts`) | `CANCELLATION` (`CUSTOMER_SUPPORT`) | a full refund of the latest payment cancels and ends access now; a partial one, or one of an older payment, keeps it (Stripe: Brittany is emailed; steps in `refunds.md`) |
 | Restore (iOS) | n/a | `restorePurchases()`, then `syncMyPurchases` | row reappears; transfer setting "keep with original" |
 | Free season ends, no card | n/a | n/a | the free-season row simply ends; a founder's claim gets `released_at` (end-of-season job) |
 | New device | access follows the Supabase account | | |

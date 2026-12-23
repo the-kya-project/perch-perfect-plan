@@ -15,6 +15,9 @@
  *   paused / resumed      customer.subscription.paused / .resumed
  *   canceled              customer.subscription.deleted
  *   payment failed        invoice.payment_failed (founding: Brittany is emailed)
+ *   refunded              charge.refunded: a full refund of the latest paid
+ *                         period cancels now; any other refund leaves the
+ *                         membership and emails Brittany (billingRefunds.ts)
  * A card added to a paused subscription resumes it at once and charges today.
  *
  * Never trusts event order (payments-plan section c): whatever the event, it
@@ -23,6 +26,7 @@
  * and the error goes up, so the route returns 500 and Stripe retries.
  */
 import { discountsToRemove, subscriptionRow, type BillingPrices, type SubscriptionLike, type SubscriptionRow } from "./billing";
+import { refundAction, type RefundAlert, type RefundedCharge } from "./billingRefunds";
 
 /** The parts of a Stripe event the handler reads. */
 export type BillingEventLike = {
@@ -52,11 +56,20 @@ export type BillingDeps = {
   resume(subscriptionId: string): Promise<SubscriptionLike>;
   /** Emails Brittany about a failed founding payment, once per invoice. */
   alertFoundingFailure(input: { invoiceId: string; userId: string; subscriptionId: string }): Promise<void>;
+  /** The refunded charge as Stripe has it now, and what it paid for. */
+  readRefundedCharge(chargeId: string): Promise<RefundedCharge>;
+  /** The invoice that paid for the subscription's latest paid period. */
+  latestPeriodInvoice(subscriptionId: string): Promise<string | null>;
+  /** Cancels now: no proration, no final invoice, no refund. Already canceled is fine. */
+  cancelNow(subscriptionId: string): Promise<void>;
+  /** Emails Brittany that a refund left the membership in place, once per refund. */
+  alertRefund(input: RefundAlert): Promise<void>;
 };
 
 export type BillingWebhookResult =
   | { handled: "recorded"; subscription: string; plan: string; status: string }
   | { handled: "card_added"; subscriptions: number }
+  | { handled: "refund"; outcome: "canceled" | "kept" | "already_ended"; subscription: string }
   | { handled: "duplicate" }
   | { handled: "ignored"; why: string };
 
@@ -165,7 +178,55 @@ async function handleCardAdded(event: BillingEventLike, card: CardAdded, deps: B
   return { handled: "card_added", subscriptions: n };
 }
 
+/** A refund, whoever made it (the Stripe Dashboard, usually). Everything is
+ *  decided from what Stripe says now, so late or repeated events are safe, and
+ *  a try that failed halfway picks up where it stopped. */
+async function handleRefund(event: BillingEventLike, deps: BillingDeps): Promise<BillingWebhookResult> {
+  const chargeId = event.data.object.id;
+  // Members are charged through their Stripe customer. A gift has none: its
+  // refunds belong to the gift webhook.
+  if (!chargeId || !idOf(event.data.object.customer)) return { handled: "ignored", why: "refund isn't for a member" };
+  if (!(await deps.claimEvent(event.id, event.type, chargeId))) return { handled: "duplicate" };
+  const ignore = async (why: string): Promise<BillingWebhookResult> => {
+    await deps.finishEvent(event.id, `ignored: ${why}`);
+    return { handled: "ignored", why };
+  };
+
+  const charge = await deps.readRefundedCharge(chargeId);
+  const { subscriptionId, invoiceId } = charge;
+  if (!subscriptionId || !invoiceId) return ignore("refund isn't for a subscription");
+
+  // The same checks as every other event: a Flock price, a known customer.
+  const sub = await deps.retrieveSubscription(subscriptionId);
+  const before = await recordFresh(sub, deps);
+  if (!("row" in before)) return ignore(before.why);
+
+  const latest = charge.fullyRefunded ? await deps.latestPeriodInvoice(subscriptionId) : null;
+  const action = refundAction(charge, sub.status, latest);
+
+  if (action.do === "cancel") {
+    await deps.cancelNow(subscriptionId);
+    const after = await recordFresh(await deps.retrieveSubscription(subscriptionId), deps);
+    if (!("row" in after) || after.row.status !== "canceled") throw new Error(`refund ${chargeId}: ${subscriptionId} isn't canceled yet`);
+    await deps.finishEvent(event.id, `refunded in full: ${after.row.plan} canceled`);
+    return { handled: "refund", outcome: "canceled", subscription: subscriptionId };
+  }
+  if (action.do === "alert") {
+    for (const r of charge.refunds) {
+      await deps.alertRefund({
+        refundId: r.id, refundCents: r.amountCents, chargeId, chargeCents: charge.amountCents, chargeRefundedCents: charge.amountRefundedCents,
+        currency: charge.currency, invoiceId, subscriptionId, subscriptionStatus: sub.status, userId: before.userId, why: action.why,
+      });
+    }
+    await deps.finishEvent(event.id, `refund (${action.why}): ${before.row.plan} kept`);
+    return { handled: "refund", outcome: "kept", subscription: subscriptionId };
+  }
+  await deps.finishEvent(event.id, "refund: the membership had already ended");
+  return { handled: "refund", outcome: "already_ended", subscription: subscriptionId };
+}
+
 export async function handleBillingEvent(event: BillingEventLike, deps: BillingDeps): Promise<BillingWebhookResult> {
+  if (event.type === "charge.refunded") return handleRefund(event, deps);
   const card = cardAdded(event);
   if (card) return handleCardAdded(event, card, deps);
 

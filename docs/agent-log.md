@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 14:15 EST · Refunding a membership also cancels it (supervised session, not an hourly run)
+- **Built (at Brittany's request):** when Brittany fully refunds a member's latest website payment in Stripe, the membership is canceled right away. Part refunds and refunds of older payments keep the membership and email her once each. Gift refunds are unchanged. Added a plain-language guide to refunds in Stripe. Tested against real Stripe test mode.
+- **PR:** [#664](https://github.com/the-kya-project/perch-perfect-plan/pull/664)
+- **Outcome:** Held: Brittany's OK to merge
+- **Problems:** none
+
 ### 2026-12-23 13:09 EST · Deleting an account cancels its Stripe membership (supervised session, not an hourly run)
 - **Built (at Brittany's request):** when someone deletes their account, every membership they bought on the website is canceled in Stripe right away, before anything is deleted. A payment page left open in another tab is closed too (added on Brittany's word), so nobody can pay for an account that's gone; gift checkouts are left alone. If Stripe can't confirm it, nothing is deleted and they're asked to try again or email Brittany. Members billed by Apple or Google see a note on the delete screen saying to cancel there. Free accounts never touch Stripe, and their delete screen is pixel-identical to before. Checked with stand-ins and in real Stripe test mode (trialing, active, paused, unfinished, several at once). Stripe events that arrive after the account is gone already finished cleanly; a test now pins that. No database change.
 - **PR:** [#663](https://github.com/the-kya-project/perch-perfect-plan/pull/663)

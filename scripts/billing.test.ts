@@ -38,7 +38,9 @@ import { runTrialReminders, type EndingTrial } from "@/lib/billingReminders";
 import { resumeAndCharge } from "@/lib/billingStripeOps";
 import { runMembershipTrial, type StartTrialDeps } from "@/lib/billingStart";
 import { finishJoin } from "@/lib/flockJoin";
-import { buildFoundingFailureEmail, buildTrialReminderEmail, foundingAlertTo, trialReminderCopy } from "@/lib/billingEmails";
+import type { RefundAlert, RefundedCharge } from "@/lib/billingRefunds";
+import { paidForPeriod } from "@/lib/billingRefunds";
+import { buildFoundingFailureEmail, buildRefundKeptEmail, buildTrialReminderEmail, foundingAlertTo, trialReminderCopy } from "@/lib/billingEmails";
 
 let passed = 0;
 async function check(name: string, fn: () => void | Promise<void>) {
@@ -272,6 +274,10 @@ function fakeDeps(subs: Record<string, SubscriptionLike>, customers: Record<stri
     setCard: async (_c, id, pm) => { cards.push({ id, pm }); subs[id] = { ...subs[id], default_payment_method: pm }; },
     resume: async (id) => { resumed.push(id); subs[id] = { ...subs[id], status: "active", trial_end: null }; return subs[id]; },
     alertFoundingFailure: async (input) => { alerts.push(input); },
+    readRefundedCharge: async (id) => { throw new Error(`no such charge ${id}`); },
+    latestPeriodInvoice: async () => null,
+    cancelNow: async (id) => { throw new Error(`unexpected cancel ${id}`); },
+    alertRefund: async () => { throw new Error("unexpected refund alert"); },
   };
   return { deps, rows, events, cleared, cards, resumed, alerts, get retrieved() { return retrieved; } };
 }
@@ -369,7 +375,7 @@ await check("a non-Flock price is ignored, and finished", async () => {
 });
 await check("unrelated events are acknowledged without a read or a claim", async () => {
   const f = fakeDeps({});
-  const r = await handleBillingEvent(ev("evt_x", "charge.refunded", { id: "ch_1" }), f.deps);
+  const r = await handleBillingEvent(ev("evt_x", "charge.succeeded", { id: "ch_1" }), f.deps);
   assert.equal(r.handled, "ignored");
   assert.equal(f.retrieved, 0);
   assert.equal(f.events.size, 0);
@@ -904,6 +910,172 @@ await check("the server function and the join screen use these, not their own co
   assert.doesNotMatch(fns, /trialSubscriptionParams\(/, "the trial's settings are built only in runMembershipTrial");
   const join = readFileSync("src/routes/_authenticated/flock.join.tsx", "utf8");
   assert.match(join, /await finishJoin\(result,/);
+});
+
+// ── Refunds (Dec 23, 2026) ─────────────────────────────────────────────────
+/** One paid membership with a March payment (in_mar, ch_mar) and an older February one. */
+function refundDeps(over: Partial<SubscriptionLike> & { price?: string } = {}, customers?: Record<string, string>) {
+  const subs = { sub_1: sub({ status: "active", trial_end: null, ...over }) };
+  const f = fakeDeps(subs, customers);
+  const charge = (id: string, invoiceId: string): RefundedCharge => ({
+    chargeId: id, fullyRefunded: false, amountCents: 3000, amountRefundedCents: 0, currency: "usd", refunds: [], invoiceId, subscriptionId: "sub_1",
+  });
+  const charges: Record<string, RefundedCharge> = { ch_mar: charge("ch_mar", "in_mar"), ch_feb: charge("ch_feb", "in_feb") };
+  const canceled: string[] = [];
+  const emails: RefundAlert[] = [];
+  f.deps.readRefundedCharge = async (id) => charges[id];
+  f.deps.latestPeriodInvoice = async () => "in_mar";
+  f.deps.cancelNow = async (id) => {
+    canceled.push(id);
+    subs.sub_1 = { ...subs.sub_1, status: "canceled", ended_at: Math.floor(Date.now() / 1000) - 1 };
+  };
+  f.deps.alertRefund = async (a) => { if (!emails.some((e) => e.refundId === a.refundId)) emails.push(a); };
+  const refund = (id: string, cents: number) => {
+    const c = charges[id];
+    c.amountRefundedCents += cents;
+    c.refunds.push({ id: `re_${id}_${c.refunds.length + 1}`, amountCents: cents });
+    c.fullyRefunded = c.amountRefundedCents >= c.amountCents;
+  };
+  const send = (evt: string, id = "ch_mar") => handleBillingEvent(ev(evt, "charge.refunded", { id, customer: "cus_1" }), f.deps);
+  return { f, subs, charges, canceled, emails, refund, send };
+}
+
+await check("a full refund cancels now: access ends today, not at the end of the paid period", async () => {
+  const t = refundDeps();
+  t.refund("ch_mar", 3000);
+  assert.deepEqual(await t.send("evt_r1"), { handled: "refund", outcome: "canceled", subscription: "sub_1" });
+  assert.deepEqual(t.canceled, ["sub_1"]);
+  const row = t.f.rows[0].row;
+  assert.equal(row.status, "canceled");
+  assert.equal(row.willRenew, false);
+  assert.ok(new Date(row.currentPeriodEnd!).getTime() <= Date.now(), "the row's end is when it was canceled");
+  assert.equal(grantsAccess(row.status, row.currentPeriodEnd, new Date()), false);
+  assert.equal(t.emails.length, 0);
+});
+await check("one partial refund: membership kept, one email per refund", async () => {
+  const t = refundDeps();
+  t.refund("ch_mar", 1000);
+  assert.deepEqual(await t.send("evt_p1"), { handled: "refund", outcome: "kept", subscription: "sub_1" });
+  assert.deepEqual(t.canceled, []);
+  assert.equal(t.f.rows[0].row.status, "active");
+  assert.deepEqual(t.emails.map((e) => [e.refundId, e.why, e.refundCents]), [["re_ch_mar_1", "partial", 1000]]);
+  t.refund("ch_mar", 500);
+  await t.send("evt_p2");
+  assert.deepEqual(t.emails.map((e) => e.refundId), ["re_ch_mar_1", "re_ch_mar_2"], "the first refund isn't emailed again");
+});
+await check("partial refunds that add up to the full amount cancel", async () => {
+  const t = refundDeps();
+  t.refund("ch_mar", 1000);
+  await t.send("evt_s1");
+  t.refund("ch_mar", 2000);
+  assert.equal((await t.send("evt_s2") as { outcome?: string }).outcome, "canceled");
+  assert.deepEqual(t.canceled, ["sub_1"]);
+  assert.equal(t.emails.length, 1, "only the first, partial one");
+  // The first event arriving late finds it canceled: no second email or cancel.
+  assert.equal((await t.send("evt_s0") as { outcome?: string }).outcome, "already_ended");
+  assert.equal(t.emails.length, 1);
+});
+await check("a full refund of an older payment: membership kept, emailed", async () => {
+  const t = refundDeps();
+  t.refund("ch_feb", 3000);
+  assert.equal((await t.send("evt_o", "ch_feb") as { outcome?: string }).outcome, "kept");
+  assert.deepEqual(t.canceled, []);
+  assert.deepEqual(t.emails.map((e) => e.why), ["older_payment"]);
+});
+await check("a founding membership and Kya's Crew are canceled the same way; founding is recorded canceled, which forfeits the price", async () => {
+  const t = refundDeps({ price: "price_founding" });
+  t.refund("ch_mar", 3000);
+  await t.send("evt_f1");
+  assert.equal(t.f.rows[0].row.plan, "founding");
+  assert.equal(t.f.rows[0].row.status, "canceled");
+  assert.match(readFileSync("supabase/migrations/20261130150000_billing_trial_first.sql", "utf8"),
+    /if p_plan = 'founding' and p_status = 'canceled' then\s+update public\.founding_claims set forfeited_at = coalesce\(forfeited_at, now\(\)\)/);
+  const c = refundDeps({ price: "price_crew" });
+  c.f.deps.prices = { ...PRICES, crew_monthly: "price_crew" };
+  c.refund("ch_mar", 3000);
+  assert.equal((await c.send("evt_c1") as { outcome?: string }).outcome, "canceled");
+});
+await check("gift refunds, other invoices, other prices and unknown customers change nothing", async () => {
+  const t = refundDeps();
+  assert.equal((await handleBillingEvent(ev("evt_g", "charge.refunded", { id: "ch_gift", customer: null }), t.f.deps)).handled, "ignored");
+  assert.equal(t.f.events.size, 0, "a gift isn't even claimed here");
+  t.charges.ch_x = { ...t.charges.ch_mar, chargeId: "ch_x", fullyRefunded: true, invoiceId: null, subscriptionId: null };
+  assert.equal((await t.send("evt_x1", "ch_x")).handled, "ignored");
+  const other = refundDeps({ price: "price_not_ours" });
+  other.refund("ch_mar", 3000);
+  assert.equal((await other.send("evt_x2")).handled, "ignored");
+  const unknown = refundDeps({}, {});
+  unknown.refund("ch_mar", 3000);
+  assert.deepEqual(await unknown.send("evt_x3"), { handled: "ignored", why: "unknown customer" });
+  assert.equal(unknown.f.events.get("evt_x3")?.done, true);
+  for (const x of [t, other, unknown]) { assert.deepEqual(x.canceled, []); assert.equal(x.emails.length, 0); assert.equal(x.f.rows.length, 0); }
+});
+await check("the same refund event twice does nothing the second time", async () => {
+  const t = refundDeps();
+  t.refund("ch_mar", 3000);
+  await t.send("evt_twice");
+  assert.deepEqual(await t.send("evt_twice"), { handled: "duplicate" });
+  assert.deepEqual(t.canceled, ["sub_1"]);
+});
+await check("an already canceled subscription counts as done", async () => {
+  const t = refundDeps({ status: "canceled", ended_at: unix("2027-02-20T00:00:00Z") });
+  t.refund("ch_mar", 3000);
+  assert.equal((await t.send("evt_done") as { outcome?: string }).outcome, "already_ended");
+  assert.deepEqual(t.canceled, []);
+  assert.equal(t.f.rows[0].row.status, "canceled");
+  // Canceled between the read and the cancel: Stripe says "no such subscription".
+  const { refundOps } = await import("@/lib/billingStripeOps");
+  const stripe = (code: string) => ({ subscriptions: { cancel: async () => { throw Object.assign(new Error(code), { code }); } } }) as unknown as Stripe;
+  await refundOps(stripe("resource_missing")).cancelNow("sub_1");
+  await assert.rejects(refundOps(stripe("api_error")).cancelNow("sub_1"));
+});
+await check("Stripe, the database or the email failing partway: unfinished, and the retry completes it once", async () => {
+  type T = ReturnType<typeof refundDeps>;
+  const breaks: [string, number, (t: T) => () => void][] = [
+    ["reading the charge", 3000, (t) => { const o = t.f.deps.readRefundedCharge; t.f.deps.readRefundedCharge = async () => { throw new Error("stripe down"); }; return () => { t.f.deps.readRefundedCharge = o; }; }],
+    ["listing invoices", 3000, (t) => { const o = t.f.deps.latestPeriodInvoice; t.f.deps.latestPeriodInvoice = async () => { throw new Error("stripe down"); }; return () => { t.f.deps.latestPeriodInvoice = o; }; }],
+    ["canceling", 3000, (t) => { const o = t.f.deps.cancelNow; t.f.deps.cancelNow = async () => { throw new Error("stripe down"); }; return () => { t.f.deps.cancelNow = o; }; }],
+    ["saving after the cancel", 3000, (t) => { const o = t.f.deps.record; t.f.deps.record = async (u, r) => { if (r.status === "canceled") throw new Error("db down"); return o(u, r); }; return () => { t.f.deps.record = o; }; }],
+    ["the email", 1000, (t) => { const o = t.f.deps.alertRefund; t.f.deps.alertRefund = async () => { throw new Error("brevo down"); }; return () => { t.f.deps.alertRefund = o; }; }],
+  ];
+  for (const [what, cents, breakIt] of breaks) {
+    const t = refundDeps();
+    t.refund("ch_mar", cents);
+    const fix = breakIt(t);
+    await assert.rejects(t.send("evt_retry"), undefined, what);
+    assert.equal(t.f.events.get("evt_retry")?.done, false, `${what}: left unfinished, so Stripe retries`);
+    fix();
+    assert.equal((await t.send("evt_retry")).handled, "refund", what);
+    assert.equal(t.f.rows[0].row.status, cents === 3000 ? "canceled" : "active", what);
+    assert.equal(t.canceled.length, cents === 3000 ? 1 : 0, what);
+    assert.equal(t.emails.length, cents === 3000 ? 0 : 1, what);
+  }
+});
+await check("a cancel Stripe doesn't confirm is never reported as done", async () => {
+  const t = refundDeps();
+  t.refund("ch_mar", 3000);
+  t.f.deps.cancelNow = async () => {};
+  await assert.rejects(t.send("evt_nc"));
+  assert.equal(t.f.events.get("evt_nc")?.done, false);
+});
+await check("the latest paid period: not a $0 trial invoice, a plan-change difference or another subscription's", () => {
+  const line = (proration: boolean, subscription = "sub_1") => ({ parent: { subscription_item_details: { proration, subscription } } });
+  assert.equal(paidForPeriod({ amount_paid: 3000, lines: { data: [line(false)] } }, "sub_1"), true);
+  assert.equal(paidForPeriod({ amount_paid: 27000, lines: { data: [line(true), line(false)] } }, "sub_1"), true, "monthly to yearly");
+  assert.equal(paidForPeriod({ amount_paid: 0, lines: { data: [line(false)] } }, "sub_1"), false);
+  assert.equal(paidForPeriod({ amount_paid: 700, lines: { data: [line(true)] } }, "sub_1"), false);
+  assert.equal(paidForPeriod({ amount_paid: 3000, lines: { data: [line(false, "sub_2")] } }, "sub_1"), false);
+});
+await check("the refund email: what was refunded, still active, Stripe ids and no name or email", () => {
+  const base = { refundId: "re_1", refundCents: 1000, chargeId: "ch_1", chargeCents: 3000, chargeRefundedCents: 1500, currency: "usd", invoiceId: "in_1", subscriptionId: "sub_1", subscriptionStatus: "active" };
+  const partial = buildRefundKeptEmail({ ...base, why: "partial" });
+  assert.equal(partial.subject, "A refund went through, and the membership is still active");
+  assert.match(partial.text, /\$10\.00 was refunded on a \$30\.00 membership payment \(\$15\.00 refunded so far\)/);
+  for (const id of ["re_1", "ch_1", "in_1", "sub_1"]) assert.ok(partial.text.includes(id), id);
+  assert.doesNotMatch(partial.text, /@/);
+  assert.match(buildRefundKeptEmail({ ...base, why: "older_payment", test: true }).text, /wasn't the payment for the latest paid period/);
+  const server = readFileSync("src/lib/billingWebhook.server.ts", "utf8");
+  assert.doesNotMatch(server.slice(server.indexOf("alertRefund:")), /getUserById/, "the member's email is never looked up");
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

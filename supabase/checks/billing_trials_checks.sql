@@ -111,6 +111,17 @@ begin
   ok := ok and not public.billing_founding_price_open(fdr);
   if ok then passed := passed + 1; else failed := array_append(failed, 'founding: paused keeps the price, canceled forfeits'); end if;
 
+  -- 7b) A refund cancels partway through a paid month (webhook, charge.refunded):
+  --     access ends that moment, and the member's birds are untouched.
+  insert into public.birds (owner_id, name) values (m2, 'Kiwi');
+  perform public.billing_record_stripe_subscription(m2, 'cus_m2_' || tag, 'sub_r_' || tag, 'monthly', 'active', null,
+    now() + interval '20 days', false, true, true, null);
+  ok := private.is_flock_member(m2);
+  perform public.billing_record_stripe_subscription(m2, 'cus_m2_' || tag, 'sub_r_' || tag, 'monthly', 'canceled', null,
+    now(), false, false, true, null);
+  ok := ok and not private.is_flock_member(m2) and (select count(*) from public.birds where owner_id = m2) = 1;
+  if ok then passed := passed + 1; else failed := array_append(failed, 'refund: access ends at once, birds stay'); end if;
+
   -- 8) A forfeited founding price can't start again, and claims stop at 50.
   begin
     perform public.billing_record_stripe_subscription(fdr, 'cus_f_' || tag, 'sub_f2_' || tag, 'founding', 'trialing', null,
@@ -150,6 +161,7 @@ begin
   if n = 1 then passed := passed + 1; else failed := array_append(failed, 'trials ending, no card'); end if;
   insert into public.billing_trial_reminders (user_id, subscription_id, kind, trial_end) values (m2, 'sub_m2_' || tag, '30_day', now() + interval '25 days');
   insert into public.billing_founding_alerts (invoice_id, user_id, subscription_id) values ('in_' || tag, fdr, 'sub_f_' || tag);
+  insert into public.billing_refund_alerts (refund_id, user_id, subscription_id, charge_id) values ('re_' || tag, m1, 'sub_m1_' || tag, 'ch_' || tag);
 
   -- 12) Billing data: the member reads their own, admins read all, nobody writes.
   perform set_config('request.jwt.claims', json_build_object('sub', m1, 'role', 'authenticated')::text, true);
@@ -158,8 +170,11 @@ begin
     and (select count(*) from public.billing_customers where user_id <> m1) = 0
     and (select count(*) from public.billing_trial_reminders) = 0
     and (select count(*) from public.billing_founding_alerts) = 0
+    and (select count(*) from public.billing_refund_alerts) = 0
     and (select count(*) from public.billing_events) = 0;
   st := null; begin insert into public.billing_trial_reminders (user_id, subscription_id, kind, trial_end) values (m1, 'x', '7_day', now()); exception when others then st := sqlstate; end;
+  ok := ok and st = '42501';
+  st := null; begin insert into public.billing_refund_alerts (refund_id) values ('x'); exception when others then st := sqlstate; end;
   ok := ok and st = '42501';
   st := null; begin perform * from public.billing_trials_ending(31); exception when others then st := sqlstate; end;
   ok := ok and st = '42501';
@@ -174,6 +189,7 @@ begin
   set local role authenticated;
   ok := ok and (select count(*) from public.billing_customers where user_id in (m1, m2, fdr)) = 3
     and (select count(*) from public.billing_founding_alerts where invoice_id = 'in_' || tag) = 1
+    and (select count(*) from public.billing_refund_alerts where refund_id = 're_' || tag) = 1
     and (select count(*) from public.billing_trial_settings) = 1;
   reset role;
   set local role anon;
