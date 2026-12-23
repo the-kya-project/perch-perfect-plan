@@ -17,10 +17,12 @@ import { CheckChip } from "@/components/setup/controls";
 import { useBirdRole } from "@/lib/useBirdRole";
 import { useActiveSitIdForBird } from "@/components/CaregiverHome";
 import { answersWithChanges, allNormalAnswers, weightToSave, bigWeightChange, MIN_WEIGHT_G, MAX_WEIGHT_G } from "@/lib/dailyLog";
-import { saveDailyCheck, saveWeight, invalidateAfterCheck, type BirdToday, type Meal, type SaveResult } from "@/lib/dailyCheck";
+import { newCheckDraft, saveDailyCheck, saveWeight, invalidateAfterCheck, type BirdToday, type Meal, type SaveResult } from "@/lib/dailyCheck";
 import { SCAN_FIELDS, type ScanFieldKey } from "@/lib/triage";
 import { track } from "@/lib/analytics";
 import { friendlyError } from "@/lib/errorMessage";
+import { noteSaveError } from "@/lib/saveErrors";
+import { newRowDraft } from "@/lib/saveNewRow";
 import { triageMessageLabel } from "@/lib/triageLabels";
 import { dailyCheckItemLabel } from "@/lib/dailyCheckLabels";
 
@@ -150,6 +152,8 @@ export function DailyCheckCard({
   const [now, setNow] = useState(() => new Date());
   const [result, setResult] = useState<(SaveResult & { at: string }) | null>(null);
   const [adding, setAdding] = useState(false);
+  // Names this check's rows, so Save again after a dropped connection can't double them.
+  const [draft] = useState(newCheckDraft);
 
   useEffect(() => { track("daily_check_viewed", { surface }); }, [surface]);
   // "When" is filled in automatically and kept current while the box is open.
@@ -177,7 +181,7 @@ export function DailyCheckCard({
     try {
       // A retry after a failed weight only re-sends the weight.
       if (weightFailed && g != null) {
-        const err = await saveWeight({ birdId, grams: g, meal, source, sitId });
+        const err = await saveWeight({ birdId, grams: g, meal, source, sitId, draft: draft.weight });
         if (err) throw err;
         setWeightFailed(false);
         setGrams("");
@@ -185,12 +189,13 @@ export function DailyCheckCard({
         return;
       }
       const answers = different ? answersWithChanges(changes) : allNormalAnswers();
-      const r = await saveDailyCheck({ birdId, answers, notes: different && note.trim() ? note.trim() : null, grams: g, meal, source, sitId });
+      const r = await saveDailyCheck({ birdId, answers, notes: different && note.trim() ? note.trim() : null, grams: g, meal, source, sitId, draft });
       track("daily_check_saved", {
         surface, result: different && Object.keys(changes).length ? "different" : "normal",
         had_weight: r.weightSaved, meal_relation: g != null ? meal : null, triage: r.triage.status, local_hour: new Date().getHours(),
       });
       if (g != null && !r.weightSaved) {
+        noteSaveError(r.weightError);
         setWeightFailed(true);
         toast.error(t("dailyCheck.weightFailed", "Weight didn't save. Try again."));
       } else {
@@ -472,6 +477,7 @@ function ExtraWeight({ birdId, name, lastGrams, surface, onDone, secondary = fal
   const [grams, setGrams] = useState("");
   const [meal, setMeal] = useState<Meal>(null);
   const [saving, setSaving] = useState(false);
+  const [draft] = useState(newRowDraft);
   const parsed = weightToSave(grams);
   const valid = typeof parsed === "number";
   const mealId = `dc-xmeal-${birdId}`;
@@ -479,7 +485,7 @@ function ExtraWeight({ birdId, name, lastGrams, surface, onDone, secondary = fal
   async function save() {
     if (!valid || saving) return;
     setSaving(true);
-    const err = await saveWeight({ birdId, grams: parsed as number, meal, source: role === "household" ? "household" : "owner", sitId });
+    const err = await saveWeight({ birdId, grams: parsed as number, meal, source: role === "household" ? "household" : "owner", sitId, draft });
     setSaving(false);
     if (err) { toast.error(friendlyError(err, t("birdWeight.saveFailed", "Couldn't save the weight."))); return; }
     track("extra_weight_added", { surface });

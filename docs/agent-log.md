@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 08:20 EST · Saves survive a brief connection drop (supervised session, not an hourly run)
+- **Built (at Brittany's request):** when the connection drops during a journal, health check or weight save, the app tries once more a second later and never makes a second copy. If it still fails, the owner sees "We couldn't reach Kya & Co. Check your connection and try again." and keeps what they typed. Weights that don't save with a health check are now recorded, and network errors name their table. On the flock check, a weight that didn't save no longer disappears.
+- **PR:** [#659](https://github.com/the-kya-project/perch-perfect-plan/pull/659)
+- **Outcome:** Held: Brittany's word to merge
+- **Problems:** none. No database change.
+
 ### 2026-12-12 14:35 EST · Sample members: the cleanup to run before opening (supervised session, not an hourly run)
 - **Built (at Brittany's request):** a two-step cleanup for the eight made-up Community members in production (Brittany confirmed they're samples), everything they made, and the "Test voting" vote: `docs/release/flock-sample-cleanup/1-preview.sql` only looks; `2-remove.sql` deletes, all or nothing. It's on the opening checklist, right before step 9. Not run on production.
 - **PR:** [#658](https://github.com/the-kya-project/perch-perfect-plan/pull/658)

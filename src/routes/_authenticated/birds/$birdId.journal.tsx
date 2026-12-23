@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getLocalUser } from "@/integrations/supabase/currentUser";
 import { toast } from "sonner";
@@ -23,6 +23,8 @@ import {
 import { JournalEntryView, JournalKindTag } from "@/components/JournalEntryView";
 import { useOpenSignedFile } from "@/lib/useOpenSignedFile";
 import { friendlyError } from "@/lib/errorMessage";
+import { nameSaveTarget } from "@/lib/saveErrors";
+import { newRowDraft, saveNewRow } from "@/lib/saveNewRow";
 import { formatLocalDate } from "@/lib/dates";
 import { localDateISO } from "@/lib/localDay";
 import i18next from "i18next";
@@ -484,6 +486,10 @@ function EntryForm({ birdId, entry, isOwner, onClose, onSaved, onDeleted, inline
   const [keepPhoto, setKeepPhoto] = useState(true); // existing photo retained?
   const [photoBusy, setPhotoBusy] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Names a new entry's row, so Save again after a dropped connection can't double it.
+  const [draft] = useState(newRowDraft);
+  // The picked photo once it's uploaded, so Save again doesn't upload it twice.
+  const uploadedPhoto = useRef<{ data: string; path: string } | null>(null);
 
   // Attachments are a DRAFT until Save, exactly like the photo and the
   // "Remove photo" toggle above: picks are held in memory as File objects and
@@ -551,7 +557,12 @@ function EntryForm({ birdId, entry, isOwner, onClose, onSaved, onDeleted, inline
     try {
       const { data: u } = await getLocalUser();
       let photo_path = keepPhoto ? existingPhoto : null;
-      if (photoData) photo_path = await uploadJournalPhoto(birdId, photoData);
+      if (photoData) {
+        if (uploadedPhoto.current?.data !== photoData) {
+          uploadedPhoto.current = { data: photoData, path: await uploadJournalPhoto(birdId, photoData) };
+        }
+        photo_path = uploadedPhoto.current.path;
+      }
 
       let entryId = entry?.id ?? null;
       if (entry) {
@@ -560,15 +571,18 @@ function EntryForm({ birdId, entry, isOwner, onClose, onSaved, onDeleted, inline
           .eq("id", entry.id);
         if (error) throw error;
       } else {
-        // .select() so the new id is available to hang attachments off; the
-        // inserted values are unchanged.
-        const { data: created, error } = await supabase.from("journal_entries").insert({
-          bird_id: birdId, kind, title: title.trim(), body: body.trim() || null,
-          occurred_on: date, photo_path, logged_by: u.user?.id ?? null,
-          ...(activeSitId ? { sit_id: activeSitId } : {}),
-        }).select("id").single();
-        if (error) throw error;
-        entryId = (created as { id: string }).id;
+        const saved = await saveNewRow({
+          table: "journal_entries", draft,
+          row: {
+            bird_id: birdId, kind, title: title.trim(), body: body.trim() || null,
+            occurred_on: date, photo_path, logged_by: u.user?.id ?? null,
+            ...(activeSitId ? { sit_id: activeSitId } : {}),
+          },
+          insert: (r) => supabase.from("journal_entries").insert(r as any),
+          update: (id, changes) => supabase.from("journal_entries").update(changes as any).eq("id", id).select("id").single(),
+        });
+        if (saved.error) throw saved.error;
+        entryId = saved.id;
       }
 
       // Apply attachment changes now that the entry definitely exists. These
@@ -603,6 +617,7 @@ function EntryForm({ birdId, entry, isOwner, onClose, onSaved, onDeleted, inline
       }
       onSaved();
     } catch (e: any) {
+      nameSaveTarget(e, "journal_entries"); // an edit, or a new entry's photo
       toast.error(friendlyError(e, t("birdJournal.saveFailed", "Couldn't save the entry.")));
     } finally {
       setSaving(false);

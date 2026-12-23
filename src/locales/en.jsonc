@@ -1498,6 +1498,7 @@
   "dashboard.yourFlock": "Your flock today",
   "dbError.alreadyExists": "That already exists.",
   "dbError.missingRequired": "Something required was missing.",
+  "dbError.network": "We couldn't reach Kya & Co. Check your connection and try again.",
   "dbError.noPermission": "You don't have permission to do that.",
   "dbError.notValid": "Some of those details aren't valid.",
   "dbError.somethingWentWrong": "Something went wrong. Please try again.",

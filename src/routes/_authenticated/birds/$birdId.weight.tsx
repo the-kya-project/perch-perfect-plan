@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { getLocalUser } from "@/integrations/supabase/currentUser";
 import { useBirdRole } from "@/lib/useBirdRole";
 import { useCapability, useMyPermissions } from "@/lib/useCapability";
 import { useConfirm } from "@/components/ConfirmSheet";
@@ -13,6 +12,9 @@ import { track } from "@/lib/analytics";
 import { MemberContextBanner } from "@/components/MemberContextBanner";
 import { BottomSheet } from "@/components/setup/BottomSheet";
 import { friendlyError } from "@/lib/errorMessage";
+import { saveWeight } from "@/lib/dailyCheck";
+import { nameSaveTarget } from "@/lib/saveErrors";
+import { newRowDraft } from "@/lib/saveNewRow";
 import { daysAgo } from "@/lib/scanConcern";
 import { useLoggedBy } from "@/lib/useLoggedBy";
 import { weightThen } from "@/lib/weightThen";
@@ -625,6 +627,8 @@ function LogPanel({ birdId, entry, lastGrams, onClose, onSaved, wide = false }: 
   const [when, setWhen] = useState<string>(initial.when);
   const [meal, setMeal] = useState<Meal>(initial.meal);
   const [saving, setSaving] = useState(false);
+  // Names a new weight's row, so Save again after a dropped connection can't double it.
+  const [newRow] = useState(newRowDraft);
   const unchanged = gramsIn === initial.grams && when === initial.when && meal === initial.meal;
   const draft = useFormDraft<WeightDraft>({
     kind: WEIGHT_DRAFT,
@@ -671,14 +675,7 @@ function LogPanel({ birdId, entry, lastGrams, onClose, onSaved, wide = false }: 
         toast.success(t("birdWeight.updated", "Weight updated."));
         track("weight_edited", { has_meal_relation: !!meal });
       } else {
-        const { data: u } = await getLocalUser();
-        // Only send meal_relation when chosen.
-        const payload: Record<string, unknown> = {
-          bird_id: birdId, grams: n, measured_at, source: role === "household" ? "household" : "owner", logged_by: u.user?.id ?? null,
-        };
-        if (meal) payload.meal_relation = meal;
-        if (activeSitId) payload.sit_id = activeSitId;
-        const { error } = await supabase.from("weight_entries").insert(payload as any);
+        const error = await saveWeight({ birdId, grams: n, meal, source: role === "household" ? "household" : "owner", sitId: activeSitId, measuredAt: measured_at, draft: newRow });
         if (error) throw error;
         toast.success(t("birdWeight.logged", "Weight logged."));
         track("weight_logged", { grams: n, has_meal_relation: !!meal, source: role === "household" ? "household" : "owner" });
@@ -686,6 +683,7 @@ function LogPanel({ birdId, entry, lastGrams, onClose, onSaved, wide = false }: 
       draft.clear();
       onSaved();
     } catch (e: any) {
+      nameSaveTarget(e, "weight_entries");
       toast.error(friendlyError(e, t("birdWeight.saveFailed", "Couldn't save the weight.")));
     } finally {
       setSaving(false);

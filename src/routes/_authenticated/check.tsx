@@ -347,8 +347,11 @@ function FlockCheck() {
     <div className={`setup-frame min-h-screen ${showFooter ? TASK_FOOTER_SPACE : "pb-[calc(env(safe-area-inset-bottom)+24px)]"}`} style={{ background: C.body, color: C.forest }}>
       {header}
       <main className="relative mx-auto -mt-[26px] flex max-w-md flex-col gap-2 rounded-t-[26px] px-4 pb-6 pt-5" style={{ background: C.body }}>
-        {upNext.length > 0 && <SectionLabel>{t("flockCheck.upNext", "Up next · {{n}}", { n: upNext.length })}</SectionLabel>}
-        {upNext.map((b) => {
+        {/* One keyed list, not two: a bird that moves to "Done today" keeps its
+            open box, with a weight that didn't save still typed in it. */}
+        {[
+        upNext.length > 0 && <SectionLabel key="up-next">{t("flockCheck.upNext", "Up next · {{n}}", { n: upNext.length })}</SectionLabel>,
+        ...upNext.map((b) => {
           if (openId === b.id) return renderOpen(b);
           const d = today?.[b.id];
           const line = weighedLine(t, d, b.is_foster ?? null);
@@ -364,10 +367,9 @@ function FlockCheck() {
               </button>
             </div>
           );
-        })}
-
-        {doneToday.length > 0 && <SectionLabel className={upNext.length > 0 ? "mt-3" : ""}>{t("flockCheck.doneToday", "Done today · {{n}}", { n: doneToday.length })}</SectionLabel>}
-        {doneToday.map((b) => {
+        }),
+        doneToday.length > 0 && <SectionLabel key="done-today" className={upNext.length > 0 ? "mt-3" : ""}>{t("flockCheck.doneToday", "Done today · {{n}}", { n: doneToday.length })}</SectionLabel>,
+        ...doneToday.map((b) => {
           if (openId === b.id) return renderOpen(b);
           const d = today?.[b.id];
           const c = d?.check;
@@ -399,7 +401,8 @@ function FlockCheck() {
               </span>
             </button>
           );
-        })}
+        }),
+        ]}
       </main>
       {sheet}
       {footerActive && (
