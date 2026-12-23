@@ -378,16 +378,13 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany accepted every choice and recommendation that was here. What's left needs a pick or an answer that a yes can't settle.
 
-### [#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628) · The Apple checkout question (open)
-- **Needs:** an answer for iPhone signups before in-app membership goes live. Your Dec 1 direction ([#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638)) already settles part of it: the apps have no web-checkout links, US included, and each app sells only through its own store.
-- **Options for what's left:**
-  - **Apple's own free trial (recommended, and how #638 is built):** an iPhone signup buys through Apple, with the trial as Apple's introductory offer. One system holds the membership, so nobody is billed twice.
-  - **Our own no-card trial in the app, then an Apple purchase on the day it ends:** matches the web, but needs Apple's view on 3.1.1 and 3.1.3(b), and the Stripe trial has to be canceled when the Apple purchase starts.
-- **Also to check with Apple or a lawyer:** whether "Add a card" emails that link to the web are allowed for members who joined on the web and use the iPhone app.
-- The original note:
-- **Apple and iOS signups (for 1.22; nothing in the App Store or RevenueCat flow changed here):**
-  - How it fits: an iPhone member who joins inside the app would start the same no-card trial (a Stripe subscription on our side, so Apple sells nothing during it). When the trial nears its end, the app's "Add a card" can't open Stripe outside the US storefront, so the iPhone needs an Apple in-app purchase there (RevenueCat, `source = 'apple'`), started on the day the trial ends, and the Stripe trial subscription is then canceled so the member isn't billed twice. In the US storefront the button can link to our web checkout.
-  - What to check: whether the US storefront still allows linking out to web purchase (the Epic v. Apple order and the Ninth Circuit's December 2025 decision; Apple asked the trial court for a commission on link-out sales in August 2026), whether a commission now applies to linked-out web sales, whether a free trial run entirely on our side (no Apple purchase) is fine under 3.1.1 and 3.1.3(b) when the paid continuation is also offered through Apple, and whether "Add a card" emails linking to the web are still allowed (3.1.3 lets you contact customers outside the app).
+**Cleared Dec 23, 2026:** "Share card customization: extra ideas and the big-moment default". Brittany confirmed both choices as built (`docs/share-card-customization.md`).
+
+### [#628](https://github.com/the-kya-project/perch-perfect-plan/pull/628) · The Apple checkout question (answered by Brittany, Dec 23, 2026)
+- **iPhone sign-ups use Apple's own free trial** (Apple's introductory offer), which is how in-app membership ([#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638)) is already built. One system holds the membership, so nobody is billed twice.
+- **The apps never link to web checkout,** US included (Brittany's Dec 1 direction).
+- **"Add a card" emails keep linking to the website** for members who joined on the web, including those who also use the iPhone app. Apple's guideline 3.1.3 allows communication outside the app about other ways to pay.
+- **No outside legal review is planned.** This question is closed, with nothing left open.
 
 ### [#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638) · 1.22 Apple's price points (picked Dec 12, 2026)
 - **Your pick:** $300.00, $30.00 and $45.00 as planned, and **$439.99 for Kya's Crew yearly**, because Apple has no $444 price point. The website and Google Play stay at $444.
@@ -401,14 +398,8 @@ Format:
 ### [#654](https://github.com/the-kya-project/perch-perfect-plan/pull/654) · Version numbers for the store release
 - **Decided:** 1.4.0 (16) on both. 1.4.0 was never uploaded to Apple, so it stays. Android goes from code 6 to 16 so both numbers match; after an upload, Android codes can't go back down.
 
-### [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615) · 1.22 Apple's grace period for failed renewals (your pick)
-- **Needs:** 3, 16 or 28 days. Apple has no 7-day option. **Recommended: 16 days,** the length already in `docs/flock/payments-plan.md`.
-
-### Share card customization: extra ideas and the big-moment default (your pick)
-- **Needs:** a yes to keep both as they are, or a change. The plan (`docs/share-card-customization.md`) records answers from Nov 29, 2026, and what's built follows them, but you listed both as still needing a pick on Dec 12:
-  - **What a big moment card starts with:** that moment's own clip or photo, otherwise the bird's newest item (recorded, built). The other option is always the newest item.
-  - **Extra ideas:** edit the card's words (recorded yes, built in [#619](https://github.com/the-kya-project/perch-perfect-plan/pull/619)); card color, light sage or cream (recorded as skipped for now); a "Day 14" line under the title (recorded as skipped for now).
-- **Recommended:** keep both as recorded.
+### [#615](https://github.com/the-kya-project/perch-perfect-plan/pull/615) · 1.22 Apple's grace period for failed renewals (decided by Brittany, Dec 23, 2026)
+- **Decided:** 16 days, the length already in `docs/flock/payments-plan.md`. Brittany sets it herself in App Store Connect; it's on the "Still to do, Apple" list in `docs/BACKLOG.md`.
 
 ### [#549](https://github.com/the-kya-project/perch-perfect-plan/pull/549) · Health wording and limits waiting for an avian vet
 - **Needs:** an avian vet's review. Your read approves the English, but it doesn't replace the vet's, so the switches stay off and every value stays "draft, pending vet review":

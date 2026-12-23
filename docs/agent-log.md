@@ -20,6 +20,15 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 12:30 EST · Three decisions recorded: Apple trial, grace period, share cards (supervised session, not an hourly run)
+- **Built (at Brittany's request):** docs only, no code. Recorded Brittany's Dec 23 decisions:
+  - **Apple trial:** iPhone sign-ups use Apple's own free trial, the apps never link to web checkout, and "Add a card" emails keep linking to the website for members who joined there. The question (#628) is closed.
+  - **Apple's grace period for failed renewals:** 16 days (#615). Brittany still has to set it in App Store Connect.
+  - **Share cards:** both choices stay as built.
+- **PR:** [#661](https://github.com/the-kya-project/perch-perfect-plan/pull/661)
+- **Outcome:** Merged on Brittany's word (Dec 23, 2026), once every check passed
+- **Problems:** none
+
 ### 2026-12-23 12:01 EST · Saves survive a brief connection drop, merged (supervised session, not an hourly run)
 - **Built (Brittany's session):** merged on Brittany's word once every check passed and she'd tried the journal and weight saves on her phone. Live as build `7d9e8a1`. She accepted the Dutch message as it is, so #659's review queue entry is cleared. This replaces the "Held" outcome in #659's own entry.
 - **PR:** [#659](https://github.com/the-kya-project/perch-perfect-plan/pull/659)
