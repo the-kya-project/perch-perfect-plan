@@ -230,7 +230,18 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npx patch-package
-          npx playwright install --with-deps chromium
+
+      # This job checks out the PR's own commit, so a branch cut before the
+      # shared step existed doesn't have it and installs the ordinary way.
+      - name: Install the browser
+        if: hashFiles('.github/actions/install-browsers/action.yml') != ''
+        uses: ./.github/actions/install-browsers
+        with:
+          browsers: chromium
+
+      - name: Install the browser (branch without the shared step)
+        if: hashFiles('.github/actions/install-browsers/action.yml') == ''
+        run: npx playwright install --with-deps chromium
 
       - name: Rebuild the staging free account (random password per run)
         shell: bash
@@ -375,7 +386,11 @@ jobs:
       - name: Install
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          npx playwright install --with-deps chromium
+
+      - name: Install the browser
+        uses: ./.github/actions/install-browsers
+        with:
+          browsers: chromium
 
       - name: Run the read-only production check
         env:

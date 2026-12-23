@@ -1,0 +1,89 @@
+# Playwright's browsers and the Ubuntu packages they need, for every job that
+# runs browser tests. Same result as `npx playwright install --with-deps`,
+# which still runs here and still decides whether the step passes. This only
+# makes sure its ~140 MB of Ubuntu packages usually come from a copy saved by
+# an earlier run: in December 2026 Ubuntu's package server on Azure slowed to
+# ~115 kB/s several times, and that download alone timed out the 25-minute
+# iPhone hydration check.
+#
+#   - The saved copy is keyed to the Ubuntu image and the Playwright version.
+#     After a new image it starts from the older copy and saves a fresh one.
+#   - A saved package is used only if its SHA-256 is in Ubuntu's current,
+#     signed package list. Anything missing, outdated or damaged is downloaded
+#     as before.
+#   - Downloads get a time cap and are tried again, without Azure's server
+#     from the second try (Ubuntu's own is next in the runner's list). What
+#     has already arrived is kept.
+#   - GitHub shares a copy saved on main with every PR; one saved by a PR stays
+#     with that PR. browser-packages.yml saves main's copy.
+#
+# Needs checkout, Node and `npm ci` first.
+name: Install browsers
+description: Playwright browsers, with their Ubuntu packages kept between runs
+inputs:
+  browsers:
+    description: Playwright browser names
+    required: true
+  extra-packages:
+    description: Other Ubuntu packages to have downloaded (the job installs them itself)
+    default: ""
+  save:
+    description: "'true' to save a copy when there's none for this image and Playwright version (only for jobs that install every browser)"
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Name the saved copy
+      id: name
+      shell: bash
+      run: |
+        version="$(node -p "require('./node_modules/playwright-core/package.json').version")"
+        echo "prefix=browser-packages-v1-${ImageOS:-unknown}-${RUNNER_ARCH}-playwright-${version}-" >> "$GITHUB_OUTPUT"
+        echo "image=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+
+    - name: Get the saved packages
+      id: saved
+      continue-on-error: true
+      uses: actions/cache/restore@v5
+      with:
+        path: ~/.cache/browser-packages
+        key: ${{ steps.name.outputs.prefix }}${{ steps.name.outputs.image }}
+        restore-keys: ${{ steps.name.outputs.prefix }}
+
+    # Best effort: nothing here can fail the job, or stand in for the real
+    # install below.
+    - name: Have the Ubuntu packages ready
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+        EXTRA: ${{ inputs.extra-packages }}
+      run: bash "$GITHUB_ACTION_PATH/fetch-packages.sh" || echo "::notice::Couldn't prepare the Ubuntu packages; the normal install downloads them."
+
+    - name: Install the browsers and their packages
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: |
+        npx playwright install --with-deps $BROWSERS && exit 0
+        echo "::notice::The install failed; trying once more with fresh downloads."
+        sudo apt-get clean
+        npx playwright install --with-deps $BROWSERS
+
+    - name: Collect the packages to save
+      id: collect
+      if: inputs.save == 'true' && steps.saved.outputs.cache-hit != 'true'
+      continue-on-error: true
+      shell: bash
+      run: |
+        sudo apt-get -qq autoclean
+        rm -rf ~/.cache/browser-packages && mkdir -p ~/.cache/browser-packages
+        cp /var/cache/apt/archives/*.deb ~/.cache/browser-packages/
+        du -sh ~/.cache/browser-packages
+
+    - name: Save the packages
+      if: steps.collect.outcome == 'success'
+      continue-on-error: true
+      uses: actions/cache/save@v5
+      with:
+        path: ~/.cache/browser-packages
+        key: ${{ steps.name.outputs.prefix }}${{ steps.name.outputs.image }}

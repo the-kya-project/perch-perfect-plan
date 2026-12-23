@@ -112,7 +112,10 @@ jobs:
           npm run test:weight-then
 
       - name: Install browsers (WebKit and Chromium)
-        run: npx playwright install --with-deps webkit chromium
+        uses: ./.github/actions/install-browsers
+        with:
+          browsers: webkit chromium
+          save: "true"
 
       - name: Build (production build, pointed at the mock Supabase)
         run: node e2e/build.mjs
