@@ -25,7 +25,7 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
   - **Apple trial:** iPhone sign-ups use Apple's own free trial, the apps never link to web checkout, and "Add a card" emails keep linking to the website for members who joined there. The question (#628) is closed.
   - **Apple's grace period for failed renewals:** 16 days (#615). Brittany still has to set it in App Store Connect.
   - **Share cards:** both choices stay as built.
-- **PR:** [#PRNUM](https://github.com/the-kya-project/perch-perfect-plan/pull/PRNUM)
+- **PR:** [#661](https://github.com/the-kya-project/perch-perfect-plan/pull/661)
 - **Outcome:** Waiting on checks, then merge (Brittany asked for the merge once every check passes)
 - **Problems:** none
 
