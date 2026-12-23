@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 12:01 EST · Saves survive a brief connection drop, merged (supervised session, not an hourly run)
+- **Built (Brittany's session):** merged on Brittany's word once every check passed and she'd tried the journal and weight saves on her phone. Live as build `7d9e8a1`. She accepted the Dutch message as it is, so #659's review queue entry is cleared. This replaces the "Held" outcome in #659's own entry.
+- **PR:** [#659](https://github.com/the-kya-project/perch-perfect-plan/pull/659)
+- **Outcome:** Merged
+- **Problems:** one Community test, unrelated to #659, failed once in its checks; #660 fixed it.
+
 ### 2026-12-23 11:32 EST · Joining the Flock before opening day stays on "You're in" (supervised session, not an hourly run)
 - **Built:** someone who joins before opening day, with a membership that hasn't started yet, now stays on "You're in. The Flock opens on {date}." Before, that screen flashed up and they were sent on to Membership and billing. Paused memberships and used-up trials still go to Membership and billing. The test now checks that the screen stays and the page never leaves the join step, and a new test covers a paused membership. No database change.
 - **PR:** [#660](https://github.com/the-kya-project/perch-perfect-plan/pull/660)
