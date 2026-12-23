@@ -362,6 +362,13 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
+### [#665](https://github.com/the-kya-project/perch-perfect-plan/pull/665) · Browser checks keep their Ubuntu packages between runs
+- **Decision:** the Ubuntu packages are saved, not the browsers. The browsers come from another server and take about 15 seconds.
+- **Decision:** the normal install still runs every time and decides whether the step passes. The saved copy only spares it the download.
+- **Decision:** a new workflow, "Browser packages", runs daily and when the installed packages change, because GitHub shares a copy with every PR only when it was saved on `main`. It isn't a required check, and if it fails the other checks download as before.
+- **Decision:** a download is stopped after 1 to 2 minutes and tried up to three times, skipping Azure's server from the second try.
+- **To change it:** `.github/actions/install-browsers/` and `.github/workflows/browser-packages.yml`.
+
 ### [#664](https://github.com/the-kya-project/perch-perfect-plan/pull/664) · Refunding a membership also cancels it · **merged on Brittany's approval (Dec 23, 2026)**
 - **Decision:** "the latest paid period" is the newest paid invoice that really paid for a period. A trial's $0 invoice doesn't count, and neither does a small charge for the difference when someone changes plans partway through a month: refunding that difference keeps the membership and emails you.
 - **Decision:** a refund on a membership that has already ended sends no email, since "still active" wouldn't be true.
@@ -453,6 +460,9 @@ Format:
 ### <PR link> · <item ID> <item title>
 - **Needs:** <the decision, approval or read, in one or two lines>
 ```
+
+### [#665](https://github.com/the-kya-project/perch-perfect-plan/pull/665) · Browser checks keep their Ubuntu packages between runs
+- **Needs:** your OK to merge. Nothing to set up.
 
 ### [#660](https://github.com/the-kya-project/perch-perfect-plan/pull/660) · Joining before opening day stays on "You're in" · **merged on Brittany's word (Dec 23, 2026)**
 - **Needs:** an answer, separate from that PR: if the members switch goes on before opening day, should people who join on the website get in right away? Today joining there starts their free trial at once, and a running trial opens the Flock, so new members, founders and gift holders would be let in before opening day. It doesn't matter if both happen at the same moment.

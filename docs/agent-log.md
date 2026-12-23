@@ -20,6 +20,13 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 15:41 EST · Browser checks keep their Ubuntu packages between runs (supervised session, not an hourly run)
+- **Built (at Brittany's request):** the browser checks (iPhone hydration, Clip playback, Free-user regression) no longer download about 140 MB of Ubuntu packages every time. They reuse a saved copy, tied to the Ubuntu image and the Playwright version, after checking each file against Ubuntu's current list. With no saved copy, or a damaged one, they download as before, now giving up on a stalled server sooner and trying another. A small daily job on `main` keeps the copy every PR can use. No time limit, test, required check or app code changed.
+- **Timed on the same commit:** download step 52 s with nothing saved, 35 s with the saved copy (0 MB of packages downloaded). Same tests both times (364 browser tests passed, 107 skipped). The whole job took 19 min 50 s and 22 min 18 s: the second machine was slower at the tests, so on a normal day this doesn't make the check faster. What it prevents is the 8 to 21 minute downloads of Dec 2 and Dec 23.
+- **PR:** [#665](https://github.com/the-kya-project/perch-perfect-plan/pull/665)
+- **Outcome:** Held: Brittany's OK to merge
+- **Problems:** the check is close to its 25-minute limit even without a slow download (23 min 21 s at the longest among recent passing runs). `main`'s own saved copy can only be made after the merge.
+
 ### 2026-12-23 15:15 EST · Refund PR recorded, and what the app can do about removed members (supervised session, not an hourly run)
 - **Built (at Brittany's request):** docs only. Recorded her approval of the refund PR. Added to "Before billing opens": switch the Stripe links in the alert emails from test to live, and test a real refund event. Added backlog item 2.14, a way to block a removed member from rejoining the Flock, with what the app can do today (nothing stops them).
 - **PR:** [#666](https://github.com/the-kya-project/perch-perfect-plan/pull/666)
