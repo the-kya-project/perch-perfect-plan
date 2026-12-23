@@ -178,6 +178,12 @@ export function membershipChannel(rows: MembershipRow[], now: Date = new Date())
   return (live?.source as "stripe" | StoreSource | undefined) ?? null;
 }
 
+/** The stores still billing this person, for the delete-account note: we can't
+ *  cancel an Apple or Google membership for them. Each store at most once. */
+export function storesStillBilling(rows: MembershipRow[], now: Date = new Date()): StoreSource[] {
+  return (["apple", "google"] as const).filter((s) => liveSubscription(rows.filter((r) => r.source === s), now) !== null);
+}
+
 /** What the app's Membership screen offers (never a link to web checkout). */
 export type AppMembershipScreen =
   | { kind: "off" }

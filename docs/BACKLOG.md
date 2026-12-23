@@ -85,7 +85,7 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
 - [x] ~~Merge 1.24~~: merged Nov 30, 2026 (#628), switched off and in Stripe test mode. The migration applied to production on merge.
 - [x] ~~Approve the trial reminder email copy (and the new billing screen wording), #628.~~ English approved by Brittany (Dec 12, 2026).
 - [ ] Write the Dutch for #628's and #638's wording.
-- [ ] Cancel a member's Stripe subscription when they delete their account (`deleteMyAccount`; planned in `docs/flock/payments-plan.md`, not built). It changes a live care-app flow, so it needs its own PR and Brittany's OK to merge.
+- [x] ~~Cancel a member's Stripe subscription when they delete their account.~~ Built in [#663](https://github.com/the-kya-project/perch-perfect-plan/pull/663), held for Brittany's OK because it changes a live care-app flow. Every subscription Stripe has for the person is canceled at once, before anything is deleted; if Stripe can't confirm it, nothing is deleted. Apple and Google members get a note to cancel in their store.
 - [ ] Refunding a membership: cancel the Stripe subscription as part of the refund, and the webhook then ends access (the recommendation in #525, accepted by Brittany Dec 12, 2026). Not built.
 - [ ] Answer the Apple checkout question in `docs/REVIEW_QUEUE.md`, "Decisions agents made", #628: how iPhone signups fit trial-first billing, and whether the US storefront may still link to web checkout (and at what fee) before the iPhone paywall (1.22) is built.
 - [ ] Set the trial settings at opening (`admin_set_billing_trials`: rolling or fixed, the season's length or end, the standard trial, Kya's Crew in the season).
@@ -314,7 +314,7 @@ No new screens either way.
     - `will_renew`, `cancel_at_period_end`, `current_period_end`;
     - status as in the payments plan's events table.
   - **`syncMyPurchases`** after a purchase and a restore.
-  - **Account deletion and settings:** the line telling iPhone subscribers to cancel in Apple's settings (5.1.1(v)).
+  - **Account deletion and settings:** the line telling iPhone subscribers to cancel in Apple's settings (5.1.1(v)). The delete screen's line is in [#663](https://github.com/the-kya-project/perch-perfect-plan/pull/663), for Apple and Google Play.
   - **Who sees the Apple button:**
     - the free season, gift holders and rescue adopters: from the day their free time ends (Brittany's rule; Apple can't wait for a date);
     - founders: never (web only, decision h7);

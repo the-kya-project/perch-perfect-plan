@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   accountForEvent, appMembershipScreen, introTrialDays, membershipChannel, planForStoreProduct, STORE_PRODUCTS, STORE_SANDBOX_ONLY,
-  storeBillingEnabled, storeRow, storeRowsFromSubscriber, storeSourceFor, webBlockedByStore, type RcSubscription, type StoreRow,
+  storeBillingEnabled, storeRow, storeRowsFromSubscriber, storeSourceFor, storesStillBilling, webBlockedByStore, type RcSubscription, type StoreRow,
 } from "@/lib/storeBilling";
 import { handleStoreEvent, syncAccount, webhookAuthorized, type StoreDeps } from "@/lib/storeWebhook";
 import { cardPrompt, grantsAccess } from "@/lib/billingTrials";
@@ -221,6 +221,18 @@ await check("store members never get the trial reminders or the \"Add a card\" p
   const ending = async (): Promise<EndingTrial[]> => [];
   await runTrialReminders({ enabled: true, ending, claim: async () => true, send: async (t) => { sent.push(t.subscription_id); return "sent"; }, markEmailed: async () => {}, release: async () => {} }, NOW);
   assert.deepEqual(sent, []);
+});
+
+// ── Deleting the account ───────────────────────────────────────────────────
+await check("the delete-account note shows only for a store that's still billing", () => {
+  const now = new Date("2027-03-01T00:00:00Z");
+  const row = (source: string, status: string, current_period_end: string | null = "2027-04-01T00:00:00Z") => ({ source, status, current_period_end });
+  assert.deepEqual(storesStillBilling([], now), []);
+  assert.deepEqual(storesStillBilling([row("stripe", "active"), row("comp", "active")], now), [], "a web membership is canceled for them");
+  for (const s of ["active", "trialing", "past_due", "paused"]) assert.deepEqual(storesStillBilling([row("apple", s)], now), ["apple"], s);
+  assert.deepEqual(storesStillBilling([row("google", "active")], now), ["google"]);
+  assert.deepEqual(storesStillBilling([row("google", "active"), row("apple", "active")], now), ["apple", "google"]);
+  assert.deepEqual(storesStillBilling([row("apple", "canceled"), row("google", "past_due", "2027-02-01T00:00:00Z")], now), [], "ended");
 });
 
 // ── Trials in the apps ─────────────────────────────────────────────────────

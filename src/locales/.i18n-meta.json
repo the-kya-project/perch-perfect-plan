@@ -36,6 +36,12 @@
     "account.deleteAccount": {
       "stamp": "7dd739f7992e24b2"
     },
+    "account.deleteAppleMembership": {
+      "stamp": "7e393bb645f6434a"
+    },
+    "account.deleteGoogleMembership": {
+      "stamp": "d48b4a1ddd1ba2a8"
+    },
     "account.deletePermanentlyBody": {
       "stamp": "fe18b479d0b6010f"
     },
@@ -14294,6 +14300,9 @@
     },
     "serverError.inviteWrongEmail": {
       "stamp": "74b044034d2536fd"
+    },
+    "serverError.membershipCancelFailed": {
+      "stamp": "c933b991a0b8988e"
     },
     "serverError.noAppleToken": {
       "stamp": "324cfe0f248c6541"

@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, useRouter, useCanGoBack } from "@tanstack/react-router";
 import { useTranslation, Trans } from "react-i18next";
 import i18next, { type TFunction } from "i18next";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,6 +37,10 @@ import { useCareFeature } from "@/lib/careFeatures";
 import { useHomePostcode } from "@/lib/homePostcode";
 import { HomePostcodeSheet } from "@/components/HomePostcodeSheet";
 import { noteSignOutOnPurpose } from "@/lib/sessionEnd";
+import { useFlockEnabled } from "@/lib/flock";
+
+// Only loaded once flock_enabled() says yes, so free accounts fetch nothing new.
+const StoreMembershipDeleteNote = lazy(() => import("@/components/flock/StoreMembershipDeleteNote").catch(() => ({ default: () => null })));
 
 // Each language is named in itself, never translated: someone looking for
 // Nederlands has to recognise it whatever language the app is showing.
@@ -510,6 +514,8 @@ function DeleteAccountModal({ onClose, onConfirm }: { onClose: () => void; onCon
   const { t } = useTranslation();
   const [confirmText, setConfirmText] = useState("");
   const [deleting, setDeleting] = useState(false);
+  // The cached gate the tab bar already reads.
+  const flock = useFlockEnabled() === true;
   const ready = confirmText.trim().toUpperCase() === "DELETE";
 
   async function run() {
@@ -532,6 +538,7 @@ function DeleteAccountModal({ onClose, onConfirm }: { onClose: () => void; onCon
           components={{ 1: <strong className="text-[#1a3d2e]" /> }}
         />
       </p>
+      {flock && <Suspense fallback={null}><StoreMembershipDeleteNote /></Suspense>}
       <label className="mb-1.5 mt-4 block text-[13.5px] font-[700] text-[#1a3d2e]">{t("account.typeDeleteToConfirm", "Type DELETE to confirm")}</label>
       <input
         value={confirmText}

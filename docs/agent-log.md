@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 13:09 EST · Deleting an account cancels its Stripe membership (supervised session, not an hourly run)
+- **Built (at Brittany's request):** when someone deletes their account, every membership they bought on the website is canceled in Stripe right away, before anything is deleted. If Stripe can't confirm it, nothing is deleted and they're asked to try again or email Brittany. Members billed by Apple or Google see a note on the delete screen saying to cancel there. Free accounts never touch Stripe, and their delete screen is pixel-identical to before. Checked with stand-ins and in real Stripe test mode (trialing, active, paused, unfinished, several at once). Stripe events that arrive after the account is gone already finished cleanly; a test now pins that. No database change.
+- **PR:** [#663](https://github.com/the-kya-project/perch-perfect-plan/pull/663)
+- **Outcome:** Held: Brittany's OK to merge, her read of the wording, and a native speaker's read of the Dutch
+- **Problems:** couldn't check whether production has any Stripe customers yet: the read-only role can't see that table.
+
 ### 2026-12-23 12:01 EST · Saves survive a brief connection drop, merged (supervised session, not an hourly run)
 - **Built (Brittany's session):** merged on Brittany's word once every check passed and she'd tried the journal and weight saves on her phone. Live as build `7d9e8a1`. She accepted the Dutch message as it is, so #659's review queue entry is cleared. This replaces the "Held" outcome in #659's own entry.
 - **PR:** [#659](https://github.com/the-kya-project/perch-perfect-plan/pull/659)
