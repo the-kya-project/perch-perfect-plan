@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 11:32 EST · Joining the Flock before opening day stays on "You're in" (supervised session, not an hourly run)
+- **Built:** someone who joins before opening day, with a membership that hasn't started yet, now stays on "You're in. The Flock opens on {date}." Before, that screen flashed up and they were sent on to Membership and billing. Paused memberships and used-up trials still go to Membership and billing. The test now checks that the screen stays and the page never leaves the join step, and a new test covers a paused membership. No database change.
+- **PR:** [#660](https://github.com/the-kya-project/perch-perfect-plan/pull/660)
+- **Outcome:** Held: Brittany's word to merge
+- **Problems:** the old test usually caught the brief flash, so it passed until it failed once on [#659](https://github.com/the-kya-project/perch-perfect-plan/pull/659). Also found, not changed: on the web, joining before opening day starts a free trial at once, which lets people in early (in the review queue).
+
 ### 2026-12-12 14:35 EST · Sample members: the cleanup to run before opening (supervised session, not an hourly run)
 - **Built (at Brittany's request):** a two-step cleanup for the eight made-up Community members in production (Brittany confirmed they're samples), everything they made, and the "Test voting" vote: `docs/release/flock-sample-cleanup/1-preview.sql` only looks; `2-remove.sql` deletes, all or nothing. It's on the opening checklist, right before step 9. Not run on production.
 - **PR:** [#658](https://github.com/the-kya-project/perch-perfect-plan/pull/658)

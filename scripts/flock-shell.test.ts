@@ -55,7 +55,7 @@ import { formatFlockDay, freeSeasonEndLabel, NO_FLOCK_DATES } from "@/lib/flockD
 import { FLOCK_CONTACT_EMAIL, FLOCK_GUIDELINES_VERSION, contactLine } from "@/lib/flockGuidelines";
 import { GUIDELINES_VERSION, fullGuidelines, promises, questionsLine, walkthroughScreen1, walkthroughScreen2, walkthroughScreen3 } from "@/flock/guidelines/content";
 import { isWalkthroughPath } from "@/flock/guidelines/agreement";
-import { isJoinPath, isRescuePath, joinErrorKind, joinRedirect, type FlockAccess } from "@/lib/flockJoin";
+import { afterJoin, isJoinPath, isRescuePath, isWaitingForOpening, joinErrorKind, joinRedirect, type FlockAccess } from "@/lib/flockJoin";
 import {
   RESCUE_LIMITS, RESCUE_MONTHS, adoptedLabel, adoptionProblem, cleanRescueCode, flockTodayIso as rescueToday, parseUseLimit, rescueCodeLooksValid,
   rescueErrorKind, rescueStep, type MyRescue,
@@ -1167,6 +1167,18 @@ check("join: who the /flock layout lets in", () => {
   assert.equal(joinRedirect({ ...base, agreed: true, has_membership: true }, "/flock"), "/flock/join", "joined before opening day: waits");
   assert.equal(joinRedirect({ ...base, agreed: true, has_membership: true, member_now: true }, "/flock"), null);
   assert.equal(joinRedirect({ ...base, is_admin: true, member_now: true }, "/flock"), null, "admins are never held at the door");
+  // After joining: in, the waiting screen, or Membership and billing.
+  assert.equal(afterJoin({ ...base, agreed: true, has_membership: true, member_now: true }), "/flock");
+  const early = { ...base, agreed: true, has_membership: true, opens_at: "2027-03-02T05:00:00Z" };
+  const before = new Date("2027-03-01T12:00:00Z"), after = new Date("2027-03-03T12:00:00Z");
+  assert.ok(isWaitingForOpening(early, before));
+  assert.equal(afterJoin(early, before), null, "starts on opening day: stays on the waiting screen");
+  assert.ok(!isWaitingForOpening(early, after), "the Flock is open and their gift starts later: not told it opens on a past day");
+  assert.equal(afterJoin(early, after), "/flock/you/membership");
+  const paused = { ...base, agreed: true };
+  assert.ok(!isWaitingForOpening(paused));
+  assert.equal(afterJoin(paused), "/flock/you/membership", "paused: no membership that counts, adds a card");
+  assert.equal(afterJoin(null), "/flock/you/membership", "status unreadable: never says you're in");
   assert.ok(isJoinPath("/flock/join") && !isJoinPath("/flock/joiner") && !isJoinPath("/flock"));
 });
 
