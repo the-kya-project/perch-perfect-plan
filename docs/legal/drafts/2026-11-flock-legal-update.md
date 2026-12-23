@@ -1,5 +1,7 @@
 # Privacy policy and terms: the Flock and paid plans (draft, November 2026)
 
+**Out of date: don't use this draft.** The current drafts of the terms and the privacy policy, dated December 23, 2026, are in Brittany's Claude document. She'll give us the final text once it's approved.
+
 **Status: draft for review. Nothing here is live.** The live pages are `src/routes/privacy.tsx` (/privacy) and `src/routes/terms.tsx` (/terms). This file changes neither, and neither "last updated" date has been touched.
 
 **Updated Nov 19, 2026** with Brittany's decisions on every open item (section 5) and the pricing and plan changes made since the first draft: the Flock opens Mon, Jan 4, 2027 and is free for everyone until Tue, Jul 6, 2027; $25 a month billed annually ($300 a year) or $30 month to month; Kya's Crew at $37 a month billed annually ($444 a year) or $45 month to month; app Premium removed (the care app is free, and the journeys it would have included come with Flock membership); founding with no closing date; giving of 20% of every membership (25% for Kya's Crew).

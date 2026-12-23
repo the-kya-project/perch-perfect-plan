@@ -14,7 +14,7 @@ export const Route = createFileRoute("/privacy")({
   component: PrivacyPage,
 });
 
-const LAST_UPDATED = "15 October 2026";
+const LAST_UPDATED = "23 December 2026";
 
 // Every outside service that receives user data. Keep in sync with the code:
 // a new vendor means a new row here and a LAST_UPDATED bump.
@@ -22,11 +22,13 @@ const PROCESSORS: { name: string; does: string; data: string }[] = [
   { name: "Supabase", does: "our database, sign-in and file storage", data: "your account details, birds, care plans, sits, logs and photos" },
   { name: "Vercel", does: "hosts the app", data: "the requests your device makes, including your IP address" },
   { name: "Cloudflare Stream", does: "stores and plays care clips", data: "the videos you upload" },
-  { name: "Brevo", does: "sends our emails (based in France, data stored in the EU)", data: "your email address, name, language, email preferences and how you found us" },
+  { name: "Brevo", does: "sends our emails (based in France, data stored in the EU)", data: "your email address, name, language, email preferences, how you found us, waitlist answers, gift buyers' and recipients' names and email addresses, gift messages, and which emails you open and tap" },
+  { name: "Stripe", does: "takes payments for gift memberships", data: "the buyer's name, email address, billing address, and card details, and the recipient's name, email address, and gift message" },
   { name: "PostHog", does: "product analytics and error reports, without cookies", data: "a coded account ID, the screens you use, your device type and error reports" },
   { name: "Google Sign-In and Sign in with Apple", does: "let you sign in, if you choose to", data: "the name and email address they share with us" },
   { name: "Apple Push Notification service and Firebase Cloud Messaging", does: "deliver notifications in the iPhone and Android apps", data: "a device token and the notification text" },
   { name: "Your browser's push service", does: "delivers notifications on the website, if you turn them on", data: "a push address for your browser and the notification text" },
+  { name: "weserv.nl", does: "resizes the article photos in Explore", data: "your IP address and which article photo was loaded, never your own photos" },
 ];
 
 // The policy text itself stays in English: it is the governing wording, and a
@@ -49,10 +51,19 @@ function PrivacyPage() {
         sit records and sitter activity, photos and clips you upload, and information
         about how you use the app and, if something goes wrong, error reports (see below).
       </p>
+      <p>
+        When you buy or receive a gift membership, we collect the buyer's name and email
+        address, the recipient's name, the gift message, and the recipient's email address
+        if we're emailing the gift. We never see or store your full card number. When you
+        join our waitlist, we collect your name, email address, the region you're in, and
+        whether you'd like to lead a chapter. Our first waitlist form also asked about your
+        birds. We also collect which of our emails you open and which links you tap.
+      </p>
       <LegalHeading>How we use it</LegalHeading>
       <p>
         To run the service: store your bird care plans, share them with sitters you invite,
-        and surface your data back to you in the app. We do not sell your personal data.
+        and surface your data back to you in the app. We also use it to take payment for
+        gifts and deliver them. We do not sell your personal data.
       </p>
       <LegalHeading>Analytics</LegalHeading>
       <p>
@@ -84,7 +95,11 @@ function PrivacyPage() {
         <li>
           <LegalStrong>To provide the service you asked for.</LegalStrong>{" "}
           Running your account, storing your care plans, sharing them with sitters you
-          invite, sending account and sit emails, and sending push notifications you turn on.
+          invite, handling gift purchases, sending account, sit and gift emails, and sending
+          push notifications you turn on.
+        </li>
+        <li>
+          <LegalStrong>To meet legal obligations,</LegalStrong> such as keeping records for tax.
         </li>
         <li>
           <LegalStrong>With your consent.</LegalStrong> Marketing and
@@ -98,8 +113,8 @@ function PrivacyPage() {
       </ul>
       <LegalHeading>Services that help us run Kya &amp; Co.</LegalHeading>
       <p>
-        These companies handle data for us, only to provide their service. We don't let
-        them use it for their own purposes.
+        These companies handle data for us, only to provide their service. Stripe also
+        handles payment data under its own privacy policy, for example to prevent fraud.
       </p>
       <ul className="space-y-2">
         {PROCESSORS.map((p) => (
@@ -126,8 +141,9 @@ function PrivacyPage() {
       </p>
       <LegalHeading>Marketing</LegalHeading>
       <p>
-        We only send marketing or community updates if you opt in at signup. You can opt out
-        at any time using the unsubscribe link in any of our emails, or by emailing{" "}
+        We only send marketing updates if you opt in, for example when you sign up. If you
+        join the waitlist or claim a founding spot, we'll email you before the community
+        opens. You can opt out at any time using the unsubscribe link in any of our emails, or by emailing{" "}
         <LegalMail href="mailto:brittany@thekyaproject.com">brittany@thekyaproject.com</LegalMail>.
       </p>
       <LegalHeading>Deleting your account</LegalHeading>
@@ -137,7 +153,8 @@ function PrivacyPage() {
         holds about your account. Your contact record with our email
         provider is managed separately and is not removed by deleting your account —
         every email we send includes an unsubscribe link, or you can ask us to delete
-        it using the address below.{" "}
+        it using the address below. Gift payment records and any waitlist sign-up aren't
+        removed by deleting your account. You can ask us to delete your waitlist sign-up.{" "}
         <LegalLink to="/delete-account">
           How to delete your account
         </LegalLink>{" "}
@@ -148,7 +165,8 @@ function PrivacyPage() {
         We keep your data while you have an account. When you delete it, we remove it as
         described above. Our database provider keeps daily backups for 7 days, so deleted
         data is gone from backups within a week. Error reports are kept for up to a year, or
-        until you delete your account.
+        until you delete your account. We keep gift payment records for as long as we need
+        them for tax and accounting.
       </p>
       <LegalHeading>Your rights</LegalHeading>
       <p>

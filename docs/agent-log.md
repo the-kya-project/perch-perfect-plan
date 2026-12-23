@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 18:20 EST · Legal pages: gifts, the waitlist and email tracking (supervised session, not an hourly run)
+- **Built (at Brittany's request):** the Delete your account page (English and Dutch) no longer says Kya & Co. takes no payments. It now lists gift payment records and waitlist sign-ups as things that outlive the deletion. The privacy policy (English only) now covers gifts, the waitlist, email opens and link taps, Stripe and weserv.nl. The backlog's 1.5 says where the current legal drafts are and what has to be true before they go live, and the November draft is marked out of date.
+- **PR:** [#669](https://github.com/the-kya-project/perch-perfect-plan/pull/669)
+- **Outcome:** Held: Brittany reviews the PR before it merges
+- **Problems:** none in the app. The translation script also removes old Dutch lines that no longer have English, so only this change's four lines were kept.
+
 ### 2026-12-23 16:28 EST · Emails before a charge, merged and recorded (supervised session, not an hourly run)
 - **Built (at Brittany's request):** docs only. Recorded her approval of #667 and marked it done. "Before billing opens" now lists three things as required: plan switching in Stripe's Customer Portal, `payment_method.attached` on the billing webhook, and one real run of the daily job in a test setup to see both emails arrive.
 - **Checked in production after the merge:** `billing_charge_notices` exists and is empty, only admins can read it, and ordinary users can't run its two functions.

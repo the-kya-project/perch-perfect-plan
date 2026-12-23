@@ -78,7 +78,7 @@ function DeleteAccountPage() {
 
       <LegalHeading>{t("deleteAccountPage.keepHeading", "What we keep, and for how long")}</LegalHeading>
       <p>
-        {t("deleteAccountPage.keepIntro", "We keep nothing about you for legal or billing reasons. Kya & Co. takes no payments and holds no financial records. Two things outlive the deletion:")}
+        {t("deleteAccountPage.keepIntro", "Some records outlive the deletion:")}
       </p>
       <ul className="list-disc space-y-1 pl-5">
         <li>
@@ -92,6 +92,21 @@ function DeleteAccountPage() {
           <Trans
             i18nKey="deleteAccountPage.keepEmailRecord"
             defaults="<b>Email contact record.</b> When you sign up, our email provider keeps a contact record with your email address, name and how you found us, whether or not you opted in to marketing. It is not removed by deleting your account. The unsubscribe link in any of our emails stops further email; to have the record deleted, email <mail>{{email}}</mail> and we will delete it for you."
+            values={email}
+            components={{ b, mail }}
+          />
+        </li>
+        <li>
+          <Trans
+            i18nKey="deleteAccountPage.keepGifts"
+            defaults="<b>Gift payment records.</b> If you bought or received a gift membership, we and Stripe, our payment provider, keep the record of that purchase, because we need it for our tax and accounting records. It can include the buyer's name and email address, and the recipient's name, email address, and gift message."
+            components={{ b }}
+          />
+        </li>
+        <li>
+          <Trans
+            i18nKey="deleteAccountPage.keepWaitlist"
+            defaults="<b>Waitlist sign-up.</b> If you joined our waitlist, your answers stay until you ask us to delete them. Email <mail>{{email}}</mail> and we'll do that for you."
             values={email}
             components={{ b, mail }}
           />
@@ -119,7 +134,7 @@ function DeleteAccountPage() {
         />
       </p>
 
-      <LegalUpdated>{t("deleteAccountPage.lastUpdated", "Last updated: 5 September 2026.")}</LegalUpdated>
+      <LegalUpdated>{t("deleteAccountPage.lastUpdated", "Last updated: 23 December 2026.")}</LegalUpdated>
     </LegalPage>
   );
 }

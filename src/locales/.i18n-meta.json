@@ -4539,14 +4539,20 @@
     "deleteAccountPage.keepEmailRecord": {
       "stamp": "9a3595b4b683ae0a"
     },
+    "deleteAccountPage.keepGifts": {
+      "stamp": "d4f7224d1355e8bf"
+    },
     "deleteAccountPage.keepHeading": {
       "stamp": "7d58187c0dd7903a"
     },
     "deleteAccountPage.keepIntro": {
-      "stamp": "9b25af0c0c9c2852"
+      "stamp": "20c98fb0493f63ad"
+    },
+    "deleteAccountPage.keepWaitlist": {
+      "stamp": "cc83877ccdb08e60"
     },
     "deleteAccountPage.lastUpdated": {
-      "stamp": "41895719633ffb58"
+      "stamp": "12550d0ca422c970"
     },
     "deleteAccountPage.metaDescription": {
       "stamp": "32c31e6d690c97a0"

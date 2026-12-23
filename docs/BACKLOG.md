@@ -411,7 +411,11 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 - **Needs Brittany:** switching it on is the launch decision.
 
 ### 1.5 Legal pages
-- **Done means:** `/terms` and `/privacy` carry Brittany's approved community, billing and age text (from `docs/legal/drafts/2026-11-flock-legal-update.md`), plus D2.2's three weather-reminder changes to `/privacy` (Brittany, Nov 28, 2026: they go out with this update, not on their own). The post-deletion wording goes live only once 1.3 has.
+- **Done means:** `/terms` and `/privacy` carry Brittany's approved community, billing and age text (the final text she gives us; see the next line), plus D2.2's three weather-reminder changes to `/privacy` (Brittany, Nov 28, 2026: they go out with this update, not on their own). The post-deletion wording goes live only once 1.3 has.
+- **Which draft:** the November draft in `docs/legal/drafts` is out of date. The current drafts of the terms and the privacy policy, dated December 23, 2026, are in Brittany's Claude document. She'll give us the final text once it's approved.
+- **Before it goes live:**
+  - Confirm that our PostHog plan deletes events after a year, because the policy promises it.
+  - Keep the `save_errors` cleanup running even when error alerts are off. Today the daily error summary job deletes records after 90 days, and that stops if alerts are turned off (`SAVE_ERROR_ALERTS=off`). The policy will promise 90 days.
 - **Size:** M
 - **Depends on:** the final legal text, 1.3
 - **Overnight alone:** no
