@@ -61,6 +61,23 @@ export function joinRedirect(access: FlockAccess | null, pathname: string): "/fl
   return isJoinPath(pathname) ? null : "/flock/join";
 }
 
+/** Joined before opening day, with a membership that hasn't started. A paused,
+ *  unpaid or ended one isn't this: flock_my_access() gives those
+ *  has_membership false. Nor is a gift that starts later still (at the free
+ *  season's end) once the Flock is open: that person can join like anyone. */
+export function isWaitingForOpening(access: FlockAccess | null | undefined, now: Date = new Date()): boolean {
+  if (!access || !access.agreed || !access.has_membership || access.member_now) return false;
+  return !access.opens_at || new Date(access.opens_at) > now;
+}
+
+/** Where the join step goes once joining is done: null to stay and show "The
+ *  Flock opens on …"; Membership and billing for someone with no membership
+ *  that counts (paused: they add a card there). */
+export function afterJoin(access: FlockAccess | null | undefined, now: Date = new Date()): "/flock" | "/flock/you/membership" | null {
+  if (access?.member_now) return "/flock";
+  return isWaitingForOpening(access, now) ? null : "/flock/you/membership";
+}
+
 export type JoinResult = "member" | "trial_needed";
 
 export type JoinError = "adult_required" | "guidelines_outdated" | "unknown_region" | "not_open" | "season_over" | "closed" | "other";
