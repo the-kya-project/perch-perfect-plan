@@ -21,6 +21,18 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### [#669](https://github.com/the-kya-project/perch-perfect-plan/pull/669) · Legal pages: gifts, the waitlist and email tracking · **not merged, held for Brittany**
+- **The English is Brittany's wording (Dec 23, 2026). Still needs:** a native Dutch speaker's read of the four Dutch lines below. The privacy policy itself is English only.
+- **Where:** the Delete your account page, "What we keep, and for how long"
+  - "Some records outlive the deletion:"
+    - Dutch: "Sommige gegevens blijven na de verwijdering bestaan:"
+  - "Gift payment records. If you bought or received a gift membership, we and Stripe, our payment provider, keep the record of that purchase, because we need it for our tax and accounting records. It can include the buyer's name and email address, and the recipient's name, email address, and gift message."
+    - Dutch: "Betaalgegevens van cadeaus. Als je een cadeaulidmaatschap hebt gekocht of gekregen, bewaren wij en Stripe, onze betaalprovider, de gegevens van die aankoop, omdat we die nodig hebben voor onze belastingzaken en boekhouding. Daar kunnen de naam en het e-mailadres van de koper in staan, en de naam, het e-mailadres en het cadeaubericht van de ontvanger."
+  - "Waitlist sign-up. If you joined our waitlist, your answers stay until you ask us to delete them. Email brittany@thekyaproject.com and we'll do that for you."
+    - Dutch: "Aanmelding voor de wachtlijst. Als je je hebt aangemeld voor onze wachtlijst, blijven je antwoorden bewaard tot je ons vraagt ze te verwijderen. Mail naar brittany@thekyaproject.com en we doen dat voor je."
+  - "Last updated: 23 December 2026."
+    - Dutch: "Laatst bijgewerkt: 23 december 2026."
+
 ### [#663](https://github.com/the-kya-project/perch-perfect-plan/pull/663) · Deleting an account cancels its Stripe membership · **merged on Brittany's approval (Dec 23, 2026)**
 - **English approved by Brittany (Dec 23, 2026). Still needs:** a native Dutch speaker's read of the three Dutch lines below.
   - Delete account, billed by Apple: "Your Flock membership is billed through Apple. Deleting your account doesn't cancel it. Cancel it in your iPhone's Settings, under your name, then Subscriptions." (your wording)
@@ -447,6 +459,9 @@ Format:
 ---
 
 ## Held for Brittany
+
+### [#669](https://github.com/the-kya-project/perch-perfect-plan/pull/669) · Legal pages: gifts, the waitlist and email tracking
+- **Needs:** Brittany's review of both pages, then her go-ahead to merge. The Dutch lines are under "Copy that merged".
 
 ### [#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667) · Emails before a yearly renewal and before a trial with a card ends · **merged on Brittany's approval (Dec 23, 2026)**
 - **Approved by Brittany (Dec 23, 2026):** the merge, all the wording below as written (the discount versions, the small print, the preview lines and the alert to her), and the `billing_charge_notices` table and its two functions in production.

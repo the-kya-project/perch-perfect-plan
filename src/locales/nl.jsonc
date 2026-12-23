@@ -3029,12 +3029,16 @@
   "deleteAccountPage.keepBackups": "<b>Versleutelde databaseback-ups.</b> Je geschreven gegevens — vogels, verzorgingsplannen, notities, dagboekitems — kunnen tot zeven dagen na verwijdering in onze versleutelde dagelijkse back-ups blijven staan en verdwijnen daarna definitief. Die back-ups bestaan alleen om na een storing te herstellen; ze worden nooit gebruikt om een verwijderd account terug te zetten. Geüploade bestanden werken anders: foto's, videoclips en pdf-bijlagen worden meteen uit de opslag verwijderd en zitten helemaal niet in die back-ups.",
   // <b>Email contact record.</b> When you sign up, our email provider keeps a contact record with your email address, name and how you found us, whether or not you opted in to marketing. It is not removed by deleting your account. The unsubscribe link in any of our emails stops further email; to have the record deleted, email <mail>{{email}}</mail> and we will delete it for you.
   "deleteAccountPage.keepEmailRecord": "<b>Contactgegevens bij onze e-maildienst.</b> Als je je aanmeldt, bewaart onze e-mailprovider een contactrecord met je e-mailadres, naam en hoe je ons hebt gevonden, of je nu wel of niet voor marketing hebt gekozen. Dat record wordt niet verwijderd als je je account verwijdert. Met de afmeldlink in onze e-mails stoppen verdere e-mails; wil je het record laten verwijderen, mail dan naar <mail>{{email}}</mail> en wij verwijderen het voor je.",
+  // <b>Gift payment records.</b> If you bought or received a gift membership, we and Stripe, our payment provider, keep the record of that purchase, because we need it for our tax and accounting records. It can include the buyer's name and email address, and the recipient's name, email address, and gift message.
+  "deleteAccountPage.keepGifts": "<b>Betaalgegevens van cadeaus.</b> Als je een cadeaulidmaatschap hebt gekocht of gekregen, bewaren wij en Stripe, onze betaalprovider, de gegevens van die aankoop, omdat we die nodig hebben voor onze belastingzaken en boekhouding. Daar kunnen de naam en het e-mailadres van de koper in staan, en de naam, het e-mailadres en het cadeaubericht van de ontvanger.",
   // What we keep, and for how long
   "deleteAccountPage.keepHeading": "Wat we bewaren, en hoe lang",
-  // We keep nothing about you for legal or billing reasons. Kya & Co. takes no payments and holds no financial records. Two things outlive the deletion:
-  "deleteAccountPage.keepIntro": "We bewaren niets over jou om juridische of financiële redenen. Kya & Co. neemt geen betalingen aan en houdt geen financiële gegevens bij. Twee dingen blijven na de verwijdering bestaan:",
-  // Last updated: 5 September 2026.
-  "deleteAccountPage.lastUpdated": "Laatst bijgewerkt: 5 september 2026.",
+  // Some records outlive the deletion:
+  "deleteAccountPage.keepIntro": "Sommige gegevens blijven na de verwijdering bestaan:",
+  // <b>Waitlist sign-up.</b> If you joined our waitlist, your answers stay until you ask us to delete them. Email <mail>{{email}}</mail> and we'll do that for you.
+  "deleteAccountPage.keepWaitlist": "<b>Aanmelding voor de wachtlijst.</b> Als je je hebt aangemeld voor onze wachtlijst, blijven je antwoorden bewaard tot je ons vraagt ze te verwijderen. Mail naar <mail>{{email}}</mail> en we doen dat voor je.",
+  // Last updated: 23 December 2026.
+  "deleteAccountPage.lastUpdated": "Laatst bijgewerkt: 23 december 2026.",
   // How to delete your Kya & Co. account and what happens to your data.
   "deleteAccountPage.metaDescription": "Hoe je je Kya & Co.-account verwijdert en wat er met je gegevens gebeurt.",
   // Delete your account — Kya & Co.
