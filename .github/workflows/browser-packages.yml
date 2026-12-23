@@ -1,0 +1,40 @@
+# Keeps a saved copy of the Ubuntu packages the browser tests need
+# (.github/actions/install-browsers). GitHub lets a PR use copies saved on main
+# or by itself, never by another PR, so main has to save one. Daily, so a new
+# Ubuntu image is picked up and GitHub doesn't delete the copy as unused, and
+# whenever the installed packages or this step change. Runs no tests and isn't
+# a required check: if it fails, the other jobs download as before.
+name: Browser packages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - package-lock.json
+      - .github/actions/install-browsers/**
+      - .github/workflows/browser-packages.yml
+  schedule:
+    - cron: "40 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  save:
+    name: Save the browser packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: ./.github/actions/install-browsers
+        with:
+          browsers: webkit chromium
+          extra-packages: ffmpeg
+          save: "true"
