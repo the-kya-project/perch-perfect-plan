@@ -184,11 +184,56 @@ export function storesStillBilling(rows: MembershipRow[], now: Date = new Date()
   return (["apple", "google"] as const).filter((s) => liveSubscription(rows.filter((r) => r.source === s), now) !== null);
 }
 
+/** Why the apps don't offer this account a membership to buy: it already has
+ *  one coming, or we couldn't find out. */
+export type PurchaseHold =
+  | { kind: "unchecked" }
+  | { kind: "founder" }
+  | { kind: "gift_running"; until: string }
+  | { kind: "rescue" }
+  /** startsAt is null until opening day is set. */
+  | { kind: "gift_coming"; startsAt: string | null };
+
+type Lookup<T> = { data: T | null; error: unknown };
+export type GiftRow = { plan: string; status: string; starts_at: string | null; current_period_end: string | null };
+export type PurchaseContext = { founding_price_open?: boolean | null; founding_taken?: number | null; rescue_redemption_id?: string | null };
+
+/**
+ * Whether to hold back the purchase screen, from billing_trial_context() and
+ * the account's gift rows. Any failed or empty lookup holds it: we never show
+ * prices to someone we couldn't check. In order: a founder whose price is
+ * open, a gift that's running (to the end of the last one, since gifts queue),
+ * an approved rescue adoption not started yet, a gift still to come.
+ */
+export function purchaseHold(input: {
+  rowsFailed: boolean;
+  context: Lookup<PurchaseContext | PurchaseContext[]>;
+  gifts: Lookup<GiftRow[]>;
+}, now: Date = new Date()): PurchaseHold | null {
+  const x = Array.isArray(input.context.data) ? input.context.data[0] : input.context.data;
+  if (input.rowsFailed || input.context.error || input.gifts.error || !input.gifts.data || typeof x?.founding_price_open !== "boolean") {
+    return { kind: "unchecked" };
+  }
+  if (x.founding_price_open && Number(x.founding_taken ?? 0) < 50) return { kind: "founder" };
+
+  const n = now.getTime();
+  const gifts = input.gifts.data.filter((g) => g.plan !== "app_premium" && g.status === "active" && !(t(g.current_period_end) <= n));
+  const running = gifts.some((g) => t(g.starts_at) <= n);
+  const lastEnd = gifts.map((g) => g.current_period_end).filter((d): d is string => !!d).sort((a, b) => t(b) - t(a))[0];
+  if (running && lastEnd) return { kind: "gift_running", until: lastEnd };
+  if (x.rescue_redemption_id) return { kind: "rescue" };
+  if (gifts.length > 0) {
+    const first = gifts.map((g) => g.starts_at).filter((d): d is string => !!d).sort((a, b) => t(a) - t(b))[0];
+    return { kind: "gift_coming", startsAt: first ?? null };
+  }
+  return null;
+}
+
 /** What the app's Membership screen offers (never a link to web checkout). */
 export type AppMembershipScreen =
   | { kind: "off" }
   | { kind: "update_app" }
-  | { kind: "founder_web" }
+  | { kind: "held"; hold: PurchaseHold }
   | { kind: "web_member" }
   | { kind: "store_member"; source: StoreSource; mismatched: boolean }
   | { kind: "buy" };
@@ -196,11 +241,12 @@ export type AppMembershipScreen =
 /**
  * One membership per person:
  *   - store billing off → the ordinary Membership page;
- *   - an app build without the RevenueCat plugin → "update the app";
  *   - already paying on the web → "manage on the web" (plain text, no link);
  *   - already paying through Apple or Google → "manage in your phone's
  *     subscription settings" (mismatched when it was the other store);
- *   - a founder whose price is open → the founding price is web-only;
+ *   - a founder, gift holder or approved rescue adopter, or a failed check
+ *     (purchaseHold) → a message, with no plans and nothing to buy;
+ *   - an app build without the RevenueCat plugin → "update the app";
  *   - otherwise → the purchase screen.
  */
 export function appMembershipScreen(input: {
@@ -208,7 +254,7 @@ export function appMembershipScreen(input: {
   pluginAvailable: boolean;
   platform: string;
   channel: "stripe" | StoreSource | null;
-  foundingPriceOpen: boolean;
+  hold: PurchaseHold | null;
 }): AppMembershipScreen {
   if (!input.enabled) return { kind: "off" };
   if (input.channel === "stripe") return { kind: "web_member" };
@@ -216,8 +262,8 @@ export function appMembershipScreen(input: {
     const here: StoreSource = input.platform === "android" ? "google" : "apple";
     return { kind: "store_member", source: input.channel, mismatched: input.channel !== here };
   }
+  if (input.hold) return { kind: "held", hold: input.hold };
   if (!input.pluginAvailable) return { kind: "update_app" };
-  if (input.foundingPriceOpen) return { kind: "founder_web" };
   return { kind: "buy" };
 }
 

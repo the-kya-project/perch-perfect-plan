@@ -14,7 +14,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import { K, KyaCard } from "@/components/kya";
 import { getStoreBillingState, syncMyPurchases } from "@/lib/storeBilling.functions";
-import { appMembershipScreen, type StorePlan } from "@/lib/storeBilling";
+import { appMembershipScreen, type PurchaseHold, type StorePlan } from "@/lib/storeBilling";
+import { billingDay } from "@/lib/billing";
+import { FLOCK_CONTACT_EMAIL } from "@/lib/flockGuidelines";
+import { pickLocale } from "@/lib/i18n/config";
 import { buyPackage, configureStore, iapPluginAvailable, loadStorePackages, openStoreSubscriptions, restoreStorePurchases, type StorePackage } from "@/lib/iap";
 import { nativePlatform } from "@/lib/nativeApp";
 
@@ -35,22 +38,47 @@ function planLabel(t: ReturnType<typeof useTranslation>["t"], plan: StorePlan): 
 }
 const yearly = (p: StorePlan) => p === "annual" || p === "crew_annual";
 
+/** What someone sees instead of the plans. The same on iPhone and Android, and
+ *  never a website or a price: outside the US, Apple's 3.1.1 and 3.1.3 and
+ *  Google's Payments policy don't let an app point people to another way to pay. */
+function holdLine(t: ReturnType<typeof useTranslation>["t"], hold: PurchaseHold, day: (iso: string) => string): string {
+  switch (hold.kind) {
+    case "founder": return t("flock.store.holdFounder", "You have a founding spot, so there's nothing to buy here. Email {{email}} and we'll help you set up your founding membership.", { email: FLOCK_CONTACT_EMAIL });
+    case "rescue": return t("flock.store.holdRescue", "Your rescue adoption is confirmed, so there's nothing to buy. Email {{email}} and we'll help you get started.", { email: FLOCK_CONTACT_EMAIL });
+    case "gift_running": return t("flock.store.holdGiftRunning", "Your gift membership covers you until {{date}}, so there's nothing to buy.", { date: day(hold.until) });
+    case "gift_coming": return hold.startsAt
+      ? t("flock.store.holdGiftComing", "You have a gift membership, so there's nothing to buy. Your gift time starts on {{date}}. Want to join before then? Email {{email}} and we'll help you get in.", { date: day(hold.startsAt), email: FLOCK_CONTACT_EMAIL })
+      : t("flock.store.holdGiftNoDate", "You have a gift membership, so there's nothing to buy. We'll email you when the Flock opens.");
+    case "unchecked": return t("flock.store.holdUnchecked", "We couldn't check your membership just now. Check your connection and try again.");
+  }
+}
+
+/** The line, with our email address (when it has one) tappable. */
+function HoldText({ text }: { text: string }) {
+  const [before, after] = text.split(FLOCK_CONTACT_EMAIL);
+  if (after === undefined) return <>{text}</>;
+  return <>{before}<a href={`mailto:${FLOCK_CONTACT_EMAIL}`} className="font-[700] underline underline-offset-2" style={{ color: K.forest }}>{FLOCK_CONTACT_EMAIL}</a>{after}</>;
+}
+
 export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => ReactNode; soon: ReactNode }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const platform = nativePlatform() === "android" ? "android" : "ios";
   const apple = platform === "ios";
   const stateFn = useServerFn(getStoreBillingState);
   const syncFn = useServerFn(syncMyPurchases);
-  const { data: state } = useQuery({ queryKey: ["flock", "store-billing"], queryFn: () => stateFn({ data: { platform } }) });
+  // Always asked afresh, never from the cache: an old answer could offer a
+  // purchase to someone who has just claimed a founding spot or a gift, and
+  // coming back to this screen is how "try again" works.
+  const { data: state, isError, fetchStatus } = useQuery({ queryKey: ["flock", "store-billing"], queryFn: () => stateFn({ data: { platform } }), staleTime: 0, gcTime: 0 });
   const plugin = iapPluginAvailable();
   const screen = appMembershipScreen({
     enabled: !!state?.enabled,
     pluginAvailable: plugin,
     platform,
     channel: state?.enabled ? state.channel : null,
-    foundingPriceOpen: state?.enabled ? state.foundingPriceOpen : false,
+    hold: state?.enabled ? state.hold : null,
   });
 
   const [packages, setPackages] = useState<StorePackage[] | null>(null);
@@ -76,7 +104,6 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
     return () => { live = false; };
   }, [state, plugin, screen.kind]);
 
-  if (screen.kind === "off") return <>{page(soon)}</>;
 
   const after = async () => {
     await syncFn().catch(() => null);
@@ -117,17 +144,20 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
   );
 
   const card = (children: ReactNode) => page(<KyaCard className="flex flex-col gap-3 p-5">{children}</KyaCard>);
+  const held = (hold: PurchaseHold) => card(
+    <p data-testid={`store-hold-${hold.kind}`} className="m-0 text-[15px] leading-[1.5]" style={{ color: K.ink }}>
+      <HoldText text={holdLine(t, hold, (iso) => billingDay(iso, pickLocale(i18n.language)))} /></p>);
+
+  // No answer at all (offline, or the request failed).
+  if (!state && (isError || fetchStatus === "paused")) return held({ kind: "unchecked" });
+  if (screen.kind === "off") return <>{page(soon)}</>;
 
   if (screen.kind === "update_app") {
     return card(<p className="m-0 text-[15px] leading-[1.5]" style={{ color: K.ink }}>{apple
       ? t("flock.store.updateApple", "Please update the app to join the Flock from your iPhone.")
       : t("flock.store.updateAndroid", "Please update the app to join the Flock from your phone.")}</p>);
   }
-  if (screen.kind === "founder_web") {
-    return card(<p className="m-0 text-[15px] leading-[1.5]" style={{ color: K.ink }}>{apple
-      ? t("flock.store.founderApple", "Your founding price is set up on the Kya & Co. website, not in the app.")
-      : t("flock.store.founderAndroid", "Your founding price is set up on the Kya & Co. website at app.thekyaproject.com.")}</p>);
-  }
+  if (screen.kind === "held") return held(screen.hold);
   if (screen.kind === "web_member") {
     return card(<p data-testid="store-web-member" className="m-0 text-[15px] leading-[1.5]" style={{ color: K.ink }}>
       {t("flock.store.webMember", "You pay for your membership on the Kya & Co. website, so you can change your plan or card there.")}</p>);

@@ -23,16 +23,23 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 ### 2026-12-23 22:51 EST · 2.14 The coded email no longer goes in the private history (supervised session, not an hourly run)
 - **Built (at Brittany's request, after her review):** the private history kept a copy of a removed person's coded email, and nothing can be deleted from it, so the code stayed after they were let back in. The history no longer holds it; a random removal number links its rows. New checks look through every table and find no code left after someone is let back in, with an account and after the account was deleted. The check that mixed "and" and "or" is rewritten.
 - **Also found and fixed:** someone removed, who deleted their account, signed up again with the same address and was removed again, stayed blocked after being let back in. Letting them back in now clears the earlier removal too.
-- **Merged first, on Brittany's approval:** [#677](https://github.com/the-kya-project/perch-perfect-plan/pull/677), once every required check had passed. Then [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) was updated from `main`.
+- **Merged first, on Brittany's approval,** each once every required check had passed: [#677](https://github.com/the-kya-project/perch-perfect-plan/pull/677), [#681](https://github.com/the-kya-project/perch-perfect-plan/pull/681) and [#682](https://github.com/the-kya-project/perch-perfect-plan/pull/682). Then [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) was updated from `main`, and closed and reopened once, with her OK, because Supabase only starts a preview when a PR is opened.
 - **PR:** [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680)
 - **Outcome:** Held: Brittany asked to see what changed before it merges
 - **Problems:** none
+
+### 2026-12-23 22:45 EST · The apps never sell a membership to someone who already has one coming (supervised session, not an hourly run)
+- **Built (approved by Brittany):** in the iPhone and Android apps, founders, gift holders and approved rescue adopters now see a short message where the plans and buy button would be. If we can't check someone's membership, the app says so and offers nothing to buy. English as Brittany approved it, plus Dutch. No database change and no new app build. Buying in the apps stays switched off.
+- **PR:** [#681](https://github.com/the-kya-project/perch-perfect-plan/pull/681)
+- **Outcome:** Held: Brittany asked to review it before it merges
+- **Problems:** tested with made-up accounts in a browser set up to act like each app, not on real phones.
 
 ### 2026-12-23 22:00 EST · 2.14 Pausing and removing Flock members (supervised session, not an hourly run)
 - **Built (at Brittany's request):** the approved spec. Admins can pause a member for 30 days or remove them, from the member's page, the review queue or the new "Paused and removed" page, which also has the private history. The database enforces it on every route. Removing someone hides their content, turns their shared journeys into "Just me", cancels a website membership, and emails Brittany the refund to send by hand. The new community guidelines wording is included, so everyone agrees once more. English and Dutch.
 - **PR:** [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680)
 - **Outcome:** Held: it changes existing database functions, billing code and member emails, and merging applies the migration to production. It needs Brittany's merge.
 - **Problems:** no real Stripe test-mode run (no test key in this session); the Stripe steps are covered by tests with a stand-in. The Supabase Preview check was skipped because the preview-branch limit was full (#677 had the slot). The migration and all the database checks passed in the PR's Database checks job instead.
+
 ### 2026-12-23 21:49 EST · Website joiners get in before opening day: decision recorded (supervised session, not an hourly run)
 - **Built (Brittany's session):** notes only. Brittany answered the question left in the review queue by [#660](https://github.com/the-kya-project/perch-perfect-plan/pull/660): people who join on the website before opening day get in right away. The code already does this when billing is on, founders and gift holders included, so nothing was built. The decision is in the backlog under 1.18, and the answered question is cleared from the queue.
 - **PR:** the one that adds this entry

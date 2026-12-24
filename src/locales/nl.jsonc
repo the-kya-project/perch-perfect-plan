@@ -6853,6 +6853,18 @@
   "flock.standingAdmin.willRead": "Wat {{name}} krijgt te lezen",
   // yesterday
   "flock.standingAdmin.yesterday": "gisteren",
+  // You have a founding spot, so there's nothing to buy here. Email {{email}} and we'll help you set up your founding membership.
+  "flock.store.holdFounder": "Je hebt een oprichtersplek, dus je hoeft hier niets te kopen. Mail naar {{email}} en we helpen je om je oprichterslidmaatschap te regelen.",
+  // You have a gift membership, so there's nothing to buy. Your gift time starts on {{date}}. Want to join before then? Email {{email}} and we'll help you get in.
+  "flock.store.holdGiftComing": "Je hebt een cadeaulidmaatschap, dus je hoeft niets te kopen. Je cadeau gaat in op {{date}}. Wil je eerder meedoen? Mail naar {{email}} en we helpen je om binnen te komen.",
+  // You have a gift membership, so there's nothing to buy. We'll email you when the Flock opens.
+  "flock.store.holdGiftNoDate": "Je hebt een cadeaulidmaatschap, dus je hoeft niets te kopen. We mailen je als de Flock opengaat.",
+  // Your gift membership covers you until {{date}}, so there's nothing to buy.
+  "flock.store.holdGiftRunning": "Je cadeaulidmaatschap loopt tot {{date}}, dus je hoeft niets te kopen.",
+  // Your rescue adoption is confirmed, so there's nothing to buy. Email {{email}} and we'll help you get started.
+  "flock.store.holdRescue": "Je adoptie is bevestigd, dus je hoeft niets te kopen. Mail naar {{email}} en we helpen je op weg.",
+  // We couldn't check your membership just now. Check your connection and try again.
+  "flock.store.holdUnchecked": "We konden je lidmaatschap nu niet controleren. Controleer je verbinding en probeer het opnieuw.",
   // Big moment · {{name}} {{skill}}
   "flock.today.bigMomentPill": "Groot moment · {{name}} {{skill}}",
   // This is where the Flock's days come together. Posts, journeys, and today's idea will show up here.
