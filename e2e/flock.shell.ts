@@ -6135,3 +6135,69 @@ test.describe("challenges (admin, phone)", () => {
     await context.close();
   });
 });
+
+// The iPhone and Android apps never offer a membership to someone who already
+// has one coming, or when we couldn't check. The server's answer is made up
+// here (store billing is off everywhere); how it's worked out is in
+// npm run test:store-billing. Set HOLD_SHOTS=<folder> to save each screen.
+test.describe("Membership in the apps: nothing to buy when a membership is already coming", () => {
+  const gift = (starts_at: string | null, current_period_end: string | null) => [{ id: "g1", plan: "annual", status: "active", source: "gift", starts_at, current_period_end, free_until: null }];
+  const STARTS = "2027-07-06T04:00:00Z";
+  const ENDS = "2028-07-06T04:00:00Z";
+  const HOLDS = [
+    { hold: { kind: "gift_coming", startsAt: STARTS }, rows: gift(STARTS, ENDS), name: "gift-not-started",
+      en: "You have a gift membership, so there's nothing to buy. Your gift time starts on Jul 6, 2027. Want to join before then? Email brittany@thekyaproject.com and we'll help you get in." },
+    { hold: { kind: "gift_coming", startsAt: null }, rows: gift(null, null), name: "gift-no-date",
+      en: "You have a gift membership, so there's nothing to buy. We'll email you when the Flock opens." },
+    { hold: { kind: "gift_running", until: ENDS }, rows: gift("2026-01-06T05:00:00Z", ENDS), name: "gift-running",
+      en: "Your gift membership covers you until Jul 6, 2028, so there's nothing to buy." },
+    { hold: { kind: "rescue" }, rows: [], name: "rescue-adopter",
+      en: "Your rescue adoption is confirmed, so there's nothing to buy. Email brittany@thekyaproject.com and we'll help you get started." },
+    { hold: { kind: "founder" }, rows: [], name: "founder",
+      en: "You have a founding spot, so there's nothing to buy here. Email brittany@thekyaproject.com and we'll help you set up your founding membership." },
+    { hold: { kind: "unchecked" }, rows: [], name: "couldnt-check",
+      en: "We couldn't check your membership just now. Check your connection and try again." },
+  ];
+  const cors = { "access-control-allow-origin": "*" };
+
+  for (const platform of ["ios", "android"] as const) {
+    test(`${platform}: each message, with no plans, prices or buy button`, async ({ browser, baseURL }) => {
+      const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true });
+      state.access = { ...state.access, is_admin: false, member_now: false, has_membership: false, agreed: true };
+      await context.addInitScript((p) => {
+        const fixed: Record<string, unknown> = { isNativePlatform: () => true, getPlatform: () => p, isPluginAvailable: (n: string) => n === "Purchases" };
+        const cap = {};
+        for (const [k, v] of Object.entries(fixed)) Object.defineProperty(cap, k, { get: () => v, set: () => {}, enumerable: true });
+        Object.defineProperty(window, "Capacitor", { get: () => cap, set: () => {}, configurable: true });
+      }, platform);
+      let now = HOLDS[0];
+      let offline = false;
+      await context.route(`${MOCK}/rest/v1/entitlements**`, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(now.rows) }));
+      await context.route("**/_serverFn/**", (route) => {
+        const asked = decodeURIComponent(route.request().url()) + (route.request().postData() ?? "");
+        if (!asked.includes("platform")) return route.continue();
+        if (offline) return route.abort();
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { enabled: true, sdkKey: null, appUserId: "u", channel: null, hold: now.hold } }) });
+      });
+      for (now of HOLDS) {
+        await page.goto("/flock/you/membership");
+        await expect(page.getByTestId(`store-hold-${now.hold.kind}`)).toHaveText(now.en);
+        await expect(page.getByTestId("store-buy")).toHaveCount(0);
+        await expect(page.locator("[data-testid^='store-plan-']")).toHaveCount(0);
+        await expect(page.getByText("Pick your membership")).toHaveCount(0);
+        if (now.en.includes("@")) await expect(page.getByRole("link", { name: "brittany@thekyaproject.com" })).toHaveAttribute("href", "mailto:brittany@thekyaproject.com");
+        if (process.env.HOLD_SHOTS) await page.screenshot({ path: `${process.env.HOLD_SHOTS}/${platform}-${now.name}.png` });
+      }
+      // Someone with nothing coming still gets the purchase screen.
+      now = { ...HOLDS[4], hold: null as never };
+      await page.goto("/flock/you/membership");
+      await expect(page.getByTestId("store-buy")).toBeVisible();
+      // No answer from the server at all: the "couldn't check" line, nothing to buy.
+      offline = true;
+      await page.goto("/flock/you/membership");
+      await expect(page.getByTestId("store-hold-unchecked")).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByTestId("store-buy")).toHaveCount(0);
+      await context.close();
+    });
+  }
+});
