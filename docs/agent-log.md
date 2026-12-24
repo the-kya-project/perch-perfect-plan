@@ -20,16 +20,35 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 22:51 EST · 2.14 The coded email no longer goes in the private history (supervised session, not an hourly run)
+- **Built (at Brittany's request, after her review):** the private history kept a copy of a removed person's coded email, and nothing can be deleted from it, so the code stayed after they were let back in. The history no longer holds it; a random removal number links its rows. New checks look through every table and find no code left after someone is let back in, with an account and after the account was deleted. The check that mixed "and" and "or" is rewritten.
+- **Also found and fixed:** someone removed, who deleted their account, signed up again with the same address and was removed again, stayed blocked after being let back in. Letting them back in now clears the earlier removal too.
+- **Merged first, on Brittany's approval:** [#677](https://github.com/the-kya-project/perch-perfect-plan/pull/677), once every required check had passed. Then [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) was updated from `main`.
+- **PR:** [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680)
+- **Outcome:** Held: Brittany asked to see what changed before it merges
+- **Problems:** none
+
 ### 2026-12-23 22:00 EST · 2.14 Pausing and removing Flock members (supervised session, not an hourly run)
 - **Built (at Brittany's request):** the approved spec. Admins can pause a member for 30 days or remove them, from the member's page, the review queue or the new "Paused and removed" page, which also has the private history. The database enforces it on every route. Removing someone hides their content, turns their shared journeys into "Just me", cancels a website membership, and emails Brittany the refund to send by hand. The new community guidelines wording is included, so everyone agrees once more. English and Dutch.
 - **PR:** [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680)
 - **Outcome:** Held: it changes existing database functions, billing code and member emails, and merging applies the migration to production. It needs Brittany's merge.
 - **Problems:** no real Stripe test-mode run (no test key in this session); the Stripe steps are covered by tests with a stand-in. The Supabase Preview check was skipped because the preview-branch limit was full (#677 had the slot). The migration and all the database checks passed in the PR's Database checks job instead.
+### 2026-12-23 21:49 EST · Website joiners get in before opening day: decision recorded (supervised session, not an hourly run)
+- **Built (Brittany's session):** notes only. Brittany answered the question left in the review queue by [#660](https://github.com/the-kya-project/perch-perfect-plan/pull/660): people who join on the website before opening day get in right away. The code already does this when billing is on, founders and gift holders included, so nothing was built. The decision is in the backlog under 1.18, and the answered question is cleared from the queue.
+- **PR:** the one that adds this entry
+- **Outcome:** Held: Brittany's word to merge
+- **Problems:** none. Checked by reading the code, not by joining on a test account.
+
+### 2026-12-23 21:43 EST · An email when a file is set aside instead of erased (supervised session, not an hourly run)
+- **Built (at Brittany's request):** a photo or PDF that isn't in its own bird's or owner's folder is set aside and never erased, and nobody was told. The same job now emails Brittany, at most once a day, when one has been set aside for more than a day, with how many and how to see them. Held files are still never erased by the job.
+- **PR:** [#677](https://github.com/the-kya-project/perch-perfect-plan/pull/677)
+- **Outcome:** Approved by Brittany (Dec 23, 2026), to merge once every required check passes
+- **Problems:** none
 
 ### 2026-12-23 21:15 EST · Photo and PDF files are erased once their record is gone (supervised session, not an hourly run)
 - **Built (at Brittany's request):** removing or replacing a photo or PDF, or deleting what it's on, now puts the file on a to-erase list in the same step. A job every 15 minutes erases it at least 24 hours later, after checking again that nothing uses it, and keeps trying until it's gone. There's a pause switch, and two alert emails to Brittany (a file failing for a full day; more than 50 listed in an hour). Nobody can overwrite these files directly, and a person can directly erase only their own upload that no record uses. A read-only count of older leftovers and a plan for clearing them are included; no existing file is listed or erased.
 - **PR:** [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676)
-- **Outcome:** Held: Brittany asked to review it before it merges
+- **Outcome:** Merged on Brittany's approval (Dec 23, 2026), once every required check passed
 - **Problems:** before this, a household member trying to remove a PDF could erase the file even though they aren't allowed to delete its record. This closes that.
 
 ### 2026-12-23 20:30 EST · Deleting a sit keeps its health checks (supervised session, not an hourly run)
