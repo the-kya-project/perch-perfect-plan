@@ -3061,6 +3061,30 @@
   "deleteAccountPage.sharedTransferred": "Een vogel die je aan iemand anders hebt overgedragen, is al van die persoon en wordt niet geraakt door het verwijderen van je account.",
   // Birds that someone shared with you are not deleted. Your access ends immediately, and the bird and its full history stay with its owner.
   "deleteAccountPage.sharedWithYou": "Vogels die iemand met jou heeft gedeeld, worden niet verwijderd. Je toegang stopt meteen, en de vogel en zijn hele geschiedenis blijven bij de eigenaar.",
+  // <b>A bird, and everything logged for it.</b> Open the bird's page, scroll to the bottom, and tap <b>Delete [your bird's name]</b>.
+  "deleteAccountPage.someBird": "<b>Een vogel, met alles wat ervoor is genoteerd.</b> Open de pagina van de vogel, scrol naar onderen en tik op <b>[naam van je vogel] verwijderen</b>.",
+  // <b>A health check.</b> Tap <b>Health</b>, open the check, then tap <b>Delete this check</b>.
+  "deleteAccountPage.someCheck": "<b>Een gezondheidscheck.</b> Tik op <b>Gezondheid</b>, open de check en tik op <b>Deze check verwijderen</b>.",
+  // <b>A video clip in a care plan.</b> On the bird's page, tap <b>Care plan</b>, then <b>Tips</b>. Tap <b>Edit</b> next to the clip, then <b>Remove</b>. The clip of your bird's normal behavior is under <b>Health</b> instead.
+  "deleteAccountPage.someClip": "<b>Een videoclip in een verzorgingsplan.</b> Tik op de pagina van de vogel op <b>Verzorgingsplan</b> en daarna op <b>Tips</b>. Tik naast de clip op <b>Bewerken</b> en daarna op <b>Verwijderen</b>. De clip van het normale gedrag van je vogel staat onder <b>Gezondheid</b>.",
+  // <b>Your saved emergency contacts.</b> On Home, tap the settings (gear) icon, then <b>Emergency info</b>. Tap a contact, clear the details, and tap <b>Save</b>.
+  "deleteAccountPage.someContacts": "<b>Je opgeslagen noodcontacten.</b> Tik op Home op het instellingenicoon (tandwiel) en daarna op <b>Noodinformatie</b>. Tik op een contact, maak de velden leeg en tik op <b>Opslaan</b>.",
+  // To have anything else deleted, email <mail>{{email}}</mail> from the address registered to your account, with the subject "Delete some of my data", and tell us what you'd like removed. We'll confirm your request and complete it within 30 days.
+  "deleteAccountPage.someEmail": "Wil je iets anders laten verwijderen? Mail dan naar <mail>{{email}}</mail> vanaf het e-mailadres van je account, met als onderwerp \"Verwijder een deel van mijn gegevens\", en vertel ons wat we moeten verwijderen. We bevestigen je verzoek en ronden het binnen 30 dagen af.",
+  // Delete some of your data and keep your account
+  "deleteAccountPage.someHeading": "Een deel van je gegevens verwijderen en je account houden",
+  // You can delete these in the Kya & Co. app at any time:
+  "deleteAccountPage.someIntro": "Dit kun je op elk moment zelf verwijderen in de Kya & Co.-app:",
+  // <b>A journal entry.</b> On the bird's page, tap <b>Journal</b>, open the entry, tap <b>Edit</b>, then tap <b>Delete entry</b>.
+  "deleteAccountPage.someJournal": "<b>Een dagboeknotitie.</b> Tik op de pagina van de vogel op <b>Dagboek</b>, open de notitie, tik op <b>Bewerken</b> en daarna op <b>Notitie verwijderen</b>.",
+  // Deleted records may stay in our encrypted daily backups for up to seven days. We keep gift payment records because we need them for our tax and accounting records.
+  "deleteAccountPage.someKeep": "Verwijderde gegevens kunnen tot zeven dagen in onze versleutelde dagelijkse back-ups blijven staan. We bewaren betaalgegevens van cadeaus, omdat we die nodig hebben voor onze belastingzaken en boekhouding.",
+  // Photos and PDFs work differently. Removing a photo, or deleting the journal entry or health check that a photo or PDF is attached to, takes it out of the app. The file itself stays in our private storage until you ask us to delete it, or until you delete your account.
+  "deleteAccountPage.somePhotos": "Voor foto's en pdf's werkt het anders. Als je een foto weghaalt, of de dagboeknotitie of gezondheidscheck verwijdert waar een foto of pdf bij hoort, verdwijnt die uit de app. Het bestand zelf blijft in onze privé-opslag staan tot je ons vraagt het te verwijderen, of tot je je account verwijdert.",
+  // <b>A sit.</b> Tap <b>Sits</b>. For a current or upcoming sit, tap <b>Edit sit</b>, then <b>Delete sit</b>. For a past sit, open it and tap <b>Delete this sit</b>. Health checks and weights logged during the sit stay with your bird.
+  "deleteAccountPage.someSit": "<b>Een oppasperiode.</b> Tik op <b>Oppasperiodes</b>. Bij een huidige of komende oppasperiode tik je op <b>Oppasperiode bewerken</b> en daarna op <b>Oppasperiode verwijderen</b>. Een eerdere oppasperiode open je, en dan tik je op <b>Deze oppasperiode verwijderen</b>. Gezondheidschecks en gewichten uit de oppasperiode blijven bij je vogel staan.",
+  // <b>A weight.</b> On the bird's page, tap <b>Weight</b>, tap the weight in the history, then tap <b>Delete</b>.
+  "deleteAccountPage.someWeight": "<b>Een gewicht.</b> Tik op de pagina van de vogel op <b>Gewicht</b>, tik op het gewicht in de geschiedenis en daarna op <b>Verwijderen</b>.",
   // Sign in to Kya & Co. — in the app, or at app.thekyaproject.com.
   "deleteAccountPage.step1": "Log in bij Kya & Co. — in de app of op app.thekyaproject.com.",
   // On Home, tap the settings (gear) icon in the top right.

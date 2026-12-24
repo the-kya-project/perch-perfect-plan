@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 19:22 EST · Delete some of your data and keep your account (supervised session, not an hourly run)
+- **Built (at Brittany's request):** a section on the Delete your account page (English and Dutch), with its own link for Google Play, listing what people can delete themselves: a bird, a journal entry, a weight, a health check, a care plan clip, a sit and their saved emergency contacts.
+- **PR:** [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671)
+- **Outcome:** Held: Brittany reviews the PR before it merges
+- **Problems:** removing a photo, or deleting the record it's on, leaves the photo file in storage, so photos aren't in the list and the page says what happens to them.
+
 ### 2026-12-23 18:47 EST · Legal pages, merged and recorded (supervised session, not an hourly run)
 - **Built (at Brittany's request):** docs only. Recorded her approval of #669. The backlog's 1.5 now lists two unsubscribe-link sentences to correct when the full privacy policy goes live, and the opening-day steps now include emailing the waitlist and founding members shortly before the Flock opens.
 - **Checked on the live site after the merge:** `/privacy` and `/delete-account` (English and Dutch) show the new wording and the December 23 date, and "takes no payments" is gone.
