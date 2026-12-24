@@ -1252,5 +1252,87 @@
   // You're getting this because {{from}} sent you a gift membership from The Kya Project.
   "email.gift.recipient.foot": "Je krijgt dit omdat {{from}} je een cadeaulidmaatschap van The Kya Project heeft gestuurd.",
   // You're getting this because someone sent you a gift membership from The Kya Project.
-  "email.gift.recipient.footNobody": "Je krijgt dit omdat iemand je een cadeaulidmaatschap van The Kya Project heeft gestuurd."
+  "email.gift.recipient.footNobody": "Je krijgt dit omdat iemand je een cadeaulidmaatschap van The Kya Project heeft gestuurd.",
+  // The Flock
+  "email.standing.pill": "De Flock",
+  // Hi {{firstName}},
+  "email.standing.hi": "Hoi {{firstName}},",
+  // Hi there,
+  "email.standing.hiNoName": "Hoi,",
+  // From the Kya team
+  "email.standing.fromTeam": "Van het Kya-team",
+  // You're getting this because it's about your account.
+  "email.standing.foot": "Je krijgt deze e-mail omdat het over je account gaat.",
+  // Open Kya &amp; Co.
+  "email.standing.open": "Kya &amp; Co. openen",
+  // Think we got this wrong? Write to <a href="mailto:brittany@thekyaproject.com">brittany@thekyaproject.com</a> and we'll take another look.
+  "email.standing.appeal": "Denk je dat we het mis hebben? Schrijf naar <a href=\"mailto:brittany@thekyaproject.com\">brittany@thekyaproject.com</a>, dan kijken we er nog een keer naar.",
+  // You're paused in the Flock until {{date}}
+  "email.standing.paused.headline": "Je bent in de Flock gepauzeerd tot {{date}}",
+  // You can still read the Flock until then.
+  "email.standing.paused.preview": "Tot die tijd kun je de Flock gewoon lezen.",
+  // Until {{date}} at {{time}}, you can read the Flock but can't post or take part. It ends by itself. Your membership and its billing stay the same, and your birds and care app haven't changed.
+  "email.standing.paused.body": "Tot {{date}} om {{time}} kun je de Flock lezen, maar niets plaatsen of meedoen. De pauze stopt vanzelf. Je lidmaatschap en de betaling blijven hetzelfde, en aan je vogels en de verzorgingsapp verandert niets.",
+  // You've been removed from the Flock
+  "email.standing.removed.headline": "Je bent uit de Flock verwijderd",
+  // Your care app and your birds' records haven't changed.
+  "email.standing.removed.preview": "Aan je verzorgingsapp en de gegevens van je vogels verandert niets.",
+  // Your posts, comments and shared journeys are no longer visible. Your posts and comments, and the comments and reactions on your journeys, will be deleted for good on <strong>{{date}}</strong>, unless the Kya team lets you back in.
+  "email.standing.removed.content": "Je berichten, reacties en gedeelde trajecten zijn niet meer zichtbaar. Je berichten en reacties, en de reacties van anderen op je trajecten, worden op <strong>{{date}}</strong> voorgoed verwijderd, tenzij het Kya-team je weer toelaat.",
+  // Your posts and comments are no longer visible. They'll be deleted for good on <strong>{{date}}</strong>, unless the Kya team lets you back in.
+  "email.standing.removed.contentNoJourneys": "Je berichten en reacties zijn niet meer zichtbaar. Ze worden op <strong>{{date}}</strong> voorgoed verwijderd, tenzij het Kya-team je weer toelaat.",
+  // <strong>Your journeys stay with your birds.</strong> They're "Just me" now, so only you and your household can see them. In the app, open Community and choose "Open my journeys".
+  "email.standing.removed.journeys": "<strong>Je trajecten blijven bij je vogels.</strong> Ze staan nu op \"Alleen ik\", dus alleen jij en je huishouden kunnen ze zien. Open in de app Community en kies \"Mijn trajecten openen\".",
+  // <strong>Your journeys stay with your bird.</strong> They're "Just me" now, so only you and your household can see them. In the app, open Community and choose "Open my journeys".
+  "email.standing.removed.journeysOne": "<strong>Je trajecten blijven bij je vogel.</strong> Ze staan nu op \"Alleen ik\", dus alleen jij en je huishouden kunnen ze zien. Open in de app Community en kies \"Mijn trajecten openen\".",
+  // This account can't rejoin the Flock until the Kya team lets you back in. Your birds, records, household and sits haven't changed, and the care app is still free.
+  "email.standing.removed.rejoin": "Dit account kan niet opnieuw lid worden van de Flock totdat het Kya-team je weer toelaat. Aan je vogels, gegevens, huishouden en oppasperiodes verandert niets, en de verzorgingsapp blijft gratis.",
+  // Your membership is canceled, and you won't be charged again. We'll refund the part you haven't used, {{amount}}, to the card you paid with.
+  "email.standing.removed.money.part": "Je lidmaatschap is opgezegd en er wordt niets meer afgeschreven. We betalen het deel dat je niet hebt gebruikt, {{amount}}, terug op de kaart waarmee je hebt betaald.",
+  // Your membership is canceled, and you won't be charged again. We'll refund your last payment in full, {{amount}}, to the card you paid with.
+  "email.standing.removed.money.full": "Je lidmaatschap is opgezegd en er wordt niets meer afgeschreven. We betalen je laatste betaling volledig terug, {{amount}}, op de kaart waarmee je hebt betaald.",
+  // Your membership is canceled, and you won't be charged again. We'll refund the rest of your last payment, {{amount}}, to the card you paid with.
+  "email.standing.removed.money.rest": "Je lidmaatschap is opgezegd en er wordt niets meer afgeschreven. We betalen de rest van je laatste betaling, {{amount}}, terug op de kaart waarmee je hebt betaald.",
+  // Your membership is canceled, and you won't be charged again. We'll refund {{amount}} to the card you paid with.
+  "email.standing.removed.money.total": "Je lidmaatschap is opgezegd en er wordt niets meer afgeschreven. We betalen {{amount}} terug op de kaart waarmee je hebt betaald.",
+  // Your membership is canceled, and you won't be charged again.
+  "email.standing.removed.money.canceled": "Je lidmaatschap is opgezegd en er wordt niets meer afgeschreven.",
+  // We're canceling your membership, and we'll refund anything you're charged in the meantime.
+  "email.standing.removed.money.unconfirmed": "We zeggen je lidmaatschap op. Als er in de tussentijd nog iets wordt afgeschreven, betalen we dat terug.",
+  // Your free trial has ended, and you won't be charged.
+  "email.standing.removed.money.trial": "Je gratis proefperiode is gestopt en er wordt niets afgeschreven.",
+  // Cancel your membership with Apple
+  "email.standing.store.apple.title": "Zeg je lidmaatschap op bij Apple",
+  // You joined through the App Store, so only you can cancel it. Until you do, Apple will keep charging you.
+  "email.standing.store.apple.body": "Je bent lid geworden via de App Store, dus alleen jij kunt het opzeggen. Tot die tijd blijft Apple geld afschrijven.",
+  // Open Settings on your iPhone, tap your name, then Subscriptions.
+  "email.standing.store.apple.step1": "Open Instellingen op je iPhone, tik op je naam en dan op Abonnementen.",
+  // Tap Kya &amp; Co., then Cancel Subscription.
+  "email.standing.store.apple.step2": "Tik op Kya &amp; Co. en dan op Annuleer abonnement.",
+  // Ask Apple for a refund at <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>. Apple decides whether to give one.
+  "email.standing.store.apple.step3": "Vraag Apple om je geld terug via <a href=\"https://reportaproblem.apple.com\">reportaproblem.apple.com</a>. Apple beslist of je iets terugkrijgt.",
+  // Cancel your membership with Google Play
+  "email.standing.store.google.title": "Zeg je lidmaatschap op bij Google Play",
+  // You joined through Google Play, so you'll need to cancel it there. Until you do, Google will keep charging you.
+  "email.standing.store.google.body": "Je bent lid geworden via Google Play, dus je moet het daar opzeggen. Tot die tijd blijft Google geld afschrijven.",
+  // Open Google Play, tap your profile picture, then Payments &amp; subscriptions, then Subscriptions.
+  "email.standing.store.google.step1": "Open Google Play, tik op je profielfoto, dan op Betalingen en abonnementen en dan op Abonnementen.",
+  // Tap Kya &amp; Co., then Cancel subscription.
+  "email.standing.store.google.step2": "Tik op Kya &amp; Co. en dan op Abonnement opzeggen.",
+  // Ask Google for a refund at <a href="https://play.google.com/store/account/orderhistory">your Google Play order history</a>. Google decides whether to give one.
+  "email.standing.store.google.step3": "Vraag Google om je geld terug via <a href=\"https://play.google.com/store/account/orderhistory\">je bestelgeschiedenis in Google Play</a>. Google beslist of je iets terugkrijgt.",
+  // Your pause in the Flock has ended
+  "email.standing.pauseEnded.headline": "Je pauze in de Flock is voorbij",
+  // You can post and take part again.
+  "email.standing.pauseEnded.preview": "Je kunt weer berichten plaatsen en meedoen.",
+  // The Kya team ended your pause early, so you can post, comment and take part in the Flock again.
+  "email.standing.pauseEnded.body": "Het Kya-team heeft je pauze eerder beëindigd. Je kunt weer berichten en reacties plaatsen en meedoen in de Flock.",
+  // You can rejoin the Flock
+  "email.standing.letIn.headline": "Je kunt weer lid worden van de Flock",
+  // The Kya team has let you back in.
+  "email.standing.letIn.preview": "Het Kya-team laat je weer toe.",
+  // The Kya team has let you back in, so this account can join the Flock again. Membership doesn't restart by itself. Whether to join again is up to you.
+  "email.standing.letIn.body": "Het Kya-team laat je weer toe, dus dit account kan weer lid worden van de Flock. Je lidmaatschap start niet vanzelf opnieuw. Of je weer lid wordt, bepaal je zelf.",
+  // Once you've joined, the posts and comments that were hidden will show again. Journeys you'd shared stay "Just me" until you choose to share them.
+  "email.standing.letIn.content": "Zodra je weer lid bent, zijn je verborgen berichten en reacties weer zichtbaar. Trajecten die je had gedeeld, blijven op \"Alleen ik\" staan tot jij ze weer deelt."
 }

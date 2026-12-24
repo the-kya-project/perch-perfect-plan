@@ -62,7 +62,7 @@ function OptionRow({ action, icon, title, line, danger, onClick }: {
   action: string; icon?: ReactNode; title: string; line?: string; danger?: boolean; onClick: () => void;
 }) {
   return (
-    <button type="button" data-action={action} onClick={onClick}
+    <button type="button" data-action={action} data-takes-part={action === "edit" || undefined} onClick={onClick}
       className={`flex min-h-[52px] w-full items-center gap-3.5 rounded-[14px] px-4 py-3.5 text-left active:scale-[0.99] ${icon ? "" : "justify-center"}`}
       style={{ background: K.mist, color: danger ? K.red : K.forest }}>
       {icon}

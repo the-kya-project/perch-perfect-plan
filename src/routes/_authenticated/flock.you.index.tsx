@@ -45,7 +45,7 @@ function FlockYou() {
           <p className="m-0 mt-1.5 text-[15px]" style={{ color: K.paleGreen }} data-testid="you-line">
             {[region ? chapterName(t, region.name) : null, founder ? t("flock.you.founding", "Founding member") : t("flock.you.member", "Member")].filter(Boolean).join(" · ")}
           </p>
-          <Link to="/flock/you/edit" className="mt-3 inline-flex min-h-[44px] items-center text-[15px] font-[700] underline underline-offset-4" style={{ color: "#fff" }}>
+          <Link to="/flock/you/edit" data-takes-part className="mt-3 inline-flex min-h-[44px] items-center text-[15px] font-[700] underline underline-offset-4" style={{ color: "#fff" }}>
             {t("flock.you.edit", "Edit profile")}
           </Link>
         </div>
@@ -87,6 +87,15 @@ function FlockYou() {
                   title={t("flock.rescueAdmin.title", "Rescue partners")}
                   detail={t("flock.rescueAdmin.rowLine", "Partner rescues and their codes")}
                   onClick={() => void navigate({ to: "/admin/rescues" })}
+                />
+              )}
+              {/* Admins only (backlog 2.14). */}
+              {isAdmin && (
+                <KyaRow
+                  leading={<KyaIconTile tone="mist"><UserX className="size-5" /></KyaIconTile>}
+                  title={t("flock.standingAdmin.list", "Paused and removed")}
+                  detail={t("flock.standingAdmin.rowLine", "Members who are paused or removed, and the history")}
+                  onClick={() => void navigate({ to: "/admin/members" })}
                   last
                 />
               )}

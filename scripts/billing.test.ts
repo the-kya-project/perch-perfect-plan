@@ -296,6 +296,8 @@ function fakeDeps(subs: Record<string, SubscriptionLike>, customers: Record<stri
     latestPeriodInvoice: async () => null,
     cancelNow: async (id) => { throw new Error(`unexpected cancel ${id}`); },
     alertRefund: async () => { throw new Error("unexpected refund alert"); },
+    barred: async () => false,
+    settleBarred: async () => { throw new Error("unexpected settle"); },
   };
   return { deps, rows, events, cleared, cards, resumed, alerts, get retrieved() { return retrieved; } };
 }
@@ -318,6 +320,25 @@ await check("checkout completed: the row is written from the re-read subscriptio
   assert.equal(f.rows.length, 1);
   assert.equal(f.rows[0].userId, "user_1");
   assert.equal(f.events.get("evt_a")?.done, true);
+});
+await check("a removed member who pays anyway is recorded, then ended and Brittany told; a saved card never charges them", async () => {
+  const f = fakeDeps({ sub_1: sub({ status: "active" }) });
+  const settled: string[] = [];
+  f.deps.barred = async () => true;
+  f.deps.settleBarred = async (u) => { settled.push(u); };
+  const r = await handleBillingEvent(ev("evt_b1", "checkout.session.completed", { mode: "subscription", metadata: { kind: "flock_billing" }, subscription: "sub_1" }), f.deps);
+  assert.equal(r.handled, "recorded");
+  assert.equal(settled.length, 1);
+  const g = fakeDeps({ sub_1: sub({ status: "paused" }) });
+  g.deps.barred = async () => true;
+  g.deps.settleBarred = async (u) => { settled.push(u); };
+  await handleBillingEvent(ev("evt_b2", "checkout.session.completed", { id: "cs_card", mode: "setup", status: "complete", metadata: { kind: "flock_card" }, customer: "cus_1", setup_intent: "seti_1" }), g.deps);
+  assert.equal(settled.length, 2, "ended instead");
+  assert.deepEqual([g.cards, g.resumed], [[], []], "no card set, nothing resumed");
+  // Our own cancellation coming back doesn't go round again.
+  const h = fakeDeps({ sub_1: sub({ status: "canceled" }) });
+  h.deps.barred = async () => true;
+  await handleBillingEvent(ev("evt_b3", "customer.subscription.deleted", { id: "sub_1" }), h.deps);
 });
 await check("the same event twice is handled once", async () => {
   const f = fakeDeps({ sub_1: sub() });
@@ -1044,6 +1065,7 @@ function trialDeps(over: Partial<StartTrialDeps> = {}) {
   const linked: [string, string][] = [];
   const deps: StartTrialDeps = {
     allowed: async () => true,
+    barred: async () => false,
     storeMember: async () => false,
     stripeRows: async () => [],
     trialContext: async () => ({ settings: { ...DEFAULT_TRIAL_SETTINGS, seasonJoinsUntil: "2027-06-01T04:00:00Z" }, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: null, rescueMonths: null, coveredUntil: null }),

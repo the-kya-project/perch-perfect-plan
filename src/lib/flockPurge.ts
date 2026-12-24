@@ -24,7 +24,15 @@ export type DueItem = { item_id: string; paths: string[] | null };
 
 export type ModerationExpired = { posts: number; comments: number; reports: number };
 
+/** A removed member whose 180 days are over (backlog 2.14). */
+export type RemovedMember = { user_id: string; avatar_path: string | null };
+
 export type PurgeDeps = {
+  /** Removed members still removed after 180 days (flock_removed_members_due). */
+  removedMembers?: () => Promise<RemovedMember[]>;
+  /** Deletes their profile photo, then moves their posts and comments into the
+   *  purge, already due (flock_removed_member_purge). Throws on failure. */
+  purgeMember?: (m: RemovedMember) => Promise<void>;
   /**
    * Moves removed content whose 180 days are over into the purge and deletes
    * old closed reports (flock_moderation_purge); with dryRun, only counts.
@@ -56,6 +64,8 @@ export type PurgeResult = {
    * `files` then, since they're only counted once moved.
    */
   removed: ModerationExpired;
+  /** Removed members whose Flock content was deleted (2.14); would be, in a dry run. */
+  members: number;
 };
 
 export const PURGE_BATCH = 100;
@@ -77,10 +87,21 @@ export async function runFlockPurge(
     more: false,
     dryRun: !!opts.dryRun,
     removed: { posts: 0, comments: 0, reports: 0 },
+    members: 0,
   };
 
   // First, so what it moves is purged in this same run.
   if (deps.expire) out.removed = await deps.expire(!!opts.dryRun);
+
+  for (const m of (await deps.removedMembers?.()) ?? []) {
+    if (opts.dryRun) { out.members += 1; continue; }
+    try {
+      await deps.purgeMember!(m);
+      out.members += 1;
+    } catch {
+      out.failed += 1; // still due, so the next run tries again
+    }
+  }
 
   if (opts.dryRun) {
     const items = await deps.due(batch);

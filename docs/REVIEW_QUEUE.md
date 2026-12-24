@@ -21,6 +21,40 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) · 2.14 Pausing and removing Flock members · **not merged yet**
+- **English approved by Brittany (Dec 23, 2026).**
+- **Still needs:** a native Dutch speaker's read of all the Dutch (`flock.standing.*`, `flock.standingAdmin.*` and `founding.removed` in `nl.jsonc`; `email.standing.*` in `emails.nl.jsonc`). Everything else is worded as in [the approved spec and mockups](flock/specs/removing-members.md).
+- **Where:** community guidelines, "When someone breaks the rules" (approved wording)
+  - Before: "Most of the time, it starts with a private note from the Kya team. If it keeps happening, the content comes down, then the member's account is paused for 30 days, and after that they're removed from the Flock. Harassment, hateful content, animal cruelty, sharing someone's personal information, and selling birds lead straight to removal. Anyone removed from the Flock gets a refund for the unused part of their membership."
+  - After: the three approved paragraphs, starting "Most of the time, it starts with a private note from the Kya team. If it keeps happening, the content comes down, then the member is paused for 30 days, which means they can read the Flock but can't post or take part."
+- **All of these are new:**
+- **Where:** the removed screen, Google Play version (the mockup showed Apple only)
+  - "Cancel your membership with Google Play" / "You joined through Google Play, so you'll need to cancel it there. Until you do, Google will keep charging you."
+  - "Open Google Play, tap your profile picture, then Payments & subscriptions, then Subscriptions." / "Tap Kya & Co., then Cancel subscription." / "Ask Google for a refund at your Google Play order history. Google decides whether to give one."
+- **Where:** the removed screen, other membership cases
+  - Trial: "Your free trial has ended, and you won't be charged."
+  - Stripe hasn't confirmed: "We're canceling it, and we'll refund anything you're charged in the meantime."
+  - Part already refunded: "We'll refund the rest of your last payment, {amount}, to the card you paid with."
+  - After 180 days: "Your posts and comments, and the comments and reactions on your journeys, have been deleted for good."
+- **Where:** Journeys, for someone who's been let back in
+  - "Share your journeys again?" / "They're "Just me" now. Share the ones you'd like the community to see, and their comments and reactions come back with them."
+  - A journey that can't be shared: "This journey can't be shared with the community right now."
+- **Where:** the founding page and the rescue code step, for a removed member
+  - "This account can't join the Flock, so it can't claim a founding spot. If you have a question about this, write to {email}."
+  - "This account can't join the Flock."
+- **Where:** email to a member whose pause you end early, "Your pause in the Flock has ended"
+  - "The Kya team ended your pause early, so you can post, comment and take part in the Flock again."
+- **Where:** email to someone you let back in, "You can rejoin the Flock"
+  - "The Kya team has let you back in, so this account can join the Flock again. Membership doesn't restart by itself. Whether to join again is up to you."
+  - Within 180 days: "Once you've joined, the posts and comments that were hidden will show again. Journeys you'd shared stay "Just me" until you choose to share them."
+- **Where:** emails to you
+  - "Fixed: a removed member's membership is canceled": "Stripe has now confirmed that their membership is canceled. They won't be charged again, and there's nothing to refund."
+  - "A removed member has time left on a gift", sent when a gift is the only thing left to decide
+- **Where:** "Paused and removed" (admins only)
+  - "Someone who deleted their account" / "We keep only a coded version of a removed member's email address, so type it to look it up."
+  - Letting someone back in: "They can join again, with a new membership. Their posts and comments come back, and they choose which journeys to share again. We'll tell them by email."
+  - Ending a pause: "They can post and take part again right away. We'll tell them by email."
+
 ### [#681](https://github.com/the-kya-project/perch-perfect-plan/pull/681) · The apps never sell a membership to someone who already has one coming
 - **English approved by Brittany (Dec 23, 2026). Still needs:** a native Dutch speaker's read of the six Dutch lines below.
 - **Where:** Membership and billing in the iPhone and Android apps, in place of the plans. Hidden while `BILLING_ENABLED` and `IAP_ENABLED` are off, except the last line, which the apps' Membership and billing screen (the Community, admins only today) also shows when the request itself fails.
@@ -393,6 +427,17 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
+### [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) · 2.14 Pausing and removing Flock members · **not merged yet**
+- **Everyone agrees to the guidelines again.** The wording changed, so the walk-through shows once more. While the Flock is closed that's only admins.
+- **A returning member's journeys** are offered in one card at the top of Journeys, each with its own Share button, until they've shared them or 180 days pass.
+- **A removed member's journeys page** lists only their own birds' journeys, with nothing from the community and no way to share.
+- **The confirm step names the event** and how many are going ("Everyone going to Harness training online (12) will hear that it's canceled."), because someone can host more than one.
+- **The billing line on the pause form** shows only when the member has a paid membership.
+- **Looking up a deleted account:** since we keep only a coded email, you type the address to find it and let it back in. That's a small card the mockups didn't have.
+- **Letting someone back in also clears an earlier account of theirs** that was removed and then deleted with the same address. Otherwise its coded email would stay and keep them blocked.
+- **If the member's own email can't be sent,** the admin page says so. They still see the message in the app.
+- **A paused member can take back a reaction,** but not add one.
+
 ### In-app purchase test in Production, one account, iPhone only (Dec 23, 2026)
 - The one account is a Vercel setting (`IAP_TEST_ACCOUNT_ID`), not written in the code, because this repository is public. Without it, nobody can buy.
 - The website's billing stays off in Production even with `BILLING_ENABLED` on, for everyone, until web billing goes live. That is what stops the errors on Membership.
@@ -496,6 +541,13 @@ Format:
 
 ## Held for Brittany
 
+### [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) · 2.14 Pausing and removing Flock members · **waiting for your merge**
+- **Why it's held:** merging applies the database change to production, and it touches existing Flock functions, the billing code and member emails. Nobody but admins sees anything while the Flock is closed.
+- **Reviewed by Brittany (Dec 23, 2026),** who asked for one fix: the coded email was also copied into the private history, where it could never be deleted. It isn't any more.
+- **Needs from you:** approval of that fix, then the merge. Supabase Preview and every required check have to pass first.
+- **Nobody is removed for real until the new privacy policy is live** (1.5).
+- **Before billing opens (required, in the backlog):** one real removal in Stripe's test mode, which needs a test key, and changing the Stripe links in the emails from test to live.
+
 ### In-app purchase test in Production, one account, iPhone only
 - **Approved by Brittany (Dec 23, 2026)**, to merge once every check passes, and to test with a new account. Merging turns nothing on. **Still needs:** her OK before the account is made an admin and before the switches go on. The steps are in [`docs/release/iap-testflight-production-test.md`](release/iap-testflight-production-test.md).
 
@@ -517,7 +569,7 @@ Format:
 
 ### [#672](https://github.com/the-kya-project/perch-perfect-plan/pull/672) · Spec and mockups for pausing and removing Flock members (2.14) · **approved by Brittany (Dec 23, 2026)**
 - **Approved:** [the spec and mockups](flock/specs/removing-members.md), the new community guidelines wording, and "Choices I made", with her five answers and three changes.
-- **Still needs:** her go-ahead to build. It must be finished before the Flock opens.
+- **Built** in [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) on her go-ahead.
 - **Two small choices added after her approval,** to follow through on her change to shared journeys: someone who's let back in chooses whether to share each journey again, and nobody else in the household can share those journeys while the member is removed.
 
 ### [#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667) · Emails before a yearly renewal and before a trial with a card ends · **merged on Brittany's approval (Dec 23, 2026)**

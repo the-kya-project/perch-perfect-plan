@@ -98,6 +98,8 @@ function reasonText(t: ReturnType<typeof useTranslation>["t"], reason: RescueRea
     case "rate_limited": return t("redeem.rateLimited", "That's a lot of tries in a short time. Please wait an hour, then try again.");
     case "already_redeemed": return t("flock.rescue.already", "This account has already used a rescue code.");
     case "founder": return t("flock.rescue.founderLine", "Rescue codes can't be combined with a founding spot, and your founding membership already includes the Flock.");
+    // The layout already shows the removed screen; this is a page left open.
+    case "removed": case "email_blocked": return t("flock.standing.barredShort", "This account can't join the Flock.");
     default: return t("flock.rescue.invalid", "That code didn't work. Check it with your rescue and try again.");
   }
 }

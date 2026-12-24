@@ -33,7 +33,7 @@ export const getFoundingStatus = createServerFn({ method: "GET" }).handler(async
   return { claimed: row?.claimed ?? 0, cap: row?.cap ?? 50, open: row?.open === true };
 });
 
-export type ClaimRefusal = "already_claimed" | "full" | "closed" | "invalid_region" | "error";
+export type ClaimRefusal = "already_claimed" | "full" | "closed" | "invalid_region" | "removed" | "error";
 export type ClaimResult =
   | { ok: true; spotNumber: number; regionSlug: string }
   | { ok: false; reason: ClaimRefusal };
@@ -44,6 +44,8 @@ function refusalFrom(message: string): ClaimRefusal {
   if (message.includes("founding_full")) return "full";
   if (message.includes("founding_closed")) return "closed";
   if (message.includes("founding_invalid_region")) return "invalid_region";
+  // Removed from the Flock, or using a removed member's email (backlog 2.14).
+  if (message.includes("flock_removed") || message.includes("flock_email_blocked")) return "removed";
   return "error";
 }
 

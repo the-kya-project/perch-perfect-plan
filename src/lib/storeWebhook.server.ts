@@ -38,6 +38,15 @@ export async function storeDeps(): Promise<StoreDeps> {
       });
       if (error) throw new Error(`billing_record_store_subscription failed: ${error.message}`);
     },
+    settleBarred: async (userId) => {
+      const { flockDoor, tellBrittany } = await import("./removalBilling.server");
+      try {
+        if (await flockDoor(userId)) await tellBrittany(userId);
+      } catch (err) {
+        // The 15-minute hook tells her instead.
+        console.error(`[flock removal] user=${userId}: store alert not sent yet`, err instanceof Error ? err.message : err);
+      }
+    },
     claimEvent: async (provider, eventId, type, objectId) => {
       const { data, error } = await db.rpc("billing_claim_event", { p_provider: provider, p_event_id: eventId, p_event_type: type, p_object_id: objectId });
       if (error) throw new Error(`billing_claim_event failed: ${error.message}`);

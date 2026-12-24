@@ -32,6 +32,12 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
     if (birdsError) throw new Error(`Could not read your birds: ${birdsError.message}`);
     const birdIds = (birds ?? []).map((b: any) => b.id as string);
 
+    // A removed Flock member (backlog 2.14): work out the refund and email
+    // Brittany while the rows that say so still exist. Reads one row for
+    // everyone else, and never stops the deletion.
+    const { settleBeforeDeletion } = await import("./removalBilling.server");
+    await settleBeforeDeletion(userId);
+
     // Before anything is deleted: cancel a web (Stripe) membership, so they're
     // never charged again. An account with no Stripe customer never touches
     // Stripe. If a cancellation can't be confirmed this throws, with nothing

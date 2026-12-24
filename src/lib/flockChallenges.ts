@@ -3,6 +3,7 @@
 // (20261124033000_flock_challenges.sql); entries are Flock posts in the
 // 'challenge' space, so reactions, comments, reports and photos reuse the
 // post code. Flock code only.
+import { flockRefused } from "@/lib/flockRefusal";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { FlockPost } from "@/lib/flockPostData";
@@ -10,7 +11,7 @@ import type { ReactionKind } from "@/lib/journeyData";
 
 const sb = supabase as any;
 function must<T>(r: { data: T; error: unknown }): T {
-  if (r.error) throw r.error;
+  if (r.error) throw flockRefused(r.error);
   return r.data;
 }
 const asArray = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);

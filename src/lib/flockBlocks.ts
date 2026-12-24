@@ -5,6 +5,7 @@
 // comments, reactions, journeys or profile anywhere in the Flock, and the
 // blocked person is never told. Here: the two calls, the list, and the menu
 // actions every surface shares.
+import { flockRefused } from "@/lib/flockRefusal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 const sb = supabase as any;
 
 function must<T>(r: { data: T; error: unknown }): T {
-  if (r.error) throw r.error;
+  if (r.error) throw flockRefused(r.error);
   return r.data;
 }
 

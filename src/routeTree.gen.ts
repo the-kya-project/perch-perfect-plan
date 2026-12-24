@@ -53,6 +53,7 @@ import { Route as AuthenticatedAccountSecurityRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminFoundingRouteImport } from './routes/_authenticated/admin.founding'
 import { Route as AuthenticatedAdminGiftsRouteImport } from './routes/_authenticated/admin.gifts'
 import { Route as AuthenticatedAdminIdeasRouteImport } from './routes/_authenticated/admin.ideas'
+import { Route as AuthenticatedAdminMembersRouteImport } from './routes/_authenticated/admin.members'
 import { Route as AuthenticatedAdminPodsRouteImport } from './routes/_authenticated/admin.pods'
 import { Route as AuthenticatedAdminRescuesRouteImport } from './routes/_authenticated/admin.rescues'
 import { Route as AuthenticatedAdminReviewRouteImport } from './routes/_authenticated/admin.review'
@@ -145,6 +146,7 @@ import { Route as ApiPublicHooksBereavementNoteRouteImport } from './routes/api/
 import { Route as ApiPublicHooksCarePlanRemindersRouteImport } from './routes/api/public/hooks/care-plan-reminders'
 import { Route as ApiPublicHooksEngagementNudgesRouteImport } from './routes/api/public/hooks/engagement-nudges'
 import { Route as ApiPublicHooksFlockPurgeRouteImport } from './routes/api/public/hooks/flock-purge'
+import { Route as ApiPublicHooksFlockRemovalsRouteImport } from './routes/api/public/hooks/flock-removals'
 import { Route as ApiPublicHooksGiftEmailsRouteImport } from './routes/api/public/hooks/gift-emails'
 import { Route as ApiPublicHooksMonthlyLetterRouteImport } from './routes/api/public/hooks/monthly-letter'
 import { Route as ApiPublicHooksOnboardingEmailsRouteImport } from './routes/api/public/hooks/onboarding-emails'
@@ -408,6 +410,12 @@ const AuthenticatedAdminIdeasRoute = AuthenticatedAdminIdeasRouteImport.update({
   path: '/admin/ideas',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminMembersRoute =
+  AuthenticatedAdminMembersRouteImport.update({
+    id: '/admin/members',
+    path: '/admin/members',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminPodsRoute = AuthenticatedAdminPodsRouteImport.update({
   id: '/admin/pods',
   path: '/admin/pods',
@@ -937,6 +945,12 @@ const ApiPublicHooksFlockPurgeRoute =
     path: '/api/public/hooks/flock-purge',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksFlockRemovalsRoute =
+  ApiPublicHooksFlockRemovalsRouteImport.update({
+    id: '/api/public/hooks/flock-removals',
+    path: '/api/public/hooks/flock-removals',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksGiftEmailsRoute =
   ApiPublicHooksGiftEmailsRouteImport.update({
     id: '/api/public/hooks/gift-emails',
@@ -1182,6 +1196,7 @@ export interface FileRoutesByFullPath {
   '/admin/founding': typeof AuthenticatedAdminFoundingRoute
   '/admin/gifts': typeof AuthenticatedAdminGiftsRoute
   '/admin/ideas': typeof AuthenticatedAdminIdeasRoute
+  '/admin/members': typeof AuthenticatedAdminMembersRoute
   '/admin/pods': typeof AuthenticatedAdminPodsRoute
   '/admin/rescues': typeof AuthenticatedAdminRescuesRoute
   '/admin/review': typeof AuthenticatedAdminReviewRoute
@@ -1265,6 +1280,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/care-plan-reminders': typeof ApiPublicHooksCarePlanRemindersRoute
   '/api/public/hooks/engagement-nudges': typeof ApiPublicHooksEngagementNudgesRoute
   '/api/public/hooks/flock-purge': typeof ApiPublicHooksFlockPurgeRoute
+  '/api/public/hooks/flock-removals': typeof ApiPublicHooksFlockRemovalsRoute
   '/api/public/hooks/gift-emails': typeof ApiPublicHooksGiftEmailsRoute
   '/api/public/hooks/monthly-letter': typeof ApiPublicHooksMonthlyLetterRoute
   '/api/public/hooks/onboarding-emails': typeof ApiPublicHooksOnboardingEmailsRoute
@@ -1348,6 +1364,7 @@ export interface FileRoutesByTo {
   '/admin/founding': typeof AuthenticatedAdminFoundingRoute
   '/admin/gifts': typeof AuthenticatedAdminGiftsRoute
   '/admin/ideas': typeof AuthenticatedAdminIdeasRoute
+  '/admin/members': typeof AuthenticatedAdminMembersRoute
   '/admin/pods': typeof AuthenticatedAdminPodsRoute
   '/admin/rescues': typeof AuthenticatedAdminRescuesRoute
   '/admin/review': typeof AuthenticatedAdminReviewRoute
@@ -1429,6 +1446,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/care-plan-reminders': typeof ApiPublicHooksCarePlanRemindersRoute
   '/api/public/hooks/engagement-nudges': typeof ApiPublicHooksEngagementNudgesRoute
   '/api/public/hooks/flock-purge': typeof ApiPublicHooksFlockPurgeRoute
+  '/api/public/hooks/flock-removals': typeof ApiPublicHooksFlockRemovalsRoute
   '/api/public/hooks/gift-emails': typeof ApiPublicHooksGiftEmailsRoute
   '/api/public/hooks/monthly-letter': typeof ApiPublicHooksMonthlyLetterRoute
   '/api/public/hooks/onboarding-emails': typeof ApiPublicHooksOnboardingEmailsRoute
@@ -1519,6 +1537,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/founding': typeof AuthenticatedAdminFoundingRoute
   '/_authenticated/admin/gifts': typeof AuthenticatedAdminGiftsRoute
   '/_authenticated/admin/ideas': typeof AuthenticatedAdminIdeasRoute
+  '/_authenticated/admin/members': typeof AuthenticatedAdminMembersRoute
   '/_authenticated/admin/pods': typeof AuthenticatedAdminPodsRoute
   '/_authenticated/admin/rescues': typeof AuthenticatedAdminRescuesRoute
   '/_authenticated/admin/review': typeof AuthenticatedAdminReviewRoute
@@ -1602,6 +1621,7 @@ export interface FileRoutesById {
   '/api/public/hooks/care-plan-reminders': typeof ApiPublicHooksCarePlanRemindersRoute
   '/api/public/hooks/engagement-nudges': typeof ApiPublicHooksEngagementNudgesRoute
   '/api/public/hooks/flock-purge': typeof ApiPublicHooksFlockPurgeRoute
+  '/api/public/hooks/flock-removals': typeof ApiPublicHooksFlockRemovalsRoute
   '/api/public/hooks/gift-emails': typeof ApiPublicHooksGiftEmailsRoute
   '/api/public/hooks/monthly-letter': typeof ApiPublicHooksMonthlyLetterRoute
   '/api/public/hooks/onboarding-emails': typeof ApiPublicHooksOnboardingEmailsRoute
@@ -1692,6 +1712,7 @@ export interface FileRouteTypes {
     | '/admin/founding'
     | '/admin/gifts'
     | '/admin/ideas'
+    | '/admin/members'
     | '/admin/pods'
     | '/admin/rescues'
     | '/admin/review'
@@ -1775,6 +1796,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/care-plan-reminders'
     | '/api/public/hooks/engagement-nudges'
     | '/api/public/hooks/flock-purge'
+    | '/api/public/hooks/flock-removals'
     | '/api/public/hooks/gift-emails'
     | '/api/public/hooks/monthly-letter'
     | '/api/public/hooks/onboarding-emails'
@@ -1858,6 +1880,7 @@ export interface FileRouteTypes {
     | '/admin/founding'
     | '/admin/gifts'
     | '/admin/ideas'
+    | '/admin/members'
     | '/admin/pods'
     | '/admin/rescues'
     | '/admin/review'
@@ -1939,6 +1962,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/care-plan-reminders'
     | '/api/public/hooks/engagement-nudges'
     | '/api/public/hooks/flock-purge'
+    | '/api/public/hooks/flock-removals'
     | '/api/public/hooks/gift-emails'
     | '/api/public/hooks/monthly-letter'
     | '/api/public/hooks/onboarding-emails'
@@ -2028,6 +2052,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/founding'
     | '/_authenticated/admin/gifts'
     | '/_authenticated/admin/ideas'
+    | '/_authenticated/admin/members'
     | '/_authenticated/admin/pods'
     | '/_authenticated/admin/rescues'
     | '/_authenticated/admin/review'
@@ -2111,6 +2136,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/care-plan-reminders'
     | '/api/public/hooks/engagement-nudges'
     | '/api/public/hooks/flock-purge'
+    | '/api/public/hooks/flock-removals'
     | '/api/public/hooks/gift-emails'
     | '/api/public/hooks/monthly-letter'
     | '/api/public/hooks/onboarding-emails'
@@ -2189,6 +2215,7 @@ export interface RootRouteChildren {
   ApiPublicHooksCarePlanRemindersRoute: typeof ApiPublicHooksCarePlanRemindersRoute
   ApiPublicHooksEngagementNudgesRoute: typeof ApiPublicHooksEngagementNudgesRoute
   ApiPublicHooksFlockPurgeRoute: typeof ApiPublicHooksFlockPurgeRoute
+  ApiPublicHooksFlockRemovalsRoute: typeof ApiPublicHooksFlockRemovalsRoute
   ApiPublicHooksGiftEmailsRoute: typeof ApiPublicHooksGiftEmailsRoute
   ApiPublicHooksMonthlyLetterRoute: typeof ApiPublicHooksMonthlyLetterRoute
   ApiPublicHooksOnboardingEmailsRoute: typeof ApiPublicHooksOnboardingEmailsRoute
@@ -2514,6 +2541,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/ideas'
       fullPath: '/admin/ideas'
       preLoaderRoute: typeof AuthenticatedAdminIdeasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/members': {
+      id: '/_authenticated/admin/members'
+      path: '/admin/members'
+      fullPath: '/admin/members'
+      preLoaderRoute: typeof AuthenticatedAdminMembersRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/pods': {
@@ -3160,6 +3194,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksFlockPurgeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/flock-removals': {
+      id: '/api/public/hooks/flock-removals'
+      path: '/api/public/hooks/flock-removals'
+      fullPath: '/api/public/hooks/flock-removals'
+      preLoaderRoute: typeof ApiPublicHooksFlockRemovalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/gift-emails': {
       id: '/api/public/hooks/gift-emails'
       path: '/api/public/hooks/gift-emails'
@@ -3666,6 +3707,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminFoundingRoute: typeof AuthenticatedAdminFoundingRoute
   AuthenticatedAdminGiftsRoute: typeof AuthenticatedAdminGiftsRoute
   AuthenticatedAdminIdeasRoute: typeof AuthenticatedAdminIdeasRoute
+  AuthenticatedAdminMembersRoute: typeof AuthenticatedAdminMembersRoute
   AuthenticatedAdminPodsRoute: typeof AuthenticatedAdminPodsRoute
   AuthenticatedAdminRescuesRoute: typeof AuthenticatedAdminRescuesRoute
   AuthenticatedAdminReviewRoute: typeof AuthenticatedAdminReviewRoute
@@ -3706,6 +3748,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminFoundingRoute: AuthenticatedAdminFoundingRoute,
   AuthenticatedAdminGiftsRoute: AuthenticatedAdminGiftsRoute,
   AuthenticatedAdminIdeasRoute: AuthenticatedAdminIdeasRoute,
+  AuthenticatedAdminMembersRoute: AuthenticatedAdminMembersRoute,
   AuthenticatedAdminPodsRoute: AuthenticatedAdminPodsRoute,
   AuthenticatedAdminRescuesRoute: AuthenticatedAdminRescuesRoute,
   AuthenticatedAdminReviewRoute: AuthenticatedAdminReviewRoute,
@@ -3793,6 +3836,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksCarePlanRemindersRoute: ApiPublicHooksCarePlanRemindersRoute,
   ApiPublicHooksEngagementNudgesRoute: ApiPublicHooksEngagementNudgesRoute,
   ApiPublicHooksFlockPurgeRoute: ApiPublicHooksFlockPurgeRoute,
+  ApiPublicHooksFlockRemovalsRoute: ApiPublicHooksFlockRemovalsRoute,
   ApiPublicHooksGiftEmailsRoute: ApiPublicHooksGiftEmailsRoute,
   ApiPublicHooksMonthlyLetterRoute: ApiPublicHooksMonthlyLetterRoute,
   ApiPublicHooksOnboardingEmailsRoute: ApiPublicHooksOnboardingEmailsRoute,

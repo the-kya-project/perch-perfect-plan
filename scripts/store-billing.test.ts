@@ -301,7 +301,7 @@ await check("on the web: a store member gets \"manage in your phone's subscripti
   assert.deepEqual(step, { kind: "store", source: "google" });
   assert.equal(billingScreen(step as never, false), "store");
   const r = await runMembershipTrial({
-    allowed: async () => true, storeMember: async () => true, stripeRows: async () => [],
+    allowed: async () => true, barred: async () => false, storeMember: async () => true, stripeRows: async () => [],
     trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: null, rescueMonths: null, coveredUntil: null }),
     findPromotionCode: async () => null, priceId: () => "price", customerFor: async () => { throw new Error("must not create a customer"); },
     customerSubscriptions: async () => [], createSubscription: async () => { throw new Error("must not create a subscription"); },

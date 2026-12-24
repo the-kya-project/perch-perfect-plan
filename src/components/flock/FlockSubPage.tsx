@@ -12,19 +12,22 @@ import { FLOCK_DESK_PAGE } from "@/lib/flockNav";
  *  `dialog` (a task: Post an update, starting a journey) it's a centered
  *  dialog in a desktop window instead (backlog CD5, DeskTask), Back closing
  *  it; everywhere else it looks exactly the same. */
-export function FlockSubPage({ title, line, fallback, right, dialog, children }: {
+export function FlockSubPage({ title, line, fallback, right, dialog, onBack, children }: {
   title: ReactNode;
   line?: ReactNode;
   fallback: string;
   right?: ReactNode;
   dialog?: boolean;
+  /** In place of going back (a form that isn't its own address). */
+  onBack?: () => void;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
   const titleId = useId();
   const back = () => {
-    if (typeof window !== "undefined" && window.history.length > 1) router.history.back();
+    if (onBack) onBack();
+    else if (typeof window !== "undefined" && window.history.length > 1) router.history.back();
     else void router.navigate({ to: fallback });
   };
   const page = (

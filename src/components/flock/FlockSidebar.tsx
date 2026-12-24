@@ -93,6 +93,7 @@ export function FlockSidebar({ onAdd }: { onAdd: (trigger: HTMLElement | null) =
         ref={addRef}
         type="button"
         data-flock-add
+        data-takes-part
         aria-haspopup="dialog"
         onClick={() => onAdd(addRef.current)}
         className={`flex h-[46px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full text-[15px] font-[600] transition-[filter] hover:brightness-105 ${FOCUS}`}

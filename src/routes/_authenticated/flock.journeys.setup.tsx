@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { K, KyaLink, KyaPrimaryButton } from "@/components/kya";
 import { ClipPlayer } from "@/components/ClipPlayer";
+import { usePause } from "@/components/flock/StandingParts";
 import { FlockSubPage } from "@/components/flock/FlockSubPage";
 import { ChoiceChips, FlockOnlySheet, FlowFooter, HowOthersDidIt, JourneyEyebrow, MemberSuppliedNote, SkillAbout } from "@/components/flock/JourneyParts";
 import { DietEclectusAlert, DietNotForBird, DietVetCard } from "@/components/flock/JourneyDiet";
@@ -83,6 +84,7 @@ function SetupJourney() {
   const [description, setDescription] = useState("");
   const [reporting, setReporting] = useState(false);
   const [rhythm, setRhythm] = useState<JourneyRhythm>("few_times_week");
+  const { paused, guard: pauseGuard } = usePause();
   const [visibility, setVisibility] = useState<JourneyVisibility | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +93,7 @@ function SetupJourney() {
   const [buddies, setBuddies] = useState(false);
   const { data: canWait } = usePodCanWait(!custom && !from);
 
-  useEffect(() => { if (access && visibility === null) setVisibility(defaultVisibility(access)); }, [access, visibility]);
+  useEffect(() => { if (access && visibility === null) setVisibility(paused ? "private" : defaultVisibility(access)); }, [access, visibility, paused]);
 
   const problem = custom ? customProblem(name, description) : null;
   // Your own skill named like one of the 14: suggest that skill instead.
@@ -253,7 +255,7 @@ function SetupJourney() {
           options={RHYTHMS.map((r) => ({ value: r, label: rhythmLabel(t, r) }))} />
 
         <span className="pt-1 text-[14.5px] font-[700]" style={{ color: K.forest }}>{t("flock.journeys.setup.who", "Who sees it?")}</span>
-        <ChoiceChips label={t("flock.journeys.setup.who", "Who sees it?")} testId="visibility" value={visibility} onChange={setVisibility}
+        <ChoiceChips label={t("flock.journeys.setup.who", "Who sees it?")} testId="visibility" value={visibility} onChange={(v) => { if (v !== "community" || !pauseGuard()) setVisibility(v); }}
           options={visibilityChoices(access).map((v) => ({ value: v, label: v === "community" ? t("flock.journeys.setup.community", "The community") : t("flock.journeys.setup.justMe", "Just me") }))} />
         {access && !access.can_share && (
           <span className="-mt-1 text-[12.5px]" style={{ color: K.quiet }}>{t("flock.journeys.setup.shareNote", "Sharing journeys with the community comes with Flock membership.")}</span>

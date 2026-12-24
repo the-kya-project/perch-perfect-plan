@@ -69,6 +69,12 @@ export type EmailTag =
   // To Brittany: a founding membership payment failed
   | "founding_payment_failed"
   | "membership_refund_kept"
+  // Paused or removed Flock members (2.14): theirs, and Brittany's
+  | "flock_paused"
+  | "flock_removed"
+  | "flock_pause_ended"
+  | "flock_let_back_in"
+  | "flock_removal_alert"
   | "gift_receipt"
   | "gift_recipient"
   // To Brittany: saves in the app are failing (save-error-alerts hook)

@@ -5,6 +5,7 @@
 // pod, what members see of each other (never progress from a "Just me"
 // journey outside the household) and when a pod forms, closes or ends.
 // Flock code only.
+import { flockRefused } from "@/lib/flockRefusal";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { FlockPost } from "@/lib/flockPostData";
@@ -14,7 +15,7 @@ const sb = supabase as any;
 const STALE = 30_000;
 const PAGE = 15;
 function must<T>(r: { data: T; error: unknown }): T {
-  if (r.error) throw r.error;
+  if (r.error) throw flockRefused(r.error);
   return r.data;
 }
 const asArray = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);

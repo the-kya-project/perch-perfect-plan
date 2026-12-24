@@ -1874,6 +1874,129 @@
     },
     "email.gift.recipient.footNobody": {
       "stamp": "2c6e103a30f1eae4"
+    },
+    "email.standing.pill": {
+      "stamp": "ec2cc2964c329c15"
+    },
+    "email.standing.hi": {
+      "stamp": "8d0fa18b0f1cea55"
+    },
+    "email.standing.hiNoName": {
+      "stamp": "6650fe4f7cb57639"
+    },
+    "email.standing.fromTeam": {
+      "stamp": "f82e0796f818ab19"
+    },
+    "email.standing.foot": {
+      "stamp": "77fc5a177ff121bd"
+    },
+    "email.standing.open": {
+      "stamp": "657e8dcc39d7a084"
+    },
+    "email.standing.appeal": {
+      "stamp": "3c0ed89f5c296aab"
+    },
+    "email.standing.paused.headline": {
+      "stamp": "e80c64cf589216a4"
+    },
+    "email.standing.paused.preview": {
+      "stamp": "409bf0150ec06185"
+    },
+    "email.standing.paused.body": {
+      "stamp": "b2413e93c743355e"
+    },
+    "email.standing.removed.headline": {
+      "stamp": "7d8a6bbcdb27f7fc"
+    },
+    "email.standing.removed.preview": {
+      "stamp": "5dbdaab179151e82"
+    },
+    "email.standing.removed.content": {
+      "stamp": "184ca57bee412c66"
+    },
+    "email.standing.removed.contentNoJourneys": {
+      "stamp": "9e49044ebb1047a1"
+    },
+    "email.standing.removed.journeys": {
+      "stamp": "571ccdef89057ace"
+    },
+    "email.standing.removed.journeysOne": {
+      "stamp": "c981aa169d793fd1"
+    },
+    "email.standing.removed.rejoin": {
+      "stamp": "dfcd9b5be7791e2a"
+    },
+    "email.standing.removed.money.part": {
+      "stamp": "6b4d8296c04745f8"
+    },
+    "email.standing.removed.money.full": {
+      "stamp": "daa1638601c0c667"
+    },
+    "email.standing.removed.money.rest": {
+      "stamp": "91732f878e572aba"
+    },
+    "email.standing.removed.money.total": {
+      "stamp": "f0e5af03ab0c150d"
+    },
+    "email.standing.removed.money.canceled": {
+      "stamp": "971ed183dc48c6d4"
+    },
+    "email.standing.removed.money.unconfirmed": {
+      "stamp": "e6660de57fb8f705"
+    },
+    "email.standing.removed.money.trial": {
+      "stamp": "1983c806ce18a474"
+    },
+    "email.standing.store.apple.title": {
+      "stamp": "f1a56eaf7080452d"
+    },
+    "email.standing.store.apple.body": {
+      "stamp": "9c04fae34c977fd9"
+    },
+    "email.standing.store.apple.step1": {
+      "stamp": "5b67ff05fb1d180e"
+    },
+    "email.standing.store.apple.step2": {
+      "stamp": "1a5005692482ab10"
+    },
+    "email.standing.store.apple.step3": {
+      "stamp": "0b45b81f35b1d918"
+    },
+    "email.standing.store.google.title": {
+      "stamp": "251622e586b0504d"
+    },
+    "email.standing.store.google.body": {
+      "stamp": "6dfcf92468e7eb7e"
+    },
+    "email.standing.store.google.step1": {
+      "stamp": "56763e6e43b17e34"
+    },
+    "email.standing.store.google.step2": {
+      "stamp": "4d2cc06ef15c3c66"
+    },
+    "email.standing.store.google.step3": {
+      "stamp": "748196ce552f84c8"
+    },
+    "email.standing.pauseEnded.headline": {
+      "stamp": "8683fabca061a6d5"
+    },
+    "email.standing.pauseEnded.preview": {
+      "stamp": "56b7424c4c57277a"
+    },
+    "email.standing.pauseEnded.body": {
+      "stamp": "9e86bc4276a9b831"
+    },
+    "email.standing.letIn.headline": {
+      "stamp": "6cff41a438e8369c"
+    },
+    "email.standing.letIn.preview": {
+      "stamp": "0c98f35e0a82de50"
+    },
+    "email.standing.letIn.body": {
+      "stamp": "8c242a3bc94102c6"
+    },
+    "email.standing.letIn.content": {
+      "stamp": "7110ce09643ad9d4"
     }
   }
 }

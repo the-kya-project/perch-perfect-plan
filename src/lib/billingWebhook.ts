@@ -64,6 +64,10 @@ export type BillingDeps = {
   cancelNow(subscriptionId: string): Promise<void>;
   /** Emails Brittany that a refund left the membership in place, once per refund. */
   alertRefund(input: RefundAlert): Promise<void>;
+  /** Removed from the Flock, or using a removed person's address (backlog 2.14). */
+  barred(userId: string): Promise<boolean>;
+  /** Cancels what they started and emails Brittany the full amount. Never throws. */
+  settleBarred(userId: string): Promise<void>;
 };
 
 export type BillingWebhookResult =
@@ -161,6 +165,12 @@ async function handleCardAdded(event: BillingEventLike, card: CardAdded, deps: B
     await deps.finishEvent(event.id, "ignored: unknown customer");
     return { handled: "ignored", why: "unknown customer" };
   }
+  // Never resume and charge someone who can't use the Flock.
+  if (await deps.barred(userId)) {
+    await deps.settleBarred(userId);
+    await deps.finishEvent(event.id, "card not used: this account can't use the Flock");
+    return { handled: "ignored", why: "account can't use the Flock" };
+  }
   const paymentMethodId = "setupIntentId" in card ? await deps.setupPaymentMethod(card.setupIntentId) : card.paymentMethodId;
   if (!paymentMethodId) throw new Error("card event has no payment method");
 
@@ -248,6 +258,10 @@ export async function handleBillingEvent(event: BillingEventLike, deps: BillingD
   if (event.type === "invoice.payment_failed" && row.plan === "founding" && event.data.object.id) {
     await deps.alertFoundingFailure({ invoiceId: event.data.object.id, userId, subscriptionId: row.subscriptionId });
   }
+
+  // A payment that finished in the same moments as a removal, or one Stripe
+  // took before the cancellation went through. The row above gives no access.
+  if ((row.status !== "canceled" || event.type === "invoice.paid") && (await deps.barred(userId))) await deps.settleBarred(userId);
 
   await deps.finishEvent(event.id, `recorded: ${row.plan} ${row.status}${stripped ? ", discount removed" : ""}`);
   return { handled: "recorded", subscription: row.subscriptionId, plan: row.plan, status: row.status };

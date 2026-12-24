@@ -62,7 +62,16 @@ export async function agreeToGuidelines(qc: QueryClient): Promise<void> {
   const { data: auth } = await supabase.auth.getUser();
   const uid = auth.user?.id;
   if (!uid) throw new Error("signed_out");
-  const { error } = await sb.from("flock_guideline_agreements").insert({ user_id: uid, version: GUIDELINES_VERSION });
+  const save = (version: number) => sb.from("flock_guideline_agreements").insert({ user_id: uid, version });
+  let { error } = await save(GUIDELINES_VERSION);
+  // The database takes only its current version. When it's still behind this
+  // app (a preview before its migration merges, or the minutes around a
+  // release), record the version it has: they've read the newer words, and
+  // they're asked again once it catches up. Never the other way round.
+  if (error?.code === "42501") {
+    const { data: current } = await sb.rpc("current_guidelines_version");
+    if (typeof current === "number" && current < GUIDELINES_VERSION) ({ error } = await save(current));
+  }
   if (error && error.code !== "23505") throw error;
   qc.setQueryData(GUIDELINES_AGREED_KEY, true);
 }

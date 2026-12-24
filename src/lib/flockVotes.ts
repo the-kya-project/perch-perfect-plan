@@ -1,6 +1,7 @@
 // Do good voting and the founding vote (backlog 1.8). Data and the pure
 // helpers scripts/flock-shell.test.ts pins. Reads and writes go through
 // database functions (20261123183000_flock_votes.sql). Flock code only.
+import { flockRefused } from "@/lib/flockRefusal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AvatarError, reencodeJpeg } from "@/lib/flockAvatar";
@@ -8,7 +9,7 @@ import { AvatarError, reencodeJpeg } from "@/lib/flockAvatar";
 const sb = supabase as any;
 const BUCKET = "flock-votes";
 function must<T>(r: { data: T; error: unknown }): T {
-  if (r.error) throw r.error;
+  if (r.error) throw flockRefused(r.error);
   return r.data;
 }
 const asArray = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);

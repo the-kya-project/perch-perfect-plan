@@ -13,7 +13,9 @@
  * failure so it can gate a merge.
  */
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { barredNow, pausedNow, removedPath, standingDay, standingTime } from "@/lib/flockStanding";
+import { refusalKind } from "@/lib/flockRefusal";
 import { rememberMode, rememberedMode } from "@/lib/flock";
 import { avatarInitial } from "@/lib/accountInitial";
 import {
@@ -1092,11 +1094,12 @@ check("join: the guidelines version matches the database's", () => {
 });
 
 check("guidelines: the walk-through version matches current_guidelines_version()", () => {
-  const sql = readFileSync("supabase/migrations/20261128180000_flock_guideline_agreements.sql", "utf8");
+  // The newest migration that sets it (2: the words on pausing and removing, backlog 2.14).
+  const sql = readFileSync("supabase/migrations/20261224210000_flock_pause_remove.sql", "utf8");
   const m = sql.match(/create or replace function public\.current_guidelines_version\(\)[\s\S]*?as \$\$ select (\d+); \$\$/);
   assert.ok(m, "version function in the migration");
   assert.equal(Number(m![1]), GUIDELINES_VERSION);
-  assert.equal(GUIDELINES_VERSION, 1);
+  assert.equal(GUIDELINES_VERSION, 2);
 });
 
 check("guidelines: the walk-through's copy, the six promises and the full text's sections, in order", () => {
@@ -1805,6 +1808,44 @@ check("clips: plain video where the browser plays HLS itself, never on Android",
     const src = readFileSync(file, "utf8");
     assert.match(src, /playsHlsNatively\(\)/, `${file} asks the shared rule`);
     assert.doesNotMatch(src, /canPlayType/, `${file} never asks the browser on its own`);
+  }
+});
+
+console.log("paused and removed members (2.14)");
+
+check("standing: a pause ends by the clock, and only removed or blocked accounts are barred", () => {
+  const p = { state: "paused", reason: "r", ends_at: "2027-01-23T19:10:00Z" } as const;
+  assert.equal(pausedNow(p, new Date("2027-01-23T19:09:59Z")), p);
+  assert.equal(pausedNow(p, new Date("2027-01-23T19:10:00Z")), null);
+  for (const s of [null, undefined, { state: "ok" } as const, p]) assert.equal(barredNow(s), null);
+  assert.ok(barredNow({ state: "email_blocked", store: null }));
+});
+
+check("standing: removed, only their own journeys open under /flock", () => {
+  assert.equal(removedPath("/flock/journeys"), "list");
+  assert.equal(removedPath("/flock/journeys/"), "list");
+  for (const p of ["", "/post", "/story", "/compare", "/finished", "/card"]) assert.equal(removedPath(`/flock/journeys/abc${p}`), "journey");
+  for (const p of ["/flock", "/flock/join", "/flock/agree", "/flock/journeys/start", "/flock/journeys/setup", "/flock/journeys/known", "/flock/journeys/abc/other", "/flock/comments/journey_update/x", "/flock/you/membership"]) assert.equal(removedPath(p), null, p);
+  // Every page beside $journeyId is one of the names left out above.
+  const pages = readdirSync("src/routes/_authenticated").map((f) => f.match(/^flock\.journeys\.([a-z-]+)\.tsx$/)?.[1]).filter((x) => x && x !== "index");
+  for (const p of pages) assert.equal(removedPath(`/flock/journeys/${p}`), null, `/flock/journeys/${p}`);
+});
+
+check("standing: dates are Eastern", () => {
+  assert.equal(standingDay("2027-01-24T03:10:00Z", "en-US"), "January 23");
+  assert.equal(standingDay("2027-06-22T18:10:00Z", "en-US", true), "June 22, 2027");
+  assert.equal(standingTime("2027-01-23T19:10:00Z", "en-US").replace(/\s/g, " "), "2:10 PM");
+});
+
+check("standing: every Flock data module passes a refusal on", () => {
+  assert.equal(refusalKind({ message: "flock_paused" }), "paused");
+  assert.equal(refusalKind({ message: "flock_removed" }), "removed");
+  assert.equal(refusalKind({ message: "flock_email_blocked" }), "email_blocked");
+  assert.equal(refusalKind({ message: "rate_limited" }), null);
+  assert.equal(refusalKind(null), null);
+  for (const f of readdirSync("src/lib").filter((x) => /\.ts$/.test(x))) {
+    const src = readFileSync(`src/lib/${f}`, "utf8");
+    if (/function must<T>/.test(src)) assert.match(src, /throw flockRefused\(r\.error\)/, f);
   }
 });
 

@@ -5,6 +5,7 @@
 // flock_member_badges returns what a profile shows (hidden badges, blocks and
 // "Just me" journeys already left out). This file holds the order, the words
 // and which celebration to show.
+import { flockRefused } from "@/lib/flockRefusal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 const sb = supabase as any;
 
 function must<T>(r: { data: T; error: unknown }): T {
-  if (r.error) throw r.error;
+  if (r.error) throw flockRefused(r.error);
   return r.data;
 }
 

@@ -1,6 +1,6 @@
 # Pausing and removing Flock members (backlog 2.14)
 
-**Status:** approved by Brittany (December 23, 2026): the spec, the mockups, the guidelines wording and "Choices I made", with the answers and changes below. Nothing here is built yet. It must be finished before the Flock opens.
+**Status:** approved by Brittany (December 23, 2026): the spec, the mockups, the guidelines wording and "Choices I made", with the answers and changes below. Built in [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680), which waits for her merge. It must be live before the Flock opens.
 
 **Mockups:** [at the end](#mockups). Every name, date and amount in them is a sample.
 
@@ -34,7 +34,7 @@
 - **Steps:** write the reason, see what will happen, then confirm. The reason is required, and the member reads it word for word. A separate private note is optional.
 - **A removed member who has deleted their account** has no profile. An admin finds them by typing their email address on that page.
 
-**The private history** records who acted, when and why: each pause, early end, removal and return, plus blocked attempts to join or pay, and what happened to the membership. Only admins can read it, and nobody can edit it. If the person deletes their account, the reasons, notes and link to them are erased. What stays is the coded email, the dates, the action and which admin took it.
+**The private history** records who acted, when and why: each pause, early end, removal and return, plus blocked attempts to join or pay, and what happened to the membership. Only admins can read it, and nobody can edit it. If the person deletes their account, the reasons, notes and link to them are erased. What stays is the dates, the action, which admin took it, and a random removal number that links the entries from one removal. The coded email is never written in the history, because nothing can be deleted from there. It's kept only on the private list of removed addresses, which is also how an admin finds a deleted account by email.
 
 ## What a paused member can and can't do
 
@@ -65,7 +65,7 @@
 - **Nobody in the household can share those journeys again** while the member is removed.
 - **After 180 days,** the comments, reactions and sharing are deleted for good. The journey, its updates and its clips stay.
 
-**Being let back in.** The block and the coded email are deleted. They can join again, and paying again is up to them.
+**Being let back in.** The block and the coded email are deleted, so no copy of the code is left anywhere. That includes the code from an earlier account of theirs that was removed and then deleted. They can join again, and paying again is up to them.
 - **Within 180 days,** their hidden posts and comments return once they have a membership. Anything a reviewer took down earlier stays down.
 - **Their journeys stay "Just me" until they choose to share again,** so nothing they added in the meantime goes public without them knowing. Sharing one again brings back its comments and reactions.
 - **After 180 days,** the deleted content can't come back.

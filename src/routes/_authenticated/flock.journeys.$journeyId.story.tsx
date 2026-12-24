@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useCommentCounts } from "@/lib/flockPostData";
+import { useJourneyHeld } from "@/lib/flockStanding";
 import { useMarkFlockSeen } from "@/lib/flockMenuCounts";
 import { Flag, X } from "lucide-react";
 import { FlagSheet } from "@/components/flock/FlagSheets";
@@ -51,6 +52,8 @@ function Story() {
   const { data: updates } = useJourneyViewUpdates(journeyId);
   const { data: clips, isLoading: clipsLoading, refetch: refetchClips } = useJourneyClips(journeyId, !!card);
   const { data: access } = useJourneyAccess();
+  // Shared by someone who was removed: its comments and cheers are hidden (2.14).
+  const held = useJourneyHeld(journeyId, !!card?.is_mine && !!access?.can_share);
   const { data: following } = useJourneyFollowing();
   const { data: bigMoments } = useBigMoments(journeyId, !!card);
   const photos = useCardBirdPhotos(card ? [card] : undefined, 120);
@@ -97,7 +100,7 @@ function Story() {
   const isCheered = !!cur && (cheered.has(cur.update_id) || cur.mine.includes("great_job"));
   const commentCount = cur ? (comments?.[cur.update_id] ?? 0) : 0;
   // Members comment; the bird's household reads the comments either way (1.20f).
-  const showComments = !!cur && (!!access?.can_share || (!!card?.is_mine && commentCount > 0));
+  const showComments = !!cur && !held && (!!access?.can_share || (!!card?.is_mine && commentCount > 0));
 
   return (
     <div className="fixed inset-0 z-30 flex flex-col" style={{ background: "#0f1f18", color: "#fff" }} data-testid="story"
@@ -144,7 +147,7 @@ function Story() {
         <div className="flex-1" data-testid="comments-slot">
           {showComments && cur && (
             <Link to="/flock/comments/$subjectType/$subjectId" params={{ subjectType: "journey_update", subjectId: cur.update_id }}
-              search={{ j: journeyId, ...(commentCount > 0 ? {} : { focus: 1 as const }) }} data-testid="story-comment"
+              search={{ j: journeyId, ...(commentCount > 0 ? {} : { focus: 1 as const }) }} data-testid="story-comment" data-takes-part={commentCount === 0 || undefined}
               className="flex min-h-[46px] items-center rounded-full border px-4 text-[14px]" style={{ borderColor: "rgba(255,255,255,0.35)", color: "#fff" }}>
               <span className="truncate">
                 {commentCount > 0
@@ -154,8 +157,8 @@ function Story() {
             </Link>
           )}
         </div>
-        {access?.can_share && cur && (
-          <button type="button" data-testid="go-bird" aria-pressed={isCheered} disabled={isCheered}
+        {access?.can_share && cur && !held && (
+          <button type="button" data-testid="go-bird" data-takes-part aria-pressed={isCheered} disabled={isCheered}
             onClick={async () => {
               setCheered((s) => new Set(s).add(cur.update_id));
               try { await reactTo("journey_update", cur.update_id, "great_job", true); await invalidate(); }

@@ -161,9 +161,9 @@ function VotePage() {
           </span>
           {error && <p role="alert" className="m-0 text-[14px]" style={{ color: K.red }}>{error}</p>}
           {open && (
-            <KyaPrimaryButton onClick={() => void submit()} disabled={!choice || busy}>
+            <div data-takes-part><KyaPrimaryButton onClick={() => void submit()} disabled={!choice || busy}>
               {choice ? t("flock.votes.voteFor", "Vote for {{name}}", { name: choice.name }) : t("flock.votes.pickOne", "Pick one to vote")}
-            </KyaPrimaryButton>
+            </KyaPrimaryButton></div>
           )}
           {isAdmin && <AdminCounts vote={vote} />}
           {manage}
