@@ -21,6 +21,25 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### [#681](https://github.com/the-kya-project/perch-perfect-plan/pull/681) · The apps never sell a membership to someone who already has one coming
+- **English approved by Brittany (Dec 23, 2026). Still needs:** a native Dutch speaker's read of the six Dutch lines below.
+- **Where:** Membership and billing in the iPhone and Android apps, in place of the plans. Hidden while `BILLING_ENABLED` and `IAP_ENABLED` are off, except the last line, which the apps' Membership and billing screen (the Community, admins only today) also shows when the request itself fails.
+  - Founder
+    - Before (iPhone): "Your founding price is set up on the Kya & Co. website, not in the app."
+    - Before (Android): "Your founding price is set up on the Kya & Co. website at app.thekyaproject.com."
+    - After: "You have a founding spot, so there's nothing to buy here. Email brittany@thekyaproject.com and we'll help you set up your founding membership."
+    - Dutch: "Je hebt een oprichtersplek, dus je hoeft hier niets te kopen. Mail naar brittany@thekyaproject.com en we helpen je om je oprichterslidmaatschap te regelen."
+  - Gift, not started (new): "You have a gift membership, so there's nothing to buy. Your gift time starts on {{date}}. Want to join before then? Email brittany@thekyaproject.com and we'll help you get in."
+    - Dutch: "Je hebt een cadeaulidmaatschap, dus je hoeft niets te kopen. Je cadeau gaat in op {{date}}. Wil je eerder meedoen? Mail naar brittany@thekyaproject.com en we helpen je om binnen te komen."
+  - Gift, no date yet (new): "You have a gift membership, so there's nothing to buy. We'll email you when the Flock opens."
+    - Dutch: "Je hebt een cadeaulidmaatschap, dus je hoeft niets te kopen. We mailen je als de Flock opengaat."
+  - Gift, running (new): "Your gift membership covers you until {{date}}, so there's nothing to buy."
+    - Dutch: "Je cadeaulidmaatschap loopt tot {{date}}, dus je hoeft niets te kopen."
+  - Rescue adopter (new): "Your rescue adoption is confirmed, so there's nothing to buy. Email brittany@thekyaproject.com and we'll help you get started."
+    - Dutch: "Je adoptie is bevestigd, dus je hoeft niets te kopen. Mail naar brittany@thekyaproject.com en we helpen je op weg."
+  - Couldn't check (new): "We couldn't check your membership just now. Check your connection and try again."
+    - Dutch: "We konden je lidmaatschap nu niet controleren. Controleer je verbinding en probeer het opnieuw."
+
 ### [#669](https://github.com/the-kya-project/perch-perfect-plan/pull/669) · Legal pages: gifts, the waitlist and email tracking · **merged on Brittany's approval (Dec 23, 2026)**
 - **English approved by Brittany (Dec 23, 2026). Still needs:** a native Dutch speaker's read of the four Dutch lines below. The privacy policy itself is English only.
 - **Where:** the Delete your account page, "What we keep, and for how long"
@@ -379,6 +398,13 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 - The website's billing stays off in Production even with `BILLING_ENABLED` on, for everyone, until web billing goes live. That is what stops the errors on Membership.
 - Pressing Redeploy in Vercel now always builds. Before, our docs-only rule skipped it, so a changed setting never took effect.
 
+### [#681](https://github.com/the-kya-project/perch-perfect-plan/pull/681) · The apps never sell a membership to someone who already has one coming
+- **Someone who fits two messages** sees the first that applies: founder, gift running, rescue adopter, gift not started.
+- **A second gift queued after a running one:** "covers you until" gives the end of the last gift.
+- **The email address is a link** that opens the phone's mail app.
+- **Founders now see their message before "Please update the app".**
+- **Complimentary and chapter lead memberships still see the plans.** They weren't in the approved wording.
+
 ### [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676) · Photo and PDF files are erased once their record is gone · **merged on Brittany's approval (Dec 23, 2026)**
 - A file that isn't in its own bird's or owner's folder is set aside on the list and never erased by the job, so nobody can get someone else's file erased by pointing their own record at it.
 - When a file is let go of again, its 24 hours start over.
@@ -471,7 +497,11 @@ Format:
 ## Held for Brittany
 
 ### In-app purchase test in Production, one account, iPhone only
-- **Needs:** your word to merge, and which account to test with. Merging turns nothing on. The steps are in [`docs/release/iap-testflight-production-test.md`](release/iap-testflight-production-test.md).
+- **Approved by Brittany (Dec 23, 2026)**, to merge once every check passes, and to test with a new account. Merging turns nothing on. **Still needs:** her OK before the account is made an admin and before the switches go on. The steps are in [`docs/release/iap-testflight-production-test.md`](release/iap-testflight-production-test.md).
+
+### [#681](https://github.com/the-kya-project/perch-perfect-plan/pull/681) · The apps never sell a membership to someone who already has one coming
+- **Approved by Brittany (Dec 23, 2026)** at b13a25a, to merge once every required check passes. The Dutch still needs a native speaker's read. The two screenshot sheets are in `docs/flock/mockups/app-membership-messages/`.
+- **One thing to look at:** for founders, rescue adopters and "couldn't check", the card above the message still says "No membership yet", as it does today.
 
 ### [#677](https://github.com/the-kya-project/perch-perfect-plan/pull/677) · An email when a file is set aside instead of erased · **approved by Brittany (Dec 23, 2026)**
 - **Needs:** your read of the email and your word to merge. It changes the live database (one new column, one function's answers).

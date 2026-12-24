@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   accountForEvent, appMembershipScreen, introTrialDays, membershipChannel, planForStoreProduct, STORE_PRODUCTS, STORE_SANDBOX_ONLY,
-  storeBillingEnabled, storeRow, storeRowsFromSubscriber, storeSourceFor, storesStillBilling, webBlockedByStore, type RcSubscription, type StoreRow,
+  purchaseHold, storeBillingEnabled, storeRow, storeRowsFromSubscriber, storeSourceFor, storesStillBilling, webBlockedByStore, type GiftRow, type PurchaseContext, type RcSubscription, type StoreRow,
 } from "@/lib/storeBilling";
 import { handleStoreEvent, syncAccount, webhookAuthorized, type StoreDeps } from "@/lib/storeWebhook";
 import { isIphoneApp, mayRecordStorePurchase, mayUseStoreBilling } from "@/lib/storeTestAccess";
@@ -237,14 +237,61 @@ await check("where a membership is paid: web, Apple, Google, or none (ended ones
   assert.equal(membershipChannel([live("google", "past_due", "2027-03-10T00:00:00Z")], NOW), "google");
 });
 await check("in the app: a web member sees \"manage on the web\" and can't buy; a store member manages in the phone's settings", () => {
-  const base = { enabled: true, pluginAvailable: true, platform: "ios", foundingPriceOpen: false };
+  const base = { enabled: true, pluginAvailable: true, platform: "ios", hold: null };
   assert.deepEqual(appMembershipScreen({ ...base, channel: "stripe" }), { kind: "web_member" });
   assert.deepEqual(appMembershipScreen({ ...base, channel: "apple" }), { kind: "store_member", source: "apple", mismatched: false });
   assert.deepEqual(appMembershipScreen({ ...base, platform: "android", channel: "apple" }), { kind: "store_member", source: "apple", mismatched: true }, "Apple member on an Android phone");
   assert.deepEqual(appMembershipScreen({ ...base, channel: null }), { kind: "buy" });
-  assert.deepEqual(appMembershipScreen({ ...base, channel: null, foundingPriceOpen: true }), { kind: "founder_web" }, "the founding price stays on the web");
   assert.deepEqual(appMembershipScreen({ ...base, channel: null, pluginAvailable: false }), { kind: "update_app" });
   assert.deepEqual(appMembershipScreen({ ...base, enabled: false, channel: null }), { kind: "off" });
+});
+// ── Never sell to someone who already has a membership coming ───────────────
+const ctx = (over: PurchaseContext = {}) => ({ data: [{ founding_price_open: false, founding_taken: 0, rescue_redemption_id: null, ...over }], error: null });
+const gifts = (...rows: Partial<GiftRow>[]) => ({ data: rows.map((r) => ({ plan: "annual", status: "active", starts_at: null, current_period_end: null, ...r })), error: null });
+const holdFor = (over: Partial<Parameters<typeof purchaseHold>[0]> = {}) => purchaseHold({ rowsFailed: false, context: ctx(), gifts: gifts(), ...over }, NOW);
+const COMING = { starts_at: "2027-07-06T04:00:00Z", current_period_end: "2028-07-06T04:00:00Z" };
+const RUNNING = { starts_at: "2027-01-06T05:00:00Z", current_period_end: "2027-07-06T04:00:00Z" };
+await check("in the app: a founder, a gift not started, a gift running, an approved rescue adopter and a failed lookup never get the plans", () => {
+  const cases = {
+    founder: holdFor({ context: ctx({ founding_price_open: true, founding_taken: 12 }) }),
+    giftComing: holdFor({ gifts: gifts(COMING) }),
+    giftNoDate: holdFor({ gifts: gifts({}) }),
+    giftRunning: holdFor({ gifts: gifts(RUNNING) }),
+    rescue: holdFor({ context: ctx({ rescue_redemption_id: "r1" }) }),
+    contextFailed: holdFor({ context: { data: null, error: { message: "timeout" } } }),
+    contextEmpty: holdFor({ context: { data: [], error: null } }),
+    giftsFailed: holdFor({ gifts: { data: null, error: { message: "timeout" } } }),
+    rowsFailed: holdFor({ rowsFailed: true }),
+  };
+  assert.deepEqual(cases, {
+    founder: { kind: "founder" },
+    giftComing: { kind: "gift_coming", startsAt: COMING.starts_at },
+    giftNoDate: { kind: "gift_coming", startsAt: null },
+    giftRunning: { kind: "gift_running", until: RUNNING.current_period_end },
+    rescue: { kind: "rescue" },
+    contextFailed: { kind: "unchecked" }, contextEmpty: { kind: "unchecked" }, giftsFailed: { kind: "unchecked" }, rowsFailed: { kind: "unchecked" },
+  });
+  for (const platform of ["ios", "android"]) for (const pluginAvailable of [true, false]) for (const [name, hold] of Object.entries(cases)) {
+    assert.deepEqual(appMembershipScreen({ enabled: true, pluginAvailable, platform, channel: null, hold }), { kind: "held", hold }, `${name}, ${platform}, plugin ${pluginAvailable}`);
+  }
+});
+await check("holds: which one wins, queued gifts, and who can still buy", () => {
+  assert.equal(holdFor(), null, "nothing coming: the plans");
+  assert.equal(holdFor({ gifts: gifts({ starts_at: "2026-01-01T00:00:00Z", current_period_end: "2027-01-01T00:00:00Z" }) }), null, "a gift that has ended");
+  assert.equal(holdFor({ gifts: gifts({ ...COMING, status: "canceled" }) }), null, "a refunded gift");
+  assert.deepEqual(holdFor({ gifts: gifts(RUNNING, COMING) }), { kind: "gift_running", until: COMING.current_period_end }, "covered to the end of the last gift");
+  assert.deepEqual(holdFor({ context: ctx({ founding_price_open: true }), gifts: gifts(COMING) }), { kind: "founder" });
+  assert.deepEqual(holdFor({ context: ctx({ rescue_redemption_id: "r1" }), gifts: gifts(COMING) }), { kind: "rescue" }, "rescue time can start now");
+  const paying = { enabled: true, pluginAvailable: true, platform: "ios", hold: holdFor({ gifts: gifts(COMING) }) };
+  assert.deepEqual(appMembershipScreen({ ...paying, channel: "apple" }), { kind: "store_member", source: "apple", mismatched: false }, "someone already paying still sees where to manage it");
+  assert.deepEqual(appMembershipScreen({ ...paying, enabled: false, channel: null }), { kind: "off" }, "switched off: Membership as before");
+});
+await check("the messages name no website and no price", () => {
+  for (const file of ["en", "nl"]) {
+    const lines = readFileSync(`src/locales/${file}.jsonc`, "utf8").split("\n").filter((l) => l.trim().startsWith('"flock.store.hold'));
+    assert.equal(lines.length, 6, file);
+    for (const l of lines) assert.doesNotMatch(l.replace("brittany@thekyaproject.com", ""), /website|thekyaproject|https?:|[$€]/i, l);
+  }
 });
 await check("on the web: a store member gets \"manage in your phone's subscription settings\" and no Stripe offer", async () => {
   assert.equal(webBlockedByStore("apple"), "apple");

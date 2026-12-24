@@ -17273,6 +17273,24 @@
     },
     "flock.journeys.shareCard.saveToPhotos": {
       "stamp": "89b2910349ab3822"
+    },
+    "flock.store.holdFounder": {
+      "stamp": "4d1bc50de5bc8642"
+    },
+    "flock.store.holdGiftComing": {
+      "stamp": "3c20389d999ab89c"
+    },
+    "flock.store.holdGiftNoDate": {
+      "stamp": "513d8613b79c5c38"
+    },
+    "flock.store.holdGiftRunning": {
+      "stamp": "58ebf99851a3b1e2"
+    },
+    "flock.store.holdRescue": {
+      "stamp": "245b3db4d12c795d"
+    },
+    "flock.store.holdUnchecked": {
+      "stamp": "73811a4a3af39794"
     }
   }
 }

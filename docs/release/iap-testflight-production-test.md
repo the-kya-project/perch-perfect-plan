@@ -22,6 +22,7 @@ Decided by Brittany (Dec 23, 2026). TestFlight loads the live site, so this test
    - Authorization: the same value as `REVENUECAT_WEBHOOK_SECRET`
    - Environment: **Sandbox**
    - It answers 503 until the switches are on. That's expected.
+   - Keep the **Kya sandbox preview** webhook on **Disabled** during the test (Brittany did this on Dec 23, 2026). The test account doesn't exist in the preview's database, so every event sent there would fail and be retried.
 5. **Apple notifications: check, no change expected.** App Store Connect → Kya & Co. → App Information → App Store Server Notifications: the Sandbox URL should be RevenueCat's address for the sandbox project, Version 2.
 6. **Stop. Brittany says OK.**
 7. **Switches, Production only:** `IAP_ENABLED` = `true`, `BILLING_ENABLED` = `true`. Write down which deployment is live now; it's the one to roll back to.
@@ -52,5 +53,6 @@ Neither one cancels a subscription. Cancel it on the phone.
    - Remove, only if every row is from the test: `delete from public.billing_events where provider = 'apple';`
    - Confirm nothing is left: `select count(*) from public.entitlements where source = 'apple';` should be 0.
 7. **RevenueCat:** Customers → the test account's user id → delete the customer.
+8. **RevenueCat, last:** Integrations → Webhooks → **Kya sandbox preview** → set **Webhook status** back to **Active** and save. Events sent while it was off are never delivered to it, which is fine.
 
 If an existing account is used instead of a new one, **don't delete it**. Skip step 5 and, after Brittany's OK, run `delete from public.entitlements where source = 'apple' and user_id = '<test account id>';`. If it was made an admin only for this test, remove that too.
