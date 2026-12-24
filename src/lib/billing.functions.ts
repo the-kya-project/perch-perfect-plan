@@ -13,7 +13,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { CHECKOUT_CHOICES, billingDay, billingEnabled, checkoutDesign, checkoutNote, liveSubscription, promotionCodesAllowed, subscriptionRow, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
+import { CHECKOUT_CHOICES, billingDay, checkoutDesign, checkoutNote, liveSubscription, promotionCodesAllowed, subscriptionRow, webBillingEnabled, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
 import { DEFAULT_TRIAL_SETTINGS, foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, type TrialSettings } from "./billingTrials";
 import type { TrialResult } from "./billingStart";
 
@@ -22,7 +22,7 @@ type Ctx = { supabase: any; userId: string; claims: { email?: string } };
 /** Billing is on, and the caller may see the Flock (flock_enabled(): admins
  *  only today). */
 async function allowed(context: Ctx): Promise<boolean> {
-  if (!billingEnabled(process.env.BILLING_ENABLED)) return false;
+  if (!webBillingEnabled(process.env)) return false;
   const { data, error } = await context.supabase.rpc("flock_enabled");
   return !error && data === true;
 }

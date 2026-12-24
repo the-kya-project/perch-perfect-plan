@@ -17,6 +17,8 @@ export type StoreDeps = {
   /** GET /v1/subscribers/{app_user_id} (secret key, server only). */
   fetchSubscriber(userId: string): Promise<RcSubscriber>;
   record(userId: string, row: StoreRow): Promise<void>;
+  /** May this store's purchase be written for this account (storeTestAccess.ts)? */
+  mayRecord(userId: string, source: "apple" | "google"): boolean;
   /** True when the event still needs handling. */
   claimEvent(provider: "apple" | "google", eventId: string, type: string, objectId: string | null): Promise<boolean>;
   finishEvent(provider: "apple" | "google", eventId: string, outcome: string): Promise<void>;
@@ -31,7 +33,9 @@ export type StoreResult =
 /** Re-read one account's subscriptions and write them (also "sync my purchases"). */
 export async function syncAccount(userId: string, deps: StoreDeps): Promise<{ rows: StoreRow[]; ignored: string[] }> {
   const subscriber = await deps.fetchSubscriber(userId);
-  const { rows, ignored } = storeRowsFromSubscriber(userId, subscriber, deps.now?.() ?? new Date());
+  const all = storeRowsFromSubscriber(userId, subscriber, deps.now?.() ?? new Date());
+  const rows = all.rows.filter((row) => deps.mayRecord(userId, row.source));
+  const ignored = [...all.ignored, ...all.rows.filter((row) => !rows.includes(row)).map((row) => `${row.source} isn't open to this account`)];
   for (const row of rows) await deps.record(userId, row);
   return { rows, ignored };
 }
@@ -45,6 +49,7 @@ export async function handleStoreEvent(event: RcWebhookEvent, deps: StoreDeps): 
   if (!provider) return { handled: "ignored", why: `store ${event.store ?? "unknown"}` };
   const userId = accountForEvent(event);
   if (!userId) return { handled: "ignored", why: "no account id (an anonymous app user)" };
+  if (!deps.mayRecord(userId, provider)) return { handled: "ignored", why: `${provider} isn't open to this account` };
 
   const fresh = await deps.claimEvent(provider, event.id, event.type, event.product_id ?? null);
   if (!fresh) return { handled: "duplicate" };
