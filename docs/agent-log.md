@@ -20,6 +20,13 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 19:22 EST · Delete some of your data and keep your account (supervised session, not an hourly run)
+- **Built (at Brittany's request):** a section on the Delete your account page (English and Dutch), with its own link for Google Play, listing what people can delete themselves: a bird, a journal entry, a weight, a health check, a care plan clip, a sit and their saved emergency contacts.
+- **PR:** [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671)
+- **Outcome:** Held: Brittany reviews the PR before it merges
+- **Updated later the same day:** photos and PDFs are now erased once nothing uses them (#676), so the page says so. It also says who can delete what.
+- **Problems:** none
+
 ### 2026-12-23 21:15 EST · Photo and PDF files are erased once their record is gone (supervised session, not an hourly run)
 - **Built (at Brittany's request):** removing or replacing a photo or PDF, or deleting what it's on, now puts the file on a to-erase list in the same step. A job every 15 minutes erases it at least 24 hours later, after checking again that nothing uses it, and keeps trying until it's gone. There's a pause switch, and two alert emails to Brittany (a file failing for a full day; more than 50 listed in an hour). Nobody can overwrite these files directly, and a person can directly erase only their own upload that no record uses. A read-only count of older leftovers and a plan for clearing them are included; no existing file is listed or erased.
 - **PR:** [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676)

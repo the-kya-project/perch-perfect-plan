@@ -51,7 +51,7 @@ function DeleteAccountPage() {
         </li>
       </ol>
       <p>
-        {t("deleteAccountPage.noWaiting", "There is no waiting period and no recovery step. Everything listed below is removed as soon as you confirm, and you are signed out.")}
+        {t("deleteAccountPage.noWaiting", "There is no waiting period and no recovery step. Everything listed under \"What gets deleted\" is removed as soon as you confirm, and you are signed out.")}
       </p>
       <p>
         <Trans
@@ -61,6 +61,29 @@ function DeleteAccountPage() {
           components={{ mail }}
         />
       </p>
+
+      <LegalHeading id="delete-some-data">{t("deleteAccountPage.someHeading", "Delete some of your data and keep your account")}</LegalHeading>
+      <p>{t("deleteAccountPage.someIntro", "You can delete these in the Kya & Co. app at any time:")}</p>
+      <ul className="list-disc space-y-1 pl-5">
+        <li><Trans i18nKey="deleteAccountPage.someBird" defaults="<b>A bird, and everything logged for it.</b> Open the bird's page, scroll to the bottom, and tap <b>Delete [your bird's name]</b>." components={{ b }} /></li>
+        <li><Trans i18nKey="deleteAccountPage.someJournal" defaults="<b>A journal entry.</b> On the bird's page, tap <b>Journal</b>, open the entry, tap <b>Edit</b>, then tap <b>Delete entry</b>." components={{ b }} /></li>
+        <li><Trans i18nKey="deleteAccountPage.someWeight" defaults="<b>A weight.</b> On the bird's page, tap <b>Weight</b>, tap the weight in the history, then tap <b>Delete</b>." components={{ b }} /></li>
+        <li><Trans i18nKey="deleteAccountPage.someCheck" defaults="<b>A health check.</b> Tap <b>Health</b>, open the check, then tap <b>Delete this check</b>." components={{ b }} /></li>
+        <li><Trans i18nKey="deleteAccountPage.someClip" defaults="<b>A video clip in a care plan.</b> On the bird's page, tap <b>Care plan</b>, then <b>Tips</b>. Tap <b>Edit</b> next to the clip, then <b>Remove</b>. The clip of your bird's normal behavior is under <b>Health</b> instead." components={{ b }} /></li>
+        <li><Trans i18nKey="deleteAccountPage.someSit" defaults="<b>A sit.</b> Tap <b>Sits</b>. For a current or upcoming sit, tap <b>Edit sit</b>, then <b>Delete sit</b>. For a past sit, open it and tap <b>Delete this sit</b>. Health checks and weights logged during the sit stay with your bird." components={{ b }} /></li>
+        <li><Trans i18nKey="deleteAccountPage.someContacts" defaults="<b>Your saved emergency contacts.</b> On Home, tap the settings (gear) icon, then <b>Emergency info</b>. Tap a contact, clear the details, and tap <b>Save</b>." components={{ b }} /></li>
+      </ul>
+      <p>{t("deleteAccountPage.someOwner", "Only a bird's owner can delete its journal entries, weights and health checks.")}</p>
+      <p>{t("deleteAccountPage.somePhotos", "This covers photos and PDFs too. When you remove or replace one, or delete what it's attached to, it disappears from the app right away. We then erase the file from our storage within a few days, unless something else in the app still uses it. If you delete a whole bird, its files are erased right away.")}</p>
+      <p>
+        <Trans
+          i18nKey="deleteAccountPage.someEmail"
+          defaults={'To have anything else deleted, email <mail>{{email}}</mail> from the address registered to your account, with the subject "Delete some of my data", and tell us what you\'d like removed. We\'ll confirm your request and complete it within 30 days.'}
+          values={email}
+          components={{ mail }}
+        />
+      </p>
+      <p>{t("deleteAccountPage.someKeep", "Deleted records may stay in our encrypted daily backups for up to seven days. We keep gift payment records because we need them for our tax and accounting records.")}</p>
 
       <LegalHeading>{t("deleteAccountPage.whatHeading", "What gets deleted")}</LegalHeading>
       <p>{t("deleteAccountPage.whatIntro", "Deleting your account permanently removes:")}</p>
@@ -134,7 +157,7 @@ function DeleteAccountPage() {
         />
       </p>
 
-      <LegalUpdated>{t("deleteAccountPage.lastUpdated", "Last updated: 23 December 2026.")}</LegalUpdated>
+      <LegalUpdated>{t("deleteAccountPage.lastUpdated", "Last updated: 25 December 2026.")}</LegalUpdated>
     </LegalPage>
   );
 }

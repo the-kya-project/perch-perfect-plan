@@ -21,6 +21,42 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671) · Delete some of your data and keep your account · **not merged, held for Brittany**
+- **Needs:** a native Dutch speaker's read of the fifteen Dutch lines below.
+- **Where:** a new section on the Delete your account page, after "How to request deletion" (`/delete-account#delete-some-data`)
+  - "Delete some of your data and keep your account"
+    - Dutch: "Een deel van je gegevens verwijderen en je account houden"
+  - "You can delete these in the Kya & Co. app at any time:"
+    - Dutch: "Dit kun je op elk moment zelf verwijderen in de Kya & Co.-app:"
+  - "A bird, and everything logged for it. Open the bird's page, scroll to the bottom, and tap Delete [your bird's name]."
+    - Dutch: "Een vogel, met alles wat ervoor is genoteerd. Open de pagina van de vogel, scrol naar onderen en tik op [naam van je vogel] verwijderen."
+  - "A journal entry. On the bird's page, tap Journal, open the entry, tap Edit, then tap Delete entry."
+    - Dutch: "Een dagboeknotitie. Tik op de pagina van de vogel op Dagboek, open de notitie, tik op Bewerken en daarna op Notitie verwijderen."
+  - "A weight. On the bird's page, tap Weight, tap the weight in the history, then tap Delete."
+    - Dutch: "Een gewicht. Tik op de pagina van de vogel op Gewicht, tik op het gewicht in de geschiedenis en daarna op Verwijderen."
+  - "A health check. Tap Health, open the check, then tap Delete this check."
+    - Dutch: "Een gezondheidscheck. Tik op Gezondheid, open de check en tik op Deze check verwijderen."
+  - "A video clip in a care plan. On the bird's page, tap Care plan, then Tips. Tap Edit next to the clip, then Remove. The clip of your bird's normal behavior is under Health instead."
+    - Dutch: "Een videoclip in een verzorgingsplan. Tik op de pagina van de vogel op Verzorgingsplan en daarna op Tips. Tik naast de clip op Bewerken en daarna op Verwijderen. De clip van het normale gedrag van je vogel staat onder Gezondheid."
+  - "A sit. Tap Sits. For a current or upcoming sit, tap Edit sit, then Delete sit. For a past sit, open it and tap Delete this sit. Health checks and weights logged during the sit stay with your bird."
+    - Dutch: "Een oppasperiode. Tik op Oppasperiodes. Bij een huidige of komende oppasperiode tik je op Oppasperiode bewerken en daarna op Oppasperiode verwijderen. Een eerdere oppasperiode open je, en dan tik je op Deze oppasperiode verwijderen. Gezondheidschecks en gewichten uit de oppasperiode blijven bij je vogel staan."
+  - "Your saved emergency contacts. On Home, tap the settings (gear) icon, then Emergency info. Tap a contact, clear the details, and tap Save."
+    - Dutch: "Je opgeslagen noodcontacten. Tik op Home op het instellingenicoon (tandwiel) en daarna op Noodinformatie. Tik op een contact, maak de velden leeg en tik op Opslaan."
+  - "Only a bird's owner can delete its journal entries, weights and health checks."
+    - Dutch: "Alleen de eigenaar van een vogel kan de dagboeknotities, gewichten en gezondheidschecks van die vogel verwijderen."
+  - "This covers photos and PDFs too. When you remove or replace one, or delete what it's attached to, it disappears from the app right away. We then erase the file from our storage within a few days, unless something else in the app still uses it. If you delete a whole bird, its files are erased right away."
+    - Dutch: "Dit geldt ook voor foto's en pdf's. Als je er een weghaalt of vervangt, of verwijdert waar die bij hoort, verdwijnt die meteen uit de app. Daarna wissen we het bestand binnen een paar dagen uit onze opslag, tenzij iets anders in de app het nog gebruikt. Verwijder je een hele vogel, dan worden de bestanden van die vogel meteen gewist."
+  - "To have anything else deleted, email brittany@thekyaproject.com from the address registered to your account, with the subject "Delete some of my data", and tell us what you'd like removed. We'll confirm your request and complete it within 30 days."
+    - Dutch: "Wil je iets anders laten verwijderen? Mail dan naar brittany@thekyaproject.com vanaf het e-mailadres van je account, met als onderwerp "Verwijder een deel van mijn gegevens", en vertel ons wat we moeten verwijderen. We bevestigen je verzoek en ronden het binnen 30 dagen af."
+  - "Deleted records may stay in our encrypted daily backups for up to seven days. We keep gift payment records because we need them for our tax and accounting records."
+    - Dutch: "Verwijderde gegevens kunnen tot zeven dagen in onze versleutelde dagelijkse back-ups blijven staan. We bewaren betaalgegevens van cadeaus, omdat we die nodig hebben voor onze belastingzaken en boekhouding."
+- **Where:** changed lines elsewhere on the same page
+  - Before: "Everything listed below is removed as soon as you confirm"
+  - After: "There is no waiting period and no recovery step. Everything listed under "What gets deleted" is removed as soon as you confirm, and you are signed out."
+    - Dutch: "Er is geen wachttijd en geen herstelmogelijkheid. Alles onder "Wat er wordt verwijderd" wordt verwijderd zodra je bevestigt, en je wordt uitgelogd."
+  - "Last updated: 25 December 2026." (set to the day it merges)
+    - Dutch: "Laatst bijgewerkt: 25 december 2026."
+
 ### [#669](https://github.com/the-kya-project/perch-perfect-plan/pull/669) · Legal pages: gifts, the waitlist and email tracking · **merged on Brittany's approval (Dec 23, 2026)**
 - **English approved by Brittany (Dec 23, 2026). Still needs:** a native Dutch speaker's read of the four Dutch lines below. The privacy policy itself is English only.
 - **Where:** the Delete your account page, "What we keep, and for how long"
@@ -464,6 +500,11 @@ Format:
 ---
 
 ## Held for Brittany
+
+### [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671) · Delete some of your data and keep your account
+- **Needs:** Brittany's review of the page, then her go-ahead to merge. The Dutch lines are under "Copy that merged".
+- **Waits for the first real photo erase** (#676) to be seen working, because the page now says files are erased within a few days.
+- **The date** is set to December 25; it changes if the page merges on another day.
 
 ### [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676) · Photo and PDF files are erased once their record is gone
 - **Needs:** your review and your word to merge. Merging it changes the live database and starts the job in production.

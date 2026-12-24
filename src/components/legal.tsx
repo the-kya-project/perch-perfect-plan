@@ -3,8 +3,8 @@
 // page header with back top left and a Newsreader 30px title, a mist body with
 // rounded top corners, and the text in one white card. No tab bar here, so the
 // body runs to the bottom of the screen and clears the home indicator.
-import { Children, isValidElement, useState, type ReactElement, type ReactNode } from "react";
-import { Link, useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
+import { Children, isValidElement, useEffect, useState, type ReactElement, type ReactNode } from "react";
+import { Link, useCanGoBack, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { K, KyaCard, SERIF } from "@/components/kya";
 import { PageHeader } from "@/components/headers";
 import { useDuoMode } from "@/lib/duo";
@@ -43,12 +43,13 @@ function textOf(node: ReactNode): string {
 
 /** The page's text split at each LegalHeading: what comes before the first
  *  heading (the "Last updated" line), then one section per heading. */
-function splitSections(children: ReactNode): { intro: ReactNode[]; sections: { title: string; body: ReactNode[] }[] } {
+function splitSections(children: ReactNode): { intro: ReactNode[]; sections: { id?: string; title: string; body: ReactNode[] }[] } {
   const intro: ReactNode[] = [];
-  const sections: { title: string; body: ReactNode[] }[] = [];
+  const sections: { id?: string; title: string; body: ReactNode[] }[] = [];
   for (const child of Children.toArray(children)) {
     if (isValidElement(child) && child.type === LegalHeading) {
-      sections.push({ title: textOf((child as ReactElement<{ children?: ReactNode }>).props.children), body: [] });
+      const heading = (child as ReactElement<{ id?: string; children?: ReactNode }>).props;
+      sections.push({ id: heading.id, title: textOf(heading.children), body: [] });
     } else if (sections.length) {
       sections[sections.length - 1].body.push(child);
     } else {
@@ -64,6 +65,10 @@ function splitSections(children: ReactNode): { intro: ReactNode[]; sections: { t
 function LegalDuo({ title, children, onBack }: { title: ReactNode; children: ReactNode; onBack: () => void }) {
   const { intro, sections } = splitSections(children);
   const [open, setOpen] = useState("0");
+  // A link to one section (/delete-account#delete-some-data) opens it.
+  const { hash } = useLocation();
+  const linked = hash ? sections.findIndex((sec) => sec.id === hash) : -1;
+  useEffect(() => { if (linked >= 0) setOpen(String(linked)); }, [linked]);
   const text = "space-y-4 text-[16px] leading-[1.6]";
   const reader: ReaderSection[] = sections.length
     ? sections.map((sec, i) => ({
@@ -112,9 +117,9 @@ export function LegalPage({ title, children }: { title: ReactNode; children: Rea
 }
 
 /** Section heading inside a legal card: Newsreader 700, 21px, sentence case. */
-export function LegalHeading({ children }: { children: ReactNode }) {
+export function LegalHeading({ id, children }: { /** Makes the section linkable: /page#id. */ id?: string; children: ReactNode }) {
   return (
-    <h2 className="pt-3 text-[21px] font-[700] leading-[1.2]" style={{ fontFamily: SERIF, color: K.forest }}>
+    <h2 id={id} className="pt-3 text-[21px] font-[700] leading-[1.2]" style={{ fontFamily: SERIF, color: K.forest }}>
       {children}
     </h2>
   );
