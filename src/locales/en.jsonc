@@ -2606,6 +2606,7 @@
   "flock.journeys.tricks": "Tricks",
   "flock.journeys.trim.end": "End at {{time}}",
   "flock.journeys.trim.error": "We couldn't trim that clip. Post it as it is, or try again.",
+  "flock.journeys.trim.gone": "This clip is no longer available. Close this and record a different clip.",
   "flock.journeys.trim.loading": "Getting the clip ready…",
   "flock.journeys.trim.notReady": "The clip is still processing. Try trimming again in a moment.",
   "flock.journeys.trim.save": "Use this part",

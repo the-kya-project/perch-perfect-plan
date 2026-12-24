@@ -79,10 +79,6 @@ function retireSuperseded(oldRef: string): void {
     });
     return;
   }
-  // Legacy pre-Cloudflare clip: a Supabase Storage object in bird-photos. Now
-  // removed AFTER the save too; the handlers used to delete it first.
-  void supabase.storage
-    .from("bird-photos")
-    .remove([oldRef])
-    .catch((e) => console.error("[commitClipRef] legacy clip remove failed", e));
+  // Legacy pre-Cloudflare clip: a Storage object in bird-photos. Saving the
+  // column put it on the database's to-erase list (photoErase.ts).
 }

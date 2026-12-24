@@ -2055,6 +2055,25 @@ test.describe("journeys: posting updates and milestones (admin, phone)", () => {
     await context.close();
   });
 
+  test("a clip that's gone: no playback link is asked for, and Trim says so instead of \"still processing\"", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true, journeys: { seed: [stepUp] } });
+    const asked: string[] = [];
+    await context.route("**/_serverFn/**", async (route) => {
+      if (!(route.request().postData() ?? "").includes(CLIP.slice("cfstream:".length))) return route.continue();
+      asked.push(new URL(route.request().url()).pathname);
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { gone: true } }) });
+    });
+    await page.goto(`/flock/journeys/00000000-0000-4000-8000-0000000074a1/post?clip=${CLIP}`);
+    await expect(page.getByTestId("post-compose")).toContainText("We couldn't play this clip.");
+    await page.getByTestId("trim").click();
+    const sheet = page.getByTestId("trim-sheet");
+    await expect(sheet.getByRole("alert")).toHaveText("This clip is no longer available. Close this and record a different clip.");
+    await expect(sheet).not.toContainText("Getting the clip ready");
+    // Only the status was ever asked for (one server function), never a link.
+    expect(new Set(asked).size).toBe(1);
+    await context.close();
+  });
+
   test("the vet nudge runs on every caption: the card first, and posting is never blocked", async ({ browser, baseURL }) => {
     const { context, page, journeys } = await open(browser, baseURL!, { admin: true, journeys: { seed: [stepUp] } });
     await page.goto(`/flock/journeys/00000000-0000-4000-8000-0000000074a1/post?clip=${CLIP}`);

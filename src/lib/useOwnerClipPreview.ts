@@ -9,17 +9,12 @@
 import { useEffect, useState } from "react";
 import { getClipStatus } from "./clips.functions";
 import { isCfClip, cfUid } from "./clipRef";
+import { checkClipPreview, type ClipPreview } from "./clipStatus";
 import { resolveOwnerClipUrl } from "./clipUrl";
 
-export type ClipPreview = {
-  // none: no clip · processing: uploaded, still transcoding · ready: playable
-  status: "none" | "processing" | "ready";
-  url: string | null;
-  /** Length in seconds, when the video service reports it. */
-  duration?: number | null;
-};
+export type { ClipPreview };
 
-const TRANSCODE_BUDGET_MS = 150_000; // ~2.5 min, matches the recorder's wait
+const TRANSCODE_BUDGET_MS = 150_000; // ~2.5 min, matches the recorder's wait (clipStatus.ts)
 const POLL_INTERVAL_MS = 3_000;
 
 export function useOwnerClipPreview(path: string | null | undefined): ClipPreview {
@@ -46,27 +41,16 @@ export function useOwnerClipPreview(path: string | null | undefined): ClipPrevie
     const uid = cfUid(path);
     const deadline = Date.now() + TRANSCODE_BUDGET_MS;
 
-    let duration: number | null = null;
-    const showReady = async () => {
-      const url = await resolveOwnerClipUrl(path);
-      if (!cancelled) setPreview({ status: url ? "ready" : "none", url, duration });
-    };
-
     const poll = async () => {
-      let ready = false;
-      try {
-        const s = await getClipStatus({ data: { uid } });
-        ready = !!s?.readyToStream;
-        duration = typeof s?.duration === "number" && s.duration > 0 ? s.duration : null;
-      } catch {
-        ready = true; // status unknown — don't trap the clip in "processing"
-      }
+      const next = await checkClipPreview({
+        getStatus: () => getClipStatus({ data: { uid } }),
+        resolveUrl: () => resolveOwnerClipUrl(path),
+        pastDeadline: () => Date.now() > deadline,
+        cancelled: () => cancelled,
+      });
       if (cancelled) return;
-      if (ready || Date.now() > deadline) {
-        await showReady();
-        return;
-      }
-      timer = setTimeout(poll, POLL_INTERVAL_MS);
+      if (next) setPreview(next);
+      else timer = setTimeout(poll, POLL_INTERVAL_MS);
     };
 
     setPreview({ status: "processing", url: null });

@@ -5083,6 +5083,8 @@
   "flock.journeys.trim.end": "Einde op {{time}}",
   // We couldn't trim that clip. Post it as it is, or try again.
   "flock.journeys.trim.error": "We konden die clip niet inkorten. Plaats hem zoals hij is, of probeer het opnieuw.",
+  // This clip is no longer available. Close this and record a different clip.
+  "flock.journeys.trim.gone": "Deze clip is niet meer beschikbaar. Sluit dit venster en neem een andere clip op.",
   // Getting the clip ready…
   "flock.journeys.trim.loading": "De clip wordt klaargemaakt…",
   // The clip is still processing. Try trimming again in a moment.
