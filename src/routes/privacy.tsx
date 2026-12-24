@@ -24,7 +24,7 @@ const PROCESSORS: { name: string; does: string; data: string }[] = [
   { name: "Cloudflare Stream", does: "stores and plays care clips", data: "the videos you upload" },
   { name: "Brevo", does: "sends our emails (based in France, data stored in the EU)", data: "your email address, name, language, email preferences, how you found us, waitlist answers, gift buyers' and recipients' names and email addresses, gift messages, and which emails you open and tap" },
   { name: "Stripe", does: "takes payments for gift memberships", data: "the buyer's name, email address, billing address, and card details, and the recipient's name, email address, and gift message" },
-  { name: "PostHog", does: "product analytics and error reports, without cookies", data: "a coded account ID, the screens you use, your device type and error reports" },
+  { name: "PostHog", does: "product analytics and error reports, without cookies", data: "a coded account ID, the screens you use, your device type, your approximate location, and error reports" },
   { name: "Google Sign-In and Sign in with Apple", does: "let you sign in, if you choose to", data: "the name and email address they share with us" },
   { name: "Apple Push Notification service and Firebase Cloud Messaging", does: "deliver notifications in the iPhone and Android apps", data: "a device token and the notification text" },
   { name: "Your browser's push service", does: "delivers notifications on the website, if you turn them on", data: "a push address for your browser and the notification text" },
@@ -72,8 +72,10 @@ function PrivacyPage() {
         and what needs fixing. PostHog doesn't use cookies, record your screen or see what
         you type. Before anything is sent, we remove links that give access to a care plan,
         sign-in details and private photo links. PostHog knows you by a one-way coded
-        version of your account ID, never your name or email address. People using a sitter
-        link aren't tied to any account.
+        version of your account ID, never your name or email address. It works out your
+        approximate location, such as your country, region, city, and postal code, from your
+        IP address, and then discards the IP address. People using a sitter link aren't tied
+        to any account.
       </p>
       <LegalHeading>When something goes wrong</LegalHeading>
       <p>
@@ -164,9 +166,10 @@ function PrivacyPage() {
       <p>
         We keep your data while you have an account. When you delete it, we remove it as
         described above. Our database provider keeps daily backups for 7 days, so deleted
-        data is gone from backups within a week. Error reports are kept for up to a year, or
-        until you delete your account. We keep gift payment records for as long as we need
-        them for tax and accounting.
+        data is gone from backups within a week. Analytics and error reports are
+        kept for up to a year, or until you delete your account. The coded profile PostHog
+        uses to group your activity stays until you delete your account. We keep gift payment
+        records for as long as we need them for tax and accounting.
       </p>
       <LegalHeading>Your rights</LegalHeading>
       <p>
