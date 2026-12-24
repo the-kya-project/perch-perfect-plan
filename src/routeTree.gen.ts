@@ -149,6 +149,7 @@ import { Route as ApiPublicHooksGiftEmailsRouteImport } from './routes/api/publi
 import { Route as ApiPublicHooksMonthlyLetterRouteImport } from './routes/api/public/hooks/monthly-letter'
 import { Route as ApiPublicHooksOnboardingEmailsRouteImport } from './routes/api/public/hooks/onboarding-emails'
 import { Route as ApiPublicHooksOnboardingWelcomeRouteImport } from './routes/api/public/hooks/onboarding-welcome'
+import { Route as ApiPublicHooksPhotoEraseRouteImport } from './routes/api/public/hooks/photo-erase'
 import { Route as ApiPublicHooksSaveErrorAlertsRouteImport } from './routes/api/public/hooks/save-error-alerts'
 import { Route as ApiPublicHooksSendEmailRouteImport } from './routes/api/public/hooks/send-email'
 import { Route as ApiPublicHooksTrialRemindersRouteImport } from './routes/api/public/hooks/trial-reminders'
@@ -960,6 +961,12 @@ const ApiPublicHooksOnboardingWelcomeRoute =
     path: '/api/public/hooks/onboarding-welcome',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksPhotoEraseRoute =
+  ApiPublicHooksPhotoEraseRouteImport.update({
+    id: '/api/public/hooks/photo-erase',
+    path: '/api/public/hooks/photo-erase',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksSaveErrorAlertsRoute =
   ApiPublicHooksSaveErrorAlertsRouteImport.update({
     id: '/api/public/hooks/save-error-alerts',
@@ -1262,6 +1269,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/monthly-letter': typeof ApiPublicHooksMonthlyLetterRoute
   '/api/public/hooks/onboarding-emails': typeof ApiPublicHooksOnboardingEmailsRoute
   '/api/public/hooks/onboarding-welcome': typeof ApiPublicHooksOnboardingWelcomeRoute
+  '/api/public/hooks/photo-erase': typeof ApiPublicHooksPhotoEraseRoute
   '/api/public/hooks/save-error-alerts': typeof ApiPublicHooksSaveErrorAlertsRoute
   '/api/public/hooks/send-email': typeof ApiPublicHooksSendEmailRoute
   '/api/public/hooks/trial-reminders': typeof ApiPublicHooksTrialRemindersRoute
@@ -1425,6 +1433,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/monthly-letter': typeof ApiPublicHooksMonthlyLetterRoute
   '/api/public/hooks/onboarding-emails': typeof ApiPublicHooksOnboardingEmailsRoute
   '/api/public/hooks/onboarding-welcome': typeof ApiPublicHooksOnboardingWelcomeRoute
+  '/api/public/hooks/photo-erase': typeof ApiPublicHooksPhotoEraseRoute
   '/api/public/hooks/save-error-alerts': typeof ApiPublicHooksSaveErrorAlertsRoute
   '/api/public/hooks/send-email': typeof ApiPublicHooksSendEmailRoute
   '/api/public/hooks/trial-reminders': typeof ApiPublicHooksTrialRemindersRoute
@@ -1597,6 +1606,7 @@ export interface FileRoutesById {
   '/api/public/hooks/monthly-letter': typeof ApiPublicHooksMonthlyLetterRoute
   '/api/public/hooks/onboarding-emails': typeof ApiPublicHooksOnboardingEmailsRoute
   '/api/public/hooks/onboarding-welcome': typeof ApiPublicHooksOnboardingWelcomeRoute
+  '/api/public/hooks/photo-erase': typeof ApiPublicHooksPhotoEraseRoute
   '/api/public/hooks/save-error-alerts': typeof ApiPublicHooksSaveErrorAlertsRoute
   '/api/public/hooks/send-email': typeof ApiPublicHooksSendEmailRoute
   '/api/public/hooks/trial-reminders': typeof ApiPublicHooksTrialRemindersRoute
@@ -1769,6 +1779,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/monthly-letter'
     | '/api/public/hooks/onboarding-emails'
     | '/api/public/hooks/onboarding-welcome'
+    | '/api/public/hooks/photo-erase'
     | '/api/public/hooks/save-error-alerts'
     | '/api/public/hooks/send-email'
     | '/api/public/hooks/trial-reminders'
@@ -1932,6 +1943,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/monthly-letter'
     | '/api/public/hooks/onboarding-emails'
     | '/api/public/hooks/onboarding-welcome'
+    | '/api/public/hooks/photo-erase'
     | '/api/public/hooks/save-error-alerts'
     | '/api/public/hooks/send-email'
     | '/api/public/hooks/trial-reminders'
@@ -2103,6 +2115,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/monthly-letter'
     | '/api/public/hooks/onboarding-emails'
     | '/api/public/hooks/onboarding-welcome'
+    | '/api/public/hooks/photo-erase'
     | '/api/public/hooks/save-error-alerts'
     | '/api/public/hooks/send-email'
     | '/api/public/hooks/trial-reminders'
@@ -2180,6 +2193,7 @@ export interface RootRouteChildren {
   ApiPublicHooksMonthlyLetterRoute: typeof ApiPublicHooksMonthlyLetterRoute
   ApiPublicHooksOnboardingEmailsRoute: typeof ApiPublicHooksOnboardingEmailsRoute
   ApiPublicHooksOnboardingWelcomeRoute: typeof ApiPublicHooksOnboardingWelcomeRoute
+  ApiPublicHooksPhotoEraseRoute: typeof ApiPublicHooksPhotoEraseRoute
   ApiPublicHooksSaveErrorAlertsRoute: typeof ApiPublicHooksSaveErrorAlertsRoute
   ApiPublicHooksSendEmailRoute: typeof ApiPublicHooksSendEmailRoute
   ApiPublicHooksTrialRemindersRoute: typeof ApiPublicHooksTrialRemindersRoute
@@ -3174,6 +3188,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksOnboardingWelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/photo-erase': {
+      id: '/api/public/hooks/photo-erase'
+      path: '/api/public/hooks/photo-erase'
+      fullPath: '/api/public/hooks/photo-erase'
+      preLoaderRoute: typeof ApiPublicHooksPhotoEraseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/save-error-alerts': {
       id: '/api/public/hooks/save-error-alerts'
       path: '/api/public/hooks/save-error-alerts'
@@ -3776,6 +3797,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksMonthlyLetterRoute: ApiPublicHooksMonthlyLetterRoute,
   ApiPublicHooksOnboardingEmailsRoute: ApiPublicHooksOnboardingEmailsRoute,
   ApiPublicHooksOnboardingWelcomeRoute: ApiPublicHooksOnboardingWelcomeRoute,
+  ApiPublicHooksPhotoEraseRoute: ApiPublicHooksPhotoEraseRoute,
   ApiPublicHooksSaveErrorAlertsRoute: ApiPublicHooksSaveErrorAlertsRoute,
   ApiPublicHooksSendEmailRoute: ApiPublicHooksSendEmailRoute,
   ApiPublicHooksTrialRemindersRoute: ApiPublicHooksTrialRemindersRoute,

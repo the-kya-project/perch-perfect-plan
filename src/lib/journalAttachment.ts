@@ -145,18 +145,15 @@ export async function signJournalAttachments(paths: Array<string | null | undefi
 }
 
 /**
- * Delete an attachment: row first, then the object. Row-first because the row
- * is what the UI reads — if the object delete fails we're left with an
- * unreferenced file (invisible, cleaned up with the bird) rather than a row
- * pointing at nothing (a broken link the owner can see).
+ * Delete an attachment's row. The database puts its file on the to-erase list
+ * in the same step, and the job erases it a day later (photoErase.ts).
  *
  * NOTE: the table's DELETE policy is owner-only, mirroring journal_entries, so
  * a household member who uploaded a file cannot remove it. That asymmetry is
  * inherited from the existing journal model, not introduced here.
  */
-export async function removeJournalAttachment(attachment: Pick<JournalAttachment, "id" | "storage_path">): Promise<void> {
+export async function removeJournalAttachment(attachment: Pick<JournalAttachment, "id">): Promise<void> {
   const sb = await browserClient();
   const { error } = await sb.from("journal_attachments").delete().eq("id", attachment.id);
   if (error) throw error;
-  try { await sb.storage.from(JOURNAL_ATTACHMENTS_BUCKET).remove([attachment.storage_path]); } catch { /* best-effort */ }
 }

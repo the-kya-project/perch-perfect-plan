@@ -73,6 +73,7 @@ export type EmailTag =
   | "gift_recipient"
   // To Brittany: saves in the app are failing (save-error-alerts hook)
   | "save_error_alert"
+  | "photo_erase_alert"
   // scripts/qa-send-emails.ts previews to the founder, kept out of real numbers
   | "qa_preview";
 
