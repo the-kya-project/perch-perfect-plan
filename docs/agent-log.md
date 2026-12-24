@@ -22,7 +22,7 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ### 2026-12-23 22:45 EST · The apps never sell a membership to someone who already has one coming (supervised session, not an hourly run)
 - **Built (approved by Brittany):** in the iPhone and Android apps, founders, gift holders and approved rescue adopters now see a short message where the plans and buy button would be. If we can't check someone's membership, the app says so and offers nothing to buy. English as Brittany approved it, plus Dutch. No database change and no new app build. Buying in the apps stays switched off.
-- **PR:** PRLINK
+- **PR:** [#681](https://github.com/the-kya-project/perch-perfect-plan/pull/681)
 - **Outcome:** Held: Brittany asked to review it before it merges
 - **Problems:** tested with made-up accounts in a browser set up to act like each app, not on real phones.
 

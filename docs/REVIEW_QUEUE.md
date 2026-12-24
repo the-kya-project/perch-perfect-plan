@@ -21,7 +21,7 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
-### PRLINK · The apps never sell a membership to someone who already has one coming
+### [#681](https://github.com/the-kya-project/perch-perfect-plan/pull/681) · The apps never sell a membership to someone who already has one coming
 - **English approved by Brittany (Dec 23, 2026). Still needs:** a native Dutch speaker's read of the six Dutch lines below.
 - **Where:** Membership and billing in the iPhone and Android apps, in place of the plans. Hidden while `BILLING_ENABLED` and `IAP_ENABLED` are off, except the last line, which the apps' Membership and billing screen (the Community, admins only today) also shows when the request itself fails.
   - Founder
@@ -393,7 +393,7 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
-### PRLINK · The apps never sell a membership to someone who already has one coming
+### [#681](https://github.com/the-kya-project/perch-perfect-plan/pull/681) · The apps never sell a membership to someone who already has one coming
 - **Someone who fits two messages** sees the first that applies: founder, gift running, rescue adopter, gift not started.
 - **A second gift queued after a running one:** "covers you until" gives the end of the last gift.
 - **The email address is a link** that opens the phone's mail app.
@@ -491,7 +491,7 @@ Format:
 
 ## Held for Brittany
 
-### PRLINK · The apps never sell a membership to someone who already has one coming
+### [#681](https://github.com/the-kya-project/perch-perfect-plan/pull/681) · The apps never sell a membership to someone who already has one coming
 - **Needs:** Brittany's review (she asked to see it before it merges). The two screenshot sheets are in `docs/flock/mockups/app-membership-messages/`.
 - **One thing to look at:** for founders, rescue adopters and "couldn't check", the card above the message still says "No membership yet", as it does today.
 
