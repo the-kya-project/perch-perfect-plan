@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 21:49 EST · Website joiners get in before opening day: decision recorded (supervised session, not an hourly run)
+- **Built (Brittany's session):** notes only. Brittany answered the question left in the review queue by [#660](https://github.com/the-kya-project/perch-perfect-plan/pull/660): people who join on the website before opening day get in right away. The code already does this when billing is on, founders and gift holders included, so nothing was built. The decision is in the backlog under 1.18, and the answered question is cleared from the queue.
+- **PR:** the one that adds this entry
+- **Outcome:** Held: Brittany's word to merge
+- **Problems:** none. Checked by reading the code, not by joining on a test account.
+
 ### 2026-12-23 21:15 EST · Photo and PDF files are erased once their record is gone (supervised session, not an hourly run)
 - **Built (at Brittany's request):** removing or replacing a photo or PDF, or deleting what it's on, now puts the file on a to-erase list in the same step. A job every 15 minutes erases it at least 24 hours later, after checking again that nothing uses it, and keeps trying until it's gone. There's a pause switch, and two alert emails to Brittany (a file failing for a full day; more than 50 listed in an hour). Nobody can overwrite these files directly, and a person can directly erase only their own upload that no record uses. A read-only count of older leftovers and a plan for clearing them are included; no existing file is listed or erased.
 - **PR:** [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676)
