@@ -508,7 +508,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
   Not built: household invite (`/invite`) and sign-in email (`/verify`) links open the app on iPhone only. Android needs them added to its manifest, in a later store build.
 
   (Vercel, Apple and Brevo steps are Brittany's.)
-- **`appendUserAgent: 'KyaApp'`** takes effect with the same store build.
+- **`appendUserAgent: 'KyaApp'`** takes effect with the next store build after 1.4.0 (16). It was under `server` in `capacitor.config.ts`, where Capacitor ignores it, so 1.4.0 (16) doesn't send it (found Dec 24, 2026; moved to the top level).
 - **"Open settings" button when push is denied:** moved to Ready to build as 2.11.
 - **Duo cover screen side column.** The native app needs to report which screen it's on (`useDuoMode()`), and it needs a native build. Approved design: the "Proposed: Home folded (cover screen)" artboard.
 - **Sign in with Apple, overlapping requests:** moved to Ready to build as 2.12.

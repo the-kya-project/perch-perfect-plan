@@ -19,7 +19,7 @@ import {
   purchaseHold, storeBillingEnabled, storeRow, storeRowsFromSubscriber, storeSourceFor, storesStillBilling, webBlockedByStore, type GiftRow, type PurchaseContext, type RcSubscription, type StoreRow,
 } from "@/lib/storeBilling";
 import { handleStoreEvent, syncAccount, webhookAuthorized, type StoreDeps } from "@/lib/storeWebhook";
-import { isIphoneApp, mayRecordStorePurchase, mayUseStoreBilling } from "@/lib/storeTestAccess";
+import { isIphone, mayRecordStorePurchase, mayUseStoreBilling } from "@/lib/storeTestAccess";
 import { cardPrompt, grantsAccess } from "@/lib/billingTrials";
 import { cardStep, billingScreen } from "@/lib/billing";
 import { runMembershipTrial } from "@/lib/billingStart";
@@ -174,12 +174,13 @@ await check("sync my purchases (after buying or Restore purchases) writes the sa
 });
 
 // ── The Production test: one account, on an iPhone ────────────────────────
-const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KyaApp";
+// What 1.4.0 (16) really sends: no "KyaApp" (see capacitor.config.ts).
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
 const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 9; wv) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36 KyaApp";
-const SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1";
+const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Safari/605.1.15";
 const OTHER = "9a8b7c6d-2222-4333-8444-555566667777";
 const PROD = { VERCEL_ENV: "production", IAP_TEST_ACCOUNT_ID: U };
-await check("Production: only the test account, in the iPhone app, may see the purchase screen", () => {
+await check("Production: only the test account, on an iPhone, may see the purchase screen", () => {
   const ask = (over: object) => mayUseStoreBilling(PROD, { userId: U, platform: "ios", userAgent: IPHONE, ...over });
   assert.equal(ask({}), true);
   assert.equal(ask({ userId: OTHER }), false, "any other account, admins included");
@@ -187,9 +188,10 @@ await check("Production: only the test account, in the iPhone app, may see the p
   assert.equal(ask({ userAgent: ANDROID }), false, "an Android phone that says it's an iPhone in the request");
   assert.equal(ask({ platform: undefined, userAgent: ANDROID }), false, "sync my purchases from Android");
   assert.equal(ask({ platform: undefined }), true, "sync my purchases from the iPhone app");
-  assert.equal(ask({ userAgent: SAFARI }), false, "the website on an iPhone");
+  assert.equal(ask({ userAgent: `${IPHONE} KyaApp` }), true, "later builds, which do send the label");
+  assert.equal(ask({ userAgent: MAC }), false, "a computer");
   assert.equal(ask({ userAgent: null }), false);
-  assert.equal(isIphoneApp(SAFARI), false);
+  assert.equal(isIphone(ANDROID), false);
 });
 await check("Production: with no test account set, or a bad one, nobody can buy; anything that isn't a preview is limited", () => {
   const who = { userId: U, platform: "ios", userAgent: IPHONE };
@@ -224,7 +226,6 @@ await check("the server functions ask the limit before the database, and the rea
   assert.match(src, /allowed\(ctx, data\.platform\)\)\) return \{ enabled: false \}/);
   assert.equal(src.match(/await allowed\(/g)?.length, src.match(/createServerFn\(/g)?.length, "every server function is gated");
   assert.match(readFileSync("src/lib/storeWebhook.server.ts", "utf8"), /mayRecord: \(userId, source\) => mayRecordStorePurchase\(process\.env, userId, source\)/);
-  assert.match(readFileSync("capacitor.config.ts", "utf8"), /appendUserAgent: 'KyaApp'/);
 });
 
 // ── One membership per person ──────────────────────────────────────────────

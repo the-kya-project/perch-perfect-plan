@@ -10,6 +10,12 @@ const config: CapacitorConfig = {
   // Required field; only used if we later switch to bundling the client
   // locally. In remote-URL mode the shell never reads it.
   webDir: '.vercel/output/static',
+  // Marks every request from the installed app (Vercel logs, email click logs,
+  // anything reading user-agent), which otherwise looks exactly like a mobile
+  // browser. Capacitor reads it here or under ios/android, never under
+  // `server`, where it sat until Dec 24, 2026: builds up to 1.4.0 (16) don't
+  // send it. Takes effect with the next store build.
+  appendUserAgent: 'KyaApp',
   server: {
     // Store builds always load production. For a sandbox test build on your own
     // phone only (backlog 1.22), `KYA_CAP_SERVER_URL=<a Vercel preview URL> npx
@@ -17,10 +23,6 @@ const config: CapacitorConfig = {
     // with it set: before archiving, run `npx cap sync` without it and check
     // ios/App/App/capacitor.config.json says https://app.thekyaproject.com.
     url: process.env.KYA_CAP_SERVER_URL || 'https://app.thekyaproject.com',
-    // Marks every request from the installed app (Vercel logs, email click
-    // logs, anything reading user-agent), which otherwise looks exactly like
-    // a mobile browser. Takes effect with the next store build.
-    appendUserAgent: 'KyaApp',
   },
   ios: {
     // The web view's color before the first page paints: the forest of the
