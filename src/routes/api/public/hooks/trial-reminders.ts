@@ -23,7 +23,7 @@ import { withErrorTelemetry } from "@/lib/errorTelemetry";
 import { createFileRoute } from "@tanstack/react-router";
 import { withCronTelemetry } from "@/lib/cronTelemetry";
 import { cronAuthFailure } from "@/lib/cronAuth";
-import { billingEnabled } from "@/lib/billing";
+import { webBillingEnabled } from "@/lib/billing";
 import { runTrialReminders, type EndingTrial } from "@/lib/billingReminders";
 
 export const Route = createFileRoute("/api/public/hooks/trial-reminders")({
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/api/public/hooks/trial-reminders")({
           const { buildTrialReminderEmail } = await import("@/lib/billingEmails");
           const { sendTransactionalEmail } = await import("@/lib/brevoEmail.server");
 
-          const enabled = billingEnabled(process.env.BILLING_ENABLED);
+          const enabled = webBillingEnabled(process.env);
           const reminders = runTrialReminders({
             enabled,
             ending: async () => {

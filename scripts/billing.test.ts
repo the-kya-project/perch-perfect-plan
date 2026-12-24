@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import Stripe from "stripe";
 import {
-  BILLING_CHOICES, billingEnabled, cardStep, CHECKOUT_CHOICES, checkoutPlan, discountsToRemove, entitlementStatus, givingRate, isCrewPlan,
+  BILLING_CHOICES, billingEnabled, webBillingEnabled, WEB_BILLING_TEST_ONLY, cardStep, CHECKOUT_CHOICES, checkoutPlan, discountsToRemove, entitlementStatus, givingRate, isCrewPlan,
   liveSubscription, planForPrice, promotionCodesAllowed, subscriptionRow,
   type BillingPrices, type BillingState, type SubscriptionLike, type SubscriptionRow,
   billingDay,
@@ -86,6 +86,23 @@ await check("billing is off unless BILLING_ENABLED is exactly \"true\"", () => {
   assert.equal(billingEnabled("on"), false);
   assert.equal(billingEnabled("true"), true);
 });
+await check("in Production, BILLING_ENABLED on its own never opens web billing while it's test mode only; previews are unchanged", () => {
+  assert.equal(WEB_BILLING_TEST_ONLY, true, "going live is a code change Brittany approves");
+  assert.equal(webBillingEnabled({ BILLING_ENABLED: "true", VERCEL_ENV: "production" }), false);
+  assert.equal(webBillingEnabled({ BILLING_ENABLED: "true", VERCEL_ENV: "preview" }), true);
+  assert.equal(webBillingEnabled({ BILLING_ENABLED: "true" }), true);
+  assert.equal(webBillingEnabled({ VERCEL_ENV: "preview" }), false);
+  // Every web billing entry point asks this, never the bare switch.
+  for (const f of ["src/lib/billing.functions.ts", "src/routes/api/public/stripe/billing.ts", "src/routes/api/public/hooks/trial-reminders.ts"]) {
+    const s = readFileSync(f, "utf8");
+    assert.match(s, /webBillingEnabled\(process\.env\)/, f);
+    assert.doesNotMatch(s, /BILLING_ENABLED\)/, `${f} must not read the bare switch`);
+  }
+  // Membership's server function answers "off" before it can reach Stripe.
+  const fns = readFileSync("src/lib/billing.functions.ts", "utf8");
+  const state = fns.slice(fns.indexOf("export const getBillingState"));
+  assert.ok(state.indexOf("return { enabled: false }") < state.indexOf("getBillingStripe"));
+});
 
 // ── Webhook signature, with the billing secret ──────────────────────────────
 const stripe = new Stripe("sk_test_not_a_real_key");
@@ -108,7 +125,7 @@ await check("a tampered or replayed billing event is rejected", async () => {
 // ── Route: off means 503, before anything is read ──────────────────────────
 await check("the route returns 503 while billing is off or the secret is missing, then checks the signature", () => {
   const src = readFileSync("src/routes/api/public/stripe/billing.ts", "utf8");
-  const off = src.indexOf("billingEnabled(process.env.BILLING_ENABLED)");
+  const off = src.indexOf("webBillingEnabled(process.env)");
   const secret = src.indexOf("STRIPE_BILLING_WEBHOOK_SECRET;");
   const sig = src.indexOf("constructEventAsync");
   assert.ok(off > 0 && secret > off && sig > secret, "switch, then secret, then signature");
@@ -935,7 +952,7 @@ await check("billing off: nothing is read or sent, and the hook needs no Stripe 
   const { sendChargeNotices } = await import("@/lib/billingNotices.server");
   assert.deepEqual(await sendChargeNotices(false), { off: true });
   const hook = readFileSync("src/routes/api/public/hooks/trial-reminders.ts", "utf8");
-  assert.match(hook, /const enabled = billingEnabled\(process\.env\.BILLING_ENABLED\);/);
+  assert.match(hook, /const enabled = webBillingEnabled\(process\.env\);/);
   assert.match(hook, /sendChargeNotices\(enabled\)/);
 });
 await check("a comped membership, or a renewal that costs nothing, gets no email; a free first payment with a charge later does", async () => {

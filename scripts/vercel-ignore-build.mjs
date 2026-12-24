@@ -5,6 +5,8 @@
 // documentation: anything under docs/, or a Markdown file at the top level
 // (README.md, CLAUDE.md, …). An empty commit changes nothing, so it skips too.
 // Anything else, or any doubt (no previous commit, a git error), builds.
+// Deploying the same commit again builds too: someone pressed Redeploy, usually
+// because a Vercel setting changed, and settings only take effect in a new build.
 //
 // The Free-user regression workflow imports isDocsOnly so its fallback to an
 // earlier preview follows the same rule. See "Deploy" in CLAUDE.md.
@@ -27,6 +29,10 @@ export function decide(env = process.env, run = git, log = console.log) {
   const head = env.VERCEL_GIT_COMMIT_SHA || "HEAD";
   if (!prev) {
     log("Building: Vercel didn't say which commit was deployed before, so we can't tell what changed.");
+    return BUILD;
+  }
+  if (prev === env.VERCEL_GIT_COMMIT_SHA) {
+    log(`Building: ${prev.slice(0, 7)} is being deployed again, so a setting may have changed.`);
     return BUILD;
   }
   try {

@@ -438,6 +438,11 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 - **If the member's own email can't be sent,** the admin page says so. They still see the message in the app.
 - **A paused member can take back a reaction,** but not add one.
 
+### In-app purchase test in Production, one account, iPhone only (Dec 23, 2026)
+- The one account is a Vercel setting (`IAP_TEST_ACCOUNT_ID`), not written in the code, because this repository is public. Without it, nobody can buy.
+- The website's billing stays off in Production even with `BILLING_ENABLED` on, for everyone, until web billing goes live. That is what stops the errors on Membership.
+- Pressing Redeploy in Vercel now always builds. Before, our docs-only rule skipped it, so a changed setting never took effect.
+
 ### [#681](https://github.com/the-kya-project/perch-perfect-plan/pull/681) · The apps never sell a membership to someone who already has one coming
 - **Someone who fits two messages** sees the first that applies: founder, gift running, rescue adopter, gift not started.
 - **A second gift queued after a running one:** "covers you until" gives the end of the last gift.
@@ -542,6 +547,9 @@ Format:
 - **Needs from you:** approval of that fix, then the merge. Supabase Preview and every required check have to pass first.
 - **Nobody is removed for real until the new privacy policy is live** (1.5).
 - **Before billing opens (required, in the backlog):** one real removal in Stripe's test mode, which needs a test key, and changing the Stripe links in the emails from test to live.
+
+### In-app purchase test in Production, one account, iPhone only
+- **Approved by Brittany (Dec 23, 2026)**, to merge once every check passes, and to test with a new account. Merging turns nothing on. **Still needs:** her OK before the account is made an admin and before the switches go on. The steps are in [`docs/release/iap-testflight-production-test.md`](release/iap-testflight-production-test.md).
 
 ### [#681](https://github.com/the-kya-project/perch-perfect-plan/pull/681) · The apps never sell a membership to someone who already has one coming
 - **Approved by Brittany (Dec 23, 2026)** at b13a25a, to merge once every required check passes. The Dutch still needs a native speaker's read. The two screenshot sheets are in `docs/flock/mockups/app-membership-messages/`.

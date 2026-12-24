@@ -19,6 +19,7 @@ import {
   purchaseHold, storeBillingEnabled, storeRow, storeRowsFromSubscriber, storeSourceFor, storesStillBilling, webBlockedByStore, type GiftRow, type PurchaseContext, type RcSubscription, type StoreRow,
 } from "@/lib/storeBilling";
 import { handleStoreEvent, syncAccount, webhookAuthorized, type StoreDeps } from "@/lib/storeWebhook";
+import { isIphoneApp, mayRecordStorePurchase, mayUseStoreBilling } from "@/lib/storeTestAccess";
 import { cardPrompt, grantsAccess } from "@/lib/billingTrials";
 import { cardStep, billingScreen } from "@/lib/billing";
 import { runMembershipTrial } from "@/lib/billingStart";
@@ -112,6 +113,7 @@ function deps(subscriptions: Record<string, RcSubscription>) {
   const rows = new Map<string, StoreRow>();
   let reads = 0;
   const d: StoreDeps = {
+    mayRecord: () => true,
     fetchSubscriber: async () => { reads++; return { subscriptions }; },
     record: async (_u, row) => { rows.set(row.externalRef, row); },
     claimEvent: async (_p, id) => { if (events.get(id)) return false; events.set(id, false); return true; },
@@ -169,6 +171,60 @@ await check("sync my purchases (after buying or Restore purchases) writes the sa
   const f = deps({ kya_crew_annual: sub(), kya_flock_monthly: sub({ period_type: "normal", expires_date: "2026-12-01T00:00:00Z" }) });
   const { rows } = await syncAccount(U, f.d);
   assert.deepEqual(rows.map((r) => [r.plan, r.status]).sort(), [["crew_annual", "trialing"], ["monthly", "canceled"]]);
+});
+
+// ── The Production test: one account, on an iPhone ────────────────────────
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KyaApp";
+const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 9; wv) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36 KyaApp";
+const SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1";
+const OTHER = "9a8b7c6d-2222-4333-8444-555566667777";
+const PROD = { VERCEL_ENV: "production", IAP_TEST_ACCOUNT_ID: U };
+await check("Production: only the test account, in the iPhone app, may see the purchase screen", () => {
+  const ask = (over: object) => mayUseStoreBilling(PROD, { userId: U, platform: "ios", userAgent: IPHONE, ...over });
+  assert.equal(ask({}), true);
+  assert.equal(ask({ userId: OTHER }), false, "any other account, admins included");
+  assert.equal(ask({ platform: "android", userAgent: ANDROID }), false, "the test account on Android");
+  assert.equal(ask({ userAgent: ANDROID }), false, "an Android phone that says it's an iPhone in the request");
+  assert.equal(ask({ platform: undefined, userAgent: ANDROID }), false, "sync my purchases from Android");
+  assert.equal(ask({ platform: undefined }), true, "sync my purchases from the iPhone app");
+  assert.equal(ask({ userAgent: SAFARI }), false, "the website on an iPhone");
+  assert.equal(ask({ userAgent: null }), false);
+  assert.equal(isIphoneApp(SAFARI), false);
+});
+await check("Production: with no test account set, or a bad one, nobody can buy; anything that isn't a preview is limited", () => {
+  const who = { userId: U, platform: "ios", userAgent: IPHONE };
+  for (const id of [undefined, "", " ", "true", "*", U.slice(0, -1), `${U},${OTHER}`]) {
+    assert.equal(mayUseStoreBilling({ VERCEL_ENV: "production", IAP_TEST_ACCOUNT_ID: id }, who), false, String(id));
+    assert.equal(mayRecordStorePurchase({ VERCEL_ENV: "production", IAP_TEST_ACCOUNT_ID: id }, U, "apple"), false, String(id));
+  }
+  assert.equal(mayUseStoreBilling({}, who), false, "a deployment that doesn't say what it is");
+  assert.equal(mayUseStoreBilling({ VERCEL_ENV: "preview" }, { userId: OTHER, platform: "android", userAgent: ANDROID }), true, "previews (staging) as before");
+});
+await check("Production: the webhook writes nothing for another account or for Google, and doesn't even read RevenueCat", async () => {
+  const mayRecord = (u: string, s: "apple" | "google") => mayRecordStorePurchase(PROD, u, s);
+  const f = deps({ kya_flock_annual: sub() });
+  const d: StoreDeps = { ...f.d, mayRecord };
+  assert.equal((await handleStoreEvent(ev({ id: "o", app_user_id: OTHER }) as never, d)).handled, "ignored");
+  assert.equal((await handleStoreEvent(ev({ id: "g", store: "PLAY_STORE" }) as never, d)).handled, "ignored");
+  assert.equal(f.reads, 0);
+  assert.equal(f.rows.size, 0);
+  assert.equal((await handleStoreEvent(ev({ id: "a" }) as never, d)).handled, "recorded");
+  assert.equal(f.rows.size, 1);
+  const mixed = deps({ kya_flock_annual: sub(), "kya_flock_monthly:p1m": sub({ store: "play_store" }) });
+  const { rows, ignored } = await syncAccount(U, { ...mixed.d, mayRecord });
+  assert.deepEqual(rows.map((r) => r.source), ["apple"]);
+  assert.equal(ignored.length, 1);
+});
+await check("the server functions ask the limit before the database, and the real webhook uses it", () => {
+  const src = readFileSync("src/lib/storeBilling.functions.ts", "utf8");
+  const gate = src.slice(src.indexOf("async function allowed"), src.indexOf("export async function membershipRows"));
+  const order = ["storeBillingEnabled(process.env)", "mayUseStoreBilling(process.env", 'rpc("flock_enabled")'].map((x) => gate.indexOf(x));
+  assert.ok(order[0] > 0 && order[1] > order[0] && order[2] > order[1]);
+  assert.match(gate, /getRequestHeader\("user-agent"\)/);
+  assert.match(src, /allowed\(ctx, data\.platform\)\)\) return \{ enabled: false \}/);
+  assert.equal(src.match(/await allowed\(/g)?.length, src.match(/createServerFn\(/g)?.length, "every server function is gated");
+  assert.match(readFileSync("src/lib/storeWebhook.server.ts", "utf8"), /mayRecord: \(userId, source\) => mayRecordStorePurchase\(process\.env, userId, source\)/);
+  assert.match(readFileSync("capacitor.config.ts", "utf8"), /appendUserAgent: 'KyaApp'/);
 });
 
 // ── One membership per person ──────────────────────────────────────────────

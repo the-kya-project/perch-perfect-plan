@@ -6,9 +6,12 @@
  *   REVENUECAT_WEBHOOK_SECRET  the Authorization value set on RevenueCat's webhook
  *   REVENUECAT_IOS_KEY         RevenueCat public SDK key for the iOS app (appl_…)
  *   REVENUECAT_ANDROID_KEY     RevenueCat public SDK key for the Android app (goog_…)
+ *   IAP_TEST_ACCOUNT_ID        the one account that may buy in Production while
+ *                              purchases are sandbox only (storeTestAccess.ts)
  */
 import type { RcSubscriber, StoreRow } from "./storeBilling";
 import type { StoreDeps } from "./storeWebhook";
+import { mayRecordStorePurchase } from "./storeTestAccess";
 
 export class RevenueCatNotConfigured extends Error {}
 
@@ -18,6 +21,7 @@ export async function storeDeps(): Promise<StoreDeps> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const db = supabaseAdmin as any;
   return {
+    mayRecord: (userId, source) => mayRecordStorePurchase(process.env, userId, source),
     fetchSubscriber: async (userId) => {
       const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
         headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },

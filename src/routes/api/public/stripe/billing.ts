@@ -22,7 +22,7 @@
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { withErrorTelemetry } from "@/lib/errorTelemetry";
-import { billingEnabled } from "@/lib/billing";
+import { webBillingEnabled } from "@/lib/billing";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/api/public/stripe/billing")({
   server: {
     handlers: {
       POST: withErrorTelemetry("/api/public/stripe/billing", async ({ request }) => {
-        if (!billingEnabled(process.env.BILLING_ENABLED)) return json({ ok: false, error: "billing is switched off" }, 503);
+        if (!webBillingEnabled(process.env)) return json({ ok: false, error: "billing is switched off" }, 503);
         const secret = process.env.STRIPE_BILLING_WEBHOOK_SECRET;
         if (!secret) return json({ ok: false, error: "STRIPE_BILLING_WEBHOOK_SECRET not configured" }, 503);
 
