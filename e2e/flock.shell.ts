@@ -102,6 +102,12 @@ type FlockState = {
   agreeFails: boolean;
   /** Backlog 1.16: this account's rescue redemption (flock_rescue_status), the partners and adoptions admins see. */
   rescue: { mine: Record<string, any> | null; partners: Record<string, any>[]; pending: Record<string, any>[] };
+  /** Backlog 2.14: where this account stands (flock_my_standing), journeys to share again, and what admins see. */
+  standing: Record<string, any>;
+  shareAgain: { journey_id: string; bird_name: string; skill: string }[];
+  person: Record<string, any> | null;
+  standingList: Record<string, any>[];
+  standingHistory: Record<string, any>[];
   /** Backlog 1.11: buddy pods, as the flock_pod* functions return them. */
   pods: {
     canWait: boolean;
@@ -152,6 +158,11 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
     joinPaused: false,
     joinResult: "member", // trial-first billing: flock_join answers member | trial_needed
     rescue: { mine: null, partners: [], pending: [] },
+    standing: { state: "ok" },
+    shareAgain: [],
+    person: null,
+    standingList: [],
+    standingHistory: [],
     pods: { canWait: true, journey: {}, pod: null, members: [], feed: [], mine: [], admin: [], adminMembers: [] },
   };
   const blocked = (id: string) => state.blocks.some((b) => b.user_id === id);
@@ -202,6 +213,10 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
     const fn = new URL(route.request().url()).pathname.split("/").pop()!;
     const args = (route.request().postDataJSON() ?? {}) as Record<string, any>;
     state.calls.push({ fn, args });
+    if (fn === "admin_flock_person") return json(route, state.person);
+    if (fn === "admin_flock_standing_list") return json(route, state.standingList);
+    if (fn === "admin_flock_standing_history") return json(route, args.p_before ? [] : state.standingHistory);
+    if (fn === "admin_flock_find_email") return json(route, args.p_email === "gone@example.com" ? [{ removal_id: "00000000-0000-4000-8000-00000000e0e1", user_id: null, removed_at: "2026-12-24T19:10:00Z" }] : []);
     if (fn === "admin_ideas_schedule") return json(route, state.schedule);
     if (fn === "admin_ideas_unscheduled") return json(route, []);
     if (fn === "admin_pods") return json(route, state.pods.admin);
@@ -248,6 +263,9 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
     const fn = new URL(route.request().url()).pathname.split("/").pop();
     const args = (route.request().postDataJSON() ?? {}) as Record<string, any>;
     if (fn === "flock_my_access") return json(route, [state.access]);
+    if (fn === "flock_my_standing") return json(route, state.standing);
+    if (fn === "flock_journeys_to_share_again") return json(route, state.shareAgain);
+    if (fn === "flock_journey_is_held") return json(route, false);
     if (fn === "flock_rescue_status") return json(route, state.rescue.mine ? [state.rescue.mine] : []);
     if (fn === "flock_rescue_check" || fn === "flock_rescue_redeem") {
       state.calls.push({ fn, args });
@@ -6115,4 +6133,284 @@ test.describe("challenges (admin, phone)", () => {
     expect(state.calls.find((c) => c.fn === "admin_challenge_schedule")?.args).toEqual({ p_id: "00000000-0000-4000-8000-0000000097aa" });
     await context.close();
   });
+});
+
+// ---- Paused and removed members (backlog 2.14) --------------------------------
+// The database refuses everything itself (supabase/checks/flock_pause_remove_checks.sql);
+// these are the screens that explain it, on a phone and in a desktop window.
+// STANDING_SHOTS=<folder> saves a picture of each, to compare with
+// docs/flock/mockups/removing-members/.
+const PAUSED = { state: "paused", reason: "Three replies to other members this week were unkind. We wrote to you twice about it.", ends_at: new Date(Date.now() + 29.5 * 86_400_000).toISOString() };
+const PART = { invoice_id: "in_1", charge_id: "ch_1", subscription_id: "sub_1", plan: "annual", why: "part", amount_cents: 25151, paid_cents: 30000, refunded_cents: 0, currency: "usd",
+  paid_at: "2026-10-26T16:00:00Z", days_left: 306, days_total: 365, days_since: 59, first_payment: true };
+const REMOVED = { state: "removed", reason: "You offered two conures for sale in the comments on three posts. Selling birds in the Flock leads straight to removal.", since: "2026-12-24T19:10:00Z",
+  content_due_at: "2027-06-22T18:10:00Z", content_deleted: false, birds: 3, has_journeys: true, web: { status: "confirmed", was_trial: false, refunds: [PART] }, store: null };
+const ALEX = "00000000-0000-4000-8000-00000000a1e8";
+const PERSON = { user_id: ALEX, name: "Alex M.", can_act: true, standing: null, shared_journeys: 2, web: true, store: null, gift_until: null, is_founder: false,
+  events: [{ id: "00000000-0000-4000-8000-00000000e4e1", title: "Harness training online", starts_at: "2027-01-08T00:00:00Z", going: 12 }] };
+const standingShot = async (page: Page, name: string, size: string) => {
+  if (process.env.STANDING_SHOTS) await page.screenshot({ path: `${process.env.STANDING_SHOTS}/${name}-${size === "phone" ? "phone" : "desktop"}.png`, fullPage: true });
+};
+
+for (const size of ["phone", "desktop-wide"] as const) {
+  test.describe(`paused and removed members (2.14, ${size})`, () => {
+    test("paused: the banner, and the message on Add, Comment and React; reading and flagging still work", async ({ browser, baseURL }) => {
+      const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, size });
+      state.access = { ...state.access, is_admin: false };
+      state.standing = PAUSED;
+      const POST = "00000000-0000-4000-8000-0000000071e1";
+      state.posts.push({ post_id: POST, author_id: "00000000-0000-4000-8000-00000000f002", author_name: "Alex R.", space: "learn", body: "Echo stepped up today", photo_count: 0, status: "live", created_at: new Date(Date.now() - 60_000).toISOString() });
+      await page.goto("/flock");
+      const banner = page.getByTestId("paused-banner");
+      await expect(banner).toContainText(/You're paused until [A-Z][a-z]+ \d+/);
+      await expect(banner).toContainText("Posting, commenting, reacting, RSVPs and voting are off until then.");
+      await expect(page.getByText("Echo stepped up today")).toBeVisible();
+      await standingShot(page, "07-paused-feed", size);
+      const sheet = page.getByTestId("paused-sheet");
+      const openAndClose = async (tap: () => Promise<void>) => {
+        await tap();
+        await expect(sheet).toContainText(PAUSED.reason);
+        await page.getByRole("button", { name: "Back to reading" }).click();
+        await expect(sheet).toHaveCount(0);
+      };
+      await openAndClose(() => page.getByTestId("paused-why").click());
+      await openAndClose(() => page.locator("[data-flock-add]:visible").first().click());
+      await openAndClose(() => page.getByTestId("react-button").first().click());
+      await openAndClose(() => page.getByTestId("comment-button").first().click());
+      expect(state.calls.some((c) => c.fn === "flock_react" || c.fn === "flock_comment_create")).toBe(false);
+      await page.getByTestId("paused-why").click();
+      await expect(sheet).toContainText("Your membership and its billing stay the same.");
+      await expect(sheet.getByRole("link", { name: "brittany@thekyaproject.com" })).toBeVisible();
+      await standingShot(page, "08-paused-why", size);
+      await page.getByRole("button", { name: "Back to reading" }).click();
+      // The post itself opens to read, with a line in place of the comment box.
+      await page.goto(`/flock/post/${POST}`);
+      await expect(page.getByTestId("comments")).toBeVisible();
+      await expect(page.getByTestId("comment-composer")).toHaveCount(0);
+      await expect(page.getByTestId("paused-bar")).toContainText("Read why");
+      await context.close();
+    });
+
+    test("paused while the page was open: the database's refusal brings up the message", async ({ browser, baseURL }) => {
+      const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, size });
+      state.access = { ...state.access, is_admin: false };
+      state.posts.push({ post_id: "00000000-0000-4000-8000-0000000071e2", author_id: "00000000-0000-4000-8000-00000000f002", author_name: "Alex R.", space: "learn", body: "Hello", photo_count: 0, status: "live", created_at: new Date().toISOString() });
+      await page.goto("/flock");
+      await expect(page.getByTestId("react-button").first()).toBeVisible();
+      await expect(page.getByTestId("paused-banner")).toHaveCount(0);
+      state.standing = PAUSED;
+      await context.route(`${MOCK}/rest/v1/rpc/flock_react`, (route) => route.fulfill({ status: 403, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ code: "42501", message: "flock_paused" }) }));
+      await page.getByTestId("react-button").first().click();
+      await expect(page.getByTestId("paused-sheet")).toContainText(PAUSED.reason);
+      await context.close();
+    });
+
+    test("removed: the screen in place of every page, their own journeys, and nothing else asked for", async ({ browser, baseURL }) => {
+      const mine = { id: "00000000-0000-4000-8000-0000000074e1", birdName: "Echo", slug: "step-up", done: 0, lastPostedDaysAgo: 2, visibility: "private" };
+      const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, size, journeys: { tier: "free", seed: [mine] } });
+      state.access = { ...state.access, is_admin: false, member_now: false, has_membership: false };
+      state.guidelinesAgreed = false;
+      state.standing = REMOVED;
+      await page.goto("/flock");
+      const screen = page.getByTestId("removed-screen");
+      await expect(page.getByRole("heading", { name: "You've been removed from the Flock" })).toBeVisible();
+      await expect(screen).toContainText(REMOVED.reason);
+      await expect(screen).toContainText("will be deleted for good on June 22, 2027, unless the Kya team lets you back in.");
+      await expect(screen).toContainText("Your journeys stay with your birds. They're \"Just me\" now");
+      await expect(screen).toContainText("We'll refund the part you haven't used, $251.51, to the card you paid with.");
+      await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
+      expect(state.calls.some((c) => c.fn === "flock_feed")).toBe(false);
+      await standingShot(page, "09-removed-website", size);
+      for (const path of ["/flock/join", "/flock/agree", "/flock/you/membership", "/flock/library", "/flock/journeys/start"]) {
+        await page.goto(path);
+        await expect(screen, path).toBeVisible();
+      }
+      expect(state.calls.filter((c) => c.fn === "flock_note_attempt").map((c) => c.args.p_door)).toContain("join");
+      await page.getByRole("button", { name: "Open my journeys" }).click();
+      await expect(page).toHaveURL(/\/flock\/journeys$/);
+      await expect(page.getByText("Only you and your household can see these.")).toBeVisible();
+      await expect(page.getByTestId("removed-journeys").getByRole("link")).toHaveCount(1);
+      await standingShot(page, "09c-my-journeys", size);
+      await page.getByTestId("removed-journeys").getByRole("link").click();
+      await expect(page).toHaveURL(new RegExp(`/flock/journeys/${mine.id}`));
+      await expect(page.getByText("Echo").first()).toBeVisible();
+      await page.goto("/flock");
+      await page.getByRole("button", { name: "Back to my birds" }).click();
+      await expect(page).toHaveURL(/\/dashboard/);
+      await context.close();
+    });
+
+    test("removed: within 14 days, an Apple membership, no journeys and one bird", async ({ browser, baseURL }) => {
+      const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, size });
+      state.standing = { ...REMOVED, web: { status: "confirmed", was_trial: false, refunds: [{ ...PART, why: "full", amount_cents: 30000, days_since: 6 }] } };
+      await page.goto("/flock");
+      await expect(page.getByTestId("removed-membership")).toContainText("We'll refund your last payment in full, $300.00, to the card you paid with.");
+      await standingShot(page, "09b-removed-within-14-days", size);
+      state.standing = { ...REMOVED, web: null, store: "apple", birds: 1, has_journeys: false };
+      await page.goto("/flock");
+      const store = page.getByTestId("removed-store");
+      await expect(store).toContainText("Cancel your membership with Apple");
+      await expect(store.getByRole("link", { name: "reportaproblem.apple.com" })).toHaveAttribute("href", "https://reportaproblem.apple.com");
+      await expect(page.getByText("Your bird is still here")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Open my journeys" })).toHaveCount(0);
+      await standingShot(page, "10-removed-apple", size);
+      await context.close();
+    });
+
+    test("a gift code while removed, and a new account with a removed email address", async ({ browser, baseURL }) => {
+      const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, size });
+      state.standing = REMOVED;
+      let reason = "removed";
+      await context.route(`${MOCK}/rest/v1/rpc/redeem_gift`, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify([{ ok: false, reason, plan: null }]) }));
+      const redeem = async () => {
+        await page.goto("/redeem?code=KYA-TEST-CODE");
+        await page.locator("#redeem-code").press("Enter");
+      };
+      await redeem();
+      await expect(page.getByRole("heading", { name: "This gift can't be used on your account" })).toBeVisible();
+      await expect(page.getByTestId("gift-refused")).toContainText("The code hasn't been used.");
+      await standingShot(page, "11-removed-gift-code", size);
+      reason = "email_blocked";
+      await redeem();
+      await expect(page.getByTestId("email-blocked")).toBeVisible();
+      state.standing = { state: "email_blocked", store: null };
+      await page.goto("/flock/join");
+      await expect(page.getByRole("heading", { name: "This account can't join the Flock" })).toBeVisible();
+      await expect(page.getByTestId("email-blocked")).toContainText("You haven't been charged.");
+      await expect(page.locator("body")).not.toContainText("removed");
+      await standingShot(page, "12-blocked-email", size);
+      await context.close();
+    });
+
+    test("an admin: the card, the pause and removal forms with their confirm step, and what's sent", async ({ browser, baseURL }) => {
+      const { context, page, state } = await open(browser, baseURL!, { admin: true, size });
+      state.roster = [{ user_id: ALEX, display_name: "Alex M.", photo_path: null, is_founder: false, is_lead: false, birds: [] }];
+      state.person = PERSON;
+      let refund: Record<string, any> = PART;
+      const sent: string[] = [];
+      await context.route("**/_serverFn/**", async (route) => {
+        const raw = (route.request().postData() ?? "") + decodeURIComponent(route.request().url());
+        const reply = (v: unknown) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: v }) });
+        if (!raw.includes(ALEX)) return route.continue();
+        if (route.request().method() === "GET") return reply({ ok: true, refunds: [refund] });
+        sent.push(raw);
+        return reply({ ok: true, emailed: true, confirmed: true });
+      });
+      await page.goto(`/flock/members/${ALEX}`);
+      const card = page.getByTestId("standing-admin");
+      await expect(card).toContainText("Admins only");
+      await standingShot(page, "01-admin-profile", size);
+      await page.getByTestId("standing-pause").click();
+      const pauseForm = page.getByTestId("standing-form-pause");
+      await expect(pauseForm).toContainText("Harness training online, January 7, stays on.");
+      await page.getByTestId("standing-review").click();
+      await expect(page.getByRole("alert")).toHaveText("Write a reason first. They'll read it.");
+      await page.getByTestId("standing-reason-box").fill(PAUSED.reason);
+      await standingShot(page, "02-pause-form", size);
+      await page.getByTestId("standing-review").click();
+      await expect(page.getByTestId("standing-confirm")).toContainText(PAUSED.reason);
+      expect(sent).toHaveLength(0);
+      await standingShot(page, "03-pause-confirm", size);
+      await page.getByTestId("standing-confirm-button").click();
+      await expect(page).toHaveURL(/\/admin\/members\?show=paused/);
+      expect(sent[0]).toContain(PAUSED.reason);
+
+      await page.goto(`/flock/members/${ALEX}`);
+      await page.getByTestId("standing-remove").click();
+      const form = page.getByTestId("standing-form-remove");
+      await expect(form.getByTestId("standing-refund")).toHaveText("$251.51");
+      await expect(form).toContainText("That's the unused part: 306 of 365 days.");
+      await expect(form).toContainText("will be canceled, and everyone going (12) will be told.");
+      await page.getByTestId("standing-reason-box").fill(REMOVED.reason);
+      await page.getByTestId("standing-note-box").fill("Screenshots saved");
+      await standingShot(page, "04-remove-form", size);
+      await page.getByTestId("standing-review").click();
+      await expect(page.getByTestId("standing-confirm")).toContainText("their website membership is canceled as soon as you confirm");
+      await standingShot(page, "05-remove-confirm", size);
+      await page.getByRole("button", { name: "Go back" }).click();
+      await expect(page.getByTestId("standing-reason-box")).toHaveValue(REMOVED.reason);
+      await page.getByTestId("standing-review").click();
+      await page.getByTestId("standing-confirm-button").click();
+      await expect(page).toHaveURL(/\/admin\/members/);
+      expect(sent[1]).toContain("Screenshots saved");
+
+      refund = { ...PART, why: "full", amount_cents: 30000, days_since: 6 };
+      await page.goto(`/flock/members/${ALEX}`);
+      await page.getByTestId("standing-remove").click();
+      await expect(form).toContainText("They paid 6 days ago. That's within 14 days of a first payment, so it's the whole payment.");
+      await standingShot(page, "04b-remove-form-within-14-days", size);
+      // Another admin, or yourself: no card.
+      state.person = { ...PERSON, can_act: false };
+      await page.goto(`/flock/members/${ALEX}`);
+      await expect(page.getByRole("heading", { name: "Alex M." }).first()).toBeVisible();
+      await expect(card).toHaveCount(0);
+      await context.close();
+    });
+
+    test("an admin: the list, the history, letting someone back in, and a deleted account's email", async ({ browser, baseURL }) => {
+      const { context, page, state } = await open(browser, baseURL!, { admin: true, size });
+      const row = { user_id: ALEX, name: "Alex M.", state: "removed", since: "2026-12-24T19:10:00Z", ends_at: null, reason: REMOVED.reason, note: "Screenshots saved", acted_by_name: "Brittany",
+        content_due_at: REMOVED.content_due_at, content_deleted_at: null, store: null, message_emailed: true,
+        membership: { status: "confirmed", refunds: [PART], was_trial: false, had_membership: true, last_tried_at: null, customer_id: "cus_1" } };
+      state.standingList = [row,
+        { ...row, user_id: "00000000-0000-4000-8000-00000000a1e9", name: "Casey L.", note: null, membership: { ...row.membership, status: "pending", refunds: [] } },
+        { ...row, user_id: "00000000-0000-4000-8000-00000000a1ea", name: "Sam K.", state: "paused", ends_at: PAUSED.ends_at, content_due_at: null, membership: null }];
+      const h = (id: number, action: string, created_at: string, more: Record<string, any> = {}) => ({ id: `00000000-0000-4000-8000-00000000b0${id}`, user_id: ALEX, name: "Alex M.", action, acted_by_name: null, reason: null, note: null, detail: null, created_at, ...more });
+      state.standingHistory = [
+        h(10, "blocked_attempt", "2026-12-26T14:14:00Z", { detail: { door: "gift" } }),
+        h(11, "membership_canceled", "2026-12-24T19:11:00Z", { detail: { refunds: [PART] } }),
+        h(12, "removed", "2026-12-24T19:10:00Z", { acted_by_name: "Brittany", reason: REMOVED.reason }),
+        h(13, "pause_ended", "2026-12-19T15:02:00Z", { name: "Sam K.", acted_by_name: "Brittany" }),
+        h(14, "paused", "2026-12-12T21:40:00Z", { name: null, acted_by_name: "Brittany", reason: PAUSED.reason })];
+      const sent: string[] = [];
+      await context.route("**/_serverFn/**", async (route) => {
+        const raw = route.request().postData() ?? "";
+        if (!raw.includes("a1e")) return route.continue();
+        sent.push(raw);
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { ok: true, emailed: true, confirmed: false } }) });
+      });
+      await page.goto("/admin/members");
+      await expect(page.getByTestId("standing-row")).toHaveCount(2);
+      await expect(page.getByTestId("standing-row").first()).toContainText("Refund to send by hand: $251.51.");
+      await expect(page.getByTestId("standing-unconfirmed")).toContainText("Casey L. has no access, but could still be charged.");
+      await standingShot(page, "06-admin-list", size);
+      await page.getByRole("button", { name: "Try again now" }).click();
+      await expect(page.getByRole("alert")).toHaveText("Stripe still hasn't confirmed it.");
+      await page.getByTestId("standing-email").getByLabel("Email address").fill("other@example.com");
+      await page.getByRole("button", { name: "Look it up" }).click();
+      await expect(page.getByText("That address isn't blocked.")).toBeVisible();
+      await page.getByTestId("standing-email").getByLabel("Email address").fill("gone@example.com");
+      await page.getByRole("button", { name: "Look it up" }).click();
+      await page.getByTestId("standing-email").getByRole("button", { name: "Let back in" }).click();
+      await expect(page.getByText("That address can join the Flock again.")).toBeVisible();
+      expect(state.calls.find((c) => c.fn === "admin_flock_let_back_in_email")!.args).toEqual({ p_email: "gone@example.com" });
+      await page.getByTestId("standing-row").first().getByRole("button", { name: "Let back in" }).click();
+      await page.getByTestId("standing-undo").getByRole("button", { name: "Let back in" }).click();
+      await expect(page.getByText("Alex M. can join the Flock again.")).toBeVisible();
+      await page.getByRole("button", { name: "Paused · 1" }).click();
+      await expect(page.getByTestId("standing-row")).toHaveCount(1);
+      await expect(page.getByRole("button", { name: "End the pause" })).toBeVisible();
+      await page.getByRole("button", { name: "History" }).click();
+      const history = page.getByTestId("standing-history");
+      await expect(history.locator("li")).toHaveCount(5);
+      await expect(history).toContainText("Alex M. tried to redeem a gift");
+      await expect(history).toContainText("Paused (deleted account) for 30 days");
+      await standingShot(page, "06b-admin-history", size);
+      await context.close();
+    });
+  });
+}
+
+test("let back in: each journey they used to share is theirs to share again (2.14)", async ({ browser, baseURL }) => {
+  const mine = { id: "00000000-0000-4000-8000-0000000074e2", birdName: "Echo", slug: "step-up", done: 0, visibility: "private" };
+  const { context, page, state, journeys } = await open(browser, baseURL!, { admin: false, membersOpen: true, journeys: { seed: [mine] } });
+  state.shareAgain = [{ journey_id: mine.id, bird_name: "Echo", skill: "Step up" }];
+  await page.goto("/flock/journeys");
+  await expect(page.getByTestId("share-again")).toContainText("Echo · Step up");
+  await standingShot(page, "17-share-again", "phone");
+  state.shareAgain = [];
+  await page.locator(`[data-share-again="${mine.id}"]`).click();
+  await expect(page.getByTestId("share-again")).toHaveCount(0);
+  expect(journeys.calls.find((c) => c.fn === "journey_set_visibility")!.args).toMatchObject({ p_visibility: "community" });
+  await context.close();
 });

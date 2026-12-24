@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { K, KyaHeading, KyaPrimaryButton, SERIF } from "@/components/kya";
+import { usePause } from "@/components/flock/StandingParts";
 import { saveFinisherTip, useInvalidateJourneys, useJourney, useJourneyAccess, useJourneyBirds } from "@/lib/journeyData";
 import { DIET_SLUG, journeyDays, possessive, skillInSentence } from "@/lib/journeys";
 import { FLOCK_DESK_GUTTER } from "@/lib/flockNav";
@@ -25,6 +26,7 @@ function Finished() {
   const { data: journey } = useJourney(journeyId);
   const { data: birds } = useJourneyBirds();
   const { data: access } = useJourneyAccess();
+  const { paused } = usePause();
   const bird = birds?.find((b) => b.id === journey?.bird_id);
   const [tip, setTip] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,7 +37,7 @@ function Finished() {
   const days = journeyDays(journey.started_at, journey.finished_at);
   const diet = journey.template?.slug === DIET_SLUG;
   // Finisher tips are a Flock feature, and only for the 14 skills.
-  const askTip = !!journey.template && !!access?.can_share;
+  const askTip = !!journey.template && !!access?.can_share && !paused;
 
   const done = async () => {
     setBusy(true);

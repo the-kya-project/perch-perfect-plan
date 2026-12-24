@@ -95,7 +95,7 @@ export function JourneyMomentCard({ card, photo, comments = 0 }: { card: MomentC
         <span className="flex-1" />
         {access?.can_share && (
           <Link to="/flock/comments/$subjectType/$subjectId" params={{ subjectType: "journey_update", subjectId: updateId }} search={{ j: card.journey_id, ...(comments ? {} : { focus: 1 as const }) }}
-            className="inline-flex min-h-[40px] items-center gap-1.5 text-[13px] font-[700]" style={{ color: K.forest }} data-testid="card-comments">
+            className="inline-flex min-h-[40px] items-center gap-1.5 text-[13px] font-[700]" style={{ color: K.forest }} data-testid="card-comments" data-takes-part={!comments || undefined}>
             <MessageCircle className="size-4" aria-hidden="true" />
             {comments > 0 ? t("flock.posts.commentCount", "{{count}} comments", { count: comments }) : t("flock.posts.comment", "Comment")}
           </Link>

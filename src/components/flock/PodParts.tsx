@@ -45,7 +45,7 @@ export function podTitle(t: TFunction, pod: Pick<Pod, "template_name">): string 
 export function PodOptIn({ on, onChange, disabled, justMe }: { on: boolean; onChange: (v: boolean) => void; disabled: boolean; justMe: boolean }) {
   const { t } = useTranslation();
   return (
-    <button type="button" role="checkbox" aria-checked={on} disabled={disabled} onClick={() => onChange(!on)} data-testid="pod-opt-in"
+    <button type="button" role="checkbox" aria-checked={on} disabled={disabled} onClick={() => onChange(!on)} data-testid="pod-opt-in" data-takes-part={!on || undefined}
       className="flex w-full items-start gap-2.5 rounded-[18px] bg-white px-4 py-3.5 text-left disabled:opacity-60"
       style={{ border: on ? `2px solid ${K.forest}` : "2px solid transparent", color: K.forest }}>
       <span aria-hidden="true" className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-[7px]"
@@ -191,7 +191,7 @@ export function PodWeeklyCard({ pod, onCheckIn }: { pod: Pod; onCheckIn: () => v
     <section className="flex flex-col items-start gap-2 rounded-[18px] px-4 py-3.5" style={{ background: K.lime, color: K.forest }} data-testid="pod-weekly">
       <span className="text-[11.5px] font-[700] uppercase tracking-[.06em]" style={{ color: K.moss }}>{t("flock.pods.thisWeek", "This week")}</span>
       <span className="text-[15px] font-[700] leading-[1.25]">{weeklyQuestion(t, pod)}</span>
-      <button type="button" onClick={onCheckIn} data-testid="pod-check-in"
+      <button type="button" onClick={onCheckIn} data-testid="pod-check-in" data-takes-part
         className="min-h-[44px] rounded-full px-4 text-[14px] font-[700] text-white" style={{ background: K.forest }}>
         {t("flock.pods.checkIn", "Check in")}
       </button>

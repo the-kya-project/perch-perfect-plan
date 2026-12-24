@@ -3,13 +3,14 @@
 // The database decides who's listed (20261121120000_flock_founders_page.sql):
 // founders who chose "Show me on the founding members page", in spot order,
 // minus anyone blocked either way, and only four fields each.
+import { flockRefused } from "@/lib/flockRefusal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 const sb = supabase as any;
 
 function must<T>(r: { data: T; error: unknown }): T {
-  if (r.error) throw r.error;
+  if (r.error) throw flockRefused(r.error);
   return r.data;
 }
 

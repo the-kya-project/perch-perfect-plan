@@ -13,6 +13,7 @@ import { VetNudgeCard } from "@/components/flock/PostParts";
 import { useOwnBirds, useShownChoices } from "@/lib/flockData";
 import { postKeys } from "@/lib/flockPostData";
 import { FLOCK_ACCESS_QUERY } from "@/lib/flockJoin";
+import { barredNow, FLOCK_STANDING_QUERY, pausedNow } from "@/lib/flockStanding";
 import { MOMENT_SHARE_SPACE, momentShareBody, offersMomentShare } from "@/lib/flockMomentShare";
 import { shareMomentToFlock } from "@/lib/flockMomentShare.functions";
 import { vetNudgeTier, type VetSign, type VetTier } from "@/lib/flockPosts";
@@ -35,9 +36,11 @@ export default function MomentShareSwitch({ birdId, birdName, hasPhoto, on, onCh
 }) {
   const { t, i18n } = useTranslation();
   const { data: access } = useQuery(FLOCK_ACCESS_QUERY);
+  const { data: standing } = useQuery(FLOCK_STANDING_QUERY);
   const { data: ownBirds } = useOwnBirds();
   const { data: shown } = useShownChoices();
-  const offered = offersMomentShare({
+  // Paused or removed (backlog 2.14): sharing is a way of posting, so it isn't offered.
+  const offered = !pausedNow(standing) && !barredNow(standing) && offersMomentShare({
     gateOn: true, access, editing: false, birdId, ownBirdIds: (ownBirds ?? []).map((b) => b.id), shown,
   });
   useEffect(() => { if (!offered && on) onChange(false); }, [offered, on, onChange]);

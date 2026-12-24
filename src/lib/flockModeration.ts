@@ -1,6 +1,7 @@
 // Reporting, the review queue and Community notifications (step 4B). Every
 // read and write goes through a database function that checks who may do it
 // (20261108110000_flock_moderation.sql). Flock code only.
+import { flockRefused } from "@/lib/flockRefusal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { PostSpace } from "@/lib/flockPosts";
@@ -8,7 +9,7 @@ import type { PostSpace } from "@/lib/flockPosts";
 const sb = supabase as any;
 
 function must<T>(r: { data: T; error: unknown }): T {
-  if (r.error) throw r.error;
+  if (r.error) throw flockRefused(r.error);
   return r.data;
 }
 const asArray = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);

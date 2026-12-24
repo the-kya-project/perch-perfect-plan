@@ -6,6 +6,7 @@ import { FlockAvatar } from "@/components/flock/FlockPeople";
 import { reactionLabel } from "@/components/flock/JourneyBrowse";
 import { rateMessage } from "@/components/flock/PostCompose";
 import { ContentOptionsSheet, FlagSheet } from "@/components/flock/FlagSheets";
+import { PausedBar, usePause } from "@/components/flock/StandingParts";
 import { BlockSheet } from "@/components/flock/BlockSheet";
 import { FramedPhoto, PhotoViewer } from "@/components/flock/PhotoViewer";
 import { ConfirmSheet, ReactionPicker, timeAgo, useLongPress, useReactionState, VetNudgeCard } from "@/components/flock/PostParts";
@@ -57,13 +58,13 @@ function CommentItem({ c, reply, avatar, photo, highlighted, onReply, onMenu, ca
         <div className="flex items-center gap-3.5 pl-1.5 text-[12.5px]" style={{ color: K.quiet }}>
           <span>{timeAgo(t, c.created_at, i18n.language)}{c.edited_at ? ` · ${t("flock.posts.edited", "edited")}` : ""}</span>
           {canReact ? (
-            <button type="button" {...reactHold} aria-pressed={!!current} data-testid="comment-react"
+            <button type="button" {...reactHold} aria-pressed={!!current} data-takes-part={!current || undefined} data-testid="comment-react"
               onClick={() => (current ? void toggle(current, false) : void toggle("great_job", true))}
               className="min-h-[32px] select-none font-[700] [-webkit-touch-callout:none]" style={{ color: K.forest }}>
               {reactionLabel(t, shown)}{n > 0 ? ` · ${n}` : ""}
             </button>
           ) : n > 0 ? <span>{reactionLabel(t, shown)} · {n}</span> : null}
-          {canReact && <button type="button" onClick={onReply} className="min-h-[32px] font-[700]" style={{ color: K.forest }} data-testid="comment-reply">{t("flock.posts.reply", "Reply")}</button>}
+          {canReact && <button type="button" onClick={onReply} className="min-h-[32px] font-[700]" style={{ color: K.forest }} data-testid="comment-reply" data-takes-part>{t("flock.posts.reply", "Reply")}</button>}
           {canReact && <button type="button" onClick={onMenu} className="min-h-[32px] px-1 font-[700]" aria-label={t("flock.posts.more", "More options")} data-testid="comment-more">···</button>}
         </div>
       </div>
@@ -91,6 +92,8 @@ export function CommentThread({ type, id, ownerName, focus, canComment, top }: {
   const { data: photos } = usePostPhotos({ commentIds: list.filter((c) => c.has_photo).map((c) => c.comment_id), width: 600 });
   const threads = threadComments(list);
 
+  // Paused (backlog 2.14): reading stays; a line says why the box isn't there.
+  const { paused } = usePause();
   const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState<FlockComment | null>(null);
   const [editing, setEditing] = useState<FlockComment | null>(null);
@@ -174,7 +177,8 @@ export function CommentThread({ type, id, ownerName, focus, canComment, top }: {
           </div>
         ))}
       </div>
-      {canComment && (
+      {canComment && paused && <PausedBar />}
+      {canComment && !paused && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-white px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2" style={{ borderColor: K.line }} data-testid="comment-composer">
           <div className={`mx-auto flex max-w-xl flex-col gap-2 ${FLOCK_DESK_PAGE}`}>
             {nudge && <VetNudgeCard tier={nudge} busy={busy} onPostAnyway={() => void send(true)} />}

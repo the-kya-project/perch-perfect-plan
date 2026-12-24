@@ -2,6 +2,7 @@
 // Reads and writes go through database functions
 // (20261108120000_flock_todays_idea.sql); photos are signed on the server.
 // Flock code only.
+import { flockRefused } from "@/lib/flockRefusal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getFlockIdeaPhotos, type IdeaPhoto } from "@/lib/flockPostMedia.functions";
@@ -9,7 +10,7 @@ import { trackFlock } from "@/lib/flockAnalytics";
 
 const sb = supabase as any;
 function must<T>(r: { data: T; error: unknown }): T {
-  if (r.error) throw r.error;
+  if (r.error) throw flockRefused(r.error);
   return r.data;
 }
 const asArray = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);

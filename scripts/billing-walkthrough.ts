@@ -94,6 +94,9 @@ function deps(prices: BillingPrices, users: Record<string, string>) {
     removeDiscounts: async (id) => { await stripe.subscriptions.update(id, { discounts: "" as never }); },
     claimEvent: async (id) => { if (events.has(id)) return false; events.add(id); return true; },
     finishEvent: async () => {},
+    // Nobody in the walkthrough has been removed from the Flock (backlog 2.14).
+    barred: async () => false,
+    settleBarred: async () => {},
     setupPaymentMethod: async (id) => { const s = await stripe.setupIntents.retrieve(id); return typeof s.payment_method === "string" ? s.payment_method : s.payment_method?.id ?? null; },
     liveSubscriptions: async (c) => ((await stripe.subscriptions.list({ customer: c, status: "all", limit: 20 })).data.filter((s) => s.status !== "canceled" && s.status !== "incomplete_expired")) as unknown as SubscriptionLike[],
     setCard: async (c, s, pm) => {

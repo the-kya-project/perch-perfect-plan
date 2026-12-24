@@ -3563,8 +3563,6 @@
   "flock.badges.toggleLabel": "Toon mijn badges op mijn profiel.",
   // Access until
   "flock.billing.accessUntil": "Toegang tot",
-  // Add my card · $0 today
-  "flock.billing.addMyCard": "Mijn kaart toevoegen · vandaag $0",
   // You're <em>all set</em>
   "flock.billing.allSet": "Je bent <em>helemaal klaar</em>",
   // Back to the Flock
@@ -3575,10 +3573,6 @@
   "flock.billing.cardEnding": "Eindigend op {{last4}}",
   // Card
   "flock.billing.cardLabel": "Kaart",
-  // Your first charge of {{price}}, then monthly. Cancel before this date and you won't be charged.
-  "flock.billing.chargeMonthly": "Je eerste betaling van {{price}}, daarna elke maand. Zeg je voor deze datum op, dan betaal je niets.",
-  // Your first charge of {{price}}, then once a year. Cancel before this date and you won't be charged.
-  "flock.billing.chargeYearly": "Je eerste betaling van {{price}}, daarna eens per jaar. Zeg je voor deze datum op, dan betaal je niets.",
   // You won't be charged until {{date}}. Cancel anytime before then from Membership and billing.
   "flock.billing.checkoutNote": "Je betaalt niets tot {{date}}. Je kunt tot die tijd altijd opzeggen via Lidmaatschap en betaling.",
   // You help choose where it goes, <strong>through Do good votes</strong>, including the founders-only ones.
@@ -3629,8 +3623,6 @@
   "flock.billing.foundingLocked": "Vast zolang je lid blijft.",
   // Everyone else pays {{price}}.
   "flock.billing.foundingOthers": "Alle anderen betalen {{price}}.",
-  // Without a card on file by {{date}}, your founding spot is released and can't be claimed again.
-  "flock.billing.foundingRelease": "Staat er op {{date}} geen kaart, dan komt je oprichtersplek vrij en kun je die niet opnieuw claimen.",
   // Founding 50 · Spot #{{spot}}
   "flock.billing.foundingSpot": "Founding 50 · Plek #{{spot}}",
   // Free until
@@ -3647,26 +3639,18 @@
   "flock.billing.heroAfterLine": "Word lid van de Flock en help papegaaien in de opvang en in het wild.",
   // You helped <em>start this</em>. Keep your {{price}}.
   "flock.billing.heroFounder": "Dankzij jou <em>begon dit</em>. Houd je {{price}}.",
-  // Add a card by {{date}} to hold your founding spot and price. You won't pay anything until then.
-  "flock.billing.heroFounderLine": "Voeg uiterlijk {{date}} een kaart toe om je oprichtersplek en prijs te houden. Tot die tijd betaal je niets.",
   // Your membership <em>does good</em> for parrots
   "flock.billing.heroMember": "Jouw lidmaatschap <em>doet goed</em> voor papegaaien",
-  // Add a card now to stay in the Flock after the free season. You won't pay anything until {{date}}.
-  "flock.billing.heroSeasonLine": "Voeg nu een kaart toe om na de gratis periode in de Flock te blijven. Je betaalt niets tot {{date}}.",
   // How it works
   "flock.billing.howItWorks": "Zo werkt het",
   // What your membership includes
   "flock.billing.includes": "Dit zit in je lidmaatschap",
   // Join Kya's Crew
   "flock.billing.joinCrew": "Word lid van Kya's Crew",
-  // Join Kya's Crew · $0 today
-  "flock.billing.joinCrewToday": "Word lid van Kya's Crew · vandaag $0",
   // Join the Flock
   "flock.billing.joinFlock": "Word lid van de Flock",
   // What your membership keeps
   "flock.billing.keeps": "Dit houd je met je lidmaatschap",
-  // Keep my founding spot · $0 today
-  "flock.billing.keepSpot": "Mijn oprichtersplek houden · vandaag $0",
   // Manage billing
   "flock.billing.manage": "Betaling beheren",
   // Change your card or plan, or cancel, any time.
@@ -3679,8 +3663,6 @@
   "flock.billing.monthsFree_other": "{{count}} maanden gratis",
   // Next charge
   "flock.billing.nextCharge": "Volgende betaling",
-  // Adding a card opens once the free season's end is set.
-  "flock.billing.notReady": "Je kunt een kaart toevoegen zodra het einde van de gratis periode vaststaat.",
   // Card on file
   "flock.billing.onFile": "Kaart opgeslagen",
   // It happens, often with an expired card. Update your card by {{date}} to keep your place in the Flock.
@@ -3719,20 +3701,8 @@
   "flock.billing.renewsMonthly": "Wordt elke maand verlengd. Opzeggen kan altijd via Betaling beheren.",
   // Renews once a year. Cancel anytime in Manage billing.
   "flock.billing.renewsYearly": "Wordt eens per jaar verlengd. Opzeggen kan altijd via Betaling beheren.",
-  // Kya's Crew, {{price}} a month. You won't be charged until {{date}}. Cancel anytime before then from Membership and billing.
-  "flock.billing.saveCardNoteCrewMonthly": "Kya's Crew, {{price}} per maand. Je betaalt niets tot {{date}}. Je kunt tot die tijd altijd opzeggen via Lidmaatschap en betaling.",
-  // Kya's Crew, {{price}} a year. You won't be charged until {{date}}. Cancel anytime before then from Membership and billing.
-  "flock.billing.saveCardNoteCrewYearly": "Kya's Crew, {{price}} per jaar. Je betaalt niets tot {{date}}. Je kunt tot die tijd altijd opzeggen via Lidmaatschap en betaling.",
-  // The Flock, {{price}} a month. You won't be charged until {{date}}. Cancel anytime before then from Membership and billing.
-  "flock.billing.saveCardNoteMonthly": "De Flock, {{price}} per maand. Je betaalt niets tot {{date}}. Je kunt tot die tijd altijd opzeggen via Lidmaatschap en betaling.",
-  // The Flock, {{price}} a year. You won't be charged until {{date}}. Cancel anytime before then from Membership and billing.
-  "flock.billing.saveCardNoteYearly": "De Flock, {{price}} per jaar. Je betaalt niets tot {{date}}. Je kunt tot die tijd altijd opzeggen via Lidmaatschap en betaling.",
-  // Free season · you're all set for after
-  "flock.billing.seasonSet": "Gratis periode · alles staat klaar voor daarna",
   // Secure checkout with Stripe
   "flock.billing.secure": "Veilig betalen met Stripe",
-  // Secure checkout with Stripe · Cancel anytime
-  "flock.billing.secureCancel": "Veilig betalen met Stripe · Altijd opzegbaar",
   // See membership and billing
   "flock.billing.seeMembership": "Bekijk lidmaatschap en betaling",
   // Your spot is <em>safe</em>
@@ -3745,18 +3715,12 @@
   "flock.billing.thanksCrew": "<strong>Dankjewel.</strong> {{pct}} van je Crew-lidmaatschap gaat naar partners in papegaaienopvang en natuurbehoud.",
   // Today
   "flock.billing.today": "Vandaag",
-  // Add your card. Your founding spot is safe. $0 due today.
-  "flock.billing.todayFounder": "Voeg je kaart toe. Je oprichtersplek is veilig. Vandaag betaal je $0.",
-  // Add your card. $0 due today.
-  "flock.billing.todayLine": "Voeg je kaart toe. Vandaag betaal je $0.",
   // Until {{date}}
   "flock.billing.until": "Tot {{date}}",
   // Update my card
   "flock.billing.updateCard": "Mijn kaart bijwerken",
   // Your founding price is locked in. Thank you for helping start the Flock.
   "flock.billing.welcomeFounderLine": "Je oprichtersprijs staat vast. Bedankt dat je de Flock mee hebt opgericht.",
-  // Your place in the Flock is saved for after the free season. Nothing changes until then.
-  "flock.billing.welcomeLine": "Je plek in de Flock is bewaard voor na de gratis periode. Tot die tijd verandert er niets.",
   // Yearly
   "flock.billing.yearlyLabel": "Jaarlijks",
   // {{price}} once a year
@@ -4847,6 +4811,8 @@
   "flock.journeys.page.missingTitle": "Traject niet gevonden",
   // No clips yet. Each update adds one here.
   "flock.journeys.page.noClips": "Nog geen clips. Elke update voegt er hier een toe.",
+  // This journey can't be shared with the community right now.
+  "flock.journeys.page.notShareable": "Dit traject kan nu niet met de community worden gedeeld.",
   // Not yet
   "flock.journeys.page.notYet": "Nog niet",
   // {{name}} is on the new diet
@@ -5365,8 +5331,6 @@
   "flock.libraryAdmin.problemTitle": "een titel",
   // at least one topic
   "flock.libraryAdmin.problemTopics": "minstens één onderwerp",
-  // the web link (videos and links need one)
-  "flock.libraryAdmin.problemUrl": "de weblink (video's en links hebben er een nodig)",
   // Publish
   "flock.libraryAdmin.publish": "Publiceren",
   // Published
@@ -6385,10 +6349,14 @@
   "flock.rules.believe.wildLead": "De zorg voor de vogel thuis hangt samen met het beschermen van papegaaien in het wild.",
   // Members must be 18 or older.
   "flock.rules.rules.age": "Leden moeten 18 jaar of ouder zijn.",
-  // Most of the time, it starts with a private note from the Kya team. If it keeps happening, the content comes down, then the member's account is paused for 30 days, and after that they're removed from the Flock. Harassment, hateful content, animal cruelty, sharing someone's personal information, and selling birds lead straight to removal. Anyone removed from the Flock gets a refund for the unused part of their membership.
-  "flock.rules.rules.broken": "Meestal begint het met een privébericht van het Kya-team. Gebeurt het vaker, dan wordt de inhoud verwijderd, daarna wordt het account van het lid 30 dagen gepauzeerd, en daarna wordt het lid uit de Flock verwijderd. Intimidatie, haatdragende inhoud, dierenmishandeling, het delen van iemands persoonlijke gegevens en het verkopen van vogels leiden direct tot verwijdering. Wie uit de Flock wordt verwijderd, krijgt het ongebruikte deel van het lidmaatschap terug.",
+  // Most of the time, it starts with a private note from the Kya team. If it keeps happening, the content comes down, then the member is paused for 30 days, which means they can read the Flock but can't post or take part. After that, they're removed. Harassment, hateful content, animal cruelty, sharing someone's personal information, and selling birds lead straight to removal.
+  "flock.rules.rules.broken": "Meestal begint het met een privébericht van het Kya-team. Gebeurt het vaker, dan wordt de inhoud verwijderd en daarna wordt het lid 30 dagen gepauzeerd: het lid kan de Flock dan lezen, maar niets plaatsen of meedoen. Daarna volgt verwijdering. Intimidatie, haatdragende inhoud, dierenmishandeling, het delen van iemands persoonlijke gegevens en het verkopen van vogels leiden direct tot verwijdering.",
   // What happens when a rule is broken.
   "flock.rules.rules.brokenLead": "Wat er gebeurt als een regel wordt overtreden.",
+  // If they paid on our website, we refund the unused part of their membership. If they pay through Apple or Google, the refund comes from the store, and we'll explain how to cancel and ask for one.
+  "flock.rules.rules.brokenRefund": "Wie op onze website heeft betaald, krijgt het ongebruikte deel van het lidmaatschap terug. Wie via Apple of Google betaalt, krijgt geld terug via die winkel, en wij leggen uit hoe je opzegt en erom vraagt.",
+  // When someone is removed, their posts, comments, and shared journeys come down, and they can't rejoin unless the Kya team lets them back in. Either way, we'll tell them why privately, and they can write to brittany@thekyaproject.com to ask us to take another look. Their birds, records, and the care app are never affected.
+  "flock.rules.rules.brokenRemoved": "Als iemand wordt verwijderd, zijn de berichten, reacties en gedeelde trajecten van dat lid niet meer zichtbaar en kan die persoon niet opnieuw lid worden, tenzij het Kya-team dat weer toelaat. In beide gevallen vertellen we privé waarom, en kan het lid naar brittany@thekyaproject.com schrijven om ons er nog eens naar te laten kijken. Aan de vogels, de gegevens en de verzorgingsapp verandert nooit iets.",
   // No how-to content for wing clipping, and no posts encouraging others to clip. Sharing your own bird's history is fine.
   "flock.rules.rules.clipping": "Geen uitleg over het kortwieken van vleugels en geen berichten die anderen aanmoedigen om te kortwieken. De geschiedenis van je eigen vogel delen mag gewoon.",
   // No harassment, bullying, threats, or hateful content toward anyone, for any reason.
@@ -6485,6 +6453,404 @@
   "flock.spaces.intro": "Kies een ruimte en Vandaag toont alleen dat hoekje van de Flock.",
   // Spaces
   "flock.spaces.title": "Ruimtes",
+  // Think we got this wrong? Write to {{email}} and we'll take another look.
+  "flock.standing.appeal": "Denk je dat we het mis hebben? Schrijf naar {{email}}, dan kijken we er nog een keer naar.",
+  // Back to my birds
+  "flock.standing.backToBirds": "Terug naar mijn vogels",
+  // This account can't join the Flock.
+  "flock.standing.barredShort": "Dit account kan geen lid worden van de Flock.",
+  // Care plans, weight, health checks and sits all work as usual, for free.
+  "flock.standing.blocked.care": "Verzorgingsplannen, gewicht, gezondheidschecks en oppasperiodes werken zoals altijd, gratis.",
+  // The care app is yours to use
+  "flock.standing.blocked.careTitle": "De verzorgingsapp blijft van jou",
+  // The email address on this account can't be used to join the Flock.
+  "flock.standing.blocked.line": "Met het e-mailadres van dit account kun je geen lid worden van de Flock.",
+  // You haven't been charged.
+  "flock.standing.blocked.notCharged": "Er is niets afgeschreven.",
+  // If you have a question about this, write to {{email}}.
+  "flock.standing.blocked.question": "Heb je hier een vraag over? Schrijf naar {{email}}.",
+  // This account can't join the Flock
+  "flock.standing.blocked.title": "Dit account kan geen lid worden van de Flock",
+  // From the Kya team
+  "flock.standing.fromTeam": "Van het Kya-team",
+  // You were removed from the Flock, so this account can't redeem a gift.
+  "flock.standing.gift.line": "Je bent uit de Flock verwijderd, dus dit account kan geen cadeau inwisselen.",
+  // Questions? Write to {{email}}.
+  "flock.standing.gift.questions": "Vragen? Schrijf naar {{email}}.",
+  // It still works for someone else, or the person who bought it can ask us about a refund.
+  "flock.standing.gift.still": "De code werkt nog voor iemand anders, en wie het cadeau heeft gekocht kan ons vragen om het geld terug te krijgen.",
+  // This gift can't be used on your account
+  "flock.standing.gift.title": "Dit cadeau kan niet op jouw account worden gebruikt",
+  // The code hasn't been used.
+  "flock.standing.gift.unused": "De code is niet gebruikt.",
+  // Read why you were removed
+  "flock.standing.gift.why": "Lees waarom je bent verwijderd",
+  // Only you and your household can see these.
+  "flock.standing.journeys.line": "Alleen jij en je huishouden kunnen deze zien.",
+  // It's canceled, and you won't be charged again.
+  "flock.standing.money.canceled": "Het is opgezegd en er wordt niets meer afgeschreven.",
+  // It's canceled, and you won't be charged again. We'll refund your last payment in full, {{amount}}, to the card you paid with.
+  "flock.standing.money.full": "Het is opgezegd en er wordt niets meer afgeschreven. We betalen je laatste betaling volledig terug, {{amount}}, op de kaart waarmee je hebt betaald.",
+  // It's canceled, and you won't be charged again. We'll refund the part you haven't used, {{amount}}, to the card you paid with.
+  "flock.standing.money.part": "Het is opgezegd en er wordt niets meer afgeschreven. We betalen het deel dat je niet hebt gebruikt, {{amount}}, terug op de kaart waarmee je hebt betaald.",
+  // It's canceled, and you won't be charged again. We'll refund the rest of your last payment, {{amount}}, to the card you paid with.
+  "flock.standing.money.rest": "Het is opgezegd en er wordt niets meer afgeschreven. We betalen de rest van je laatste betaling, {{amount}}, terug op de kaart waarmee je hebt betaald.",
+  // Your membership
+  "flock.standing.money.title": "Je lidmaatschap",
+  // It's canceled, and you won't be charged again. We'll refund {{amount}} to the card you paid with.
+  "flock.standing.money.total": "Het is opgezegd en er wordt niets meer afgeschreven. We betalen {{amount}} terug op de kaart waarmee je hebt betaald.",
+  // Your free trial has ended, and you won't be charged.
+  "flock.standing.money.trial": "Je gratis proefperiode is gestopt en er wordt niets afgeschreven.",
+  // We're canceling it, and we'll refund anything you're charged in the meantime.
+  "flock.standing.money.unconfirmed": "We zeggen het op. Als er in de tussentijd nog iets wordt afgeschreven, betalen we dat terug.",
+  // Back to reading
+  "flock.standing.paused.back": "Terug naar lezen",
+  // You can still read the Flock. Posting, commenting, reacting, RSVPs and voting are off until then. Your birds and care app haven't changed.
+  "flock.standing.paused.banner": "Je kunt de Flock gewoon lezen. Berichten plaatsen, reageren, aanmelden voor evenementen en stemmen kan tot die tijd niet. Aan je vogels en je verzorgingsapp verandert niets.",
+  // You can still read the Flock, flag a post, and keep your "Just me" journeys going. The pause ends by itself on {{date}} at {{time}} Eastern. Your membership and its billing stay the same.
+  "flock.standing.paused.sheet": "Je kunt de Flock gewoon lezen, een bericht melden en verdergaan met je trajecten op \"Alleen ik\". De pauze stopt vanzelf op {{date}} om {{time}} (Eastern Time). Je lidmaatschap en de betaling blijven hetzelfde.",
+  // You're paused until {{date}}
+  "flock.standing.paused.title": "Je bent gepauzeerd tot {{date}}",
+  // Read why
+  "flock.standing.paused.why": "Lees waarom",
+  // Your care plans, records, household and sits haven't changed, and the care app is still free.
+  "flock.standing.removed.birds": "Je verzorgingsplannen, gegevens, huishouden en oppasperiodes zijn niet veranderd, en de verzorgingsapp blijft gratis.",
+  // All your journeys are under "Open my journeys".
+  "flock.standing.removed.birdsJourneys": "Al je trajecten vind je onder \"Mijn trajecten openen\".",
+  // Your birds are still here
+  "flock.standing.removed.birdsTitle": "Je vogels zijn er nog",
+  // Your bird is still here
+  "flock.standing.removed.birdsTitleOne": "Je vogel is er nog",
+  // Your posts, comments and shared journeys are no longer visible. Your posts and comments, and the comments and reactions on your journeys, will be deleted for good on {{date}}, unless the Kya team lets you back in.
+  "flock.standing.removed.content": "Je berichten, reacties en gedeelde trajecten zijn niet meer zichtbaar. Je berichten en reacties, en de reacties van anderen op je trajecten, worden op {{date}} voorgoed verwijderd, tenzij het Kya-team je weer toelaat.",
+  // Your posts and comments, and the comments and reactions on your journeys, have been deleted for good.
+  "flock.standing.removed.contentGone": "Je berichten en reacties, en de reacties van anderen op je trajecten, zijn voorgoed verwijderd.",
+  // Your posts and comments have been deleted for good.
+  "flock.standing.removed.contentGoneNoJourneys": "Je berichten en reacties zijn voorgoed verwijderd.",
+  // Your posts and comments are no longer visible. They'll be deleted for good on {{date}}, unless the Kya team lets you back in.
+  "flock.standing.removed.contentNoJourneys": "Je berichten en reacties zijn niet meer zichtbaar. Ze worden op {{date}} voorgoed verwijderd, tenzij het Kya-team je weer toelaat.",
+  // They're "Just me" now, so only you and your household can see them.
+  "flock.standing.removed.journeys": "Ze staan nu op \"Alleen ik\", dus alleen jij en je huishouden kunnen ze zien.",
+  // Your journeys stay with your birds.
+  "flock.standing.removed.journeysLead": "Je trajecten blijven bij je vogels.",
+  // Your journeys stay with your bird.
+  "flock.standing.removed.journeysLeadOne": "Je trajecten blijven bij je vogel.",
+  // Open my journeys
+  "flock.standing.removed.openJourneys": "Mijn trajecten openen",
+  // This account can't rejoin the Flock until the Kya team lets you back in.
+  "flock.standing.removed.rejoin": "Dit account kan niet opnieuw lid worden van de Flock totdat het Kya-team je weer toelaat.",
+  // You've been removed from the Flock
+  "flock.standing.removed.title": "Je bent uit de Flock verwijderd",
+  // They're "Just me" now. Share the ones you'd like the community to see, and their comments and reactions come back with them.
+  "flock.standing.shareAgain.line": "Ze staan nu op \"Alleen ik\". Deel de trajecten die de community mag zien. De reacties erop komen dan ook terug.",
+  // Share
+  "flock.standing.shareAgain.share": "Delen",
+  // Share {{name}} with the community
+  "flock.standing.shareAgain.shareAria": "{{name}} delen met de community",
+  // Share your journeys again?
+  "flock.standing.shareAgain.title": "Je trajecten weer delen?",
+  // Open Settings on your iPhone, tap your name, then Subscriptions.
+  "flock.standing.store.apple1": "Open Instellingen op je iPhone, tik op je naam en dan op Abonnementen.",
+  // Tap Kya & Co., then Cancel Subscription.
+  "flock.standing.store.apple2": "Tik op Kya & Co. en dan op Annuleer abonnement.",
+  // Ask Apple for a refund at {{link}}. Apple decides whether to give one.
+  "flock.standing.store.apple3": "Vraag Apple om je geld terug via {{link}}. Apple beslist of je iets terugkrijgt.",
+  // You joined through the App Store, so only you can cancel it. Until you do, Apple will keep charging you.
+  "flock.standing.store.appleBody": "Je bent lid geworden via de App Store, dus alleen jij kunt het opzeggen. Tot die tijd blijft Apple geld afschrijven.",
+  // Cancel your membership with Apple
+  "flock.standing.store.appleTitle": "Zeg je lidmaatschap op bij Apple",
+  // Open Google Play, tap your profile picture, then Payments & subscriptions, then Subscriptions.
+  "flock.standing.store.google1": "Open Google Play, tik op je profielfoto, dan op Betalingen en abonnementen en dan op Abonnementen.",
+  // Tap Kya & Co., then Cancel subscription.
+  "flock.standing.store.google2": "Tik op Kya & Co. en dan op Abonnement opzeggen.",
+  // Ask Google for a refund at {{link}}. Google decides whether to give one.
+  "flock.standing.store.google3": "Vraag Google om je geld terug via {{link}}. Google beslist of je iets terugkrijgt.",
+  // You joined through Google Play, so you'll need to cancel it there. Until you do, Google will keep charging you.
+  "flock.standing.store.googleBody": "Je bent lid geworden via Google Play, dus je moet het daar opzeggen. Tot die tijd blijft Google geld afschrijven.",
+  // your Google Play order history
+  "flock.standing.store.googleHistory": "je bestelgeschiedenis in Google Play",
+  // Cancel your membership with Google Play
+  "flock.standing.store.googleTitle": "Zeg je lidmaatschap op bij Google Play",
+  // Open my subscriptions
+  "flock.standing.store.open": "Mijn abonnementen openen",
+  // Admins only
+  "flock.standingAdmin.adminsOnly": "Alleen beheerders",
+  // Already refunded
+  "flock.standingAdmin.alreadyRefunded": "Al terugbetaald",
+  // {{amount}} on {{date}}
+  "flock.standingAdmin.amountOn": "{{amount}} op {{date}}",
+  // the App Store
+  "flock.standingAdmin.apple": "de App Store",
+  // Asking Stripe for the amount…
+  "flock.standingAdmin.asking": "We vragen het bedrag op bij Stripe…",
+  // Let back in
+  "flock.standingAdmin.back": "Weer toelaten",
+  // {{name}} can join the Flock again.
+  "flock.standingAdmin.backDone": "{{name}} kan weer lid worden van de Flock.",
+  // They can join again, with a new membership. Their posts and comments come back, and they choose which journeys to share again. We'll tell them by email.
+  "flock.standingAdmin.backLine": "Deze persoon kan weer lid worden, met een nieuw lidmaatschap. De berichten en reacties komen terug, en het lid kiest zelf welke trajecten weer worden gedeeld. We laten het per e-mail weten.",
+  // They can join again, with a new membership. Their old posts and comments have been deleted. We'll tell them by email.
+  "flock.standingAdmin.backLineGone": "Deze persoon kan weer lid worden, met een nieuw lidmaatschap. De oude berichten en reacties zijn verwijderd. We laten het per e-mail weten.",
+  // Let {{name}} back in?
+  "flock.standingAdmin.backTitle": "{{name}} weer toelaten?",
+  // Membership canceled in Stripe.
+  "flock.standingAdmin.canceledStripe": "Lidmaatschap opgezegd in Stripe.",
+  // Removing them cancels it now. You send the refund yourself in Stripe; we'll email you the amount.
+  "flock.standingAdmin.cancels": "Bij verwijdering wordt het nu opgezegd. Je stuurt de terugbetaling zelf in Stripe. Wij mailen je het bedrag.",
+  // Paused · {{n}}
+  "flock.standingAdmin.chipPaused": "Gepauzeerd · {{n}}",
+  // Removed · {{n}}
+  "flock.standingAdmin.chipRemoved": "Verwijderd · {{n}}",
+  // {{date}}, by {{name}}
+  "flock.standingAdmin.dateBy": "{{date}}, door {{name}}",
+  // {{days}} days ago
+  "flock.standingAdmin.daysAgo": "{{days}} dagen geleden",
+  // (deleted account)
+  "flock.standingAdmin.deleted": "(verwijderd account)",
+  // Posts and comments deleted for good
+  "flock.standingAdmin.deletedForGood": "Berichten en reacties voorgoed verwijderd",
+  // Email address
+  "flock.standingAdmin.email": "E-mailadres",
+  // That address can join the Flock again.
+  "flock.standingAdmin.emailBack": "Met dat adres kan iemand weer lid worden van de Flock.",
+  // Removed on {{date}}. That address can't join the Flock.
+  "flock.standingAdmin.emailFound": "Verwijderd op {{date}}. Met dat adres kan niemand lid worden van de Flock.",
+  // We keep only a coded version of a removed member's email address, so type it to look it up.
+  "flock.standingAdmin.emailLine": "We bewaren alleen een gecodeerde versie van het e-mailadres van een verwijderd lid. Typ het adres om het op te zoeken.",
+  // That address isn't blocked.
+  "flock.standingAdmin.emailNone": "Dat adres is niet geblokkeerd.",
+  // Someone who deleted their account
+  "flock.standingAdmin.emailTitle": "Iemand die het account heeft verwijderd",
+  // End the pause
+  "flock.standingAdmin.end": "Pauze beëindigen",
+  // {{name}}'s pause has ended.
+  "flock.standingAdmin.endedDone": "De pauze van {{name}} is voorbij.",
+  // They can post and take part again right away. We'll tell them by email.
+  "flock.standingAdmin.endLine": "Deze persoon kan meteen weer berichten plaatsen en meedoen. We laten het per e-mail weten.",
+  // Ends
+  "flock.standingAdmin.ends": "Stopt op",
+  // End {{name}}'s pause now?
+  "flock.standingAdmin.endTitle": "De pauze van {{name}} nu beëindigen?",
+  // This person still has an account. Let them back in from the list.
+  "flock.standingAdmin.errAccount": "Deze persoon heeft nog een account. Laat het lid weer toe via de lijst.",
+  // They're an admin, so they can't be paused or removed.
+  "flock.standingAdmin.errAdmin": "Dit is een beheerder en kan dus niet worden gepauzeerd of verwijderd.",
+  // Only admins can do this.
+  "flock.standingAdmin.errAdmins": "Alleen beheerders kunnen dit doen.",
+  // Someone else has just changed this. Go back and look again.
+  "flock.standingAdmin.errAlready": "Iemand anders heeft dit net gewijzigd. Ga terug en kijk opnieuw.",
+  // Write a reason first. They'll read it.
+  "flock.standingAdmin.errReason": "Schrijf eerst een reden. Het lid krijgt die te lezen.",
+  // You can't pause or remove yourself.
+  "flock.standingAdmin.errSelf": "Je kunt jezelf niet pauzeren of verwijderen.",
+  // Everyone going to {{title}} ({{going}}) will hear that it's canceled.
+  "flock.standingAdmin.eventTold": "Iedereen die naar {{title}} gaat ({{going}}) hoort dat het niet doorgaat.",
+  // Show
+  "flock.standingAdmin.filterAria": "Tonen",
+  // We couldn't check that address. Try again.
+  "flock.standingAdmin.findError": "We konden dat adres niet controleren. Probeer het opnieuw.",
+  // They're a founding member. Their spot and price are held for 180 days, then the price goes.
+  "flock.standingAdmin.founderLine": "Dit is een oprichtend lid. De plek en de prijs worden 180 dagen vastgehouden, daarna vervalt de prijs.",
+  // Pause or remove {{name}}
+  "flock.standingAdmin.fromReview": "{{name}} pauzeren of verwijderen",
+  // Their gift runs until {{date}}. Nothing is refunded by itself. We'll email you the time left, and you decide.
+  "flock.standingAdmin.giftLine": "Het cadeau loopt tot {{date}}. Er wordt niets vanzelf terugbetaald. We mailen je hoeveel tijd er over is, en jij beslist.",
+  // Go back
+  "flock.standingAdmin.goBack": "Terug",
+  // Google Play
+  "flock.standingAdmin.google": "Google Play",
+  // Let {{name}} back in
+  "flock.standingAdmin.h.back": "{{name}} weer toegelaten",
+  // {{name}}'s website membership was canceled
+  "flock.standingAdmin.h.canceled": "Het websitelidmaatschap van {{name}} is opgezegd",
+  // Stopped. The code wasn't used.
+  "flock.standingAdmin.h.codeKept": "Tegengehouden. De code is niet gebruikt.",
+  // {{name}}'s posts and comments were deleted for good
+  "flock.standingAdmin.h.deleted": "De berichten en reacties van {{name}} zijn voorgoed verwijderd",
+  // Ended {{name}}'s pause early
+  "flock.standingAdmin.h.ended": "Pauze van {{name}} eerder beëindigd",
+  // {{name}} tried to claim a founding spot
+  "flock.standingAdmin.h.founding": "{{name}} probeerde een oprichtersplek te claimen",
+  // {{name}} tried to redeem a gift
+  "flock.standingAdmin.h.gift": "{{name}} probeerde een cadeau in te wisselen",
+  // {{name}} tried to join the Flock
+  "flock.standingAdmin.h.join": "{{name}} probeerde lid te worden van de Flock",
+  // {{name}} was charged after being removed
+  "flock.standingAdmin.h.late": "Bij {{name}} is na de verwijdering nog geld afgeschreven",
+  // Nothing to refund.
+  "flock.standingAdmin.h.noRefund": "Niets terug te betalen.",
+  // Private note: {{note}}
+  "flock.standingAdmin.h.note": "Privénotitie: {{note}}",
+  // Paused {{name}} for 30 days
+  "flock.standingAdmin.h.paused": "{{name}} 30 dagen gepauzeerd",
+  // {{name}} tried to start a membership
+  "flock.standingAdmin.h.pay": "{{name}} probeerde een lidmaatschap te starten",
+  // Reason: {{reason}}
+  "flock.standingAdmin.h.reason": "Reden: {{reason}}",
+  // Refund to send: {{amount}}.
+  "flock.standingAdmin.h.refund": "Terug te betalen: {{amount}}.",
+  // Removed {{name}}
+  "flock.standingAdmin.h.removed": "{{name}} verwijderd",
+  // {{name}} tried to use a rescue code
+  "flock.standingAdmin.h.rescue": "{{name}} probeerde een opvangcode te gebruiken",
+  // Stopped.
+  "flock.standingAdmin.h.stopped": "Tegengehouden.",
+  // {{name}} tried to join through an app store
+  "flock.standingAdmin.h.store": "{{name}} probeerde lid te worden via een appwinkel",
+  // {{name}} was charged by an app store after being removed
+  "flock.standingAdmin.h.storeCharge": "Een appwinkel heeft na de verwijdering geld afgeschreven bij {{name}}",
+  // Trying again every 15 minutes.
+  "flock.standingAdmin.h.trying": "We proberen het elke 15 minuten opnieuw.",
+  // Stripe didn't confirm {{name}}'s cancellation
+  "flock.standingAdmin.h.unconfirmed": "Stripe bevestigde de opzegging van {{name}} niet",
+  // What happens
+  "flock.standingAdmin.happens": "Wat er gebeurt",
+  // History
+  "flock.standingAdmin.history": "Geschiedenis",
+  // Nothing yet.
+  "flock.standingAdmin.historyEmpty": "Nog niets.",
+  // Every pause and removal, newest first. Entries can't be edited.
+  "flock.standingAdmin.historyLine": "Elke pauze en verwijdering, de nieuwste eerst. Items kunnen niet worden bewerkt.",
+  // They're hosting an event.
+  "flock.standingAdmin.hosting": "Dit lid organiseert een evenement.",
+  // {{title}}, {{date}}, stays on. Change the host or cancel it from the event if you'd rather.
+  "flock.standingAdmin.hostingPause": "{{title}}, {{date}}, gaat door. Wijzig de organisator of annuleer het bij het evenement als je dat liever hebt.",
+  // {{title}}, {{date}}, will be canceled, and everyone going ({{going}}) will be told. To keep it, change the host first.
+  "flock.standingAdmin.hostingRemove": "{{title}}, {{date}}, wordt geannuleerd, en iedereen die gaat ({{going}}) krijgt bericht. Wijzig eerst de organisator als het moet doorgaan.",
+  // Last payment
+  "flock.standingAdmin.lastPayment": "Laatste betaling",
+  // A pause lasts 30 days: {{name}} can read the Flock but can't take part. Removing ends their access until an admin lets them back in.
+  "flock.standingAdmin.line": "Een pauze duurt 30 dagen: {{name}} kan de Flock lezen, maar niet meedoen. Bij verwijdering stopt de toegang totdat een beheerder het lid weer toelaat.",
+  // Paused and removed
+  "flock.standingAdmin.list": "Gepauzeerd en verwijderd",
+  // Only admins can see this.
+  "flock.standingAdmin.listLine": "Alleen beheerders kunnen dit zien.",
+  // We couldn't load this. Go back and try again.
+  "flock.standingAdmin.loadError": "We konden dit niet laden. Ga terug en probeer het opnieuw.",
+  // Look it up
+  "flock.standingAdmin.lookUp": "Opzoeken",
+  // Their membership
+  "flock.standingAdmin.money": "Het lidmaatschap",
+  // We couldn't reach Stripe for the amount. You can still remove them: we'll keep trying to cancel it, and email you the amount.
+  "flock.standingAdmin.noAmount": "We konden het bedrag niet bij Stripe opvragen. Je kunt het lid toch verwijderen: we blijven proberen op te zeggen en mailen je het bedrag.",
+  // Nobody is paused right now.
+  "flock.standingAdmin.nonePaused": "Er is nu niemand gepauzeerd.",
+  // Nobody is removed right now.
+  "flock.standingAdmin.noneRemoved": "Er is nu niemand verwijderd.",
+  // Private note (optional)
+  "flock.standingAdmin.note": "Privénotitie (optioneel)",
+  // Only admins can read this.
+  "flock.standingAdmin.noteHint": "Alleen beheerders kunnen dit lezen.",
+  // The email to them hasn't gone yet. We'll try again. They'll see the message in the app.
+  "flock.standingAdmin.notEmailed": "De e-mail aan dit lid is nog niet verstuurd. We proberen het opnieuw. Het bericht staat wel in de app.",
+  // We couldn't email them, so you may want to tell them yourself.
+  "flock.standingAdmin.notEmailedUndo": "We konden geen e-mail sturen, dus misschien wil je het zelf laten weten.",
+  // There's nothing to refund. Removing them cancels it now.
+  "flock.standingAdmin.nothingOwed": "Er is niets terug te betalen. Bij verwijdering wordt het nu opgezegd.",
+  // Other members aren't told.
+  "flock.standingAdmin.notTold": "Andere leden krijgen geen bericht.",
+  // Show older entries
+  "flock.standingAdmin.older": "Oudere items tonen",
+  // Open the event
+  "flock.standingAdmin.openEvent": "Evenement openen",
+  // Open in Stripe
+  "flock.standingAdmin.openStripe": "Openen in Stripe",
+  // Pause
+  "flock.standingAdmin.pause": "Pauzeren",
+  // Their membership keeps billing as normal.
+  "flock.standingAdmin.pauseBilling": "Het lidmaatschap wordt gewoon doorbetaald.",
+  // Pause {{name}} for 30 days?
+  "flock.standingAdmin.pauseConfirm": "{{name}} 30 dagen pauzeren?",
+  // They can read the Flock but can't post or take part until {{date}} at {{time}} Eastern.
+  "flock.standingAdmin.pauseConfirmLine": "Dit lid kan de Flock lezen, maar tot {{date}} om {{time}} (Eastern Time) niets plaatsen of meedoen.",
+  // {{name}} can read the Flock but can't take part. See the reason, or end the pause, under Paused and removed.
+  "flock.standingAdmin.pausedLine": "{{name}} kan de Flock lezen, maar niet meedoen. Bekijk de reden of beëindig de pauze onder Gepauzeerd en verwijderd.",
+  // Paused until {{date}}
+  "flock.standingAdmin.pausedTitle": "Gepauzeerd tot {{date}}",
+  // Pause for 30 days
+  "flock.standingAdmin.pauseGo": "30 dagen pauzeren",
+  // They're told in the app and by email. The pause ends by itself on {{date}} at {{time}} Eastern, and you can end it sooner.
+  "flock.standingAdmin.pauseHappens": "Het lid krijgt bericht in de app en per e-mail. De pauze stopt vanzelf op {{date}} om {{time}} (Eastern Time), en je kunt hem eerder beëindigen.",
+  // For 30 days, starting now.
+  "flock.standingAdmin.pauseLine": "30 dagen, vanaf nu.",
+  // Pause {{name}}
+  "flock.standingAdmin.pauseTitle": "{{name}} pauzeren",
+  // Paused
+  "flock.standingAdmin.pillPaused": "Gepauzeerd",
+  // Removed
+  "flock.standingAdmin.pillRemoved": "Verwijderd",
+  // Private note
+  "flock.standingAdmin.privateNote": "Privénotitie",
+  // They lose the Flock right away and can't rejoin until an admin lets them back in.
+  "flock.standingAdmin.r1": "Het lid verliest de Flock meteen en kan niet opnieuw lid worden totdat een beheerder het weer toelaat.",
+  // Their posts and comments are hidden now and deleted for good on {{date}}.
+  "flock.standingAdmin.r2": "De berichten en reacties worden nu verborgen en op {{date}} voorgoed verwijderd.",
+  // Journeys they shared become "Just me" now and stay with the bird. Other members' comments and reactions are hidden.
+  "flock.standingAdmin.r3": "Gedeelde trajecten komen nu op \"Alleen ik\" te staan en blijven bij de vogel. Reacties van andere leden worden verborgen.",
+  // Their care app, birds, records and sits don't change.
+  "flock.standingAdmin.r4": "Aan de verzorgingsapp, vogels, gegevens en oppasperiodes verandert niets.",
+  // Reason
+  "flock.standingAdmin.reason": "Reden",
+  // Reason they were given
+  "flock.standingAdmin.reasonGiven": "Reden die het lid kreeg",
+  // {{name}} sees this exactly as you write it. Leave out who flagged them.
+  "flock.standingAdmin.reasonHint": "{{name}} krijgt dit precies zo te lezen. Schrijf niet wie het lid heeft gemeld.",
+  // Refund to send
+  "flock.standingAdmin.refund": "Terug te betalen",
+  // Refund to send by hand: {{amount}}.
+  "flock.standingAdmin.refundByHand": "Zelf terug te betalen: {{amount}}.",
+  // Remove
+  "flock.standingAdmin.remove": "Verwijderen",
+  // Remove {{name}} from the Flock?
+  "flock.standingAdmin.removeConfirm": "{{name}} uit de Flock verwijderen?",
+  // Their access ends as soon as you confirm.
+  "flock.standingAdmin.removeConfirmLine": "De toegang stopt zodra je bevestigt.",
+  // Their access ends and their website membership is canceled as soon as you confirm.
+  "flock.standingAdmin.removeConfirmWeb": "De toegang stopt en het websitelidmaatschap wordt opgezegd zodra je bevestigt.",
+  // Remove from the Flock
+  "flock.standingAdmin.removeGo": "Uit de Flock verwijderen",
+  // Their access ends until an admin lets them back in.
+  "flock.standingAdmin.removeLine": "De toegang stopt totdat een beheerder het lid weer toelaat.",
+  // Remove {{name}}
+  "flock.standingAdmin.removeTitle": "{{name}} verwijderen",
+  // Review the pause
+  "flock.standingAdmin.reviewPause": "Pauze controleren",
+  // Review the removal
+  "flock.standingAdmin.reviewRemove": "Verwijdering controleren",
+  // Members who are paused or removed, and the history
+  "flock.standingAdmin.rowLine": "Gepauzeerde of verwijderde leden, en de geschiedenis",
+  // This member
+  "flock.standingAdmin.someone": "Dit lid",
+  // Stripe still hasn't confirmed it.
+  "flock.standingAdmin.stillNot": "Stripe heeft het nog steeds niet bevestigd.",
+  // Only they can cancel it, and the refund comes from the store. Their message explains how, and we'll email you.
+  "flock.standingAdmin.storeLine": "Alleen het lid zelf kan het opzeggen, en de terugbetaling komt van de winkel. In het bericht aan het lid staat hoe, en we mailen jou.",
+  // They pay through {{store}}, and only they can cancel it. Their message explains how.
+  "flock.standingAdmin.storeRow": "Dit lid betaalt via {{store}} en kan het alleen zelf opzeggen. In het bericht staat hoe.",
+  // Paid through
+  "flock.standingAdmin.through": "Betaald via",
+  // Pause or remove
+  "flock.standingAdmin.title": "Pauzeren of verwijderen",
+  // today
+  "flock.standingAdmin.today": "vandaag",
+  // Try again now
+  "flock.standingAdmin.tryNow": "Nu opnieuw proberen",
+  // {{name}} has no access, but could still be charged. We're trying again every 15 minutes. You can also cancel it by hand.
+  "flock.standingAdmin.unconfirmed": "{{name}} heeft geen toegang, maar er kan nog geld worden afgeschreven. We proberen het elke 15 minuten opnieuw. Je kunt het ook zelf opzeggen.",
+  // Stripe hasn't confirmed the cancellation.
+  "flock.standingAdmin.unconfirmedLead": "Stripe heeft de opzegging niet bevestigd.",
+  // That's the unused part: {{left}} of {{total}} days.
+  "flock.standingAdmin.unused": "Dat is het ongebruikte deel: {{left}} van {{total}} dagen.",
+  // Our website
+  "flock.standingAdmin.website": "Onze website",
+  // They paid {{when}}. That's within 14 days of a first payment, so it's the whole payment.
+  "flock.standingAdmin.wholeFirst": "Er is {{when}} betaald. Dat is binnen 14 dagen na een eerste betaling, dus het gaat om de hele betaling.",
+  // It renewed {{when}}. That's within 14 days of a yearly renewal, so it's the whole payment.
+  "flock.standingAdmin.wholeRenewal": "Het is {{when}} verlengd. Dat is binnen 14 dagen na een jaarlijkse verlenging, dus het gaat om de hele betaling.",
+  // What {{name}} will read
+  "flock.standingAdmin.willRead": "Wat {{name}} krijgt te lezen",
+  // yesterday
+  "flock.standingAdmin.yesterday": "gisteren",
   // Big moment · {{name}} {{skill}}
   "flock.today.bigMomentPill": "Groot moment · {{name}} {{skill}}",
   // This is where the Flock's days come together. Posts, journeys, and today's idea will show up here.
@@ -7383,6 +7749,8 @@
   "founding.regionsLoading": "Regio's laden…",
   // Regular price $25 a month billed annually, or $30 month to month.
   "founding.regular": "Normale prijs $25 per maand bij jaarlijkse betaling, of $30 per maand bij maandelijkse betaling.",
+  // This account can't join the Flock, so it can't claim a founding spot. If you have a question about this, write to {{email}}.
+  "founding.removed": "Dit account kan geen lid worden van de Flock en dus ook geen oprichtersplek claimen. Heb je hier een vraag over? Schrijf naar {{email}}.",
   // Select your region
   "founding.selectRegion": "Selecteer je regio",
   // Show me on the founding members page.

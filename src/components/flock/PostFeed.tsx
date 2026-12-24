@@ -77,7 +77,7 @@ export function ComposePrompt({ space, label }: { space?: PostSpace; label?: str
   const { data: avatars } = useAvatarUrls([me?.photo_path]);
   const name = me?.display_name ?? "";
   return (
-    <Link to="/flock/post/new" search={space ? { space } : {}} data-testid="compose-prompt"
+    <Link to="/flock/post/new" search={space ? { space } : {}} data-testid="compose-prompt" data-takes-part
       className="flex min-h-[56px] items-center gap-3 rounded-[18px] bg-white px-3 py-2.5" style={{ color: K.quiet }}>
       <FlockAvatar name={name || "?"} url={me?.photo_path ? avatars?.get(me.photo_path) : null} size={36} />
       <span className="flex-1 text-[15px]">{label ?? t("flock.posts.prompt", "Share something with the Flock")}</span>

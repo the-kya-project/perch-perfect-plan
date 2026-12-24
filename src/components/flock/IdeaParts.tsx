@@ -47,7 +47,7 @@ export function TryTodayCard({ idea, photo, className = "" }: { idea: TodaysIdea
         <span className="text-[11px] font-[700] uppercase tracking-[0.08em]" style={{ color: K.amberText }}>{t("flock.feed.tryToday", "Try today")}</span>
         <p className="m-0 line-clamp-3 text-[15px] font-[700] leading-[1.25]">{idea.title}</p>
       </div>
-      <Link to="/flock/idea" data-testid="tried-it"
+      <Link to="/flock/idea" data-testid="tried-it" data-takes-part
         className="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-full px-3 text-center text-[13px] font-[600] text-white"
         style={{ background: K.forest, maxWidth: 120 }}>
         {idea.my_outcome ? t("flock.feed.seeHow", "See how everyone did") : t("flock.feed.triedIt", "Tried it")}

@@ -53,6 +53,7 @@ import { Route as AuthenticatedAccountSecurityRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminFoundingRouteImport } from './routes/_authenticated/admin.founding'
 import { Route as AuthenticatedAdminGiftsRouteImport } from './routes/_authenticated/admin.gifts'
 import { Route as AuthenticatedAdminIdeasRouteImport } from './routes/_authenticated/admin.ideas'
+import { Route as AuthenticatedAdminMembersRouteImport } from './routes/_authenticated/admin.members'
 import { Route as AuthenticatedAdminPodsRouteImport } from './routes/_authenticated/admin.pods'
 import { Route as AuthenticatedAdminRescuesRouteImport } from './routes/_authenticated/admin.rescues'
 import { Route as AuthenticatedAdminReviewRouteImport } from './routes/_authenticated/admin.review'
@@ -408,6 +409,12 @@ const AuthenticatedAdminIdeasRoute = AuthenticatedAdminIdeasRouteImport.update({
   path: '/admin/ideas',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminMembersRoute =
+  AuthenticatedAdminMembersRouteImport.update({
+    id: '/admin/members',
+    path: '/admin/members',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminPodsRoute = AuthenticatedAdminPodsRouteImport.update({
   id: '/admin/pods',
   path: '/admin/pods',
@@ -1182,6 +1189,7 @@ export interface FileRoutesByFullPath {
   '/admin/founding': typeof AuthenticatedAdminFoundingRoute
   '/admin/gifts': typeof AuthenticatedAdminGiftsRoute
   '/admin/ideas': typeof AuthenticatedAdminIdeasRoute
+  '/admin/members': typeof AuthenticatedAdminMembersRoute
   '/admin/pods': typeof AuthenticatedAdminPodsRoute
   '/admin/rescues': typeof AuthenticatedAdminRescuesRoute
   '/admin/review': typeof AuthenticatedAdminReviewRoute
@@ -1348,6 +1356,7 @@ export interface FileRoutesByTo {
   '/admin/founding': typeof AuthenticatedAdminFoundingRoute
   '/admin/gifts': typeof AuthenticatedAdminGiftsRoute
   '/admin/ideas': typeof AuthenticatedAdminIdeasRoute
+  '/admin/members': typeof AuthenticatedAdminMembersRoute
   '/admin/pods': typeof AuthenticatedAdminPodsRoute
   '/admin/rescues': typeof AuthenticatedAdminRescuesRoute
   '/admin/review': typeof AuthenticatedAdminReviewRoute
@@ -1519,6 +1528,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/founding': typeof AuthenticatedAdminFoundingRoute
   '/_authenticated/admin/gifts': typeof AuthenticatedAdminGiftsRoute
   '/_authenticated/admin/ideas': typeof AuthenticatedAdminIdeasRoute
+  '/_authenticated/admin/members': typeof AuthenticatedAdminMembersRoute
   '/_authenticated/admin/pods': typeof AuthenticatedAdminPodsRoute
   '/_authenticated/admin/rescues': typeof AuthenticatedAdminRescuesRoute
   '/_authenticated/admin/review': typeof AuthenticatedAdminReviewRoute
@@ -1692,6 +1702,7 @@ export interface FileRouteTypes {
     | '/admin/founding'
     | '/admin/gifts'
     | '/admin/ideas'
+    | '/admin/members'
     | '/admin/pods'
     | '/admin/rescues'
     | '/admin/review'
@@ -1858,6 +1869,7 @@ export interface FileRouteTypes {
     | '/admin/founding'
     | '/admin/gifts'
     | '/admin/ideas'
+    | '/admin/members'
     | '/admin/pods'
     | '/admin/rescues'
     | '/admin/review'
@@ -2028,6 +2040,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/founding'
     | '/_authenticated/admin/gifts'
     | '/_authenticated/admin/ideas'
+    | '/_authenticated/admin/members'
     | '/_authenticated/admin/pods'
     | '/_authenticated/admin/rescues'
     | '/_authenticated/admin/review'
@@ -2514,6 +2527,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/ideas'
       fullPath: '/admin/ideas'
       preLoaderRoute: typeof AuthenticatedAdminIdeasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/members': {
+      id: '/_authenticated/admin/members'
+      path: '/admin/members'
+      fullPath: '/admin/members'
+      preLoaderRoute: typeof AuthenticatedAdminMembersRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/pods': {
@@ -3666,6 +3686,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminFoundingRoute: typeof AuthenticatedAdminFoundingRoute
   AuthenticatedAdminGiftsRoute: typeof AuthenticatedAdminGiftsRoute
   AuthenticatedAdminIdeasRoute: typeof AuthenticatedAdminIdeasRoute
+  AuthenticatedAdminMembersRoute: typeof AuthenticatedAdminMembersRoute
   AuthenticatedAdminPodsRoute: typeof AuthenticatedAdminPodsRoute
   AuthenticatedAdminRescuesRoute: typeof AuthenticatedAdminRescuesRoute
   AuthenticatedAdminReviewRoute: typeof AuthenticatedAdminReviewRoute
@@ -3706,6 +3727,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminFoundingRoute: AuthenticatedAdminFoundingRoute,
   AuthenticatedAdminGiftsRoute: AuthenticatedAdminGiftsRoute,
   AuthenticatedAdminIdeasRoute: AuthenticatedAdminIdeasRoute,
+  AuthenticatedAdminMembersRoute: AuthenticatedAdminMembersRoute,
   AuthenticatedAdminPodsRoute: AuthenticatedAdminPodsRoute,
   AuthenticatedAdminRescuesRoute: AuthenticatedAdminRescuesRoute,
   AuthenticatedAdminReviewRoute: AuthenticatedAdminReviewRoute,

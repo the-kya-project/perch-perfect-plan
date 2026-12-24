@@ -196,7 +196,7 @@ function ChapterEvents({ empty }: { empty: React.ReactNode }) {
           )}
         </>
       )}
-      <Link to="/flock/events/new" data-testid="suggest-event"
+      <Link to="/flock/events/new" data-testid="suggest-event" data-takes-part
         className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full border-2 px-6 text-[16px] font-[700]"
         style={{ background: K.sunflower, borderColor: K.forest, color: K.forest }}>
         <CalendarPlus className="size-5" aria-hidden="true" />
@@ -253,7 +253,7 @@ function ChapterResources() {
           {t("flock.places.sent", "Thanks! Your suggestion will show once your chapter lead has looked it over.")}
         </p>
       )}
-      <button type="button" onClick={() => setSuggesting(true)} data-testid="suggest-place"
+      <button type="button" onClick={() => setSuggesting(true)} data-testid="suggest-place" data-takes-part
         className="inline-flex min-h-[52px] w-full items-center justify-center rounded-[16px] border-[1.5px] border-dashed px-6 text-[15px] font-[700]"
         style={{ borderColor: K.moss, color: K.moss }}>
         {t("flock.places.suggest", "Suggest a place")}

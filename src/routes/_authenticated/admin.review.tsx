@@ -194,6 +194,11 @@ function ReviewQueue() {
                     ? <Link to="/flock/post/$postId" params={{ postId: q.post_id }} className="self-start text-[14px] font-[700] underline underline-offset-4" style={{ color: K.moss }}>{t("flock.review.open", "Open it")}</Link>
                     : <Link to="/flock/journeys/$journeyId" params={{ journeyId: q.journey_id! }} className="self-start text-[14px] font-[700] underline underline-offset-4" style={{ color: K.moss }}>{t("flock.review.open", "Open it")}</Link>
                 )}
+                {isAdmin && q.item_type === "report" && q.author_id && (
+                  <Link to="/flock/members/$userId" params={{ userId: q.author_id }} data-testid="review-author" className="self-start text-[14px] font-[700] underline underline-offset-4" style={{ color: K.moss }}>
+                    {t("flock.standingAdmin.fromReview", "Pause or remove {{name}}", { name: q.author_name ?? t("flock.standingAdmin.someoneLower", "this member") })}
+                  </Link>
+                )}
                 {q.item_type !== "report" ? (
                   <div className="flex gap-2">
                     <button type="button" className={btn} style={{ background: K.forest, color: "#fff" }} disabled={!!busy} data-act="approve"
