@@ -460,6 +460,11 @@ Format:
 
 ## Held for Brittany
 
+### [#672](https://github.com/the-kya-project/perch-perfect-plan/pull/672) · Spec and mockups for pausing and removing Flock members (2.14) · **approved by Brittany (Dec 23, 2026)**
+- **Approved:** [the spec and mockups](flock/specs/removing-members.md), the new community guidelines wording, and "Choices I made", with her five answers and three changes.
+- **Still needs:** her go-ahead to build. It must be finished before the Flock opens.
+- **Two small choices added after her approval,** to follow through on her change to shared journeys: someone who's let back in chooses whether to share each journey again, and nobody else in the household can share those journeys while the member is removed.
+
 ### [#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667) · Emails before a yearly renewal and before a trial with a card ends · **merged on Brittany's approval (Dec 23, 2026)**
 - **Approved by Brittany (Dec 23, 2026):** the merge, all the wording below as written (the discount versions, the small print, the preview lines and the alert to her), and the `billing_charge_notices` table and its two functions in production.
 - **Still needs, before billing opens** (`docs/BACKLOG.md`): plan switching in Stripe's Customer Portal, `payment_method.attached` on the billing webhook, one real run of the daily job in a test setup, the Dutch, and a lawyer's check.

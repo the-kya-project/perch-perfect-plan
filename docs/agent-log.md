@@ -20,12 +20,20 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+<<<<<<< HEAD
 ### 2026-12-23 20:30 EST · Deleting a sit keeps its health checks (supervised session, not an hourly run)
 - **Built (at Brittany's request):** deleting a sit used to delete every health check logged during it, and any photo on those checks, although the app says they're kept. One database rule changes, so they now stay with the bird, no longer tied to the sit, as weights and journal entries already did. No screen or wording changes.
 - **After a sit is deleted,** its checks still say a sitter did them, but show "Sitter" or "Your sitter" instead of the sitter's name, which was stored on the sit.
 - **PR:** [#673](https://github.com/the-kya-project/perch-perfect-plan/pull/673)
 - **Outcome:** Brittany approved merging once every required check passes (Dec 23, 2026)
 - **Problems:** checks lost to this before the fix can't be counted from the database.
+=======
+### 2026-12-23 19:45 EST · 2.14 Spec and mockups for pausing and removing members (supervised session, not an hourly run)
+- **Built (at Brittany's request):** docs only. Recorded her seven decisions in the backlog, marked 2.14 as required before the Flock opens, and wrote a spec with mockups at phone and desktop width. Then recorded her approval and made her three changes: the whole payment is refunded within 14 days, the removal message gives the deletion date, and shared journeys become "Just me" at once. The feature isn't built.
+- **PR:** [#672](https://github.com/the-kya-project/perch-perfect-plan/pull/672)
+- **Outcome:** Approved by Brittany (Dec 23, 2026), to merge on her word once every required check passes
+- **Problems:** research found several Flock reads that don't check whether the author is still a member (the founders page, an event's host, pod lists and others). They're listed in the spec, to be fixed with this item.
+>>>>>>> origin/main
 
 ### 2026-12-23 18:47 EST · Legal pages, merged and recorded (supervised session, not an hourly run)
 - **Built (at Brittany's request):** docs only. Recorded her approval of #669. The backlog's 1.5 now lists two unsubscribe-link sentences to correct when the full privacy policy goes live, and the opening-day steps now include emailing the waitlist and founding members shortly before the Flock opens.
