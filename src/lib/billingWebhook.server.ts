@@ -89,6 +89,14 @@ export async function handleStripeBillingEvent(event: BillingEventLike) {
       }
     },
     ...refundOps(stripe),
+    barred: async (userId) => {
+      const { flockDoor } = await import("./removalBilling.server");
+      return (await flockDoor(userId)) !== null;
+    },
+    settleBarred: async (userId) => {
+      const { settleBarred } = await import("./removalBilling.server");
+      await settleBarred(userId);
+    },
     alertRefund: async (input) => {
       const { error: insErr } = await db.from("billing_refund_alerts")
         .upsert({ refund_id: input.refundId, user_id: input.userId, subscription_id: input.subscriptionId, charge_id: input.chargeId }, { onConflict: "refund_id", ignoreDuplicates: true });

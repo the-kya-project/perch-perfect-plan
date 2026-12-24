@@ -145,6 +145,7 @@ import { Route as ApiPublicHooksBereavementNoteRouteImport } from './routes/api/
 import { Route as ApiPublicHooksCarePlanRemindersRouteImport } from './routes/api/public/hooks/care-plan-reminders'
 import { Route as ApiPublicHooksEngagementNudgesRouteImport } from './routes/api/public/hooks/engagement-nudges'
 import { Route as ApiPublicHooksFlockPurgeRouteImport } from './routes/api/public/hooks/flock-purge'
+import { Route as ApiPublicHooksFlockRemovalsRouteImport } from './routes/api/public/hooks/flock-removals'
 import { Route as ApiPublicHooksGiftEmailsRouteImport } from './routes/api/public/hooks/gift-emails'
 import { Route as ApiPublicHooksMonthlyLetterRouteImport } from './routes/api/public/hooks/monthly-letter'
 import { Route as ApiPublicHooksOnboardingEmailsRouteImport } from './routes/api/public/hooks/onboarding-emails'
@@ -936,6 +937,12 @@ const ApiPublicHooksFlockPurgeRoute =
     path: '/api/public/hooks/flock-purge',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksFlockRemovalsRoute =
+  ApiPublicHooksFlockRemovalsRouteImport.update({
+    id: '/api/public/hooks/flock-removals',
+    path: '/api/public/hooks/flock-removals',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksGiftEmailsRoute =
   ApiPublicHooksGiftEmailsRouteImport.update({
     id: '/api/public/hooks/gift-emails',
@@ -1258,6 +1265,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/care-plan-reminders': typeof ApiPublicHooksCarePlanRemindersRoute
   '/api/public/hooks/engagement-nudges': typeof ApiPublicHooksEngagementNudgesRoute
   '/api/public/hooks/flock-purge': typeof ApiPublicHooksFlockPurgeRoute
+  '/api/public/hooks/flock-removals': typeof ApiPublicHooksFlockRemovalsRoute
   '/api/public/hooks/gift-emails': typeof ApiPublicHooksGiftEmailsRoute
   '/api/public/hooks/monthly-letter': typeof ApiPublicHooksMonthlyLetterRoute
   '/api/public/hooks/onboarding-emails': typeof ApiPublicHooksOnboardingEmailsRoute
@@ -1421,6 +1429,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/care-plan-reminders': typeof ApiPublicHooksCarePlanRemindersRoute
   '/api/public/hooks/engagement-nudges': typeof ApiPublicHooksEngagementNudgesRoute
   '/api/public/hooks/flock-purge': typeof ApiPublicHooksFlockPurgeRoute
+  '/api/public/hooks/flock-removals': typeof ApiPublicHooksFlockRemovalsRoute
   '/api/public/hooks/gift-emails': typeof ApiPublicHooksGiftEmailsRoute
   '/api/public/hooks/monthly-letter': typeof ApiPublicHooksMonthlyLetterRoute
   '/api/public/hooks/onboarding-emails': typeof ApiPublicHooksOnboardingEmailsRoute
@@ -1593,6 +1602,7 @@ export interface FileRoutesById {
   '/api/public/hooks/care-plan-reminders': typeof ApiPublicHooksCarePlanRemindersRoute
   '/api/public/hooks/engagement-nudges': typeof ApiPublicHooksEngagementNudgesRoute
   '/api/public/hooks/flock-purge': typeof ApiPublicHooksFlockPurgeRoute
+  '/api/public/hooks/flock-removals': typeof ApiPublicHooksFlockRemovalsRoute
   '/api/public/hooks/gift-emails': typeof ApiPublicHooksGiftEmailsRoute
   '/api/public/hooks/monthly-letter': typeof ApiPublicHooksMonthlyLetterRoute
   '/api/public/hooks/onboarding-emails': typeof ApiPublicHooksOnboardingEmailsRoute
@@ -1765,6 +1775,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/care-plan-reminders'
     | '/api/public/hooks/engagement-nudges'
     | '/api/public/hooks/flock-purge'
+    | '/api/public/hooks/flock-removals'
     | '/api/public/hooks/gift-emails'
     | '/api/public/hooks/monthly-letter'
     | '/api/public/hooks/onboarding-emails'
@@ -1928,6 +1939,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/care-plan-reminders'
     | '/api/public/hooks/engagement-nudges'
     | '/api/public/hooks/flock-purge'
+    | '/api/public/hooks/flock-removals'
     | '/api/public/hooks/gift-emails'
     | '/api/public/hooks/monthly-letter'
     | '/api/public/hooks/onboarding-emails'
@@ -2099,6 +2111,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/care-plan-reminders'
     | '/api/public/hooks/engagement-nudges'
     | '/api/public/hooks/flock-purge'
+    | '/api/public/hooks/flock-removals'
     | '/api/public/hooks/gift-emails'
     | '/api/public/hooks/monthly-letter'
     | '/api/public/hooks/onboarding-emails'
@@ -2176,6 +2189,7 @@ export interface RootRouteChildren {
   ApiPublicHooksCarePlanRemindersRoute: typeof ApiPublicHooksCarePlanRemindersRoute
   ApiPublicHooksEngagementNudgesRoute: typeof ApiPublicHooksEngagementNudgesRoute
   ApiPublicHooksFlockPurgeRoute: typeof ApiPublicHooksFlockPurgeRoute
+  ApiPublicHooksFlockRemovalsRoute: typeof ApiPublicHooksFlockRemovalsRoute
   ApiPublicHooksGiftEmailsRoute: typeof ApiPublicHooksGiftEmailsRoute
   ApiPublicHooksMonthlyLetterRoute: typeof ApiPublicHooksMonthlyLetterRoute
   ApiPublicHooksOnboardingEmailsRoute: typeof ApiPublicHooksOnboardingEmailsRoute
@@ -3146,6 +3160,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksFlockPurgeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/flock-removals': {
+      id: '/api/public/hooks/flock-removals'
+      path: '/api/public/hooks/flock-removals'
+      fullPath: '/api/public/hooks/flock-removals'
+      preLoaderRoute: typeof ApiPublicHooksFlockRemovalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/gift-emails': {
       id: '/api/public/hooks/gift-emails'
       path: '/api/public/hooks/gift-emails'
@@ -3772,6 +3793,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksCarePlanRemindersRoute: ApiPublicHooksCarePlanRemindersRoute,
   ApiPublicHooksEngagementNudgesRoute: ApiPublicHooksEngagementNudgesRoute,
   ApiPublicHooksFlockPurgeRoute: ApiPublicHooksFlockPurgeRoute,
+  ApiPublicHooksFlockRemovalsRoute: ApiPublicHooksFlockRemovalsRoute,
   ApiPublicHooksGiftEmailsRoute: ApiPublicHooksGiftEmailsRoute,
   ApiPublicHooksMonthlyLetterRoute: ApiPublicHooksMonthlyLetterRoute,
   ApiPublicHooksOnboardingEmailsRoute: ApiPublicHooksOnboardingEmailsRoute,

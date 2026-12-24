@@ -20,6 +20,9 @@ export type StoreDeps = {
   /** True when the event still needs handling. */
   claimEvent(provider: "apple" | "google", eventId: string, type: string, objectId: string | null): Promise<boolean>;
   finishEvent(provider: "apple" | "google", eventId: string, outcome: string): Promise<void>;
+  /** After the rows are written: if this account can't use the Flock (backlog
+   *  2.14), Brittany is told. The rows themselves give no access. */
+  settleBarred?(userId: string): Promise<void>;
   now?(): Date;
 };
 
@@ -33,6 +36,7 @@ export async function syncAccount(userId: string, deps: StoreDeps): Promise<{ ro
   const subscriber = await deps.fetchSubscriber(userId);
   const { rows, ignored } = storeRowsFromSubscriber(userId, subscriber, deps.now?.() ?? new Date());
   for (const row of rows) await deps.record(userId, row);
+  if (rows.length) await deps.settleBarred?.(userId);
   return { rows, ignored };
 }
 

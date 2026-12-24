@@ -87,6 +87,7 @@
     "test:session-end": "npx --yes vite-node scripts/session-end.test.ts",
     "test:billing": "npx --yes vite-node scripts/billing.test.ts",
     "test:store-billing": "npx --yes vite-node scripts/store-billing.test.ts",
+    "test:flock-standing": "npx --yes vite-node scripts/flock-standing.test.ts",
     "test:flock-purge": "npx --yes vite-node scripts/flock-purge.test.ts",
     "test:today-card": "npx --yes vite-node scripts/today-card.test.ts",
     "test:share-file": "npx --yes vite-node scripts/share-file.test.ts",
