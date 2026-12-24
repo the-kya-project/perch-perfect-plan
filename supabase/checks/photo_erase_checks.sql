@@ -13,7 +13,7 @@ do $$
 declare
   o uuid := gen_random_uuid(); h uuid := gen_random_uuid(); v uuid := gen_random_uuid();
   nw uuid := gen_random_uuid(); x uuid := gen_random_uuid();
-  kiwi uuid; mango uuid; plan uuid; e1 uuid; e2 uuid; m1 uuid; l1 uuid; p1 uuid; a1 uuid; hand uuid; post uuid; item uuid;
+  kiwi uuid; mango uuid; stray uuid; plan uuid; e1 uuid; e2 uuid; m1 uuid; l1 uuid; p1 uuid; a1 uuid; hand uuid; post uuid; item uuid;
   f text; g text; k text; r text;
   passed int := 0; failed text[] := '{}';
   n int; m int; ok boolean; s record; b text;
@@ -285,10 +285,11 @@ begin
 
   -- 16) Pointing your own bird at someone else's file and letting go of it: held, never erased.
   f := pg_temp.put('bird-photos', o, o); g := pg_temp.put('journal-photos', kiwi, o);
-  perform pg_temp.person(nw);
-  update public.birds set photo_url = f where id = mango;
-  update public.birds set photo_url = null where id = mango;
-  insert into public.journal_entries (bird_id, kind, occurred_on, photo_path, logged_by) values (mango, 'note', current_date, g, nw) returning id into e1;
+  insert into public.birds (owner_id, name) values (x, 'Stray') returning id into stray;
+  perform pg_temp.person(x);
+  update public.birds set photo_url = f where id = stray;
+  update public.birds set photo_url = null where id = stray;
+  insert into public.journal_entries (bird_id, kind, occurred_on, photo_path, logged_by) values (stray, 'note', current_date, g, x) returning id into e1;
   delete from public.journal_entries where id = e1;
   reset role;
   update public.photo_erase_list set added_at = now() - interval '9 days' where path in (f, g);
