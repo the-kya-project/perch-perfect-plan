@@ -218,7 +218,7 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
   8. **Integrations** → **Webhooks** → **+ Add webhook**: URL `https://<the preview URL>/api/public/revenuecat/webhook` for sandbox testing. **Authorization header value**: a long random string you make up (for example from a password manager). Environment: **Sandbox**.
   9. **Project settings** → **API keys**: here are the **public app-specific keys** (`appl_…` for iOS, `goog_…` for Android) and a **secret API key** (create a v1 secret key named "Kya server").
 
-  **E. Vercel (vercel.com → pet-sitter → Settings → Environment Variables)**: add these to the **Preview** scope only, for sandbox testing, from the RevenueCat sandbox project. Nothing goes in Production until billing goes live.
+  **E. Vercel (vercel.com → pet-sitter → Settings → Environment Variables)**: add these to the **Preview** scope only, for sandbox testing, from the RevenueCat sandbox project. Nothing goes in Production until billing goes live, with one exception Brittany decided on Dec 23, 2026: the one-account iPhone TestFlight test in [`docs/release/iap-testflight-production-test.md`](release/iap-testflight-production-test.md).
   - `REVENUECAT_IOS_KEY`: the `appl_…` public key
   - `REVENUECAT_ANDROID_KEY`: the `goog_…` public key
   - `REVENUECAT_SECRET_KEY`: the secret API key (mark it **Sensitive**)
@@ -227,7 +227,7 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
 
   **F. Xcode, once**: open `ios/App/App.xcodeproj` → target **App** → **Signing & Capabilities** → **+ Capability** → **In-App Purchase**, if it isn't already listed.
 
-  **G. Then tell Claude.** Claude makes a sandbox test build pointed at the preview (`KYA_CAP_SERVER_URL`), and walks you through buying, restoring, cancelling and a refund with the sandbox tester on your iPhone and an Android phone.
+  **G. Then tell Claude.** (Dec 23, 2026: on iPhone this is now done in the TestFlight app against Production, limited to one account; see [the steps](release/iap-testflight-production-test.md). Buying, restoring, cancelling and refunds are all still untested, and Android has its own test to come.) Claude makes a sandbox test build pointed at the preview (`KYA_CAP_SERVER_URL`), and walks you through buying, restoring, cancelling and a refund with the sandbox tester on your iPhone and an Android phone.
 
 ### 1.24 Trial-first billing: a Stripe subscription from the day you join
 Brittany's decision (Nov 30, 2026). **Merged Nov 30, 2026 (#628), switched off with `BILLING_ENABLED` and Stripe test mode only.** Replaces the "free now, bill later" model (free-season rows converted to Stripe later, the card-collection step, the founder release job) with one path.

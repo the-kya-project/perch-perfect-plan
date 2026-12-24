@@ -374,6 +374,11 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
+### In-app purchase test in Production, one account, iPhone only (Dec 23, 2026)
+- The one account is a Vercel setting (`IAP_TEST_ACCOUNT_ID`), not written in the code, because this repository is public. Without it, nobody can buy.
+- The website's billing stays off in Production even with `BILLING_ENABLED` on, for everyone, until web billing goes live. That is what stops the errors on Membership.
+- Pressing Redeploy in Vercel now always builds. Before, our docs-only rule skipped it, so a changed setting never took effect.
+
 ### [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676) · Photo and PDF files are erased once their record is gone · **merged on Brittany's approval (Dec 23, 2026)**
 - A file that isn't in its own bird's or owner's folder is set aside on the list and never erased by the job, so nobody can get someone else's file erased by pointing their own record at it.
 - When a file is let go of again, its 24 hours start over.
@@ -464,6 +469,9 @@ Format:
 ---
 
 ## Held for Brittany
+
+### In-app purchase test in Production, one account, iPhone only
+- **Needs:** your word to merge, and which account to test with. Merging turns nothing on. The steps are in [`docs/release/iap-testflight-production-test.md`](release/iap-testflight-production-test.md).
 
 ### [#677](https://github.com/the-kya-project/perch-perfect-plan/pull/677) · An email when a file is set aside instead of erased · **approved by Brittany (Dec 23, 2026)**
 - **Needs:** your read of the email and your word to merge. It changes the live database (one new column, one function's answers).
