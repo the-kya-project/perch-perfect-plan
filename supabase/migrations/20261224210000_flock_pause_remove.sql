@@ -11,9 +11,11 @@
 --      pause ends by its own end time, so nothing has to run for it to end.
 --   2. public.flock_standing_history: the private history. Append-only for every
 --      role, service_role included; when an account is deleted the reason, note,
---      details and link to the person are erased and the rest stays.
+--      details and link to the person are erased and the rest stays. It never
+--      holds the coded email: removal_id links one removal's rows.
 --   3. private.flock_removed_emails: a one-way coded email per removal (HMAC,
---      key in the Vault, never in a file). It outlives the account.
+--      key in the Vault, never in a file). It outlives the account, and goes when
+--      the person is let back in.
 --      private.flock_blocked_accounts: accounts found using such an address.
 --   4. public.flock_journey_holds: a removed person's shared journeys, now
 --      "Just me". While a hold exists, others' comments and reactions are hidden
@@ -57,8 +59,7 @@ create index if not exists flock_standing_acted_by_idx on public.flock_standing 
 create table if not exists public.flock_standing_history (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete set null,
-  removal_id uuid,
-  email_code text,
+  removal_id uuid, -- links one removal's rows; never the coded email, which can't be deleted from here
   action text not null check (action in ('paused', 'pause_ended', 'removed', 'let_back_in', 'blocked_attempt',
                                          'membership_canceled', 'membership_unconfirmed', 'late_charge', 'store_charge',
                                          'content_deleted')),
@@ -146,7 +147,7 @@ begin
     raise exception 'the history can''t be deleted' using errcode = '42501';
   end if;
   if new.id is distinct from old.id or new.action is distinct from old.action or new.created_at is distinct from old.created_at
-     or new.email_code is distinct from old.email_code or new.removal_id is distinct from old.removal_id
+     or new.removal_id is distinct from old.removal_id
      or (new.user_id is distinct from old.user_id and new.user_id is not null)
      or (new.acted_by is distinct from old.acted_by and new.acted_by is not null)
      or (new.user_id is not distinct from old.user_id
@@ -267,10 +268,8 @@ create trigger entitlements_check_removed_email after insert on public.entitleme
 create or replace function private.flock_history_add(p_user_id uuid, p_action text, p_acted_by uuid, p_reason text, p_note text, p_detail jsonb)
 returns void language sql security definer set search_path = ''
 as $$
-  insert into public.flock_standing_history (user_id, removal_id, email_code, action, acted_by, reason, note, detail)
-  select p_user_id, s.removal_id,
-         (select e.code from private.flock_removed_emails e where e.removal_id = s.removal_id order by e.created_at limit 1),
-         p_action, p_acted_by, p_reason, p_note, coalesce(p_detail, '{}'::jsonb)
+  insert into public.flock_standing_history (user_id, removal_id, action, acted_by, reason, note, detail)
+  select p_user_id, s.removal_id, p_action, p_acted_by, p_reason, p_note, coalesce(p_detail, '{}'::jsonb)
   from (select 1) one left join public.flock_standing s on s.user_id = p_user_id;
 $$;
 
@@ -867,11 +866,31 @@ begin
 end;
 $$;
 
+-- Lets back in every removal of a deleted account that used one of these codes.
+-- One removal can hold two (the address changed), so what it adds is followed too.
+create or replace function private.flock_forget_deleted(p_codes text[])
+returns void language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_codes text[] := p_codes;
+  v_removal uuid;
+begin
+  loop
+    select e.removal_id into v_removal from private.flock_removed_emails e where e.user_id is null and e.code = any(v_codes) limit 1;
+    exit when v_removal is null;
+    v_codes := v_codes || array(select e.code from private.flock_removed_emails e where e.removal_id = v_removal);
+    insert into public.flock_standing_history (removal_id, action, acted_by) values (v_removal, 'let_back_in', auth.uid());
+    perform private.flock_forget_removal(v_removal);
+  end loop;
+end;
+$$;
+
 create or replace function private.admin_flock_let_back_in(p_user_id uuid, p_note text)
 returns void language plpgsql security definer set search_path = ''
 as $$
 declare
   s public.flock_standing;
+  v_codes text[];
 begin
   perform private.assert_flock_admin();
   perform pg_advisory_xact_lock(hashtextextended('flock_standing:' || p_user_id::text, 0));
@@ -881,7 +900,11 @@ begin
   delete from public.flock_standing x where x.user_id = p_user_id;
   delete from public.flock_membership_ends m where m.user_id = p_user_id and m.status = 'confirmed';
   -- One Stripe never confirmed is still canceled: the retry finishes it.
+  -- An earlier account of theirs, removed and then deleted, would still block the address.
+  v_codes := array(select e.code from private.flock_removed_emails e where e.removal_id = s.removal_id)
+             || array(select private.flock_email_code(u.email) from auth.users u where u.id = p_user_id);
   perform private.flock_forget_removal(s.removal_id);
+  perform private.flock_forget_deleted(v_codes);
 end;
 $$;
 
@@ -901,18 +924,14 @@ create or replace function private.admin_flock_let_back_in_email(p_email text, p
 returns void language plpgsql security definer set search_path = ''
 as $$
 declare
-  r record;
-  n integer := 0;
+  v_code text := private.flock_email_code(p_email);
 begin
   perform private.assert_flock_admin();
-  for r in select e.removal_id, e.user_id, e.code from private.flock_removed_emails e where e.code = private.flock_email_code(p_email) loop
-    n := n + 1;
-    if r.user_id is not null then raise exception 'account_exists' using errcode = 'P0001'; end if;
-    insert into public.flock_standing_history (removal_id, email_code, action, acted_by)
-    values (r.removal_id, r.code, 'let_back_in', auth.uid());
-    perform private.flock_forget_removal(r.removal_id);
-  end loop;
-  if n = 0 then raise exception 'not_removed' using errcode = 'P0001'; end if;
+  if not exists (select 1 from private.flock_removed_emails e where e.code = v_code) then raise exception 'not_removed' using errcode = 'P0001'; end if;
+  if exists (select 1 from private.flock_removed_emails e where e.code = v_code and e.user_id is not null) then
+    raise exception 'account_exists' using errcode = 'P0001';
+  end if;
+  perform private.flock_forget_deleted(array[v_code]);
 end;
 $$;
 
@@ -1273,7 +1292,7 @@ begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where (n.nspname = 'private' and p.proname in ('flock_history_append_only', 'flock_email_code', 'flock_check_door', 'flock_assert_door',
         'flock_entitlement_check_email', 'flock_history_add', 'flock_log_attempt', 'flock_journey_held', 'flock_agreement_door', 'require_good_standing',
-        'flock_journey_shared_again', 'flock_membership_line', 'flock_person_facts', 'flock_standing_target', 'flock_forget_removal', 'flock_person_name',
+        'flock_journey_shared_again', 'flock_membership_line', 'flock_person_facts', 'flock_standing_target', 'flock_forget_removal', 'flock_forget_deleted', 'flock_person_name',
         'flock_store_membership', 'flock_gift_until', 'flock_on_account_delete'))
        or (n.nspname = 'public' and p.proname in ('flock_door', 'flock_removal_facts', 'flock_membership_end_result', 'flock_membership_ends_pending', 'flock_barred_accounts', 'flock_removal_alert_claim', 'flock_removal_alert_sent',
         'flock_standing_unsent', 'flock_standing_emailed', 'flock_note_store_charge', 'flock_removed_members_due', 'flock_removed_member_purge')) loop

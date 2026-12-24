@@ -20,6 +20,7 @@ declare
   po uuid; pm uuid; cm uuid; co uuid; cr uuid; cj uuid; jm uuid; jp uuid; jo uuid; jh uuid; um uuid; uh uuid; ev uuid; evh uuid; evp uuid;
   vote uuid; c1 uuid; c2 uuid; ch uuid; idea uuid; tpl uuid; pod uuid; part uuid; red uuid; gift uuid := gen_random_uuid(); em uuid; sugg uuid; plc uuid;
   mail text; f record; r text; j jsonb; n int; ok boolean; args text;
+  rem1 uuid; rem2 uuid; hist uuid[]; again uuid := gen_random_uuid();
   passed int := 0; failed text[] := '{}';
 
   -- Writes a member can do that count as taking part: {name, statement}.
@@ -55,6 +56,18 @@ begin
     end;
     perform set_config('request.jwt.claims', '', true);
     return v;
+  end $f$;
+
+  -- Every table in the app's two schemas that holds this address's code, in any column.
+  create function pg_temp.code_in(p_email text) returns text language plpgsql as $f$
+  declare t record; v boolean; found_in text := '';
+  begin
+    for t in select c.oid::regclass as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+             where n.nspname in ('public', 'private') and c.relkind in ('r', 'p') order by n.nspname, c.relname loop
+      execute format('select exists (select 1 from %s x where strpos(x::text, $1) > 0)', t.name) into v using private.flock_email_code(p_email);
+      if v then found_in := found_in || t.name || ' '; end if;
+    end loop;
+    return btrim(found_in);
   end $f$;
 
   mail := m::text || '@checks.invalid';
@@ -471,12 +484,17 @@ begin
   if ok then passed := passed + 1; else failed := array_append(failed, 'nobody else is affected'); end if;
 
   -- 10) Let back in, within 180 days.
+  select removal_id into rem1 from public.flock_standing where user_id = m;
+  ok := pg_temp.code_in(mail) = 'private.flock_blocked_accounts private.flock_removed_emails';
+  if ok then passed := passed + 1; else failed := array_append(failed, 'while removed, the coded email is only on the two private lists: ' || pg_temp.code_in(mail)); end if;
   r := pg_temp.try_as(ad, format($q$select public.admin_flock_let_back_in(%L, 'They wrote in')$q$, m), true);
   ok := r = 'ok' and private.is_flock_member(m) and private.is_flock_member(nw) is not null and public.flock_door(nw) is null and private.is_flock_member(nw)
     and not exists (select 1 from private.flock_removed_emails x where x.user_id = m)
     and pg_temp.read_as(o, format($q$select count(*)::text from public.flock_post(%L)$q$, pm)) = '1'
     and pg_temp.read_as(o, format($q$select count(*)::text from public.flock_comments_for('post', %L)$q$, po)) = '2';
   if ok then passed := passed + 1; else failed := array_append(failed, 'let back in: posts and comments return, the coded email is gone: ' || r); end if;
+  ok := pg_temp.code_in(mail) = '' and pg_temp.code_in('moved-' || mail) = '';
+  if ok then passed := passed + 1; else failed := array_append(failed, 'let back in with an account: no table holds the coded email: ' || pg_temp.code_in(mail)); end if;
   ok := (select visibility from public.journeys where id = jm) = 'private'
     and pg_temp.read_as(m, $q$select count(*)::text from public.flock_journeys_to_share_again()$q$) = '1'
     and pg_temp.read_as(m, format($q$select count(*)::text from public.flock_comments_for('journey_update', %L)$q$, um)) like 'error:%';
@@ -513,20 +531,47 @@ begin
   begin update public.flock_standing_history set reason = 'edited' where user_id = m; exception when insufficient_privilege then ok := true; end;
   begin delete from public.flock_standing_history where user_id = m; ok := false; exception when insufficient_privilege then null; end;
   if ok then passed := passed + 1; else failed := array_append(failed, 'the history can''t be edited or deleted'); end if;
-  select count(*) into n from public.flock_standing_history where user_id = m;
+  select removal_id into rem2 from public.flock_standing where user_id = m;
+  select array_agg(id) into hist from public.flock_standing_history where user_id = m;
+  -- They change their address once more before deleting: this removal now has two codes.
+  update auth.users set email = 'later-' || mail where id = m;
   delete from auth.users where id = nw;
   delete from auth.users where id = m;
-  ok := n > 5 and not exists (select 1 from public.flock_standing_history where user_id = m)
-    and (select count(*) >= 2 and bool_and(reason is null and note is null and detail = '{}') and bool_or(acted_by = ad) from public.flock_standing_history x
-         where x.action = 'removed' and x.user_id is null and x.email_code = private.flock_email_code(mail) or x.email_code = private.flock_email_code('moved-' || mail));
-  if ok then passed := passed + 1; else failed := array_append(failed, 'a deleted account: the reason, note and person are erased, the code and dates stay'); end if;
-  ok := pg_temp.read_as(ad, format($q$select count(*)::text from public.admin_flock_find_email(%L)$q$, ' ' || upper('moved-' || mail))) = '1';
+  ok := cardinality(hist) > 5 and rem1 <> rem2
+    and (select count(*) = cardinality(hist) and bool_and(x.user_id is null and x.reason is null and x.note is null and x.detail = '{}')
+         from public.flock_standing_history x where x.id = any(hist))
+    and (select count(*) = 2 and count(distinct x.removal_id) = 2 and bool_and(x.acted_by = ad)
+         from public.flock_standing_history x where x.action = 'removed' and x.removal_id in (rem1, rem2))
+    and exists (select 1 from public.flock_standing_history x where x.action = 'let_back_in' and x.removal_id = rem1)
+    and exists (select 1 from public.flock_standing_history x where x.action = 'content_deleted' and x.removal_id = rem2);
+  if ok then passed := passed + 1; else failed := array_append(failed, 'a deleted account: the reason, note and person are erased; the dates, action and admin stay, linked by removal'); end if;
+  ok := pg_temp.code_in('moved-' || mail) = 'private.flock_removed_emails' and pg_temp.code_in('later-' || mail) = 'private.flock_removed_emails';
+  if ok then passed := passed + 1; else failed := array_append(failed, 'a deleted account: the coded email is only on the private list: ' || pg_temp.code_in('moved-' || mail)); end if;
+  ok := pg_temp.read_as(ad, format($q$select removal_id::text from public.admin_flock_find_email(%L)$q$, ' ' || upper('moved-' || mail))) = rem2::text
+    and pg_temp.read_as(ad, format($q$select removal_id::text from public.admin_flock_find_email(%L)$q$, 'later-' || mail)) = rem2::text;
+  if ok then passed := passed + 1; else failed := array_append(failed, 'a deleted account is found by either address'); end if;
   insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
   values ('00000000-0000-0000-0000-000000000000', nw, 'authenticated', 'authenticated', 'moved-' || mail, '{}', '{}', now(), now());
-  ok := ok and public.flock_door(nw) = 'email_blocked';
+  ok := public.flock_door(nw) = 'email_blocked';
   r := pg_temp.try_as(ad, format($q$select public.admin_flock_let_back_in_email(%L)$q$, 'moved-' || mail), true);
-  ok := ok and r = 'ok' and public.flock_door(nw) is null;
+  ok := ok and r = 'ok' and public.flock_door(nw) is null
+    and (select count(*) = 1 and bool_and(x.acted_by = ad) from public.flock_standing_history x where x.action = 'let_back_in' and x.removal_id = rem2);
   if ok then passed := passed + 1; else failed := array_append(failed, 'the address stays blocked after the account is gone, until an admin lets it back: ' || r); end if;
+  ok := pg_temp.code_in('moved-' || mail) = '' and pg_temp.code_in('later-' || mail) = '';
+  if ok then passed := passed + 1; else failed := array_append(failed, 'let back in after the account was deleted: no table holds the coded email: ' || pg_temp.code_in('moved-' || mail)); end if;
+
+  -- 13) Removed, account deleted, signed up again with the same address and removed
+  -- again: letting the new account back in clears the old removal too.
+  r := pg_temp.try_as(ad, format($q$select public.admin_flock_remove(%L, 'First')$q$, nw), true);
+  select removal_id into rem1 from public.flock_standing where user_id = nw;
+  delete from auth.users where id = nw;
+  insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+  values ('00000000-0000-0000-0000-000000000000', again, 'authenticated', 'authenticated', 'moved-' || mail, '{}', '{}', now(), now());
+  r := r || ' ' || pg_temp.try_as(ad, format($q$select public.admin_flock_remove(%L, 'Second')$q$, again), true);
+  r := r || ' ' || pg_temp.try_as(ad, format($q$select public.admin_flock_let_back_in(%L)$q$, again), true);
+  ok := r = 'ok ok ok' and public.flock_door(again) is null and pg_temp.code_in('moved-' || mail) = ''
+    and (select count(*) = 1 from public.flock_standing_history x where x.action = 'let_back_in' and x.removal_id = rem1);
+  if ok then passed := passed + 1; else failed := array_append(failed, 'letting a second account back in clears the address''s earlier removal: ' || r || ', door ' || coalesce(public.flock_door(again), 'open') || ', ' || pg_temp.code_in('moved-' || mail)); end if;
 
   raise exception 'FLOCK PAUSE REMOVE CHECKS: % passed, % failed%', passed, coalesce(array_length(failed, 1), 0),
     case when array_length(failed, 1) > 0 then ': ' || array_to_string(failed, '; ') else '' end;

@@ -22,7 +22,8 @@ Format:
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
 ### [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) · 2.14 Pausing and removing Flock members · **not merged yet**
-- **Still needs:** a read of the lines below, and a native Dutch speaker's read of all the Dutch (`flock.standing.*`, `flock.standingAdmin.*` and `founding.removed` in `nl.jsonc`; `email.standing.*` in `emails.nl.jsonc`). Everything else is worded as in [the approved spec and mockups](flock/specs/removing-members.md).
+- **English approved by Brittany (Dec 24, 2026).**
+- **Still needs:** a native Dutch speaker's read of all the Dutch (`flock.standing.*`, `flock.standingAdmin.*` and `founding.removed` in `nl.jsonc`; `email.standing.*` in `emails.nl.jsonc`). Everything else is worded as in [the approved spec and mockups](flock/specs/removing-members.md).
 - **Where:** community guidelines, "When someone breaks the rules" (approved wording)
   - Before: "Most of the time, it starts with a private note from the Kya team. If it keeps happening, the content comes down, then the member's account is paused for 30 days, and after that they're removed from the Flock. Harassment, hateful content, animal cruelty, sharing someone's personal information, and selling birds lead straight to removal. Anyone removed from the Flock gets a refund for the unused part of their membership."
   - After: the three approved paragraphs, starting "Most of the time, it starts with a private note from the Kya team. If it keeps happening, the content comes down, then the member is paused for 30 days, which means they can read the Flock but can't post or take part."
@@ -414,6 +415,7 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 - **The confirm step names the event** and how many are going ("Everyone going to Harness training online (12) will hear that it's canceled."), because someone can host more than one.
 - **The billing line on the pause form** shows only when the member has a paid membership.
 - **Looking up a deleted account:** since we keep only a coded email, you type the address to find it and let it back in. That's a small card the mockups didn't have.
+- **Letting someone back in also clears an earlier account of theirs** that was removed and then deleted with the same address. Otherwise its coded email would stay and keep them blocked.
 - **If the member's own email can't be sent,** the admin page says so. They still see the message in the app.
 - **A paused member can take back a reaction,** but not add one.
 
@@ -510,9 +512,10 @@ Format:
 
 ### [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) · 2.14 Pausing and removing Flock members · **waiting for your merge**
 - **Why it's held:** merging applies the database change to production, and it touches existing Flock functions, the billing code and member emails. Nobody but admins sees anything while the Flock is closed.
-- **Needs from you:** the merge, and a read of the new lines under "Copy that merged".
-- **Before you remove anyone for real:** the privacy policy has to say we keep a coded version of a removed person's email address (1.5).
-- **Before billing opens:** one real removal in Stripe's test mode. That needs a test key, which this session didn't have.
+- **Reviewed by Brittany (Dec 24, 2026),** who asked for one fix: the coded email was also copied into the private history, where it could never be deleted. It isn't any more.
+- **Needs from you:** approval of that fix, then the merge. Supabase Preview and every required check have to pass first.
+- **Nobody is removed for real until the new privacy policy is live** (1.5).
+- **Before billing opens (required, in the backlog):** one real removal in Stripe's test mode, which needs a test key, and changing the Stripe links in the emails from test to live.
 
 ### [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676) · Photo and PDF files are erased once their record is gone
 - **Needs:** your review and your word to merge. Merging it changes the live database and starts the job in production.
