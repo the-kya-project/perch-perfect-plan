@@ -67,6 +67,7 @@ jobs:
           npm run test:care-badges
           npm run test:check-kind
           npm run test:chop-ingredients
+          npm run test:clip-status
           npm run test:confirm-links
           npm run test:copy-from-bird
           npm run test:cron-auth
