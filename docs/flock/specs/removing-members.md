@@ -1,6 +1,6 @@
 # Pausing and removing Flock members (backlog 2.14)
 
-**Status:** approved by Brittany (December 23, 2026): the spec, the mockups, the guidelines wording and "Choices I made", with the answers and changes below. Nothing here is built yet. It must be finished before the Flock opens.
+**Status:** approved by Brittany (December 23, 2026): the spec, the mockups, the guidelines wording and "Choices I made", with the answers and changes below. Built in [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680), which waits for her merge. It must be live before the Flock opens.
 
 **Mockups:** [at the end](#mockups). Every name, date and amount in them is a sample.
 

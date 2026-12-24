@@ -100,6 +100,8 @@ type FlockState = {
   /** The guidelines walk-through (20261128180000): has_agreed_to_guidelines, and whether saving the agreement fails. */
   guidelinesAgreed: boolean;
   agreeFails: boolean;
+  /** The guidelines version the database takes, when it differs from the app's. */
+  dbGuidelinesVersion?: number;
   /** Backlog 1.16: this account's rescue redemption (flock_rescue_status), the partners and adoptions admins see. */
   rescue: { mine: Record<string, any> | null; partners: Record<string, any>[]; pending: Record<string, any>[] };
   /** Backlog 2.14: where this account stands (flock_my_standing), journeys to share again, and what admins see. */
@@ -251,11 +253,13 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
   await context.route(`${MOCK}/rest/v1/rpc/has_agreed_to_guidelines`, async (route) => {
     return json(route, state.guidelinesAgreed);
   });
+  await context.route(`${MOCK}/rest/v1/rpc/current_guidelines_version`, async (route) => json(route, state.dbGuidelinesVersion ?? 2));
   await context.route(`${MOCK}/rest/v1/flock_guideline_agreements**`, async (route) => {
     if (route.request().method() !== "POST") return json(route, []);
     const args = (route.request().postDataJSON() ?? {}) as Record<string, any>;
     state.calls.push({ fn: "flock_guideline_agreements.insert", args });
     if (state.agreeFails) return json(route, { code: "08006", message: "network" }, 503);
+    if (state.dbGuidelinesVersion && args.version !== state.dbGuidelinesVersion) return json(route, { code: "42501", message: "new row violates row-level security policy" }, 403);
     state.guidelinesAgreed = true;
     return route.fulfill({ status: 201, headers: { "access-control-allow-origin": "*" }, body: "" });
   });
@@ -5788,7 +5792,7 @@ test.describe("the community guidelines walk-through (phone)", () => {
     await expect(page).toHaveURL(/\/flock$/);
     await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
     const saved = state.calls.filter((c) => c.fn === "flock_guideline_agreements.insert");
-    expect(saved.at(-1)?.args).toEqual({ user_id: expect.any(String), version: 1 });
+    expect(saved.at(-1)?.args).toEqual({ user_id: expect.any(String), version: 2 });
 
     // Agreed: never again this session, by any route.
     await page.goto("/flock/journeys");
@@ -6419,6 +6423,19 @@ for (const size of ["phone", "desktop-wide"] as const) {
     });
   });
 }
+
+test("agreeing while the database is still a version behind records the version it has (2.14)", async ({ browser, baseURL }) => {
+  const { context, page, state } = await open(browser, baseURL!, { admin: true });
+  state.guidelinesAgreed = false;
+  state.dbGuidelinesVersion = 1;
+  await page.goto("/flock/agree");
+  await page.getByTestId("walkthrough-next").click();
+  await page.getByTestId("walkthrough-next").click();
+  await page.getByTestId("walkthrough-agree").click();
+  await expect(page).toHaveURL(/\/flock$/);
+  expect(state.calls.filter((c) => c.fn === "flock_guideline_agreements.insert").map((c) => c.args.version)).toEqual([2, 1]);
+  await context.close();
+});
 
 test("let back in: each journey they used to share is theirs to share again (2.14)", async ({ browser, baseURL }) => {
   const mine = { id: "00000000-0000-4000-8000-0000000074e2", birdName: "Echo", slug: "step-up", done: 0, visibility: "private" };

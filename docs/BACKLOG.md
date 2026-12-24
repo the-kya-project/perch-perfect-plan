@@ -57,37 +57,6 @@ Spec: [`docs/specs/community-navigation-redesign.md`](specs/community-navigation
 
 ## Needs Brittany before work starts
 
-### 2.14 A way to block a removed member from rejoining the Flock
-- **What the app can do today (checked Dec 23, 2026, in the code and production's database rules):** nothing stops a removed member from coming back.
-  - **There's no "removed" or "paused" member.** No table, status or admin button records one, and none of the join or payment steps look for one. Flock access is only "has a membership that's running" (`private.is_flock_member`).
-  - **What a reviewer can do** is hide a post, comment, journey update or shared journey, and send its author a note. **Block [name]** is between two members only.
-  - **Refunding or canceling a website membership ends access, but not for good.** The person can join again from the same account by paying: the free trial is one per account, the paid checkout isn't limited. A gift, a rescue code or an App Store or Google Play purchase could let them back in too. `admin_revoke_entitlement` ends only memberships an admin gave by hand.
-  - **Nothing recognizes the same person on a new account** with another email address.
-- **Why it matters:** the community guidelines already tell members that an account can be "paused for 30 days" and then "removed from the Flock" (`src/flock/guidelines/content.ts`). The app has no way to do either.
-- **Status:** Brittany approved the spec, mockups and guidelines wording on Dec 23, 2026: [`docs/flock/specs/removing-members.md`](flock/specs/removing-members.md). **Not built. Don't start until she says to build it. It must be finished before the Flock opens.**
-- **Brittany's decisions (Dec 2026):**
-  1. **Pause:** an admin can pause a member for 30 days. They can still read the Flock, but can't post, comment, react, RSVP, vote, suggest anything, or share journey updates there. It ends by itself, and an admin can end it early.
-  2. **Remove:** an admin can remove a member. That account can't use or rejoin the Flock by any route (website, App Store, Google Play, gift, or rescue code) until an admin lets them back in.
-  3. **What they're told:** a private message with the reason the admin writes, the end date for a pause, and brittany@thekyaproject.com to ask for another look. Other members aren't told.
-  4. **Their content:** when someone is removed, their posts, comments, shared journeys, and other Flock content are hidden from everyone right away, then deleted for good after 180 days, like other removed content. If they're let back in before then, it can be restored.
-  5. **New accounts:** block the same email address only. If a removed person deletes their account, keep a one-way coded version of their email so that address can't rejoin. Don't keep cards, phone numbers, or anything else to recognize them.
-  6. **Money:** removing someone cancels a website membership right away and emails Brittany the unused amount to refund by hand in Stripe. The app never sends the refund itself. For Apple or Google memberships, tell the person how to cancel and ask that store for a refund, and tell Brittany too.
-  7. **Never affected:** their care app, birds, records, household, and sits. "Just me" journeys stay with them.
-  - **Her answers and changes (Dec 23, 2026), which refine the list above:**
-    - **Shared journeys** become "Just me" for the household as soon as someone is removed, with other members' comments and reactions hidden. After 180 days the comments, reactions and sharing are deleted, and the journey stays with the bird. If they're let back in before then, sharing can be restored.
-    - **Refund amount:** within 14 days of a first payment or a yearly renewal, the whole payment, less anything already refunded. Otherwise the unused part. The admin, the member and her email all show it.
-    - **The removal message and screen** give the date their content is deleted for good, and say their journeys stay with their bird.
-    - **During a pause,** billing continues with no refund, and the pause message says so.
-    - **A removed founder's** spot and price are held for 180 days, then the price is gone.
-    - **Unused time on a redeemed gift** isn't refunded automatically. Her email lists the time left, and she decides.
-    - **The new guidelines wording** goes live with this feature, before the Flock opens.
-  - **Who:** admins only, not chapter leads or reviewers, with a private history of who acted, when, and why.
-- **Done means:** the seven decisions work as the approved spec describes, enforced in the database, and the community guidelines wording matches.
-- **Size:** L
-- **Depends on:** the privacy policy (1.5) has to mention the coded email before anyone is removed.
-- **Overnight alone:** no
-- **Needs Brittany:** her go-ahead to build, then the merge.
-
 ### 2.5 The sitter preview never stalls after a release
 - **Done means:** the Nov 2 bug can't happen. The sitter preview catches up to a new release before it opens, and recovers a stalled frame. Checked in the iPhone Simulator with the app left open across a release (see the "Sitter preview stale-session test" memory).
 - **Size:** M
@@ -467,7 +436,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 4. **Dry run on production** with admin accounts: join → post → journey → report → block → kill switch, on web, iPhone, iPad and Duo.
 5. **Name reviewers** for `/admin/review`.
 6. **Community guidelines walk-through merged:** Brittany's final guidelines are live through the walk-through (`/flock/agree`, replacing CR11 and CR12), and only one guidelines version is in use, so members agree once.
-   - **Pausing and removing members (2.14) must also be finished**, with the guidelines wording that matches it, before the Flock opens.
+   - **Pausing and removing members (2.14) must also be merged** ([#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680)), with the guidelines wording that comes with it, before the Flock opens. The privacy policy has to mention the coded email before anyone is removed (1.5).
 7. **Code freeze:** no merges for the days around opening, apart from fixes Brittany approves.
 8. Brittany drafts the opening emails in Brevo and updates the website (Webflow). Nothing is scheduled to send on its own.
    - **Email the waitlist and the founding members shortly before the Flock opens** (before step 9), because the privacy policy promises an email before opening. Brittany sends it herself.
@@ -537,6 +506,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 
 ## Done
 
+- **2.14** Pausing and removing Flock members, with the matching community guidelines wording (**required before the Flock opens**; PR [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680), held for Brittany's merge). Built to the approved spec, [`docs/flock/specs/removing-members.md`](flock/specs/removing-members.md): an admin pauses a member for 30 days (they read, but can't take part) or removes them (no way back in until an admin lets them), from the member's page or `/admin/members`. The database refuses everything itself, so an old app or a direct call can't get around it. Removal hides their posts and comments, turns their shared journeys into "Just me", cancels a website membership and emails Brittany the refund to send by hand. After 180 days their content is deleted for good. If they delete their account, only a coded version of their email address is kept. Migration `20261224210000_flock_pause_remove.sql`. How it works: CLAUDE.md, "Pausing and removing members".
 - **2.11** "Open settings" on the Notifications are off card, iPhone and Android (built by the hourly run, finished and merged in the supervised release session on Dec 12, 2026; Brittany's check on both phones waits for the next store builds; PR [#651](https://github.com/the-kya-project/perch-perfect-plan/pull/651)): Home's card (`HomePushBanner`, the only place `NotificationsCallout` is used now) passes `onOpenSettings` and shows the button when `canOpenAppSettings()` (`src/lib/appSettings.ts`) says the app build has the `capacitor-native-settings` plugin, reached by its registered name `NativeSettings` so the web bundle needs no package. It opens the app's own settings page (Android "App info", the app's page in iPhone Settings). The plugin (`capacitor-native-settings` 8.2.0, exact version) and both platforms' synced project files are in the same PR; until a store build has it, nothing changes anywhere. Test: `npm run test:app-settings`.
 - **2.10** Notifications that arrive while the app is open show in the app (built by the hourly run, merged on Brittany's word Dec 12, 2026; it also reaches the apps already installed; her phone test follows the merge; PR [#650](https://github.com/the-kya-project/perch-perfect-plan/pull/650)): `attachNativePushHandlers` (`src/lib/pushNative.ts`) also listens for `pushNotificationReceived` and shows the notification's own title and body in the app's toast (`src/lib/foregroundPushToast.tsx`); when the push has a link, the whole toast is a button that goes where tapping the notification would. Rules in `src/lib/pushForeground.ts`: the tap and the toast share one link rule (`inAppPushUrl`, in-app paths only, now also refusing `//host`); a push shows once (by its id for the session, or the same words and link for 30 s when it has none, and the toast's sonner id is the same key). iOS and Android themselves still show nothing in the foreground (no `presentationOptions`), so the toast is the only copy. Native only, loaded as its own chunk, so the website and installed web app don't change. Test: `npm run test:push-foreground`.
 - **2.12** Sign in with Apple handles two requests at once (PR [#652](https://github.com/the-kya-project/perch-perfect-plan/pull/652), merged Dec 12, 2026, after it compiled in Xcode; the real-iPhone test waits for the next store build): a second patch, `patches/@capgo+capacitor-social-login+8.7.5+002+apple-one-handler-per-request.patch` (after the existing fix, renamed `+001+apple-provider-hang.patch`, so Vercel's cached install still works), makes the Apple provider keep one handler per request, keyed by its sheet's controller and removed when used, instead of one shared handler. Each Apple callback settles only the sign-in that opened its sheet, once, so a second start before the first finishes can't take over the first's result or leave the first waiting forever. The earlier fixes (the controller kept alive for the whole sheet, a non-Apple-ID credential settled as an error) are kept. `npm run test:native-oauth-flow` checks the patched Swift (Linux CI can't run Swift) and fails when the patch's version doesn't match the installed plugin. Takes effect only in a new iPhone build.

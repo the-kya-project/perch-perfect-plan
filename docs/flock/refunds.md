@@ -30,17 +30,18 @@ For a first payment on a plan, or a yearly renewal, when they ask within 14 days
 
 ## 2. Removing someone who broke the rules
 
-They get back the time they paid for and didn't use, and the membership ends.
+Remove them in the app, not in Stripe. The app ends their access, cancels the membership and works out the refund. You send it.
 
-1. In Stripe, open **Subscriptions** and find theirs.
-2. Click **⋯**, then **Cancel subscription**.
-3. Choose to end it **immediately**.
-4. For the refund, choose the **prorated** amount. Stripe works out the unused time.
-5. Confirm.
+1. In the Flock, open their profile and choose **Remove** (the "Admins only" card). Write the reason they'll read, check the amount, and confirm.
+2. You get an email, "Refund $… in Stripe: a member was removed", with a link to the payment.
+3. In Stripe, click **Refund payment** and type the amount from the email. Keep the full amount if the email says it's the whole payment.
+4. Pick a reason and click **Refund**. That's all: the membership is already canceled.
 
-Use this route instead of a refund on its own: a prorated refund is only part of the payment, so by itself it wouldn't end the membership. You might still get a "still active" email if Stripe reports the refund first. Check that the subscription shows as **Canceled**, and ignore the email if it does.
+**How much:** within 14 days of a first payment or a yearly renewal, the whole payment. Any other time, the part they haven't used. Anything you've already refunded is taken off.
 
-This ends their paid membership. It doesn't block them from joining again.
+- **If Stripe doesn't confirm the cancellation,** they still have no access. You get an "Action needed" email, and the app tries again every 15 minutes. You can also cancel by hand: **Cancel subscription**, **Immediately**, with no refund. The app sees that and emails you the amount.
+- **They can't rejoin** until you let them back in, from Flock settings, **Paused and removed**.
+- **A pause** doesn't change billing, and there's nothing to refund.
 
 ## 3. A goodwill refund (they stay a member)
 
