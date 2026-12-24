@@ -24,6 +24,10 @@ begin
   insert into storage.buckets (id, name, public)
   select id, id, false from unnest(array['bird-photos', 'journal-photos', 'scan-photos', 'journal-attachments']) id on conflict (id) do nothing;
   perform set_config('storage.allow_delete_query', 'true', true); -- what the Storage API sets
+  -- What app users already have in production; a fresh database can lack some.
+  -- Rolled back with the rest. The row rules are what's being checked.
+  grant select, insert, update, delete on public.birds, public.journal_entries, public.journal_attachments,
+    public.moments, public.anchor_photos, public.daily_logs, public.photo_logs, public.care_plans to authenticated;
 
   -- A file in storage (returns its path), and whether it's on the list.
   create function pg_temp.put(p_bucket text, p_folder uuid, p_by uuid) returns text language sql as
@@ -347,11 +351,13 @@ begin
   insert into public.journal_entries (bird_id, kind, occurred_on) values (mango, 'vet', current_date) returning id into e1;
   insert into public.journal_attachments (journal_entry_id, bird_id, storage_path, file_name, mime_type, size_bytes) values (e1, mango, k, 'a.pdf', 'application/pdf', 1);
   delete from storage.objects where name in (f, g);
+  r := pg_temp.put('bird-photos', nw, nw);
+  insert into public.care_plans (bird_id, baseline_droppings_path) values (mango, r);
   perform pg_temp.person(nw);
   delete from public.birds where id = mango;
   get diagnostics n = row_count;
   reset role;
-  if n = 1 and not pg_temp.listed(f) and not pg_temp.listed(g) and pg_temp.listed(k) then passed := passed + 1; else failed := array_append(failed, 'whole bird'::text); end if;
+  if n = 1 and not pg_temp.listed(f) and not pg_temp.listed(g) and pg_temp.listed(k) and pg_temp.listed(r) then passed := passed + 1; else failed := array_append(failed, 'whole bird'::text); end if;
 
   -- 22) A whole account, straight through the database: its bird's files are all listed.
   f := pg_temp.put('bird-photos', o, o); g := pg_temp.put('journal-photos', kiwi, o);

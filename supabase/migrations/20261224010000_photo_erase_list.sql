@@ -199,6 +199,8 @@ begin
         v_owner := (v_old ->> 'owner_id')::uuid;
       else
         select b.owner_id into v_owner from public.birds b where b.id = v_bird;
+        -- The bird went in the same delete: only its owner could have done that.
+        v_owner := coalesce(v_owner, auth.uid());
       end if;
       v_theirs := v_folder = v_owner::text or exists (
         select 1 from public.handoffs h
