@@ -186,9 +186,11 @@ begin
   update public.photo_erase_list set added_at = now() - interval '25 hours' where path = f returning id into item;
   ok := false;
   begin
-    alter table public.moments rename to moments_gone;
+    execute $f$ create or replace function private.photo_in_use(p_path text) returns boolean language plpgsql
+      stable security definer set search_path = '' as
+      $b$ begin raise exception 'timed out' using errcode = '57014'; end $b$ $f$;
     perform public.photo_erase_check(item);
-  exception when undefined_table then ok := true;
+  exception when query_canceled then ok := true; -- and the real function is back
   end;
   if ok and pg_temp.listed(f) then passed := passed + 1; else failed := array_append(failed, 'check that fails keeps the file'::text); end if;
 
