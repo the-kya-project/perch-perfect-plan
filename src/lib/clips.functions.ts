@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { CF_UID_RE, CLIP_COLUMNS, cfRef } from "@/lib/clipRef";
+import type { ClipStatus } from "@/lib/clipStatus";
 
 const MAX_CLIP_SECONDS = 60;
 
@@ -33,26 +34,31 @@ const uidInput = z.object({ uid: z.string().regex(CF_UID_RE) });
  * 'view') — so owners and household members pass and the access rules stay in
  * one place.
  *
- * Unknown uid and unauthorized uid both raise the same "Not found.", and the
- * check runs before Cloudflare is contacted, so nothing about a uid's existence
- * leaks — not via the message, not via timing a Cloudflare 404 against a 200.
+ * Unknown uid and unauthorized uid both come back as the same null (which
+ * resolveAuthorizedClip raises as the same "Not found."), and the check runs
+ * before Cloudflare is contacted, so nothing about a uid's existence leaks —
+ * not via the message, not via timing a Cloudflare 404 against a 200.
+ *
+ * A database error is neither: we don't know the answer, so it throws (one
+ * wording for both reads) and is never passed off as a missing clip.
  *
  * Sitters never reach this: they are not Supabase users (requireSupabaseAuth
  * refuses them first) and get clips from sitter.functions via the invite token.
  */
-async function resolveAuthorizedClip(
+async function findAuthorizedClip(
   callerSb: SupabaseClient,
   uid: string,
-): Promise<{ birdId: string }> {
+): Promise<{ birdId: string } | null> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   // 1. Server-authored binding: which bird does this uid belong to?
-  const { data: asset } = await supabaseAdmin
+  const { data: asset, error: assetError } = await supabaseAdmin
     .from("clip_assets")
     .select("bird_id")
     .eq("uid", uid)
     .maybeSingle();
-  if (!asset) throw new Error("Not found.");
+  if (assetError) throw clipCheckFailed("clip_assets", assetError);
+  if (!asset) return null;
   const birdId = asset.bird_id;
 
   // 2. Does the CALLER have access to that bird? RLS decides.
@@ -61,9 +67,24 @@ async function resolveAuthorizedClip(
     .select("id")
     .eq("id", birdId)
     .maybeSingle();
-  if (error || !bird) throw new Error("Not found.");
+  if (error) throw clipCheckFailed("birds", error);
+  if (!bird) return null;
 
   return { birdId };
+}
+
+/** The detail goes to the server log; the thrown message is the same for both
+ *  reads, so it can't hint at whether the clip is registered. */
+function clipCheckFailed(table: string, error: { message: string }): Error {
+  console.error(`[findAuthorizedClip] ${table} read failed: ${error.message}`);
+  return new Error("Couldn't check that clip. Please try again.");
+}
+
+/** findAuthorizedClip for callers that need the clip: refuses with "Not found." */
+async function resolveAuthorizedClip(callerSb: SupabaseClient, uid: string): Promise<{ birdId: string }> {
+  const clip = await findAuthorizedClip(callerSb, uid);
+  if (!clip) throw new Error("Not found.");
+  return clip;
 }
 
 /**
@@ -117,15 +138,36 @@ export const createClipUpload = createServerFn({ method: "POST" })
     return upload;
   });
 
+/**
+ * A clip's transcode status, or `{ gone: true }` when there's no clip to report
+ * on. Gone is a normal answer, not an error: a clip that's replaced or removed
+ * seconds after its upload is retired while a screen may still be polling it.
+ *
+ * Unregistered, not the caller's to see, and deleted from Cloudflare all give
+ * exactly the same answer. Cloudflare counts because a retired video is deleted
+ * there just before its registry row is.
+ *
+ * Any other failure throws, as a plain Error: error reporting skips errors that
+ * carry a status below 500 (isExpectedServerError), which would hide a refused
+ * token (403) or a rate limit (429) from Cloudflare.
+ */
+export async function clipStatusWith(callerSb: SupabaseClient, uid: string): Promise<ClipStatus> {
+  if (!(await findAuthorizedClip(callerSb, uid))) return { gone: true };
+  const { getVideoStatus, isVideoNotFound, CloudflareStreamError } = await import("@/lib/cloudflareStream.server");
+  try {
+    return await getVideoStatus(uid);
+  } catch (e) {
+    if (isVideoNotFound(e)) return { gone: true };
+    if (e instanceof CloudflareStreamError) throw new Error(`${e.message} (HTTP ${e.status})`, { cause: e });
+    throw e;
+  }
+}
+
 /** Poll a video's transcode status (owner shows "Processing…" until ready). */
 export const getClipStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { uid: string }) => uidInput.parse(d))
-  .handler(async ({ data, context }) => {
-    await resolveAuthorizedClip((context as any).supabase, data.uid);
-    const { getVideoStatus } = await import("@/lib/cloudflareStream.server");
-    return await getVideoStatus(data.uid);
-  });
+  .handler(async ({ data, context }) => clipStatusWith((context as any).supabase as SupabaseClient, data.uid));
 
 /** A signed, private playback iframe URL for the owner's own preview. */
 export const getOwnerClipUrl = createServerFn({ method: "POST" })

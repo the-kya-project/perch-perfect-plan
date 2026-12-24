@@ -32,6 +32,13 @@ export class CloudflareStreamError extends Error {
   }
 }
 
+/** True when Cloudflare says the video doesn't exist. Goes by the HTTP status;
+ *  10003/10007 (Cloudflare's own not-found codes) count too, in case a
+ *  not-found ever arrives with another status. */
+export function isVideoNotFound(e: unknown): boolean {
+  return e instanceof CloudflareStreamError && (e.status === 404 || e.codes.some((c) => c === 10003 || c === 10007));
+}
+
 async function cf(path: string, init?: RequestInit): Promise<any> {
   const { accountId, token } = creds();
   const res = await fetch(`${API_BASE}/accounts/${accountId}${path}`, {
@@ -119,11 +126,8 @@ export async function createTusDirectUpload(opts: { uploadLength: number; maxDur
 export async function deleteVideo(uid: string): Promise<void> {
   try {
     await cf(`/stream/${uid}`, { method: "DELETE" });
-  } catch (e: any) {
-    if (e instanceof CloudflareStreamError) {
-      if (e.status === 404) return;
-      if (e.codes.some((c) => c === 10003 || c === 10007)) return;
-    }
+  } catch (e) {
+    if (isVideoNotFound(e)) return;
     throw e;
   }
 }

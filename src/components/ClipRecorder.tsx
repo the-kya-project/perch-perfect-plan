@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Video, Square, RotateCcw, Check, AlertTriangle, Upload, Loader2, X } from "lucide-react";
 import { createClipUpload, getClipStatus } from "@/lib/clips.functions";
 import { cfRef } from "@/lib/clipRef";
+import { waitForClipReady } from "@/lib/clipStatus";
 import { track } from "@/lib/analytics";
 import { useFormInProgress } from "@/lib/formsInProgress";
 import { useLocalUserId } from "@/lib/drafts";
@@ -156,21 +157,6 @@ class UploadCancelled extends Error {
   constructor() { super("cancelled"); }
 }
 
-/** Poll the transcode status until ready (best-effort; resolves on timeout so a
- *  still-processing clip's reference is still saved). Resolves false on timeout;
- *  throws on transcode error. */
-async function waitForReady(uid: string): Promise<boolean> {
-  const deadline = Date.now() + 150000; // ~2.5 min
-  while (Date.now() < deadline) {
-    let s: any = null;
-    try { s = await getClipStatus({ data: { uid } }); } catch {}
-    if (s?.readyToStream) return true;
-    if (s?.state === "error") throw new Error("This video couldn't be processed. Please try a different clip.");
-    await new Promise((r) => setTimeout(r, 2500));
-  }
-  return false;
-}
-
 // False only in a Vercel preview built without Cloudflare Stream credentials
 // (see vite.config.ts): say so before anyone records a clip that can't upload.
 const CLIPS_AVAILABLE = typeof __KYA_CLIPS_AVAILABLE__ === "undefined" || __KYA_CLIPS_AVAILABLE__ !== false;
@@ -181,7 +167,7 @@ function previewUnavailable(): string {
 function friendlyUploadError(err: any): string {
   const m = String(err?.message ?? "");
   if (/not configured/i.test(m)) return i18next.t("clipRecorder.notConfigured", "Video uploads aren't set up yet — please try again later.");
-  // waitForReady's own (English) transcode-failure message — shown localized.
+  // waitForClipReady's own (English) transcode-failure message — shown localized.
   if (m === "This video couldn't be processed. Please try a different clip.") return i18next.t("clipRecorder.couldntProcess", "This video couldn't be processed. Please try a different clip.");
   if (/processed/i.test(m)) return m;
   // Surface the real Cloudflare error (e.g. auth/subscription) instead of hiding it.
@@ -734,7 +720,10 @@ export function ClipRecorder({
       // opened before it's ready. Best-effort: surface a transcode failure (rare)
       // without blocking — if the recorder is still open the owner sees it.
       await onUploaded(cfRef(uid));
-      void waitForReady(uid).then((ready) => track("clip_ready", { ...base, ready_s: secs(sentAt), timed_out: !ready })).catch((err) => {
+      void waitForClipReady(() => getClipStatus({ data: { uid } })).then((end) => {
+        if (end === "gone") return; // already replaced or removed: nothing to say or record
+        track("clip_ready", { ...base, ready_s: secs(sentAt), timed_out: end === "timeout" });
+      }).catch((err) => {
         console.error("[clip] transcode failed", err);
         setError(friendlyUploadError(err));
       });
