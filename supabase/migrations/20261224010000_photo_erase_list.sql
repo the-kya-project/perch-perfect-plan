@@ -204,7 +204,10 @@ begin
       end if;
       v_theirs := v_folder = v_owner::text or exists (
         select 1 from public.handoffs h
-        where h.bird_id = v_bird and h.status = 'accepted' and h.sender_user_id::text = v_folder);
+        where h.bird_id = v_bird and h.status = 'accepted' and h.sender_user_id::text = v_folder)
+      -- A co-owner uploads the bird's photo into their own folder.
+      or exists (
+        select 1 from public.bird_members bm where bm.bird_id = v_bird and bm.user_id::text = v_folder);
     else
       v_theirs := v_folder = v_bird::text;
     end if;

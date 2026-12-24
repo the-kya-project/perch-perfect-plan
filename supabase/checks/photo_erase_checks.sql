@@ -62,7 +62,13 @@ begin
   perform pg_temp.person(o);
   update public.birds set photo_url = null where id = kiwi;
   reset role;
-  if ok and pg_temp.listed(g) then passed := passed + 1; else failed := array_append(failed, 'bird photo'::text); end if;
+  ok := ok and pg_temp.listed(g);
+  f := pg_temp.put('bird-photos', h, h); -- a co-owner's upload, in their folder
+  update public.birds set photo_url = f where id = kiwi;
+  perform pg_temp.person(o);
+  update public.birds set photo_url = null where id = kiwi;
+  reset role;
+  if ok and pg_temp.listed(f) then passed := passed + 1; else failed := array_append(failed, 'bird photo'::text); end if;
 
   -- 2) Journal: replacing the photo, then deleting the entry with its photo and two PDFs.
   f := pg_temp.put('journal-photos', kiwi, o); g := pg_temp.put('journal-photos', kiwi, o);
@@ -156,6 +162,7 @@ begin
 
   -- 9) Used again during the wait, by another bird, a past bird (inside a full
   --    link), a care plan or a Flock post: kept each time.
+  perform set_config('request.jwt.claims', '', true); -- as the server
   ok := true;
   foreach b in array array['bird', 'past', 'plan', 'post'] loop
     f := pg_temp.put('journal-photos', kiwi, o);
@@ -360,6 +367,7 @@ begin
   if n = 1 and not pg_temp.listed(f) and not pg_temp.listed(g) and pg_temp.listed(k) and pg_temp.listed(r) then passed := passed + 1; else failed := array_append(failed, 'whole bird'::text); end if;
 
   -- 22) A whole account, straight through the database: its bird's files are all listed.
+  perform set_config('request.jwt.claims', '', true); -- as the server
   f := pg_temp.put('bird-photos', o, o); g := pg_temp.put('journal-photos', kiwi, o);
   update public.birds set photo_url = f where id = kiwi;
   insert into public.journal_entries (bird_id, kind, occurred_on, photo_path) values (kiwi, 'note', current_date, g);
