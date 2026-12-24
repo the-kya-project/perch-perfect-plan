@@ -64,17 +64,29 @@ Spec: [`docs/specs/community-navigation-redesign.md`](specs/community-navigation
   - **Refunding or canceling a website membership ends access, but not for good.** The person can join again from the same account by paying: the free trial is one per account, the paid checkout isn't limited. A gift, a rescue code or an App Store or Google Play purchase could let them back in too. `admin_revoke_entitlement` ends only memberships an admin gave by hand.
   - **Nothing recognizes the same person on a new account** with another email address.
 - **Why it matters:** the community guidelines already tell members that an account can be "paused for 30 days" and then "removed from the Flock" (`src/flock/guidelines/content.ts`). The app has no way to do either.
-- **Done means:** an admin can remove a member from the Flock, and that account can't rejoin or use the Flock by any route (website, App Store, Google Play, gift, rescue code) until an admin lets them back in. Their care app, birds and records are untouched.
-- **Size:** not estimated until the decisions below are made
-- **Depends on:** nothing
+- **Status:** Brittany approved the spec, mockups and guidelines wording on Dec 23, 2026: [`docs/flock/specs/removing-members.md`](flock/specs/removing-members.md). **Not built. Don't start until she says to build it. It must be finished before the Flock opens.**
+- **Brittany's decisions (Dec 2026):**
+  1. **Pause:** an admin can pause a member for 30 days. They can still read the Flock, but can't post, comment, react, RSVP, vote, suggest anything, or share journey updates there. It ends by itself, and an admin can end it early.
+  2. **Remove:** an admin can remove a member. That account can't use or rejoin the Flock by any route (website, App Store, Google Play, gift, or rescue code) until an admin lets them back in.
+  3. **What they're told:** a private message with the reason the admin writes, the end date for a pause, and brittany@thekyaproject.com to ask for another look. Other members aren't told.
+  4. **Their content:** when someone is removed, their posts, comments, shared journeys, and other Flock content are hidden from everyone right away, then deleted for good after 180 days, like other removed content. If they're let back in before then, it can be restored.
+  5. **New accounts:** block the same email address only. If a removed person deletes their account, keep a one-way coded version of their email so that address can't rejoin. Don't keep cards, phone numbers, or anything else to recognize them.
+  6. **Money:** removing someone cancels a website membership right away and emails Brittany the unused amount to refund by hand in Stripe. The app never sends the refund itself. For Apple or Google memberships, tell the person how to cancel and ask that store for a refund, and tell Brittany too.
+  7. **Never affected:** their care app, birds, records, household, and sits. "Just me" journeys stay with them.
+  - **Her answers and changes (Dec 23, 2026), which refine the list above:**
+    - **Shared journeys** become "Just me" for the household as soon as someone is removed, with other members' comments and reactions hidden. After 180 days the comments, reactions and sharing are deleted, and the journey stays with the bird. If they're let back in before then, sharing can be restored.
+    - **Refund amount:** within 14 days of a first payment or a yearly renewal, the whole payment, less anything already refunded. Otherwise the unused part. The admin, the member and her email all show it.
+    - **The removal message and screen** give the date their content is deleted for good, and say their journeys stay with their bird.
+    - **During a pause,** billing continues with no refund, and the pause message says so.
+    - **A removed founder's** spot and price are held for 180 days, then the price is gone.
+    - **Unused time on a redeemed gift** isn't refunded automatically. Her email lists the time left, and she decides.
+    - **The new guidelines wording** goes live with this feature, before the Flock opens.
+  - **Who:** admins only, not chapter leads or reviewers, with a private history of who acted, when, and why.
+- **Done means:** the seven decisions work as the approved spec describes, enforced in the database, and the community guidelines wording matches.
+- **Size:** L
+- **Depends on:** the privacy policy (1.5) has to mention the coded email before anyone is removed.
 - **Overnight alone:** no
-- **Needs Brittany before work starts:**
-  - Is the 30-day pause part of this, or its own item?
-  - What does a removed member see, and are they told why?
-  - What happens to their existing posts, comments, and journeys?
-  - Should a new account with the same email, card or phone be stopped as well? That means keeping some information about removed people, which the privacy policy would have to say.
-  - Does removing someone also cancel their membership and refund the unused part, as the guidelines promise, or does she do that by hand in Stripe? Apple and Google purchases can't be canceled from the app.
-  - Does it have to be ready before the Flock opens?
+- **Needs Brittany:** her go-ahead to build, then the merge.
 
 ### 2.5 The sitter preview never stalls after a release
 - **Done means:** the Nov 2 bug can't happen. The sitter preview catches up to a new release before it opens, and recovers a stalled frame. Checked in the iPhone Simulator with the app left open across a release (see the "Sitter preview stale-session test" memory).
@@ -416,6 +428,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 - **Before it goes live:**
   - Confirm that our PostHog plan deletes events after a year, because the policy promises it.
   - Keep the `save_errors` cleanup running even when error alerts are off. Today the daily error summary job deletes records after 90 days, and that stops if alerts are turned off (`SAVE_ERROR_ALERTS=off`). The policy will promise 90 days.
+- **For 2.14 (removing members; spec approved Dec 23, 2026):** the privacy policy and the Delete your account page say we keep a one-way coded version of a removed person's email address, and the terms' refund promise for removed members leaves out Apple and Google. Draft wording: [`docs/flock/specs/removing-members.md`](flock/specs/removing-members.md).
 - **When the full privacy policy goes live, correct two sentences.** Gift and membership emails don't have an unsubscribe link, so these aren't true of every email:
   - Delete your account page (English and Dutch): "The unsubscribe link in any of our emails".
   - Privacy policy: "every email we send includes an unsubscribe link".
@@ -454,6 +467,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 4. **Dry run on production** with admin accounts: join → post → journey → report → block → kill switch, on web, iPhone, iPad and Duo.
 5. **Name reviewers** for `/admin/review`.
 6. **Community guidelines walk-through merged:** Brittany's final guidelines are live through the walk-through (`/flock/agree`, replacing CR11 and CR12), and only one guidelines version is in use, so members agree once.
+   - **Pausing and removing members (2.14) must also be finished**, with the guidelines wording that matches it, before the Flock opens.
 7. **Code freeze:** no merges for the days around opening, apart from fixes Brittany approves.
 8. Brittany drafts the opening emails in Brevo and updates the website (Webflow). Nothing is scheduled to send on its own.
    - **Email the waitlist and the founding members shortly before the Flock opens** (before step 9), because the privacy policy promises an email before opening. Brittany sends it herself.
