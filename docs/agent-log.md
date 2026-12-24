@@ -20,10 +20,16 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 21:49 EST · Website joiners get in before opening day: decision recorded (supervised session, not an hourly run)
+- **Built (Brittany's session):** notes only. Brittany answered the question left in the review queue by [#660](https://github.com/the-kya-project/perch-perfect-plan/pull/660): people who join on the website before opening day get in right away. The code already does this when billing is on, founders and gift holders included, so nothing was built. The decision is in the backlog under 1.18, and the answered question is cleared from the queue.
+- **PR:** the one that adds this entry
+- **Outcome:** Held: Brittany's word to merge
+- **Problems:** none. Checked by reading the code, not by joining on a test account.
+
 ### 2026-12-23 21:43 EST · An email when a file is set aside instead of erased (supervised session, not an hourly run)
 - **Built (at Brittany's request):** a photo or PDF that isn't in its own bird's or owner's folder is set aside and never erased, and nobody was told. The same job now emails Brittany, at most once a day, when one has been set aside for more than a day, with how many and how to see them. Held files are still never erased by the job.
 - **PR:** [#677](https://github.com/the-kya-project/perch-perfect-plan/pull/677)
-- **Outcome:** Held: Brittany asked to see it before it merges
+- **Outcome:** Approved by Brittany (Dec 23, 2026), to merge once every required check passes
 - **Problems:** none
 
 ### 2026-12-23 21:15 EST · Photo and PDF files are erased once their record is gone (supervised session, not an hourly run)

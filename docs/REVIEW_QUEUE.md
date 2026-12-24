@@ -465,7 +465,7 @@ Format:
 
 ## Held for Brittany
 
-### [#677](https://github.com/the-kya-project/perch-perfect-plan/pull/677) · An email when a file is set aside instead of erased
+### [#677](https://github.com/the-kya-project/perch-perfect-plan/pull/677) · An email when a file is set aside instead of erased · **approved by Brittany (Dec 23, 2026)**
 - **Needs:** your read of the email and your word to merge. It changes the live database (one new column, one function's answers).
   - Subject: "Kya & Co.: 2 files set aside instead of erased"
   - "2 files on the to-erase list have been set aside for more than a day. That happens when a file isn't in its own bird's or owner's folder, so the app can't be sure whose it is. It never erases these on its own."
@@ -517,9 +517,6 @@ Format:
 
 ### [#665](https://github.com/the-kya-project/perch-perfect-plan/pull/665) · Browser checks keep their Ubuntu packages between runs · **merged on Brittany's approval (Dec 23, 2026)**
 - **Needs:** your OK to merge. Nothing to set up.
-
-### [#660](https://github.com/the-kya-project/perch-perfect-plan/pull/660) · Joining before opening day stays on "You're in" · **merged on Brittany's word (Dec 23, 2026)**
-- **Needs:** an answer, separate from that PR: if the members switch goes on before opening day, should people who join on the website get in right away? Today joining there starts their free trial at once, and a running trial opens the Flock, so new members, founders and gift holders would be let in before opening day. It doesn't matter if both happen at the same moment.
 
 ### Open PRs held on Dec 12, 2026
 Each PR's description and its own branch's queue entry have the full detail.
