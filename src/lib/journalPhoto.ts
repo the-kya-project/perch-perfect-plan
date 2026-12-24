@@ -1,7 +1,8 @@
 // Journal photo storage helpers. Photos live in the private, bird-scoped
 // `journal-photos` bucket from the schema foundation, keyed "<bird_id>/<uuid>".
 // Storage RLS (has_bird_access on the bird_id folder) gates read/write, so only
-// users with access to the bird can upload or view them.
+// users with access to the bird can upload or view them. Nothing here erases a
+// file: changing or deleting the row does (photoErase.ts).
 
 import { supabase } from "@/integrations/supabase/client";
 
@@ -36,8 +37,4 @@ export async function signJournalPhotos(paths: Array<string | null | undefined>)
   const { data } = await supabase.storage.from(BUCKET).createSignedUrls(real, 3600);
   for (const row of data ?? []) if (row.path && row.signedUrl) out.set(row.path, row.signedUrl);
   return out;
-}
-
-export async function removeJournalPhoto(path: string): Promise<void> {
-  try { await supabase.storage.from(BUCKET).remove([path]); } catch { /* best-effort */ }
 }

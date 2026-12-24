@@ -374,6 +374,11 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
+### [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676) · Photo and PDF files are erased once their record is gone
+- A file that isn't in its own bird's or owner's folder is set aside on the list and never erased by the job, so nobody can get someone else's file erased by pointing their own record at it.
+- When a file is let go of again, its 24 hours start over.
+- While erasing is paused, files still go on the list, and the "failing for a day" alert stays quiet. The "more than 50 in an hour" alert still goes.
+
 ### [#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667) · Emails before a yearly renewal and before a trial with a card ends · **merged on Brittany's approval (Dec 23, 2026)**
 - **A card added with 3 to 7 days left** still gets the email, on the next daily run. With fewer than 3 days left there's no email and you get an alert, as you asked for late ones. That can be someone who has only just added their card.
 - **An address we can't reach** (no address, or one our email service won't deliver to after a bounce, complaint or unsubscribe): you get an alert at once, rather than a try every day until it's too late.
@@ -459,6 +464,10 @@ Format:
 ---
 
 ## Held for Brittany
+
+### [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676) · Photo and PDF files are erased once their record is gone
+- **Needs:** your review and your word to merge. Merging it changes the live database and starts the job in production.
+- **Then:** the wording changes to the Delete your account page in [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671), and your separate approval of the plan for older leftovers (`docs/photo-leftovers-cleanup.md`).
 
 ### [#672](https://github.com/the-kya-project/perch-perfect-plan/pull/672) · Spec and mockups for pausing and removing Flock members (2.14) · **approved by Brittany (Dec 23, 2026)**
 - **Approved:** [the spec and mockups](flock/specs/removing-members.md), the new community guidelines wording, and "Choices I made", with her five answers and three changes.
