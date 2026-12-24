@@ -29,16 +29,20 @@ export function isStoreTestAccount(env: StoreAccessEnv, userId: string | null | 
   return UUID_RE.test(id) && userId?.toLowerCase() === id;
 }
 
-/** The Kya & Co. app on an iPhone: capacitor.config.ts adds "KyaApp". */
-export function isIphoneApp(userAgent: string | null | undefined): boolean {
-  return !!userAgent && /\biPhone\b/.test(userAgent) && /\bKyaApp\b/.test(userAgent) && !/\bAndroid\b/.test(userAgent);
+/** An iPhone. Not "the Kya & Co. app": builds up to 1.4.0 (16) never send the
+ *  "KyaApp" label (it was set in the wrong place in capacitor.config.ts), so
+ *  asking for it turned the test account away. Safari on an iPhone passes too,
+ *  which opens nothing: only the native app draws the purchase screen, and
+ *  buying needs its RevenueCat plugin. */
+export function isIphone(userAgent: string | null | undefined): boolean {
+  return !!userAgent && /\biPhone\b/.test(userAgent) && !/\bAndroid\b/.test(userAgent);
 }
 
 /** May this request see the purchase screen, or sync a purchase? */
 export function mayUseStoreBilling(env: StoreAccessEnv, who: { userId: string; platform?: string; userAgent: string | null | undefined }): boolean {
   if (!limitedToTestAccount(env)) return true;
   if (who.platform !== undefined && who.platform !== "ios") return false;
-  return isStoreTestAccount(env, who.userId) && isIphoneApp(who.userAgent);
+  return isStoreTestAccount(env, who.userId) && isIphone(who.userAgent);
 }
 
 /** May a membership from this store be written for this account? */

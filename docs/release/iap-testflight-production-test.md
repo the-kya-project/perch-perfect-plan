@@ -10,23 +10,26 @@ Decided by Brittany (Dec 23, 2026). TestFlight loads the live site, so this test
 2. **Test account (live database).** Brittany signs up in the app with an email address that has no founding claim. Claude then makes that account an admin, because the Flock is closed to everyone else:
    `insert into public.user_roles (user_id, role) select id, 'admin' from auth.users where email = '<test email>';`
    An admin can open the admin screens, so only Brittany should have the sign-in.
+   Done Dec 24, 2026.
 3. **Vercel, Production only** (pet-sitter → Settings → Environment Variables). Add new entries and leave the Preview ones alone. The keys come from the RevenueCat project **Kya & Co. (sandbox)**.
    - `REVENUECAT_IOS_KEY`: the `appl_…` public key
    - `REVENUECAT_SECRET_KEY`: the "Kya server" secret key. **Sensitive.**
    - `REVENUECAT_WEBHOOK_SECRET`: a new long random value from a password manager. **Sensitive.**
    - `IAP_TEST_ACCOUNT_ID`: the test account's user id, which Claude gives her. Not a secret.
    - Leave `REVENUECAT_ANDROID_KEY` out. This test is iPhone only.
+   - Done Dec 24, 2026: the three RevenueCat entries were moved from Preview to Production instead of being typed again, so the old preview test no longer has them.
 4. **RevenueCat webhook**, in **Kya & Co. (sandbox)** → Integrations → Webhooks → add one:
    - Name: `Production TestFlight test`
    - URL: `https://app.thekyaproject.com/api/public/revenuecat/webhook`
    - Authorization: the same value as `REVENUECAT_WEBHOOK_SECRET`
    - Environment: **Sandbox**
    - It answers 503 until the switches are on. That's expected.
-   - Keep the **Kya sandbox preview** webhook on **Disabled** during the test (Brittany did this on Dec 23, 2026). The test account doesn't exist in the preview's database, so every event sent there would fail and be retried.
+   - Done Dec 24, 2026 by reusing **Kya sandbox preview**: renamed, pointed at the live app and set to Active, keeping its saved Authorization value. There's no separate preview webhook any more.
 5. **Apple notifications: check, no change expected.** App Store Connect → Kya & Co. → App Information → App Store Server Notifications: the Sandbox URL should be RevenueCat's address for the sandbox project, Version 2.
 6. **Stop. Brittany says OK.**
 7. **Switches, Production only:** `IAP_ENABLED` = `true`, `BILLING_ENABLED` = `true`. Write down which deployment is live now; it's the one to roll back to.
 8. **Deploy:** Vercel → Deployments → the live one → ⋯ → **Redeploy**. Settings only take effect in a new deployment.
+   The phone keeps its old version until the app is fully closed and opened again: a redeploy of the same code looks like no new release.
 9. **Check before buying:** send a test event from the RevenueCat webhook (it should answer 200). The founder account and an Android phone show Membership as before.
 
 **Buy only in the TestFlight copy**, never the App Store copy: the site can't tell the two apart. Apple's sheet must say the purchase is a test and won't be charged. If it doesn't, close it.
@@ -53,6 +56,6 @@ Neither one cancels a subscription. Cancel it on the phone.
    - Remove, only if every row is from the test: `delete from public.billing_events where provider = 'apple';`
    - Confirm nothing is left: `select count(*) from public.entitlements where source = 'apple';` should be 0.
 7. **RevenueCat:** Customers → the test account's user id → delete the customer.
-8. **RevenueCat, last:** Integrations → Webhooks → **Kya sandbox preview** → set **Webhook status** back to **Active** and save. Events sent while it was off are never delivered to it, which is fine.
+8. **Vercel, Preview:** the `sandbox/store-billing` branch's leftover entries (`IAP_ENABLED`, `BILLING_ENABLED`, `REVENUECAT_ANDROID_KEY`) and the branch itself, which the preview test no longer needs.
 
 If an existing account is used instead of a new one, **don't delete it**. Skip step 5 and, after Brittany's OK, run `delete from public.entitlements where source = 'apple' and user_id = '<test account id>';`. If it was made an admin only for this test, remove that too.
