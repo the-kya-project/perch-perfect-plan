@@ -1,0 +1,3 @@
+Sandbox purchase testing only (backlog 1.22). Never merge this branch.
+Change this file to make Vercel rebuild the preview after a variable changes.
+Build 2: IAP and billing switches on.
