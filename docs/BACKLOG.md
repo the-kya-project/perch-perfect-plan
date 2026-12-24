@@ -417,6 +417,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 ### 1.18 The launch PR (PR C): built, merged dark, switched on at opening
 - **Status:** built and merged dark in #493. The switch (`flock_settings.members_open`) is off and opening day isn't set, so only admins can open the Flock. Nothing more to build or merge for it: at opening it's switched on with SQL (step 8 below), after opening day is set and 1.5 is live.
 - **What #493 did:** the "Join the Flock" screen with a required "I'm 18 or older" confirmation and the community guidelines, both stored (`flock_agreements`); `flock_enabled()` true for members once the switch is on; the Community button as the entry point; the free-user regression check asserting nothing changes while it's off, plus a switch-on part that checks what a free account sees and that joining gives exactly one free-season membership.
+- **People who join on the website before opening day get in right away (Brittany, Dec 23, 2026).** If the members switch goes on before opening day, joining on the website starts the free trial at once, and that lets new members, founders and gift holders straight in. It already works this way when billing is on, so there's nothing to build. Don't add a wait for opening day.
 - **The Community button is the only entry point.** No promotional Community invite card on Home or anywhere else for free users: Brittany decided this on Nov 19, 2026, because it feels too salesy. Don't add one back.
 - **Size:** L (done)
 - **Overnight alone:** no
