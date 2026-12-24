@@ -400,7 +400,7 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 - **Founders now see their message before "Please update the app".**
 - **Complimentary and chapter lead memberships still see the plans.** They weren't in the approved wording.
 
-### [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676) · Photo and PDF files are erased once their record is gone
+### [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676) · Photo and PDF files are erased once their record is gone · **merged on Brittany's approval (Dec 23, 2026)**
 - A file that isn't in its own bird's or owner's folder is set aside on the list and never erased by the job, so nobody can get someone else's file erased by pointing their own record at it.
 - When a file is let go of again, its 24 hours start over.
 - While erasing is paused, files still go on the list, and the "failing for a day" alert stays quiet. The "more than 50 in an hour" alert still goes.
@@ -492,11 +492,19 @@ Format:
 ## Held for Brittany
 
 ### [#681](https://github.com/the-kya-project/perch-perfect-plan/pull/681) · The apps never sell a membership to someone who already has one coming
-- **Needs:** Brittany's review (she asked to see it before it merges). The two screenshot sheets are in `docs/flock/mockups/app-membership-messages/`.
+- **Approved by Brittany (Dec 23, 2026)** at b13a25a, to merge once every required check passes. The Dutch still needs a native speaker's read. The two screenshot sheets are in `docs/flock/mockups/app-membership-messages/`.
 - **One thing to look at:** for founders, rescue adopters and "couldn't check", the card above the message still says "No membership yet", as it does today.
 
-### [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676) · Photo and PDF files are erased once their record is gone
-- **Needs:** your review and your word to merge. Merging it changes the live database and starts the job in production.
+### [#677](https://github.com/the-kya-project/perch-perfect-plan/pull/677) · An email when a file is set aside instead of erased · **approved by Brittany (Dec 23, 2026)**
+- **Needs:** your read of the email and your word to merge. It changes the live database (one new column, one function's answers).
+  - Subject: "Kya & Co.: 2 files set aside instead of erased"
+  - "2 files on the to-erase list have been set aside for more than a day. That happens when a file isn't in its own bird's or owner's folder, so the app can't be sure whose it is. It never erases these on its own."
+  - "To see them:" and the line to run
+- It repeats once a day until the files are dealt with by hand, and still goes while erasing is paused.
+
+### [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676) · Photo and PDF files are erased once their record is gone · **merged on Brittany's approval (Dec 23, 2026)**
+- **Approved by Brittany (Dec 23, 2026):** the merge, as it was at 1f7e3db.
+- **Still needs:** the first real erase, checked about a day after she removes a test photo.
 - **Then:** the wording changes to the Delete your account page in [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671), and your separate approval of the plan for older leftovers (`docs/photo-leftovers-cleanup.md`).
 
 ### [#672](https://github.com/the-kya-project/perch-perfect-plan/pull/672) · Spec and mockups for pausing and removing Flock members (2.14) · **approved by Brittany (Dec 23, 2026)**

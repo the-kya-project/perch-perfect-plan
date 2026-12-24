@@ -27,7 +27,7 @@ async function check(name: string, fn: () => void | Promise<void>) {
   }
 }
 
-const STATUS: EraseStatus = { paused: false, waiting: 0, held: 0, added_last_hour: 0, failing_a_day: 0, failing_alert_due: true, burst_alert_due: true };
+const STATUS: EraseStatus = { paused: false, waiting: 0, held: 0, added_last_hour: 0, failing_a_day: 0, failing_alert_due: true, burst_alert_due: true, held_a_day: 0, held_alert_due: true };
 
 function fake(files: string[], o: { status?: Partial<EraseStatus>; answer?: (id: string) => EraseCheck; removeFails?: string[]; silentlyKept?: string[]; doneFails?: boolean; failedFails?: boolean; alertFails?: boolean; time?: number } = {}) {
   const list = new Set(files);
@@ -133,6 +133,24 @@ await check("alerts: a full day of failing, or MORE than 50 in an hour, once a d
   assert.deepEqual(due({ added_last_hour: 50 }), []);
   assert.deepEqual(due({ added_last_hour: 51 }), ["burst"]);
   assert.deepEqual(due({ added_last_hour: 51, burst_alert_due: false }), []);
+});
+
+await check("held files: an alert once one has been held for a day, once a day, paused or not", async () => {
+  const due = (s: Partial<EraseStatus>) => alertsDue({ ...STATUS, ...s });
+  assert.deepEqual(due({ held: 3 }), []); // held, but not for a day yet
+  assert.deepEqual(due({ held_a_day: 1 }), ["held"]);
+  assert.deepEqual(due({ held_a_day: 1, held_alert_due: false }), []);
+  assert.deepEqual(due({ held_a_day: 1, paused: true }), ["held"]);
+  const f = fake([], { status: { held: 2, held_a_day: 2 } });
+  const r = await runPhotoErase(f.deps);
+  assert.deepEqual([r.alerts, f.alerted, r.erased], [["held"], ["held"], 0]);
+  assert.match(f.sent[0].subject, /2 files set aside/);
+  for (const part of [f.sent[0].text, f.sent[0].html]) assert.ok(part.includes("from public.photo_erase_list where held"));
+});
+
+await check("a database that doesn't answer about held files yet sends no held alert", () => {
+  const { held_a_day: _a, held_alert_due: _b, ...before } = STATUS;
+  assert.deepEqual(alertsDue(before as EraseStatus), []);
 });
 
 await check("an alert that couldn't be sent isn't marked as sent, so it's tried again", async () => {

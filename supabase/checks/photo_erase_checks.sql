@@ -298,6 +298,18 @@ begin
   select id into item from public.photo_erase_list where path = f;
   if n = 2 and m = 0 and public.photo_erase_check(item) = 'wait' then passed := passed + 1; else failed := array_append(failed, 'someone else''s file is held'::text); end if;
 
+  -- 16b) Held files are counted once it's been a day, and the alert goes once a day.
+  update public.photo_erase_list set added_at = now() where path in (f, g);
+  select held_a_day into n from public.photo_erase_status();
+  update public.photo_erase_list set added_at = now() - interval '25 hours' where path in (f, g);
+  select * into s from public.photo_erase_status();
+  ok := n = 0 and s.held_a_day = 2 and s.held_alert_due;
+  perform public.photo_erase_alerted('held');
+  select * into s from public.photo_erase_status();
+  ok := ok and s.held_a_day = 2 and not s.held_alert_due and s.failing_alert_due and s.burst_alert_due;
+  select count(*) into m from public.photo_erase_due(200) d where d.path in (f, g);
+  if ok and m = 0 then passed := passed + 1; else failed := array_append(failed, 'held alert'::text); end if;
+
   -- 17) App users can't read or change the list or the switch, or run the job's steps.
   perform pg_temp.person(o);
   n := 0;
