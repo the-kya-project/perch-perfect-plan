@@ -1,6 +1,6 @@
 # Pausing and removing Flock members (backlog 2.14)
 
-**Status:** waiting for Brittany's approval (December 2026). Nothing here is built. It must be finished before the Flock opens.
+**Status:** approved by Brittany (December 23, 2026): the spec, the mockups, the guidelines wording and "Choices I made", with the answers and changes below. Nothing here is built yet. It must be finished before the Flock opens.
 
 **Mockups:** [at the end](#mockups). Every name, date and amount in them is a sample.
 
@@ -10,18 +10,22 @@
 |---|---|---|
 | How long | 30 days, ends by itself; an admin can end it early | Until an admin lets them back in |
 | The Flock | Can read, can't take part | Can't open or join it by any route |
-| Their content | Stays up | Hidden at once, deleted for good after 180 days |
-| Membership | See question 2 | Website: canceled at once, and Brittany sends the refund by hand. Apple or Google: they cancel and ask that store for a refund |
+| Their posts and comments | Stay up | Hidden at once, deleted for good after 180 days |
+| Journeys they shared | Stay shared | "Just me" at once. The journey stays with the bird for good |
+| Membership | Billing continues, with no refund | Website: canceled at once, and Brittany sends the refund by hand. Apple or Google: they cancel and ask that store for a refund |
 | What they're told | The reason, the end date, and brittany@thekyaproject.com | The reason, and brittany@thekyaproject.com |
 | Care app, birds, records, household, sits | No change | No change |
 
-## Questions for Brittany
+## Brittany's answers and changes (December 23, 2026)
 
-1. **Shared journeys after 180 days.** Your decision says to delete them. A shared journey is also the household's own training record, and Diet conversion uses it to watch for weight loss. **Recommendation:** after 180 days, delete the Flock side for good (comments, reactions, sharing), and keep the journey itself as "Just me" with the bird.
-2. **Billing during a pause.** **Recommendation:** it carries on as normal with no refund, because they can still read the Flock. The pause message says so.
-3. **A removed founder's price.** Today, canceling a founding membership gives up the $15 price for good. **Recommendation:** hold the spot and its price for 180 days, the same as their content. If you let them back in by then, they get both back. After that, the price is gone.
-4. **Unused time on a gift they've already redeemed.** Someone else paid for it. **Recommendation:** no automatic promise of a refund. Your email lists the time left, and you decide.
-5. **The guidelines wording** [below](#community-guidelines-wording). **Recommendation:** approve it and publish it before the Flock opens. Changing it shows everyone the walk-through again, and today only admins have agreed to it.
+1. **Shared journeys after 180 days:** the Flock side is deleted (comments, reactions, sharing). The journey itself stays as "Just me" with the bird.
+2. **Billing continues during a pause,** with no refund, and the pause message says so.
+3. **A removed founder's spot and price** are held for 180 days. After that, the price is gone.
+4. **Unused time on a redeemed gift:** no automatic refund. Brittany's email lists the time left, and she decides.
+5. **The guidelines wording** is approved. It goes live with this feature, before the Flock opens.
+6. **Change A, refunds within 14 days:** if the terms would refund the last payment in full, the refund amount is the whole payment, less anything already refunded. The admin, the member and Brittany's email all show that amount.
+7. **Change B, the removal message:** it gives the date their content is deleted for good, and says their journeys stay with their bird.
+8. **Change C, their own shared journeys** open for their household as "Just me" as soon as they're removed. Sharing can be restored if they're let back in within 180 days.
 
 ## Who can do it, and where
 
@@ -43,9 +47,9 @@
 | | Paused | Removed |
 |---|---|---|
 | **Free trial** | Keeps running | Ends at once, with nothing to refund. No second trial if they return; an admin can give free time by hand |
-| **Founding spot and price** | Kept | Off the founders page at once, and the price can't be used. See question 3 |
+| **Founding spot and price** | Kept | Off the founders page at once, and the price can't be used. Both are held for 180 days, then the price is gone |
 | **Unredeemed gift** | Redeeming it works, since it only adds membership time | Refused before the code is used. The code still works for someone else |
-| **Redeemed gift** | Keeps running | Access stops. The gift's dates keep running. See question 4 |
+| **Redeemed gift** | Keeps running | Access stops. The gift's dates keep running. No automatic refund: Brittany's email lists the time left |
 | **Gifts they bought for others** | No change | No change |
 | **Rescue code** | Works as usual | Refused before it's recorded. A request that's waiting is closed |
 | **Events they host** | Stay on. The confirm screen lists them | Canceled, and people going get the usual notice with no reason. To keep one, change the host first |
@@ -55,9 +59,16 @@
 | **Votes already cast** | Count | Count, with no name attached |
 | **Chapter lead or reviewer role** | On hold | Ends, and doesn't come back by itself |
 
-**"Just me" journeys.** Every journey screen is inside the Flock today, so a removed member would keep these journeys but have no way to open them. They get an "Open my journeys" button that shows only their own household's journeys, with no Flock content.
+**Journeys.** Every journey screen is inside the Flock today, so a removed member would have no way to open theirs. They get an "Open my journeys" button that shows only their own household's journeys.
+- **Journeys they shared** are there straight away as "Just me", with their own updates and clips. Nobody outside the household can see them.
+- **Other members' comments and reactions** on those journeys are hidden from everyone, the household included.
+- **Nobody in the household can share those journeys again** while the member is removed.
+- **After 180 days,** the comments, reactions and sharing are deleted for good. The journey, its updates and its clips stay.
 
-**Being let back in.** The block and the coded email are deleted. They can join again, and paying again is up to them. Hidden content that hasn't been deleted returns once they have a membership. Anything a reviewer took down earlier stays down.
+**Being let back in.** The block and the coded email are deleted. They can join again, and paying again is up to them.
+- **Within 180 days,** their hidden posts and comments return once they have a membership. Anything a reviewer took down earlier stays down.
+- **Their journeys stay "Just me" until they choose to share again,** so nothing they added in the meantime goes public without them knowing. Sharing one again brings back its comments and reactions.
+- **After 180 days,** the deleted content can't come back.
 
 ## New accounts and deleted accounts
 
@@ -70,7 +81,7 @@
 The app's screens explain the block. **The database enforces it**, so an old page left open or a direct call gets the same answer.
 
 1. **One record of who is paused or removed,** which only the admin functions can write.
-2. **Reading.** Every Flock read already asks one of two membership checks, `private.is_flock_member` and `private.can_use_flock`. Both will say no for a removed member, whatever memberships they hold. Most reads also check the author this way, so their content disappears from the Flock at once.
+2. **Reading.** Every Flock read already asks one of two membership checks, `private.is_flock_member` and `private.can_use_flock`. Both will say no for a removed member, whatever memberships they hold. Most reads also check the author this way, so their content disappears from the Flock at once. Their own shared journeys become private in the same step, which also covers the household's own view of the comments.
 3. **Places that don't check the author today,** found while researching this, and to be fixed with it: the founders page, an event's host name and counts, pod member lists, finisher tips, reaction counts, challenge counts, and updates posted to someone else's shared journey. The build has to go through every Flock read, not only these.
 4. **Writing.** One shared rule on each Flock table and on photo uploads refuses anything new from a paused or removed member. It runs inside the database, whichever function or app version sent the request.
 5. **Co-carers.** A removed member may still help care for a bird whose journey is shared by someone else. Their updates save for the household and never show in the Flock.
@@ -88,7 +99,14 @@ One limit: a photo or clip link someone already has open can keep working for up
 2. Any open checkout is closed, and the membership is canceled at once. Stripe sends no refund or final invoice.
 3. Brittany gets an email with the amount and a link to the payment (mockup 13). **The app never sends a refund.**
 
-**The amount** is the last payment, less anything already refunded, times the share of the period left, rounded up to the cent. Example: $300.00 with 306 of 365 days left is $251.51. If they paid less than 14 days ago, the email says so, because the terms let them ask for all of it.
+**The amount** is worked out when they're removed:
+
+| When they're removed | Refund amount | Example |
+|---|---|---|
+| Within 14 days of a payment the terms refund in full: a first payment on a plan, or a yearly renewal | The whole payment, less anything already refunded | $300.00 paid 6 days ago: $300.00 |
+| Any other time, including after a monthly renewal | The last payment, less anything already refunded, times the share of the period left, rounded up to the cent | $300.00 with 306 of 365 days left: $251.51 |
+
+The same amount shows on the admin's remove screen, in the member's message and on their screen, and in Brittany's email. It's worked out again at the moment of removal, in case the form sat open. The member doesn't have to ask for it.
 
 ### If the Stripe cancellation fails
 - The removal stands, and they have no access.
@@ -125,42 +143,60 @@ Both appear in the app and by email.
 **Removed.** Subject: "You've been removed from the Flock"
 > {reason}
 >
-> Your posts, comments and shared journeys are no longer visible, and this account can't rejoin unless the Kya team lets you back in. Your birds, records, household and sits haven't changed, and the care app is still free.
+> Your posts, comments and shared journeys are no longer visible. Your posts and comments, and the comments and reactions on your journeys, will be deleted for good on {date}, unless the Kya team lets you back in.
 >
-> {website: "Your membership is canceled. We'll refund the part you haven't used, {amount}, to the card you paid with." / Apple or Google: the steps to cancel and ask for a refund}
+> **Your journeys stay with your birds.** They're "Just me" now, so only you and your household can see them. In the app, open Community and choose "Open my journeys".
+>
+> This account can't rejoin the Flock until the Kya team lets you back in. Your birds, records, household and sits haven't changed, and the care app is still free.
+>
+> {membership line}
 >
 > Think we got this wrong? Write to brittany@thekyaproject.com and we'll take another look.
+
+**The membership line** depends on how they paid:
+- **Website, part of the payment:** "Your membership is canceled, and you won't be charged again. We'll refund the part you haven't used, {amount}, to the card you paid with."
+- **Website, within 14 days:** "Your membership is canceled, and you won't be charged again. We'll refund your last payment in full, {amount}, to the card you paid with." If part was already refunded: "We'll refund the rest of your last payment, {amount}, to the card you paid with."
+- **Stripe hasn't confirmed yet:** "We're canceling your membership, and we'll refund anything you're charged in the meantime."
+- **Free trial:** "Your free trial has ended, and you won't be charged."
+- **Apple or Google:** the steps to cancel and ask that store for a refund.
+- **Gift, rescue code or free time:** no membership line.
+
+The paragraph about journeys shows only if they have any. A person with one bird sees "your bird".
 
 A short email also goes out if a pause ends early or they're let back in. Every line needs Dutch.
 
 ## Community guidelines wording
 
-Two things in today's text would be wrong. It promises everyone a refund, which we can't do for Apple and Google. "The member's account is paused" also sounds like the care app stops.
+Two things in today's text would be wrong once this is live. It promises everyone a refund, which we can't do for Apple and Google. "The member's account is paused" also sounds like the care app stops.
 
 **Now** ("What happens when a rule is broken."):
 > Most of the time, it starts with a private note from the Kya team. If it keeps happening, the content comes down, then the member's account is paused for 30 days, and after that they're removed from the Flock. Harassment, hateful content, animal cruelty, sharing someone's personal information, and selling birds lead straight to removal. Anyone removed from the Flock gets a refund for the unused part of their membership.
 
-**Proposed:**
+**Approved (December 23, 2026), to go live with this feature:**
 > Most of the time, it starts with a private note from the Kya team. If it keeps happening, the content comes down, then the member is paused for 30 days, which means they can read the Flock but can't post or take part. After that, they're removed. Harassment, hateful content, animal cruelty, sharing someone's personal information, and selling birds lead straight to removal.
 >
 > When someone is removed, their posts, comments, and shared journeys come down, and they can't rejoin unless the Kya team lets them back in. Either way, we'll tell them why privately, and they can write to brittany@thekyaproject.com to ask us to take another look. Their birds, records, and the care app are never affected.
 >
 > If they paid on our website, we refund the unused part of their membership. If they pay through Apple or Google, the refund comes from the store, and we'll explain how to cancel and ask for one.
 
-**Legal pages** (part of 1.5; these need to match):
+**Legal pages** (part of 1.5; these need to match, and their wording is approved with the legal text):
 - **Privacy policy, new:** "If we remove you from the Flock and you later delete your account, we keep a one-way coded version of your email address, so that address can't rejoin. We can't turn it back into your address, and we don't use it for anything else. If we let you back in, we delete it."
 - **Delete your account page:** the same point, in the list of records that outlive the deletion.
 - **Terms:** a refund promise for removed members has to leave out Apple and Google. Compare with the current draft in your Claude document, which I haven't seen.
 
 ## Choices I made
 
-Tell me if you'd change any of these. Otherwise they stand.
+Brittany approved these on December 23, 2026.
 
 - A paused member can't change their public profile, since that's a way of posting.
 - An admin can add a private note, because the member reads the reason.
 - The email to you leaves the reason out. It stays in the history.
 - A new account stopped by its email address is told the address can't join, and not that someone was removed.
 - If someone buys a gift for a removed person, the buyer isn't warned, since that would tell them about the removal.
+
+**Added with the December 23 changes,** to follow through on change C:
+- When someone is let back in, they choose whether to share each journey again. It isn't automatic.
+- Nobody else in the household can share those journeys while the member is removed.
 
 ## Mockups
 
@@ -189,6 +225,12 @@ Source: [`mockups.html`](../mockups/removing-members/mockups.html) (open it in a
 <img src="../mockups/removing-members/04-remove-form-phone.png" alt="4. Admin: remove, the reason, phone" width="300">
 
 <img src="../mockups/removing-members/04-remove-form-desktop.png" alt="4. Admin: remove, the reason, desktop" width="800">
+
+### 4b. Admin: remove, within 14 days of a first payment or yearly renewal
+
+<img src="../mockups/removing-members/04b-remove-form-within-14-days-phone.png" alt="4b. Admin: remove, within 14 days of a first payment or yearly renewal, phone" width="300">
+
+<img src="../mockups/removing-members/04b-remove-form-within-14-days-desktop.png" alt="4b. Admin: remove, within 14 days of a first payment or yearly renewal, desktop" width="800">
 
 ### 5. Admin: remove, confirm
 
@@ -226,6 +268,12 @@ Source: [`mockups.html`](../mockups/removing-members/mockups.html) (open it in a
 
 <img src="../mockups/removing-members/09-removed-website-desktop.png" alt="9. Removed member: opening the Flock or trying to join (website membership), desktop" width="800">
 
+### 9b. Removed member: within 14 days of a first payment or yearly renewal
+
+<img src="../mockups/removing-members/09b-removed-within-14-days-phone.png" alt="9b. Removed member: within 14 days of a first payment or yearly renewal, phone" width="300">
+
+<img src="../mockups/removing-members/09b-removed-within-14-days-desktop.png" alt="9b. Removed member: within 14 days of a first payment or yearly renewal, desktop" width="800">
+
 ### 10. Removed member: the same screen with an App Store membership
 
 <img src="../mockups/removing-members/10-removed-apple-phone.png" alt="10. Removed member: the same screen with an App Store membership, phone" width="300">
@@ -250,6 +298,12 @@ Source: [`mockups.html`](../mockups/removing-members/mockups.html) (open it in a
 
 <img src="../mockups/removing-members/13-email-refund-desktop.png" alt="13. Email to Brittany: the refund to send, desktop" width="800">
 
+### 13b. Email to Brittany: within 14 days, the whole payment
+
+<img src="../mockups/removing-members/13b-email-refund-within-14-days-phone.png" alt="13b. Email to Brittany: within 14 days, the whole payment, phone" width="300">
+
+<img src="../mockups/removing-members/13b-email-refund-within-14-days-desktop.png" alt="13b. Email to Brittany: within 14 days, the whole payment, desktop" width="800">
+
 ### 14. Email to Brittany: an Apple or Google membership
 
 <img src="../mockups/removing-members/14-email-store-phone.png" alt="14. Email to Brittany: an Apple or Google membership, phone" width="300">
@@ -262,3 +316,8 @@ Source: [`mockups.html`](../mockups/removing-members/mockups.html) (open it in a
 
 <img src="../mockups/removing-members/15-email-stripe-failed-desktop.png" alt="15. Email to Brittany: the cancellation failed, desktop" width="800">
 
+### 16. Email to the removed member
+
+<img src="../mockups/removing-members/16-email-to-member-phone.png" alt="16. Email to the removed member, phone" width="300">
+
+<img src="../mockups/removing-members/16-email-to-member-desktop.png" alt="16. Email to the removed member, desktop" width="800">

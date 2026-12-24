@@ -64,7 +64,7 @@ Spec: [`docs/specs/community-navigation-redesign.md`](specs/community-navigation
   - **Refunding or canceling a website membership ends access, but not for good.** The person can join again from the same account by paying: the free trial is one per account, the paid checkout isn't limited. A gift, a rescue code or an App Store or Google Play purchase could let them back in too. `admin_revoke_entitlement` ends only memberships an admin gave by hand.
   - **Nothing recognizes the same person on a new account** with another email address.
 - **Why it matters:** the community guidelines already tell members that an account can be "paused for 30 days" and then "removed from the Flock" (`src/flock/guidelines/content.ts`). The app has no way to do either.
-- **Status:** Brittany made the decisions below (Dec 2026). The spec and mockups are waiting for her approval: [`docs/flock/specs/removing-members.md`](flock/specs/removing-members.md). **Don't build it until she approves them. It must be finished before the Flock opens.**
+- **Status:** Brittany approved the spec, mockups and guidelines wording on Dec 23, 2026: [`docs/flock/specs/removing-members.md`](flock/specs/removing-members.md). **Not built. Don't start until she says to build it. It must be finished before the Flock opens.**
 - **Brittany's decisions (Dec 2026):**
   1. **Pause:** an admin can pause a member for 30 days. They can still read the Flock, but can't post, comment, react, RSVP, vote, suggest anything, or share journey updates there. It ends by itself, and an admin can end it early.
   2. **Remove:** an admin can remove a member. That account can't use or rejoin the Flock by any route (website, App Store, Google Play, gift, or rescue code) until an admin lets them back in.
@@ -73,12 +73,20 @@ Spec: [`docs/specs/community-navigation-redesign.md`](specs/community-navigation
   5. **New accounts:** block the same email address only. If a removed person deletes their account, keep a one-way coded version of their email so that address can't rejoin. Don't keep cards, phone numbers, or anything else to recognize them.
   6. **Money:** removing someone cancels a website membership right away and emails Brittany the unused amount to refund by hand in Stripe. The app never sends the refund itself. For Apple or Google memberships, tell the person how to cancel and ask that store for a refund, and tell Brittany too.
   7. **Never affected:** their care app, birds, records, household, and sits. "Just me" journeys stay with them.
+  - **Her answers and changes (Dec 23, 2026), which refine the list above:**
+    - **Shared journeys** become "Just me" for the household as soon as someone is removed, with other members' comments and reactions hidden. After 180 days the comments, reactions and sharing are deleted, and the journey stays with the bird. If they're let back in before then, sharing can be restored.
+    - **Refund amount:** within 14 days of a first payment or a yearly renewal, the whole payment, less anything already refunded. Otherwise the unused part. The admin, the member and her email all show it.
+    - **The removal message and screen** give the date their content is deleted for good, and say their journeys stay with their bird.
+    - **During a pause,** billing continues with no refund, and the pause message says so.
+    - **A removed founder's** spot and price are held for 180 days, then the price is gone.
+    - **Unused time on a redeemed gift** isn't refunded automatically. Her email lists the time left, and she decides.
+    - **The new guidelines wording** goes live with this feature, before the Flock opens.
   - **Who:** admins only, not chapter leads or reviewers, with a private history of who acted, when, and why.
 - **Done means:** the seven decisions work as the approved spec describes, enforced in the database, and the community guidelines wording matches.
 - **Size:** L
-- **Depends on:** her approval of the spec. The coded email must be in the privacy policy (1.5) before anyone is removed.
+- **Depends on:** the privacy policy (1.5) has to mention the coded email before anyone is removed.
 - **Overnight alone:** no
-- **Needs Brittany:** approve the spec, mockups and guidelines wording, and answer the five questions at the top of the spec.
+- **Needs Brittany:** her go-ahead to build, then the merge.
 
 ### 2.5 The sitter preview never stalls after a release
 - **Done means:** the Nov 2 bug can't happen. The sitter preview catches up to a new release before it opens, and recovers a stalled frame. Checked in the iPhone Simulator with the app left open across a release (see the "Sitter preview stale-session test" memory).
@@ -420,7 +428,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 - **Before it goes live:**
   - Confirm that our PostHog plan deletes events after a year, because the policy promises it.
   - Keep the `save_errors` cleanup running even when error alerts are off. Today the daily error summary job deletes records after 90 days, and that stops if alerts are turned off (`SAVE_ERROR_ALERTS=off`). The policy will promise 90 days.
-- **For 2.14 (removing members), once Brittany approves its spec:** the privacy policy and the Delete your account page say we keep a one-way coded version of a removed person's email address, and the terms' refund promise for removed members leaves out Apple and Google. Draft wording: [`docs/flock/specs/removing-members.md`](flock/specs/removing-members.md).
+- **For 2.14 (removing members; spec approved Dec 23, 2026):** the privacy policy and the Delete your account page say we keep a one-way coded version of a removed person's email address, and the terms' refund promise for removed members leaves out Apple and Google. Draft wording: [`docs/flock/specs/removing-members.md`](flock/specs/removing-members.md).
 - **When the full privacy policy goes live, correct two sentences.** Gift and membership emails don't have an unsubscribe link, so these aren't true of every email:
   - Delete your account page (English and Dutch): "The unsubscribe link in any of our emails".
   - Privacy policy: "every email we send includes an unsubscribe link".
