@@ -313,7 +313,11 @@ function TrimSheet({ clip, onClose, onTrimmed }: { clip: string; onClose: () => 
   useEffect(() => {
     let live = true;
     getClipStatus({ data: { uid } })
-      .then((s) => { if (!live) return; const d = Math.floor(s.duration ?? 0); setDuration(d > 0 ? d : null); setRange([0, d]); })
+      .then((s) => {
+        if (!live) return;
+        if (s.gone) { setError(t("flock.journeys.trim.gone", "This clip is no longer available. Close this and record a different clip.")); return; }
+        const d = Math.floor(s.duration ?? 0); setDuration(d > 0 ? d : null); setRange([0, d]);
+      })
       .catch(() => { if (live) setError(t("flock.journeys.trim.notReady", "The clip is still processing. Try trimming again in a moment.")); });
     return () => { live = false; };
   }, [uid, t]);
