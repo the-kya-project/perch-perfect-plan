@@ -4552,7 +4552,7 @@
       "stamp": "cc83877ccdb08e60"
     },
     "deleteAccountPage.lastUpdated": {
-      "stamp": "12550d0ca422c970"
+      "stamp": "a8129c34978c6590"
     },
     "deleteAccountPage.metaDescription": {
       "stamp": "32c31e6d690c97a0"
@@ -4561,7 +4561,7 @@
       "stamp": "ca9d4b464b23d0da"
     },
     "deleteAccountPage.noWaiting": {
-      "stamp": "7012e31ed90ac5c4"
+      "stamp": "a20c9e08d09bbf45"
     },
     "deleteAccountPage.questionsBody": {
       "stamp": "6a1e4374a7f7b723"
@@ -4614,8 +4614,11 @@
     "deleteAccountPage.someKeep": {
       "stamp": "9881cbfcbf0a5a2d"
     },
+    "deleteAccountPage.someOwner": {
+      "stamp": "37576e43d1e2361b"
+    },
     "deleteAccountPage.somePhotos": {
-      "stamp": "a8e12d20170b3545"
+      "stamp": "a290e6cb32c74de9"
     },
     "deleteAccountPage.someSit": {
       "stamp": "de8f0b73788ad0b2"

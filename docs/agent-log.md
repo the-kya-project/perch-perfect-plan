@@ -24,7 +24,27 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 - **Built (at Brittany's request):** a section on the Delete your account page (English and Dutch), with its own link for Google Play, listing what people can delete themselves: a bird, a journal entry, a weight, a health check, a care plan clip, a sit and their saved emergency contacts.
 - **PR:** [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671)
 - **Outcome:** Held: Brittany reviews the PR before it merges
-- **Problems:** removing a photo, or deleting the record it's on, leaves the photo file in storage, so photos aren't in the list and the page says what happens to them.
+- **Updated later the same day:** photos and PDFs are now erased once nothing uses them (#676), so the page says so. It also says who can delete what.
+- **Problems:** none
+
+### 2026-12-23 21:15 EST · Photo and PDF files are erased once their record is gone (supervised session, not an hourly run)
+- **Built (at Brittany's request):** removing or replacing a photo or PDF, or deleting what it's on, now puts the file on a to-erase list in the same step. A job every 15 minutes erases it at least 24 hours later, after checking again that nothing uses it, and keeps trying until it's gone. There's a pause switch, and two alert emails to Brittany (a file failing for a full day; more than 50 listed in an hour). Nobody can overwrite these files directly, and a person can directly erase only their own upload that no record uses. A read-only count of older leftovers and a plan for clearing them are included; no existing file is listed or erased.
+- **PR:** [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676)
+- **Outcome:** Held: Brittany asked to review it before it merges
+- **Problems:** before this, a household member trying to remove a PDF could erase the file even though they aren't allowed to delete its record. This closes that.
+
+### 2026-12-23 20:30 EST · Deleting a sit keeps its health checks (supervised session, not an hourly run)
+- **Built (at Brittany's request):** deleting a sit used to delete every health check logged during it, and any photo on those checks, although the app says they're kept. One database rule changes, so they now stay with the bird, no longer tied to the sit, as weights and journal entries already did. No screen or wording changes.
+- **After a sit is deleted,** its checks still say a sitter did them, but show "Sitter" or "Your sitter" instead of the sitter's name, which was stored on the sit.
+- **PR:** [#673](https://github.com/the-kya-project/perch-perfect-plan/pull/673)
+- **Outcome:** Brittany approved merging once every required check passes (Dec 23, 2026)
+- **Problems:** checks lost to this before the fix can't be counted from the database.
+
+### 2026-12-23 19:45 EST · 2.14 Spec and mockups for pausing and removing members (supervised session, not an hourly run)
+- **Built (at Brittany's request):** docs only. Recorded her seven decisions in the backlog, marked 2.14 as required before the Flock opens, and wrote a spec with mockups at phone and desktop width. Then recorded her approval and made her three changes: the whole payment is refunded within 14 days, the removal message gives the deletion date, and shared journeys become "Just me" at once. The feature isn't built.
+- **PR:** [#672](https://github.com/the-kya-project/perch-perfect-plan/pull/672)
+- **Outcome:** Approved by Brittany (Dec 23, 2026), to merge on her word once every required check passes
+- **Problems:** research found several Flock reads that don't check whether the author is still a member (the founders page, an event's host, pod lists and others). They're listed in the spec, to be fixed with this item.
 
 ### 2026-12-23 18:47 EST · Legal pages, merged and recorded (supervised session, not an hourly run)
 - **Built (at Brittany's request):** docs only. Recorded her approval of #669. The backlog's 1.5 now lists two unsubscribe-link sentences to correct when the full privacy policy goes live, and the opening-day steps now include emailing the waitlist and founding members shortly before the Flock opens.

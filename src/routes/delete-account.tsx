@@ -51,7 +51,7 @@ function DeleteAccountPage() {
         </li>
       </ol>
       <p>
-        {t("deleteAccountPage.noWaiting", "There is no waiting period and no recovery step. Everything listed below is removed as soon as you confirm, and you are signed out.")}
+        {t("deleteAccountPage.noWaiting", "There is no waiting period and no recovery step. Everything listed under \"What gets deleted\" is removed as soon as you confirm, and you are signed out.")}
       </p>
       <p>
         <Trans
@@ -73,9 +73,8 @@ function DeleteAccountPage() {
         <li><Trans i18nKey="deleteAccountPage.someSit" defaults="<b>A sit.</b> Tap <b>Sits</b>. For a current or upcoming sit, tap <b>Edit sit</b>, then <b>Delete sit</b>. For a past sit, open it and tap <b>Delete this sit</b>. Health checks and weights logged during the sit stay with your bird." components={{ b }} /></li>
         <li><Trans i18nKey="deleteAccountPage.someContacts" defaults="<b>Your saved emergency contacts.</b> On Home, tap the settings (gear) icon, then <b>Emergency info</b>. Tap a contact, clear the details, and tap <b>Save</b>." components={{ b }} /></li>
       </ul>
-      {/* True today: none of those deletes removes the photo's file. Take this
-          out once they do. */}
-      <p>{t("deleteAccountPage.somePhotos", "Photos and PDFs work differently. Removing a photo, or deleting the journal entry or health check that a photo or PDF is attached to, takes it out of the app. The file itself stays in our private storage until you ask us to delete it, or until you delete your account.")}</p>
+      <p>{t("deleteAccountPage.someOwner", "Only a bird's owner can delete its journal entries, weights and health checks.")}</p>
+      <p>{t("deleteAccountPage.somePhotos", "This covers photos and PDFs too. When you remove or replace one, or delete what it's attached to, it disappears from the app right away. We then erase the file from our storage within a few days, unless something else in the app still uses it. If you delete a whole bird, its files are erased right away.")}</p>
       <p>
         <Trans
           i18nKey="deleteAccountPage.someEmail"
@@ -158,7 +157,7 @@ function DeleteAccountPage() {
         />
       </p>
 
-      <LegalUpdated>{t("deleteAccountPage.lastUpdated", "Last updated: 23 December 2026.")}</LegalUpdated>
+      <LegalUpdated>{t("deleteAccountPage.lastUpdated", "Last updated: 25 December 2026.")}</LegalUpdated>
     </LegalPage>
   );
 }

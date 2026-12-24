@@ -22,7 +22,7 @@ Format:
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
 ### [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671) · Delete some of your data and keep your account · **not merged, held for Brittany**
-- **Needs:** a native Dutch speaker's read of the twelve Dutch lines below.
+- **Needs:** a native Dutch speaker's read of the fifteen Dutch lines below.
 - **Where:** a new section on the Delete your account page, after "How to request deletion" (`/delete-account#delete-some-data`)
   - "Delete some of your data and keep your account"
     - Dutch: "Een deel van je gegevens verwijderen en je account houden"
@@ -42,12 +42,20 @@ Format:
     - Dutch: "Een oppasperiode. Tik op Oppasperiodes. Bij een huidige of komende oppasperiode tik je op Oppasperiode bewerken en daarna op Oppasperiode verwijderen. Een eerdere oppasperiode open je, en dan tik je op Deze oppasperiode verwijderen. Gezondheidschecks en gewichten uit de oppasperiode blijven bij je vogel staan."
   - "Your saved emergency contacts. On Home, tap the settings (gear) icon, then Emergency info. Tap a contact, clear the details, and tap Save."
     - Dutch: "Je opgeslagen noodcontacten. Tik op Home op het instellingenicoon (tandwiel) en daarna op Noodinformatie. Tik op een contact, maak de velden leeg en tik op Opslaan."
-  - "Photos and PDFs work differently. Removing a photo, or deleting the journal entry or health check that a photo or PDF is attached to, takes it out of the app. The file itself stays in our private storage until you ask us to delete it, or until you delete your account."
-    - Dutch: "Voor foto's en pdf's werkt het anders. Als je een foto weghaalt, of de dagboeknotitie of gezondheidscheck verwijdert waar een foto of pdf bij hoort, verdwijnt die uit de app. Het bestand zelf blijft in onze privé-opslag staan tot je ons vraagt het te verwijderen, of tot je je account verwijdert."
+  - "Only a bird's owner can delete its journal entries, weights and health checks."
+    - Dutch: "Alleen de eigenaar van een vogel kan de dagboeknotities, gewichten en gezondheidschecks van die vogel verwijderen."
+  - "This covers photos and PDFs too. When you remove or replace one, or delete what it's attached to, it disappears from the app right away. We then erase the file from our storage within a few days, unless something else in the app still uses it. If you delete a whole bird, its files are erased right away."
+    - Dutch: "Dit geldt ook voor foto's en pdf's. Als je er een weghaalt of vervangt, of verwijdert waar die bij hoort, verdwijnt die meteen uit de app. Daarna wissen we het bestand binnen een paar dagen uit onze opslag, tenzij iets anders in de app het nog gebruikt. Verwijder je een hele vogel, dan worden de bestanden van die vogel meteen gewist."
   - "To have anything else deleted, email brittany@thekyaproject.com from the address registered to your account, with the subject "Delete some of my data", and tell us what you'd like removed. We'll confirm your request and complete it within 30 days."
     - Dutch: "Wil je iets anders laten verwijderen? Mail dan naar brittany@thekyaproject.com vanaf het e-mailadres van je account, met als onderwerp "Verwijder een deel van mijn gegevens", en vertel ons wat we moeten verwijderen. We bevestigen je verzoek en ronden het binnen 30 dagen af."
   - "Deleted records may stay in our encrypted daily backups for up to seven days. We keep gift payment records because we need them for our tax and accounting records."
     - Dutch: "Verwijderde gegevens kunnen tot zeven dagen in onze versleutelde dagelijkse back-ups blijven staan. We bewaren betaalgegevens van cadeaus, omdat we die nodig hebben voor onze belastingzaken en boekhouding."
+- **Where:** changed lines elsewhere on the same page
+  - Before: "Everything listed below is removed as soon as you confirm"
+  - After: "There is no waiting period and no recovery step. Everything listed under "What gets deleted" is removed as soon as you confirm, and you are signed out."
+    - Dutch: "Er is geen wachttijd en geen herstelmogelijkheid. Alles onder "Wat er wordt verwijderd" wordt verwijderd zodra je bevestigt, en je wordt uitgelogd."
+  - "Last updated: 25 December 2026." (set to the day it merges)
+    - Dutch: "Laatst bijgewerkt: 25 december 2026."
 
 ### [#669](https://github.com/the-kya-project/perch-perfect-plan/pull/669) · Legal pages: gifts, the waitlist and email tracking · **merged on Brittany's approval (Dec 23, 2026)**
 - **English approved by Brittany (Dec 23, 2026). Still needs:** a native Dutch speaker's read of the four Dutch lines below. The privacy policy itself is English only.
@@ -402,6 +410,11 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
+### [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676) · Photo and PDF files are erased once their record is gone
+- A file that isn't in its own bird's or owner's folder is set aside on the list and never erased by the job, so nobody can get someone else's file erased by pointing their own record at it.
+- When a file is let go of again, its 24 hours start over.
+- While erasing is paused, files still go on the list, and the "failing for a day" alert stays quiet. The "more than 50 in an hour" alert still goes.
+
 ### [#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667) · Emails before a yearly renewal and before a trial with a card ends · **merged on Brittany's approval (Dec 23, 2026)**
 - **A card added with 3 to 7 days left** still gets the email, on the next daily run. With fewer than 3 days left there's no email and you get an alert, as you asked for late ones. That can be someone who has only just added their card.
 - **An address we can't reach** (no address, or one our email service won't deliver to after a bounce, complaint or unsubscribe): you get an alert at once, rather than a try every day until it's too late.
@@ -490,7 +503,17 @@ Format:
 
 ### [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671) · Delete some of your data and keep your account
 - **Needs:** Brittany's review of the page, then her go-ahead to merge. The Dutch lines are under "Copy that merged".
-- **Photos aren't in the list.** Removing a bird's, journal entry's or milestone's photo, or deleting the entry, milestone or health check it's on, takes it out of the app but leaves the file in our storage. A PDF stays too when its journal entry is deleted. The page says so in a paragraph Brittany didn't write; it can go once those deletes remove the file.
+- **Waits for the first real photo erase** (#676) to be seen working, because the page now says files are erased within a few days.
+- **The date** is set to December 25; it changes if the page merges on another day.
+
+### [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676) · Photo and PDF files are erased once their record is gone
+- **Needs:** your review and your word to merge. Merging it changes the live database and starts the job in production.
+- **Then:** the wording changes to the Delete your account page in [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671), and your separate approval of the plan for older leftovers (`docs/photo-leftovers-cleanup.md`).
+
+### [#672](https://github.com/the-kya-project/perch-perfect-plan/pull/672) · Spec and mockups for pausing and removing Flock members (2.14) · **approved by Brittany (Dec 23, 2026)**
+- **Approved:** [the spec and mockups](flock/specs/removing-members.md), the new community guidelines wording, and "Choices I made", with her five answers and three changes.
+- **Still needs:** her go-ahead to build. It must be finished before the Flock opens.
+- **Two small choices added after her approval,** to follow through on her change to shared journeys: someone who's let back in chooses whether to share each journey again, and nobody else in the household can share those journeys while the member is removed.
 
 ### [#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667) · Emails before a yearly renewal and before a trial with a card ends · **merged on Brittany's approval (Dec 23, 2026)**
 - **Approved by Brittany (Dec 23, 2026):** the merge, all the wording below as written (the discount versions, the small print, the preview lines and the alert to her), and the `billing_charge_notices` table and its two functions in production.
