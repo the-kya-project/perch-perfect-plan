@@ -20,10 +20,17 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 18:47 EST · Legal pages, merged and recorded (supervised session, not an hourly run)
+- **Built (at Brittany's request):** docs only. Recorded her approval of #669. The backlog's 1.5 now lists two unsubscribe-link sentences to correct when the full privacy policy goes live, and the opening-day steps now include emailing the waitlist and founding members shortly before the Flock opens.
+- **Checked on the live site after the merge:** `/privacy` and `/delete-account` (English and Dutch) show the new wording and the December 23 date, and "takes no payments" is gone.
+- **PR:** [#670](https://github.com/the-kya-project/perch-perfect-plan/pull/670)
+- **Outcome:** Merged on Brittany's word (Dec 23, 2026), once the required checks passed
+- **Problems:** none
+
 ### 2026-12-23 18:20 EST · Legal pages: gifts, the waitlist and email tracking (supervised session, not an hourly run)
 - **Built (at Brittany's request):** the Delete your account page (English and Dutch) no longer says Kya & Co. takes no payments. It now lists gift payment records and waitlist sign-ups as things that outlive the deletion. The privacy policy (English only) now covers gifts, the waitlist, email opens and link taps, Stripe and weserv.nl. The backlog's 1.5 says where the current legal drafts are and what has to be true before they go live, and the November draft is marked out of date.
 - **PR:** [#669](https://github.com/the-kya-project/perch-perfect-plan/pull/669)
-- **Outcome:** Held: Brittany reviews the PR before it merges
+- **Outcome:** Merged on Brittany's approval (Dec 23, 2026), once every required check passed. She approved the English wording.
 - **Problems:** none in the app. The translation script also removes old Dutch lines that no longer have English, so only this change's four lines were kept.
 
 ### 2026-12-23 16:28 EST · Emails before a charge, merged and recorded (supervised session, not an hourly run)

@@ -416,6 +416,9 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 - **Before it goes live:**
   - Confirm that our PostHog plan deletes events after a year, because the policy promises it.
   - Keep the `save_errors` cleanup running even when error alerts are off. Today the daily error summary job deletes records after 90 days, and that stops if alerts are turned off (`SAVE_ERROR_ALERTS=off`). The policy will promise 90 days.
+- **When the full privacy policy goes live, correct two sentences.** Gift and membership emails don't have an unsubscribe link, so these aren't true of every email:
+  - Delete your account page (English and Dutch): "The unsubscribe link in any of our emails".
+  - Privacy policy: "every email we send includes an unsubscribe link".
 - **Size:** M
 - **Depends on:** the final legal text, 1.3
 - **Overnight alone:** no
@@ -453,6 +456,8 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 6. **Community guidelines walk-through merged:** Brittany's final guidelines are live through the walk-through (`/flock/agree`, replacing CR11 and CR12), and only one guidelines version is in use, so members agree once.
 7. **Code freeze:** no merges for the days around opening, apart from fixes Brittany approves.
 8. Brittany drafts the opening emails in Brevo and updates the website (Webflow). Nothing is scheduled to send on its own.
+   - **Email the waitlist and the founding members shortly before the Flock opens** (before step 9), because the privacy policy promises an email before opening. Brittany sends it herself.
+
    **Last thing before step 9: remove the sample members.** The eight made-up members (Maya R., Daniel K., Priya S., Luis G., Hannah W., Jordan T., Erin C., Sophie V.), their posts and the "Test voting" vote are in production. Once the dry run (step 4) is finished, Brittany runs [`1-preview.sql`](release/flock-sample-cleanup/1-preview.sql) in the Supabase SQL editor, reads the list, then runs [`2-remove.sql`](release/flock-sample-cleanup/2-remove.sql). It's permanent. Before that: have real Start here posts ready (the four there are samples), and delete your own test content in the app (your "Test" post and the two Nov 17 test clips on Buzz's scale training journey).
 9. **Open:** switch on 1.18 with `select public.admin_set_flock_members_open(true);` (opening day from step 2 must be set first; `false` turns it off again and members keep their memberships). Then check the free-user regression check and save-error alerts that morning.
 10. Health features without vet approval stay switched off. Everything else opens.

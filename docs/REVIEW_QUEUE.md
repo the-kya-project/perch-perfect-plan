@@ -21,8 +21,8 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
-### [#669](https://github.com/the-kya-project/perch-perfect-plan/pull/669) · Legal pages: gifts, the waitlist and email tracking · **not merged, held for Brittany**
-- **The English is Brittany's wording (Dec 23, 2026). Still needs:** a native Dutch speaker's read of the four Dutch lines below. The privacy policy itself is English only.
+### [#669](https://github.com/the-kya-project/perch-perfect-plan/pull/669) · Legal pages: gifts, the waitlist and email tracking · **merged on Brittany's approval (Dec 23, 2026)**
+- **English approved by Brittany (Dec 23, 2026). Still needs:** a native Dutch speaker's read of the four Dutch lines below. The privacy policy itself is English only.
 - **Where:** the Delete your account page, "What we keep, and for how long"
   - "Some records outlive the deletion:"
     - Dutch: "Sommige gegevens blijven na de verwijdering bestaan:"
@@ -459,9 +459,6 @@ Format:
 ---
 
 ## Held for Brittany
-
-### [#669](https://github.com/the-kya-project/perch-perfect-plan/pull/669) · Legal pages: gifts, the waitlist and email tracking
-- **Needs:** Brittany's review of both pages, then her go-ahead to merge. The Dutch lines are under "Copy that merged".
 
 ### [#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667) · Emails before a yearly renewal and before a trial with a card ends · **merged on Brittany's approval (Dec 23, 2026)**
 - **Approved by Brittany (Dec 23, 2026):** the merge, all the wording below as written (the discount versions, the small print, the preview lines and the alert to her), and the `billing_charge_notices` table and its two functions in production.
