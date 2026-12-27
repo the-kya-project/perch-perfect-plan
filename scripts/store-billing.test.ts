@@ -454,7 +454,7 @@ await check("nothing but the US cards offers our website: the purchase screen ne
   for (const id of ["store-restore", "store-disclosure", "store-buy"]) assert.match(ui, new RegExp(id));
   const appleUi = readFileSync("src/components/flock/AppleJoin.tsx", "utf8").replace(/^\s*\/\/.*$/gm, "");
   assert.doesNotMatch(appleUi, /checkout|stripe|safari|website|https?:/i);
-  for (const s of ["store-restore", "apple-terms", "apple-buy", 'to="/terms"', 'to="/privacy"']) assert.ok(appleUi.includes(s), s);
+  for (const s of ["apple-terms", "apple-renewal", "apple-price", "apple-buy", 'to="/terms"', 'to="/privacy"']) assert.ok(appleUi.includes(s), s);
   assert.match(ui, /to="\/terms"/);
   assert.match(ui, /to="\/privacy"/);
   const iap = readFileSync("src/lib/iap.ts", "utf8");

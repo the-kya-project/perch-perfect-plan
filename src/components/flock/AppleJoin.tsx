@@ -1,28 +1,27 @@
-// Join with Apple (backlog 1.25, screen 2): one membership's two plans, sold
-// through Apple in-app purchase. Reached from a membership card, and it opens
-// on the plan chosen there. The amount Apple will charge is the largest price
-// on the screen, and comes from the App Store, never from our own list.
+// Join with Apple (backlog 1.25, screen 2): an "Order summary" pop-up over the
+// membership cards, like the Patreon one Brittany is modeling (Dec 27, 2026).
+// It's for the membership and plan chosen on the card; to change the plan,
+// close it and use the card's switch. Subscribe now opens Apple's own sheet.
 //
-// What it says about today's payment is decided by appleTerms
-// (src/lib/joinCards.ts): a free trial only when Apple confirms one, the
-// amount due today when Apple says it's been used, and neither when we can't
-// tell. The wording is Brittany's (approved Dec 27, 2026). Nothing here
-// mentions any other way to pay.
+// The amount Apple will charge is the largest price here, and comes from the
+// App Store, never from our own list. What it says about today's payment is
+// decided by appleTerms (src/lib/joinCards.ts): a free trial only when Apple
+// confirms one, the amount due today when Apple says it's been used, and
+// neither when we can't tell. Nothing here mentions any other way to pay.
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { useTranslation } from "react-i18next";
-import { FlockSubPage } from "@/components/flock/FlockSubPage";
-import { K } from "@/components/kya";
-import { yearlySavingCents } from "@/lib/billing";
+import { Lock } from "lucide-react";
+import { Trans, useTranslation } from "react-i18next";
+import { K, KyaSheet } from "@/components/kya";
 import type { StorePackage } from "@/lib/iap";
 import { appleTerms, storePrice } from "@/lib/joinCards";
-import { JOIN_PLANS, money, type JoinTrials, type Membership, type Period } from "@/lib/joinSettings";
+import { CARD_PHOTOS, JOIN_PLANS, money, type JoinTrials, type Membership, type Period } from "@/lib/joinSettings";
 
 const INK = "#1a1a1a";
 const SOFT = "#55555a";
-const LINE = "#c9cdc9";
+const LINE = "#e4e4e4";
 
-export function AppleJoin({ membership, period, packages, trials, loadFailed, busy, notice, onPeriod, onBack, onBuy, onRestore }: {
+export function AppleJoinSheet({ membership, period, packages, trials, loadFailed, busy, notice, onClose, onBuy }: {
   membership: Membership;
   period: Period;
   packages: StorePackage[] | null;
@@ -30,85 +29,82 @@ export function AppleJoin({ membership, period, packages, trials, loadFailed, bu
   loadFailed: boolean;
   busy: boolean;
   notice: ReactNode;
-  onPeriod: (period: Period) => void;
-  onBack: () => void;
+  onClose: () => void;
   onBuy: (pkg: StorePackage) => void;
-  onRestore: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const crew = membership === "crew";
-  const find = (p: Period) => packages?.find((x) => x.plan === JOIN_PLANS[membership][p]) ?? null;
-  const options = (["yearly", "monthly"] as const).flatMap((p) => { const pkg = find(p); return pkg ? [{ period: p, pkg }] : []; });
-  // The other plan when the App Store doesn't have the one chosen.
-  const chosen = options.find((o) => o.period === period) ?? options[0] ?? null;
+  const yearly = period === "yearly";
+  const pkg = packages?.find((x) => x.plan === JOIN_PLANS[membership][period]) ?? null;
+  const terms = pkg ? appleTerms(pkg, trials[membership]) : null;
   // A price never splits across two lines ("€ 299,99").
-  const priceOf = (pkg: StorePackage) => storePrice(pkg).replace(/ /g, "\u00a0");
-  const amount = (p: Period, pkg: StorePackage) => (p === "yearly"
-    ? t("flock.apple.aYear", "{{price}} a year", { price: priceOf(pkg) })
-    : t("flock.apple.aMonth", "{{price}} a month", { price: priceOf(pkg) }));
-  const yearlyNote = (pkg: StorePackage) => {
-    const perMonth = money(pkg.price / 12, pkg.currencyCode, i18n.language);
-    const month = find("monthly");
-    const saving = month ? yearlySavingCents(Math.round(pkg.price * 100), Math.round(month.price * 100)) : null;
-    return saving
-      ? t("flock.apple.yearlyNoteSave", "That's {{price}} a month. Save {{amount}}.", { price: perMonth, amount: money(saving / 100, pkg.currencyCode, i18n.language) })
-      : t("flock.apple.yearlyNote", "That's {{price}} a month.", { price: perMonth });
-  };
+  const price = pkg ? storePrice(pkg).replace(/ /g, "\u00a0") : "";
+  const amount = yearly ? t("flock.apple.aYear", "{{price}} a year", { price }) : t("flock.apple.aMonth", "{{price}} a month", { price });
 
-  const terms = chosen ? appleTerms(chosen.pkg, trials[membership]) : null;
-  const price = chosen ? amount(chosen.period, chosen.pkg) : "";
-  const smallPrint = !chosen || !terms ? null
+  const headline = !terms ? null
     : terms.kind === "trial"
       ? (terms.trial.kind === "months"
-        ? t("flock.apple.termsMonths", "You pay nothing today. After {{count}} months it's {{amount}}, and it renews until you cancel. Cancel in iPhone Settings at least 24 hours before your free months end to pay nothing.", { count: terms.trial.count, amount: price, defaultValue_one: "You pay nothing today. After {{count}} month it's {{amount}}, and it renews until you cancel. Cancel in iPhone Settings at least 24 hours before your free month ends to pay nothing." })
-        : t("flock.apple.termsDays", "You pay nothing today. After {{count}} days it's {{amount}}, and it renews until you cancel. Cancel in iPhone Settings at least 24 hours before your free days end to pay nothing.", { count: terms.trial.count, amount: price, defaultValue_one: "You pay nothing today. After {{count}} day it's {{amount}}, and it renews until you cancel. Cancel in iPhone Settings at least 24 hours before your free day ends to pay nothing." }))
+        ? t("flock.apple.thenMonths", "You pay nothing today. After {{count}} months it's {{amount}}.", { count: terms.trial.count, amount, defaultValue_one: "You pay nothing today. After {{count}} month it's {{amount}}." })
+        : t("flock.apple.thenDays", "You pay nothing today. After {{count}} days it's {{amount}}.", { count: terms.trial.count, amount, defaultValue_one: "You pay nothing today. After {{count}} day it's {{amount}}." }))
       : terms.kind === "today"
-        ? t("flock.apple.termsToday", "You'll pay {{today}} today. Your membership renews at {{amount}} until you cancel. To avoid the next payment, cancel in iPhone Settings at least 24 hours before it renews.", { today: priceOf(chosen.pkg), amount: price })
-        : t("flock.apple.termsUnknown", "You'll see exactly what's due today before you confirm. Your membership renews at the price shown until you cancel.");
+        ? t("flock.apple.payAmount", "You'll pay {{amount}}.", { amount })
+        : t("flock.apple.payUnknown", "You'll see exactly what's due today before you confirm.");
+  const renewal = !terms ? null
+    : terms.kind === "trial"
+      ? t("flock.apple.renewsTrial", "Your membership renews until you cancel. Cancel in iPhone Settings at least 24 hours before your free trial ends to pay nothing.")
+      : t("flock.apple.renewsToday", "Your membership renews at {{amount}} until you cancel. To avoid the next payment, cancel in iPhone Settings at least 24 hours before it renews.", { amount });
 
-  const link = "inline-flex min-h-[44px] items-center text-[14px] underline underline-offset-4";
+  const row = "flex items-baseline justify-between gap-4 border-t py-3.5 text-[16px]";
+  const line = "font-[600] underline underline-offset-2";
   return (
-    <FlockSubPage fallback="/flock/you/membership" onBack={onBack}
-      title={<span className="block text-balance">{crew ? t("flock.apple.titleCrew", "Join Kya's Crew with Apple") : t("flock.apple.titleFlock", "Join the Flock with Apple")}</span>}>
-      {loadFailed && <p role="alert" className="m-0 text-[15px]" style={{ color: K.red }}>{t("flock.store.loadFailed", "We couldn't load the plans from the store. Check your connection and try again.")}</p>}
-      {!packages && !loadFailed && <p className="m-0 text-[15px]" style={{ color: SOFT }}>{t("flock.join.loading", "Loading")}</p>}
-      {options.length > 0 && (
-        <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0" data-testid="apple-plans">
-          <legend className="sr-only">{t("flock.apple.choose", "Choose a plan")}</legend>
-          {options.map(({ period: p, pkg }) => {
-            const on = p === chosen?.period;
-            return (
-              <label key={p} data-testid={`apple-plan-${p}`} className="flex cursor-pointer items-center gap-4 rounded-[18px] bg-white p-5 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#2d6a4f]"
-                style={{ color: INK, boxShadow: `inset 0 0 0 ${on ? 2 : 1}px ${on ? INK : LINE}` }}>
-                <input type="radio" name="apple-plan" className="sr-only" checked={on} disabled={busy} onChange={() => onPeriod(p)} />
-                <span aria-hidden="true" className="size-6 shrink-0 rounded-full" style={{ border: on ? `7px solid ${INK}` : `1.5px solid ${LINE}` }} />
-                <span className="flex min-w-0 flex-col">
-                  <span className="text-[16px] font-[700]">{p === "yearly" ? t("flock.billing.yearlyLabel", "Yearly") : t("flock.billing.monthlyLabel", "Monthly")}</span>
-                  <span data-testid="apple-price" className="mt-0.5 text-[26px] font-[700] leading-[1.15] tracking-[-0.01em]">{amount(p, pkg)}</span>
-                  {p === "yearly" && <span data-testid="apple-note" className="mt-1 text-[14px] leading-[1.4]" style={{ color: SOFT }}>{yearlyNote(pkg)}</span>}
-                </span>
-              </label>
-            );
-          })}
-        </fieldset>
-      )}
-      {chosen && terms && (
-        <>
-          <button type="button" data-testid="apple-buy" disabled={busy} onClick={() => onBuy(chosen.pkg)}
-            className="mt-1 min-h-[52px] w-full rounded-full px-4 text-[17px] font-[700]" style={{ background: K.sunflower, color: INK, border: 0, opacity: busy ? 0.6 : 1 }}>
-            {terms.kind === "trial"
-              ? t("flock.apple.startTrial", "Start my free trial")
-              : crew ? t("flock.cards.joinCrew", "Join Kya's Crew") : t("flock.cards.joinFlock", "Join the Flock")}
-          </button>
-          <p data-testid="apple-terms" className="m-0 px-1 text-[14px] leading-[1.5]" style={{ color: INK }}>{smallPrint}</p>
-        </>
-      )}
-      {notice}
-      <div className="flex flex-wrap justify-center gap-x-5 px-1" style={{ color: INK }}>
-        <button type="button" data-testid="store-restore" disabled={busy} onClick={onRestore} className={link} style={{ background: "none", border: 0, padding: 0, color: INK }}>{t("flock.store.restore", "Restore purchases")}</button>
-        <Link to="/terms" className={link} style={{ color: INK }}>{t("flock.store.terms", "Terms of Use")}</Link>
-        <Link to="/privacy" className={link} style={{ color: INK }}>{t("flock.store.privacy", "Privacy Policy")}</Link>
+    <KyaSheet onClose={onClose} closeLabel={t("flock.region.close", "Close")}
+      title={<h2 className="m-0 text-[22px] font-[700] leading-[1.2]" style={{ color: INK }}>{t("flock.apple.summary", "Order summary")}</h2>}>
+      <div data-testid="apple-sheet" className="flex flex-col" style={{ color: INK }}>
+        <div className="flex items-center gap-4 pb-5">
+          <img src={CARD_PHOTOS[membership].src} alt="" width={88} height={88} className="size-[88px] shrink-0 rounded-full object-cover" />
+          <div className="min-w-0">
+            <p className="m-0 text-[17px] font-[700] leading-[1.3]">{membership === "crew" ? t("flock.billing.crewTitle", "Kya's Crew") : t("flock.cards.flock", "The Flock")}</p>
+            <p data-testid="apple-plan" className="m-0 mt-0.5 text-[15px] leading-[1.4]" style={{ color: SOFT }}>
+              {!yearly ? t("flock.billing.monthlyLabel", "Monthly")
+                : pkg ? t("flock.apple.yearlyPlan", "Yearly ({{price}} a month)", { price: money(pkg.price / 12, pkg.currencyCode, i18n.language) })
+                  : t("flock.billing.yearlyLabel", "Yearly")}
+            </p>
+            {pkg && (
+              <p data-testid="apple-price" className="m-0 mt-0.5 text-[24px] font-[700] leading-[1.2] tracking-[-0.01em]">
+                {price} <span className="text-[16px] font-[500] tracking-normal">{yearly ? t("flock.cards.perYear", "/ year") : t("flock.cards.perMonth", "/ month")}</span>
+              </p>
+            )}
+          </div>
+        </div>
+        {!pkg && (packages || loadFailed
+          ? <p role="alert" className="m-0 text-[15px]" style={{ color: K.red }}>{t("flock.store.loadFailed", "We couldn't load the plans from the store. Check your connection and try again.")}</p>
+          : <p className="m-0 text-[15px]" style={{ color: SOFT }}>{t("flock.join.loading", "Loading")}</p>)}
+        {pkg && terms && (
+          <>
+            <div className={row} style={{ borderColor: LINE }}>
+              <span>{yearly ? t("flock.apple.yearlyPayment", "Yearly payment") : t("flock.apple.monthlyPayment", "Monthly payment")}</span>
+              <span>{price}</span>
+            </div>
+            {terms.kind !== "unknown" && (
+              <div data-testid="apple-today" className={`${row} font-[700]`} style={{ borderColor: LINE }}>
+                <span>{t("flock.apple.dueToday", "Total due today")}</span>
+                <span>{terms.kind === "trial" ? money(0, pkg.currencyCode, i18n.language) : price}</span>
+              </div>
+            )}
+            <p data-testid="apple-terms" className="m-0 border-t pt-3.5 text-[16px] font-[700] leading-[1.4]" style={{ borderColor: LINE }}>{headline}</p>
+            <p data-testid="apple-renewal" className="m-0 mt-2.5 text-[13px] leading-[1.5]" style={{ color: SOFT }}>
+              <Trans i18nKey="flock.apple.agree" defaults="By tapping Subscribe now, you agree to our <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>."
+                components={{ terms: <Link to="/terms" className={line} style={{ color: INK }} />, privacy: <Link to="/privacy" className={line} style={{ color: INK }} /> }} />{" "}
+              {renewal}
+            </p>
+            {notice && <div className="mt-3">{notice}</div>}
+            <button type="button" data-testid="apple-buy" disabled={busy} onClick={() => onBuy(pkg)}
+              className="mt-5 flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-full px-4 text-[17px] font-[700]" style={{ background: K.sunflower, color: INK, border: 0, opacity: busy ? 0.6 : 1 }}>
+              <Lock aria-hidden="true" className="size-[18px]" strokeWidth={2.5} />
+              {t("flock.apple.subscribe", "Subscribe now")}
+            </button>
+          </>
+        )}
       </div>
-    </FlockSubPage>
+    </KyaSheet>
   );
 }

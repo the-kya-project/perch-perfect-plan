@@ -5,7 +5,8 @@
 // exactly as before.
 //
 // On an iPhone, the two membership cards come first (backlog 1.25,
-// MembershipCards.tsx), then Join with Apple (AppleJoin.tsx). The older plan
+// MembershipCards.tsx), with Join with Apple as a pop-up over them
+// (AppleJoin.tsx). The older plan
 // list below is Android's, and the iPhone's only when Apple's prices didn't
 // load. This file, the holds
 // and Android never offer the website; only the cards can, and only for the US
@@ -14,13 +15,13 @@
 // Wording: the lines from docs/flock/specs/app-billing-copy.md (approved,
 // sections 4 and 9) are used as written; new lines are drafts listed in
 // docs/REVIEW_QUEUE.md.
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import { K, KyaCard } from "@/components/kya";
-import { AppleJoin } from "@/components/flock/AppleJoin";
+import { AppleJoinSheet } from "@/components/flock/AppleJoin";
 import { MembershipCards } from "@/components/flock/MembershipCards";
 import { getStoreBillingState, syncMyPurchases } from "@/lib/storeBilling.functions";
 import { appMembershipScreen, type PurchaseHold, type StorePlan } from "@/lib/storeBilling";
@@ -99,7 +100,7 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
   const [loadFailed, setLoadFailed] = useState(false);
   // The App Store's country: undefined until asked, null when it can't be read.
   const [storefront, setStorefront] = useState<string | null | undefined>(undefined);
-  // Set once someone picks Apple on a card: on to Join with Apple.
+  // Set once someone picks Apple on a card: opens the Join with Apple pop-up.
   const [picked, setPicked] = useState<{ membership: Membership; period: Period } | null>(null);
 
   // Configure RevenueCat for this account, then read the store's own prices.
@@ -129,11 +130,18 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
     setBusy(true);
     setNotice(null);
     const r = await buyPackage(pkg).catch(() => "failed" as const);
-    if (r === "purchased") { await after(); setNotice("welcome"); }
+    if (r === "purchased") { await after(); setPicked(null); setNotice("welcome"); }
     else if (r === "pending") setNotice("pending");
     else if (r === "failed") setNotice("failed");
     setBusy(false);
   };
+  // Stays put while Apple is being asked; the same function each time, so the
+  // pop-up doesn't reset its Escape key and scroll lock on every render.
+  const closeApple = useCallback(() => {
+    if (busy) return;
+    setPicked(null);
+    setNotice(null);
+  }, [busy]);
   const restore = async () => {
     setBusy(true);
     setNotice(null);
@@ -201,23 +209,22 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
     );
   }
 
-  // The membership cards, then Join with Apple for the one picked.
+  // The membership cards, and the Join with Apple pop-up for the one picked.
   // `join` can be missing when a page newer than the server asks during a release.
   const join = state?.enabled ? state.join : undefined;
   if (apple && join) {
-    if (picked) {
-      return (
-        <AppleJoin membership={picked.membership} period={picked.period} packages={packages} trials={join.trials} loadFailed={loadFailed} busy={busy} notice={<Notice />}
-          onPeriod={(period) => { setNotice(null); setPicked({ ...picked, period }); }} onBack={() => { setPicked(null); setNotice(null); }}
-          onBuy={(p) => void buy(p)} onRestore={() => void restore()} />
-      );
-    }
     const cards = storefront === undefined ? null : joinCards({ platform, storefront, packages, layout: join.layout, locale: i18n.language });
     if (cards) {
       const withApple = (membership: Membership, period: Period) => { setNotice(null); setPicked({ membership, period }); };
       return (
-        <MembershipCards view={cards} busy={busy} notice={<Notice />} onApple={withApple} onRestore={() => void restore()}
-          onJoin={cards.website ? () => setNotice("website_soon") : withApple} />
+        <>
+          <MembershipCards view={cards} busy={busy} notice={picked ? null : <Notice />} onApple={withApple} onRestore={() => void restore()}
+            onJoin={cards.website ? () => setNotice("website_soon") : withApple} />
+          {picked && (
+            <AppleJoinSheet membership={picked.membership} period={picked.period} packages={packages} trials={join.trials} loadFailed={loadFailed} busy={busy}
+              notice={notice ? <Notice /> : null} onClose={closeApple} onBuy={(p) => void buy(p)} />
+          )}
+        </>
       );
     }
     if (storefront === undefined || (!packages && !loadFailed)) return card(<p className="m-0 text-[15px]" style={{ color: K.quiet }}>{t("flock.join.loading", "Loading")}</p>);

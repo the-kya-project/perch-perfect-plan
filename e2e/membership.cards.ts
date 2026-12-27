@@ -93,8 +93,12 @@ const shot = async (page: Page, name: string) => {
 const flock = (page: Page) => page.getByTestId("join-card-flock");
 const price = (card: Locator) => card.getByTestId("join-price");
 const yearly = (card: Locator) => card.getByTestId("join-yearly");
-const plan = (page: Page, p: "yearly" | "monthly") => page.getByTestId(`apple-plan-${p}`);
-const applePrice = (page: Page, p: "yearly" | "monthly") => plan(page, p).getByTestId("apple-price");
+const sheet = (page: Page) => page.getByRole("dialog");
+const applePlan = (page: Page) => sheet(page).getByTestId("apple-plan");
+const applePrice = (page: Page) => sheet(page).getByTestId("apple-price");
+const today = (page: Page) => sheet(page).getByTestId("apple-today");
+const renewal = (page: Page) => sheet(page).getByTestId("apple-renewal");
+const close = (page: Page) => sheet(page).getByRole("button", { name: "Close" }).click();
 const terms = (page: Page) => page.getByTestId("apple-terms");
 const crew = (page: Page) => page.getByTestId("join-card-crew");
 
@@ -129,16 +133,18 @@ test("US App Store: both cards, the monthly price with a Pay yearly switch, Appl
   await shot(page, "us-1-flock-yearly");
   await page.getByTestId("join-cards").evaluate((el) => { el.scrollLeft = el.scrollWidth; });
   await shot(page, "us-2-crew");
-  // Apple's option opens the plans on the choice made here; Back returns.
+  // Apple's option opens a pop-up for the choice made here, over the cards.
   await crew(page).getByTestId("join-apple").click();
-  await expect(plan(page, "monthly").getByRole("radio")).toBeChecked();
-  await page.getByRole("button", { name: "Back" }).click();
+  await expect(applePlan(page)).toHaveText("Monthly");
+  await expect(applePrice(page)).toHaveText("$45 / month");
+  await close(page);
   await yearly(crew(page)).click();
   await expect(price(crew(page))).toHaveText("$36.67 / month");
   await crew(page).getByTestId("join-apple").click();
-  await expect(plan(page, "yearly").getByRole("radio")).toBeChecked();
-  await page.getByRole("button", { name: "Back" }).click();
-  await expect(flock(page)).toBeVisible();
+  await expect(applePrice(page)).toHaveText("$439.99 / year");
+  await close(page);
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(yearly(crew(page)), "the card keeps its choice").toHaveAttribute("aria-checked", "true");
   // Until step 3 there's no checkout: Join says so and goes nowhere.
   await flock(page).getByTestId("join-button").click();
   await expect(page.getByTestId("store-notice-website_soon")).toBeVisible();
@@ -175,8 +181,7 @@ for (const [name, country] of [["the Netherlands", "NLD"], ["Canada", "CAN"], ["
         await shot(page, "nl-store-2-crew");
       }
       await crew(page).getByTestId("join-button").click();
-      await expect(plan(page, "yearly").getByRole("radio")).toBeChecked();
-      await expect(applePrice(page, "yearly")).toHaveText(nl ? "€ 449,99 a year" : "$439.99 a year");
+      await expect(applePrice(page)).toHaveText(nl ? "€ 449,99 / year" : "$439.99 / year");
       expect(await page.locator("body").innerText()).not.toMatch(WEBSITE_WORDS);
       await page.context().close();
     }
@@ -192,7 +197,7 @@ test("Dutch phone, Dutch App Store", async ({ browser, baseURL }) => {
   await shot(page, "nl-dutch-1-flock");
   await yearly(flock(page)).click();
   await flock(page).getByTestId("join-button").click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Word lid van de Flock via Apple");
+  await expect(sheet(page).getByRole("heading")).toHaveText("Besteloverzicht");
   await expect(terms(page)).toContainText("Je betaalt vandaag niets. Na 6 maanden is het € 299,99 per jaar");
   expect(await page.locator("body").innerText()).not.toMatch(WEBSITE_WORDS);
   await shot(page, "apple-nl-dutch");
@@ -205,43 +210,52 @@ test("Android: no cards, the same purchase screen as before, nothing about our w
   expect(await page.locator("main").innerText()).not.toMatch(WEBSITE_WORDS);
 });
 
-test("Join with Apple: both plans, the charged amount largest, and Apple is asked for the one chosen", async ({ browser, baseURL }) => {
+test("Join with Apple: a pop-up over the cards, the charged amount largest, and Apple is asked for the plan chosen", async ({ browser, baseURL }) => {
   const page = await open(browser, baseURL!, { buy: "2" });
   await flock(page).getByTestId("join-apple").click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Join the Flock with Apple");
-  await expect(page.getByTestId("apple-plans").locator("label")).toHaveCount(2);
-  await expect(page.getByTestId("apple-plans").locator("label").first()).toContainText("Yearly");
-  await expect(applePrice(page, "yearly")).toHaveText("$300 a year");
-  await expect(plan(page, "yearly").getByTestId("apple-note")).toHaveText("That's $25 a month. Save $60.");
-  await expect(applePrice(page, "monthly")).toHaveText("$30 a month");
-  await expect(page.getByTestId("apple-buy")).toHaveText("Start my free trial");
-  await expect(terms(page)).toHaveText("You pay nothing today. After 6 months it's $30 a month, and it renews until you cancel. Cancel in iPhone Settings at least 24 hours before your free months end to pay nothing.");
-  await plan(page, "yearly").click();
-  await expect(terms(page)).toContainText("After 6 months it's $300 a year,");
-  // Nothing in the body is set larger than the amounts Apple will charge.
-  const sizes = await page.getByTestId("apple-plans").evaluate((el) => {
+  await expect(sheet(page).getByRole("heading")).toHaveText("Order summary");
+  await expect(flock(page), "the cards stay behind it").toBeVisible();
+  await expect(applePlan(page)).toHaveText("Monthly");
+  await expect(applePrice(page)).toHaveText("$30 / month");
+  await expect(sheet(page).getByText("Monthly payment").locator("..")).toHaveText("Monthly payment$30");
+  await expect(today(page)).toHaveText("Total due today$0");
+  await expect(terms(page)).toHaveText("You pay nothing today. After 6 months it's $30 a month.");
+  await expect(renewal(page)).toHaveText("By tapping Subscribe now, you agree to our Terms of Use and Privacy Policy. Your membership renews until you cancel. Cancel in iPhone Settings at least 24 hours before your free trial ends to pay nothing.");
+  await expect(renewal(page).getByRole("link", { name: "Terms of Use" })).toHaveAttribute("href", "/terms");
+  await expect(renewal(page).getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
+  await expect(page.getByTestId("apple-buy")).toHaveText("Subscribe now");
+  // The whole pop-up shows without scrolling, and nothing is set larger than
+  // the amount Apple will charge.
+  await expect(page.getByTestId("apple-buy")).toBeInViewport({ ratio: 1 });
+  const sizes = await sheet(page).evaluate((el) => {
     const px = (n: Element) => parseFloat(getComputedStyle(n).fontSize);
-    const prices = [...el.querySelectorAll('[data-testid="apple-price"]')];
-    const rest = [...el.parentElement!.querySelectorAll("*")].filter((n) => n.childElementCount === 0 && n.textContent?.trim() && !prices.includes(n));
-    return { price: Math.min(...prices.map(px)), other: Math.max(...rest.map(px)) };
+    const amount = el.querySelector('[data-testid="apple-price"]')!;
+    return { price: px(amount), other: Math.max(...[...el.querySelectorAll("*")].filter((n) => n.childElementCount === 0 && n.textContent?.trim() && n !== amount).map(px)) };
   });
-  expect(sizes.price).toBeGreaterThan(sizes.other + 6);
-  await shot(page, "apple-us-flock");
+  expect(sizes.price).toBeGreaterThan(sizes.other);
+  await shot(page, "apple-us-flock-monthly");
   await page.getByTestId("apple-buy").click();
-  await expect(page.getByTestId("store-notice-failed")).toBeVisible();
-  await plan(page, "monthly").click();
-  await expect(page.getByTestId("store-notice-failed"), "a new choice clears the old message").toHaveCount(0);
+  await expect(sheet(page).getByTestId("store-notice-failed")).toBeVisible();
+  await close(page);
+  await expect(page.getByTestId("store-notice-failed"), "closing clears the message").toHaveCount(0);
+  await yearly(flock(page)).click();
+  await flock(page).getByTestId("join-apple").click();
+  await expect(applePlan(page)).toHaveText("Yearly ($25 a month)");
+  await expect(applePrice(page)).toHaveText("$300 / year");
+  await expect(terms(page)).toHaveText("You pay nothing today. After 6 months it's $300 a year.");
+  await shot(page, "apple-us-flock-yearly");
   await page.getByTestId("apple-buy").click();
-  await expect(page.getByTestId("store-notice-failed")).toBeVisible();
-  expect(await page.evaluate(() => (window as any).bought)).toEqual(["kya_flock_annual", "kya_flock_monthly"]);
-  await page.getByRole("button", { name: "Back" }).click();
+  await expect(sheet(page).getByTestId("store-notice-failed")).toBeVisible();
+  expect(await page.evaluate(() => (window as any).bought)).toEqual(["kya_flock_monthly", "kya_flock_annual"]);
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  await page.getByTestId("join-cards").evaluate((el) => { el.scrollLeft = el.scrollWidth; });
   await yearly(crew(page)).click();
   await crew(page).getByTestId("join-apple").click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Join Kya's Crew with Apple");
-  await expect(applePrice(page, "yearly")).toHaveText("$439.99 a year");
-  await expect(plan(page, "yearly").getByTestId("apple-note")).toHaveText("That's $36.67 a month. Save $100.");
-  await expect(applePrice(page, "monthly")).toHaveText("$45 a month");
-  await shot(page, "apple-us-crew");
+  await expect(sheet(page)).toContainText("Kya's Crew");
+  await expect(applePlan(page)).toHaveText("Yearly ($36.67 a month)");
+  await expect(applePrice(page)).toHaveText("$439.99 / year");
+  await shot(page, "apple-us-crew-yearly");
 });
 
 test("closing Apple's sheet leaves everything as it was", async ({ browser, baseURL }) => {
@@ -255,20 +269,24 @@ test("closing Apple's sheet leaves everything as it was", async ({ browser, base
 
 test("the free trial's words follow Apple's answer: 14 days, already used, and can't tell", async ({ browser, baseURL }) => {
   const ended = [{ user_id: duoFixture(baseURL!, Date.now(), "base").user.id, source: "stripe", status: "canceled", plan: "annual", current_period_end: "2026-01-01T00:00:00Z", created_at: "2025-01-01T00:00:00Z", starts_at: null }];
-  const USED = "You'll pay $300 today. Your membership renews at $300 a year until you cancel. To avoid the next payment, cancel in iPhone Settings at least 24 hours before it renews.";
-  const UNSURE = "You'll see exactly what's due today before you confirm. Your membership renews at the price shown until you cancel.";
-  for (const [o, words, button, name] of [
-    [{ days: 14 }, "You pay nothing today. After 14 days it's $300 a year, and it renews until you cancel. Cancel in iPhone Settings at least 24 hours before your free days end to pay nothing.", "Start my free trial", "apple-14-days"],
-    [{ eligible: 1 }, USED, "Join the Flock", "apple-trial-used"],
-    [{ eligible: 1, entitlements: ended }, USED, "Join the Flock", null],
-    [{ eligible: 0 }, UNSURE, "Join the Flock", "apple-cant-tell"],
-    [{ eligible: 2, entitlements: ended }, UNSURE, "Join the Flock", null],
-  ] as [Phone, string, string, string | null][]) {
+  const USED = "You'll pay $300 a year.";
+  const UNSURE = "You'll see exactly what's due today before you confirm.";
+  const RENEWS = "Your membership renews at $300 a year until you cancel. To avoid the next payment, cancel in iPhone Settings at least 24 hours before it renews.";
+  for (const [o, words, due, small, name] of [
+    [{ days: 14 }, "You pay nothing today. After 14 days it's $300 a year.", "$0", "at least 24 hours before your free trial ends to pay nothing.", "apple-14-days"],
+    [{ eligible: 1 }, USED, "$300", RENEWS, "apple-trial-used"],
+    [{ eligible: 1, entitlements: ended }, USED, "$300", RENEWS, null],
+    [{ eligible: 0 }, UNSURE, null, RENEWS, "apple-cant-tell"],
+    [{ eligible: 2, entitlements: ended }, UNSURE, null, RENEWS, null],
+  ] as [Phone, string, string | null, string, string | null][]) {
     const page = await open(browser, baseURL!, o);
     await yearly(flock(page)).click();
     await flock(page).getByTestId("join-apple").click();
     await expect(terms(page)).toHaveText(words);
-    await expect(page.getByTestId("apple-buy")).toHaveText(button);
+    await expect(renewal(page)).toContainText(small);
+    if (due) await expect(today(page)).toHaveText(`Total due today${due}`);
+    else await expect(today(page)).toHaveCount(0);
+    if (due !== "$0") expect(await sheet(page).innerText()).not.toMatch(/free|nothing today/i);
     if (name) await shot(page, name);
     await page.context().close();
   }

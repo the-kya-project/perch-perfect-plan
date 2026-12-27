@@ -5,29 +5,24 @@
 //
 // Like the Patreon cards Brittany is modeling (Dec 27, 2026), a card has the
 // normal monthly price and a "Pay yearly" switch, off to start; the trial,
-// renewal and how to cancel are on the next page, which opens on the choice
+// renewal and how to cancel come next (AppleJoin.tsx), for the choice
 // made here. The giving shares are drafts (JOIN_GIVING_PCT).
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { FlockSubPage } from "@/components/flock/FlockSubPage";
 import { K } from "@/components/kya";
-import { JOIN_GIVING_PCT, type Membership, type Period } from "@/lib/joinSettings";
+import { CARD_PHOTOS, JOIN_GIVING_PCT, type Membership, type Period } from "@/lib/joinSettings";
 import type { JoinCard, JoinCardsView } from "@/lib/joinCards";
 
 const INK = "#1a1a1a";
 const SOFT = "#55555a";
 const LINE = "#e4e4e4";
 
-const PHOTOS: Record<Membership, { src: string; width: number; height: number }> = {
-  flock: { src: "/membership/flock-macaws.jpg", width: 1080, height: 810 },
-  crew: { src: "/membership/kya.jpg", width: 608, height: 456 },
-};
-
 function CardFace({ card, view, busy, onJoin, onApple }: { card: JoinCard; view: JoinCardsView; busy: boolean; onJoin: (period: Period) => void; onApple: (period: Period) => void }) {
   const { t } = useTranslation();
   const crew = card.membership === "crew";
-  const photo = PHOTOS[card.membership];
+  const photo = CARD_PHOTOS[card.membership];
   const [yearly, setYearly] = useState(false);
   const period: Period = yearly ? "yearly" : "monthly";
   const shown = yearly ? card.yearly : { price: card.monthly, per: "month" as const };

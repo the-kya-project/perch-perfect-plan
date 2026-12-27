@@ -3507,34 +3507,40 @@
   "flock.add.startJourney": "Begin een traject",
   // Add something
   "flock.add.title": "Iets toevoegen",
+  // By tapping Subscribe now, you agree to our <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>.
+  "flock.apple.agree": "Door op Nu abonneren te tikken ga je akkoord met onze <terms>Gebruiksvoorwaarden</terms> en ons <privacy>Privacybeleid</privacy>.",
   // {{price}} a month
   "flock.apple.aMonth": "{{price}} per maand",
   // {{price}} a year
   "flock.apple.aYear": "{{price}} per jaar",
-  // Choose a plan
-  "flock.apple.choose": "Kies een abonnement",
-  // Start my free trial
-  "flock.apple.startTrial": "Start mijn gratis proefperiode",
-  // You pay nothing today. After {{count}} day it's {{amount}}, and it renews until you cancel. Cancel in iPhone Settings at least 24 hours before your free day ends to pay nothing.
-  "flock.apple.termsDays_one": "Je betaalt vandaag niets. Na {{count}} dag is het {{amount}}, en het wordt verlengd tot je opzegt. Zeg op in Instellingen op je iPhone, minstens 24 uur voordat je gratis dag afloopt, om niets te betalen.",
-  // You pay nothing today. After {{count}} days it's {{amount}}, and it renews until you cancel. Cancel in iPhone Settings at least 24 hours before your free days end to pay nothing.
-  "flock.apple.termsDays_other": "Je betaalt vandaag niets. Na {{count}} dagen is het {{amount}}, en het wordt verlengd tot je opzegt. Zeg op in Instellingen op je iPhone, minstens 24 uur voordat je gratis dagen aflopen, om niets te betalen.",
-  // You pay nothing today. After {{count}} month it's {{amount}}, and it renews until you cancel. Cancel in iPhone Settings at least 24 hours before your free month ends to pay nothing.
-  "flock.apple.termsMonths_one": "Je betaalt vandaag niets. Na {{count}} maand is het {{amount}}, en het wordt verlengd tot je opzegt. Zeg op in Instellingen op je iPhone, minstens 24 uur voordat je gratis maand afloopt, om niets te betalen.",
-  // You pay nothing today. After {{count}} months it's {{amount}}, and it renews until you cancel. Cancel in iPhone Settings at least 24 hours before your free months end to pay nothing.
-  "flock.apple.termsMonths_other": "Je betaalt vandaag niets. Na {{count}} maanden is het {{amount}}, en het wordt verlengd tot je opzegt. Zeg op in Instellingen op je iPhone, minstens 24 uur voordat je gratis maanden aflopen, om niets te betalen.",
-  // You'll pay {{today}} today. Your membership renews at {{amount}} until you cancel. To avoid the next payment, cancel in iPhone Settings at least 24 hours before it renews.
-  "flock.apple.termsToday": "Je betaalt vandaag {{today}}. Je lidmaatschap wordt verlengd voor {{amount}} tot je opzegt. Wil je de volgende betaling voorkomen, zeg dan minstens 24 uur voor de verlenging op in Instellingen op je iPhone.",
-  // You'll see exactly what's due today before you confirm. Your membership renews at the price shown until you cancel.
-  "flock.apple.termsUnknown": "Je ziet precies wat je vandaag betaalt voordat je bevestigt. Je lidmaatschap wordt verlengd voor de getoonde prijs tot je opzegt.",
-  // Join Kya's Crew with Apple
-  "flock.apple.titleCrew": "Word lid van Kya's Crew via Apple",
-  // Join the Flock with Apple
-  "flock.apple.titleFlock": "Word lid van de Flock via Apple",
-  // That's {{price}} a month.
-  "flock.apple.yearlyNote": "Dat is {{price}} per maand.",
-  // That's {{price}} a month. Save {{amount}}.
-  "flock.apple.yearlyNoteSave": "Dat is {{price}} per maand. Bespaar {{amount}}.",
+  // Total due today
+  "flock.apple.dueToday": "Vandaag te betalen",
+  // Monthly payment
+  "flock.apple.monthlyPayment": "Maandelijkse betaling",
+  // You'll pay {{amount}}.
+  "flock.apple.payAmount": "Je betaalt {{amount}}.",
+  // You'll see exactly what's due today before you confirm.
+  "flock.apple.payUnknown": "Je ziet precies wat je vandaag betaalt voordat je bevestigt.",
+  // Your membership renews at {{amount}} until you cancel. To avoid the next payment, cancel in iPhone Settings at least 24 hours before it renews.
+  "flock.apple.renewsToday": "Je lidmaatschap wordt verlengd voor {{amount}} tot je opzegt. Wil je de volgende betaling voorkomen, zeg dan minstens 24 uur voor de verlenging op in Instellingen op je iPhone.",
+  // Your membership renews until you cancel. Cancel in iPhone Settings at least 24 hours before your free trial ends to pay nothing.
+  "flock.apple.renewsTrial": "Je lidmaatschap wordt verlengd tot je opzegt. Zeg minstens 24 uur voor het einde van je gratis proefperiode op in Instellingen op je iPhone om niets te betalen.",
+  // Subscribe now
+  "flock.apple.subscribe": "Nu abonneren",
+  // Order summary
+  "flock.apple.summary": "Besteloverzicht",
+  // You pay nothing today. After {{count}} day it's {{amount}}.
+  "flock.apple.thenDays_one": "Je betaalt vandaag niets. Na {{count}} dag is het {{amount}}.",
+  // You pay nothing today. After {{count}} days it's {{amount}}.
+  "flock.apple.thenDays_other": "Je betaalt vandaag niets. Na {{count}} dagen is het {{amount}}.",
+  // You pay nothing today. After {{count}} month it's {{amount}}.
+  "flock.apple.thenMonths_one": "Je betaalt vandaag niets. Na {{count}} maand is het {{amount}}.",
+  // You pay nothing today. After {{count}} months it's {{amount}}.
+  "flock.apple.thenMonths_other": "Je betaalt vandaag niets. Na {{count}} maanden is het {{amount}}.",
+  // Yearly payment
+  "flock.apple.yearlyPayment": "Jaarlijkse betaling",
+  // Yearly ({{price}} a month)
+  "flock.apple.yearlyPlan": "Jaarlijks ({{price}} per maand)",
   // {{earned}} of {{total}} earned
   "flock.badges.count": "{{earned}} van {{total}} behaald",
   // You completed a challenge.

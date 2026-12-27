@@ -9,10 +9,11 @@ Shown when our records, or Apple, say the trial has been used. Kya's Crew uses t
 **Cards**
 - The same as for new members: since Dec 27, 2026 the cards show only the price, so nothing on them mentions a free trial.
 
-**Join with Apple**
-- Title and prices: the same as for new members
-- Button: "Join the Flock"
-- Small print: "You'll pay $300 today. Your membership renews at $300 a year until you cancel. To avoid the next payment, cancel in iPhone Settings at least 24 hours before it renews."
+**Join with Apple** (an "Order summary" pop-up since Dec 27, 2026; Brittany's approved words, split to fit it)
+- Total due today: $300
+- "You'll pay $300 a year."
+- Small print: "By tapping Subscribe now, you agree to our Terms of Use and Privacy Policy. Your membership renews at $300 a year until you cancel. To avoid the next payment, cancel in iPhone Settings at least 24 hours before it renews."
+- Button: "Subscribe now"
 
 **Checkout**
 - Top line: "Welcome back." (in place of "Your first 6 months are free.")

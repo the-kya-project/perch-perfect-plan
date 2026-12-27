@@ -5256,47 +5256,56 @@
     "flock.add.title": {
       "stamp": "d94ac00c7348cd7a"
     },
+    "flock.apple.agree": {
+      "stamp": "0d8d6ce59f5acef3"
+    },
     "flock.apple.aMonth": {
       "stamp": "5e628b9d40605aa5"
     },
     "flock.apple.aYear": {
       "stamp": "d69bedb47aee7547"
     },
-    "flock.apple.choose": {
-      "stamp": "e4fd394f4c4dae95"
+    "flock.apple.dueToday": {
+      "stamp": "c2e1e0a30d0b1ded"
     },
-    "flock.apple.startTrial": {
-      "stamp": "7d25bd0a2075e69d"
+    "flock.apple.monthlyPayment": {
+      "stamp": "a10b467994827b92"
     },
-    "flock.apple.termsDays_one": {
-      "stamp": "87ccfa56aaade617"
+    "flock.apple.payAmount": {
+      "stamp": "3ccaaa7707330549"
     },
-    "flock.apple.termsDays_other": {
-      "stamp": "a73e2a864fb625a4"
+    "flock.apple.payUnknown": {
+      "stamp": "60ddb1e21f1536b7"
     },
-    "flock.apple.termsMonths_one": {
-      "stamp": "91cb315788303f32"
+    "flock.apple.renewsToday": {
+      "stamp": "6cd1e4d0795f1187"
     },
-    "flock.apple.termsMonths_other": {
-      "stamp": "34b0201ea4fa4332"
+    "flock.apple.renewsTrial": {
+      "stamp": "1ddb3400a44eaffc"
     },
-    "flock.apple.termsToday": {
-      "stamp": "45cd5b0e06d1fa11"
+    "flock.apple.subscribe": {
+      "stamp": "f945ba5ccd2d05e8"
     },
-    "flock.apple.termsUnknown": {
-      "stamp": "9aae8bb8cbe51364"
+    "flock.apple.summary": {
+      "stamp": "0d105cedf565a0eb"
     },
-    "flock.apple.titleCrew": {
-      "stamp": "d7de7845958ff2e2"
+    "flock.apple.thenDays_one": {
+      "stamp": "f9b157dc46b79b08"
     },
-    "flock.apple.titleFlock": {
-      "stamp": "47754095817b30aa"
+    "flock.apple.thenDays_other": {
+      "stamp": "d9cbeb001d8c4e43"
     },
-    "flock.apple.yearlyNote": {
-      "stamp": "1f9c20c48eb7316b"
+    "flock.apple.thenMonths_one": {
+      "stamp": "03df5870afe3a98a"
     },
-    "flock.apple.yearlyNoteSave": {
-      "stamp": "d76580df40e13222"
+    "flock.apple.thenMonths_other": {
+      "stamp": "7a2b8c0bebf7a652"
+    },
+    "flock.apple.yearlyPayment": {
+      "stamp": "edce27969e4912fb"
+    },
+    "flock.apple.yearlyPlan": {
+      "stamp": "66591635f98eb676"
     },
     "flock.badges.count": {
       "stamp": "03b118be5246719b"

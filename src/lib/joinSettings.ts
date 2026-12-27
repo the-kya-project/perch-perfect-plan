@@ -83,3 +83,9 @@ export function storeTrialOffer(days: number | null | undefined): TrialOffer | n
 /** Each membership's trial, or null when we can't promise one. */
 export type JoinTrials = Record<Membership, TrialOffer | null>;
 export const NO_TRIALS: JoinTrials = { flock: null, crew: null };
+
+/** Each membership's photo, in public/membership/. */
+export const CARD_PHOTOS: Record<Membership, { src: string; width: number; height: number }> = {
+  flock: { src: "/membership/flock-macaws.jpg", width: 1080, height: 810 },
+  crew: { src: "/membership/kya.jpg", width: 608, height: 456 },
+};
