@@ -7,7 +7,7 @@
 //   - no free trial is promised to someone who has had one;
 //   - holds and members see what they did before.
 // Set SHOTS=<folder> to save phone-size pictures.
-import { test, expect, devices, type Browser, type Page } from "@playwright/test";
+import { test, expect, devices, type Browser, type Locator, type Page } from "@playwright/test";
 import { duoFixture } from "./duo-fixture";
 import { mockDuo } from "./duo-mock";
 import { MOCK } from "./helpers";
@@ -85,18 +85,26 @@ const shot = async (page: Page, name: string) => {
   await page.evaluate(() => window.scrollTo(0, 0));
 };
 const flock = (page: Page) => page.getByTestId("join-card-flock");
+const price = (card: Locator) => card.getByTestId("join-price");
+const yearly = (card: Locator) => card.getByTestId("join-yearly");
 const crew = (page: Page) => page.getByTestId("join-card-crew");
 
-test("US App Store: both cards, the monthly cost first, Apple as a small link", async ({ browser, baseURL }) => {
+test("US App Store: both cards, the monthly price with a Pay yearly switch, Apple as a small link", async ({ browser, baseURL }) => {
   const page = await open(browser, baseURL!, {});
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Find your place in the flock");
-  await expect(flock(page).getByTestId("join-lead-price")).toHaveText("$25 a month");
-  await expect(flock(page).getByTestId("join-under-price")).toHaveText("$300 billed yearly after 6 months free");
-  await expect(crew(page).getByTestId("join-lead-price")).toHaveText("$36.67 a month");
-  await expect(crew(page).getByTestId("join-under-price")).toHaveText("$439.99 billed yearly after 6 months free");
+  await expect(price(flock(page))).toHaveText("$30 / month");
+  await expect(price(crew(page))).toHaveText("$45 / month");
+  await expect(yearly(flock(page))).toHaveText("Pay yearly (save $60)");
+  await expect(yearly(crew(page))).toHaveText("Pay yearly (save $100)");
+  await expect(yearly(flock(page))).toHaveAttribute("aria-checked", "false");
   await expect(flock(page).getByTestId("join-apple")).toHaveText("Or join with Apple");
-  await expect(page.getByTestId("join-terms")).toHaveText("You pay nothing today. After 6 months, your membership renews at the price shown until you cancel. You can also choose to pay monthly on the next page.");
-  await expect(page.getByTestId("join-how")).toHaveText("Join opens our secure checkout in Safari, and you can cancel in Manage your account. If you join with Apple, cancel in iPhone Settings.");
+  // The rest is on the next page: no yearly price, trial or small print here.
+  expect(await page.locator("main").innerText()).not.toMatch(/\$300|439\.99|free|nothing today|renew|cancel|safari|checkout/i);
+  await expect(page.getByTestId("join-dots").locator("span")).toHaveCount(2);
+  // Both ways to join show before any scrolling, clear of the "+" button.
+  const plus = (await page.locator("nav:visible").last().boundingBox())!;
+  const link = (await flock(page).getByTestId("join-apple").boundingBox())!;
+  expect(link.y + link.height).toBeLessThan(plus.y - 22);
   // The next card's edge shows, and nothing runs off the page itself.
   const box = (await crew(page).boundingBox())!;
   expect(box.x).toBeLessThan(390 - 16);
@@ -106,9 +114,18 @@ test("US App Store: both cards, the monthly cost first, Apple as a small link", 
     expect(await img.getAttribute("alt")).toBeTruthy();
   }
   await shot(page, "us-1-flock");
+  await yearly(flock(page)).click();
+  await expect(price(flock(page))).toHaveText("$25 / month");
+  await expect(price(crew(page)), "each card has its own switch").toHaveText("$45 / month");
+  await shot(page, "us-1-flock-yearly");
   await page.getByTestId("join-cards").evaluate((el) => { el.scrollLeft = el.scrollWidth; });
   await shot(page, "us-2-crew");
-  // Apple's option opens the plans, with the card's yearly plan picked; Back returns.
+  // Apple's option opens the plans on the choice made here; Back returns.
+  await crew(page).getByTestId("join-apple").click();
+  await expect(page.getByTestId("store-plan-crew_monthly")).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Back" }).click();
+  await yearly(crew(page)).click();
+  await expect(price(crew(page))).toHaveText("$36.67 / month");
   await crew(page).getByTestId("join-apple").click();
   await expect(page.getByTestId("store-plan-crew_annual")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("store-disclosure")).toContainText("6 months free, then $439.99 a year");
@@ -122,10 +139,11 @@ test("US App Store: both cards, the monthly cost first, Apple as a small link", 
   await expect(page.getByTestId("store-notice-nothing")).toBeVisible();
 });
 
-test("US App Store, both switches flipped: the yearly total first, Apple's button the size of Join", async ({ browser, baseURL }) => {
+test("US App Store, both settings flipped: Pay yearly shows the total, Apple's button the size of Join", async ({ browser, baseURL }) => {
   const page = await open(browser, baseURL!, { base: SWITCHED });
-  await expect(flock(page).getByTestId("join-lead-price")).toHaveText("$300 a year");
-  await expect(flock(page).getByTestId("join-under-price")).toHaveText("$25 a month, billed yearly after 6 months free");
+  await expect(price(flock(page))).toHaveText("$30 / month");
+  await yearly(flock(page)).click();
+  await expect(price(flock(page))).toHaveText("$300 / year");
   const [join, apple] = [(await flock(page).getByTestId("join-button").boundingBox())!, (await flock(page).getByTestId("join-apple").boundingBox())!];
   expect([Math.round(apple.width), Math.round(apple.height)]).toEqual([Math.round(join.width), Math.round(join.height)]);
   await shot(page, "us-switched-1-flock");
@@ -137,7 +155,10 @@ for (const [name, country] of [["the Netherlands", "NLD"], ["Canada", "CAN"], ["
   test(`${name}: Apple only, its own prices, not a word about paying elsewhere`, async ({ browser, baseURL }) => {
     for (const base of [baseURL!, SWITCHED]) {
       const page = await open(browser, baseURL!, { country, euros: country === "NLD", base });
-      await expect(flock(page).getByTestId("join-lead-price")).toHaveText(country === "NLD" ? "€ 299,99 a year" : "$300.00 a year");
+      const nl = country === "NLD";
+      await expect(price(flock(page))).toHaveText(nl ? "€ 29,99 / month" : "$30.00 / month");
+      await yearly(crew(page)).click();
+      await expect(price(crew(page))).toHaveText(nl ? "€ 449,99 / year" : "$439.99 / year");
       await expect(page.getByTestId("join-apple")).toHaveCount(0);
       expect(await page.locator("body").innerText()).not.toMatch(WEBSITE_WORDS);
       if (country === "NLD" && base === baseURL) {
@@ -156,7 +177,8 @@ for (const [name, country] of [["the Netherlands", "NLD"], ["Canada", "CAN"], ["
 test("Dutch phone, Dutch App Store", async ({ browser, baseURL }) => {
   const page = await open(browser, baseURL!, { country: "NLD", euros: true, locale: "nl-NL" });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Vind je plek in de flock");
-  await expect(flock(page).getByTestId("join-under-price")).toHaveText(/^€\s?25 per maand, jaarlijks betaald na 6 maanden gratis$/);
+  await expect(price(flock(page))).toHaveText("€ 29,99 / maand");
+  await expect(yearly(flock(page))).toHaveText(/^Betaal per jaar \(bespaar €\s?59\)$/);
   expect(await page.locator("body").innerText()).not.toMatch(WEBSITE_WORDS);
   await shot(page, "nl-dutch-1-flock");
 });
@@ -166,13 +188,6 @@ test("Android: no cards, the same purchase screen as before, nothing about our w
   await expect(page.getByTestId("store-buy")).toHaveText("Continue with Google Play");
   await expect(page.getByTestId("join-cards")).toHaveCount(0);
   expect(await page.locator("main").innerText()).not.toMatch(WEBSITE_WORDS);
-});
-
-test("the wording follows the trial setting: 14 days outside the free season", async ({ browser, baseURL }) => {
-  const page = await open(browser, baseURL!, { rpc: { billing_trial_config: [{ ...SEASON[0], season_joins_until: null }] } });
-  await expect(flock(page).getByTestId("join-under-price")).toHaveText("$300 billed yearly after 14 days free");
-  await expect(page.getByTestId("join-terms")).toContainText("After 14 days,");
-  await shot(page, "us-14-days");
 });
 
 test("someone who has had their trial, by our records or Apple's, is never promised one", async ({ browser, baseURL }) => {

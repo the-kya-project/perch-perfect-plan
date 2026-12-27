@@ -24,7 +24,7 @@ import { getStoreBillingState, syncMyPurchases } from "@/lib/storeBilling.functi
 import { appMembershipScreen, type PurchaseHold, type StorePlan } from "@/lib/storeBilling";
 import { billingDay } from "@/lib/billing";
 import { joinCards } from "@/lib/joinCards";
-import { JOIN_PLANS, type Membership } from "@/lib/joinSettings";
+import { JOIN_PLANS, type Membership, type Period } from "@/lib/joinSettings";
 import { FLOCK_CONTACT_EMAIL } from "@/lib/flockGuidelines";
 import { pickLocale } from "@/lib/i18n/config";
 import { buyPackage, configureStore, iapPluginAvailable, loadStorePackages, openStoreSubscriptions, readStorefront, restoreStorePurchases, type StorePackage } from "@/lib/iap";
@@ -209,8 +209,8 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
     : null;
   if (cardsPossible && !picked) {
     if (cards) {
-      const withApple = (m: Membership) => {
-        const plan = JOIN_PLANS[m].yearly;
+      const withApple = (m: Membership, period: Period) => {
+        const plan = JOIN_PLANS[m][period];
         if (packages?.some((p) => p.plan === plan)) setChoice(plan);
         setNotice(null);
         setPicked(m);

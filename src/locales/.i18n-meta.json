@@ -5679,23 +5679,11 @@
     "flock.blocked.unblock": {
       "stamp": "f01a34d00eb84f83"
     },
-    "flock.cards.aMonth": {
-      "stamp": "5e628b9d40605aa5"
-    },
-    "flock.cards.aYear": {
-      "stamp": "d69bedb47aee7547"
-    },
     "flock.cards.crewBody": {
       "stamp": "20a21d4a7ea74059"
     },
     "flock.cards.crewPhoto": {
       "stamp": "b93ebb7ea40ce200"
-    },
-    "flock.cards.days_one": {
-      "stamp": "4fd978633030957c"
-    },
-    "flock.cards.days_other": {
-      "stamp": "61aff90b101588bf"
     },
     "flock.cards.flock": {
       "stamp": "ec2cc2964c329c15"
@@ -5705,12 +5693,6 @@
     },
     "flock.cards.flockPhoto": {
       "stamp": "f89883f1714f269f"
-    },
-    "flock.cards.howApple": {
-      "stamp": "0fdef9c8288e22b7"
-    },
-    "flock.cards.howWebsite": {
-      "stamp": "66b336777642dc7f"
     },
     "flock.cards.joinApple": {
       "stamp": "c07cf72944d18c1d"
@@ -5724,38 +5706,26 @@
     "flock.cards.memberships": {
       "stamp": "cacbf9169d2d534a"
     },
-    "flock.cards.monthAfter": {
-      "stamp": "1ff28025a0778ccd"
-    },
-    "flock.cards.monthFrom": {
-      "stamp": "ecfcecdf9c2fd482"
-    },
-    "flock.cards.months_one": {
-      "stamp": "7401ca62a060a1b4"
-    },
-    "flock.cards.months_other": {
-      "stamp": "29fab6b7afca0178"
-    },
     "flock.cards.orJoinApple": {
       "stamp": "8ae2de8a890a01fa"
     },
-    "flock.cards.terms": {
-      "stamp": "884a4c99b1242a58"
+    "flock.cards.payYearly": {
+      "stamp": "b0c203e04f54c8e7"
     },
-    "flock.cards.termsUntil": {
-      "stamp": "8fc15ca0d5f09cd9"
+    "flock.cards.payYearlySave": {
+      "stamp": "31af8066425b817b"
+    },
+    "flock.cards.perMonth": {
+      "stamp": "4f70be912aa77ca1"
+    },
+    "flock.cards.perYear": {
+      "stamp": "cd58824841352edd"
     },
     "flock.cards.title": {
       "stamp": "db473438fbe26cf4"
     },
     "flock.cards.websiteSoon": {
       "stamp": "adb212e172af82a9"
-    },
-    "flock.cards.yearlyAfter": {
-      "stamp": "9940f46dcfd6f9e7"
-    },
-    "flock.cards.yearlyFrom": {
-      "stamp": "079b227fdebb83f4"
     },
     "flock.challenges.allPosted": {
       "stamp": "bc078efbabf651c4"

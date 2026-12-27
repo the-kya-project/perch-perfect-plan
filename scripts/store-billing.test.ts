@@ -355,7 +355,9 @@ await check("the purchase screen shows the store's own free trial: 6 months, 14 
 const SIX: JoinTrials = { flock: { kind: "months", count: 6 }, crew: { kind: "months", count: 6 } };
 const EURO: CardPackage[] = [
   { plan: "annual", priceString: "€ 299,99", price: 299.99, currencyCode: "EUR", trialDays: 180 },
+  { plan: "monthly", priceString: "€ 29,99", price: 29.99, currencyCode: "EUR", trialDays: 180 },
   { plan: "crew_annual", priceString: "€ 449,99", price: 449.99, currencyCode: "EUR", trialDays: 180 },
+  { plan: "crew_monthly", priceString: "€ 44,99", price: 44.99, currencyCode: "EUR", trialDays: 180 },
 ];
 const view = (over: Partial<Parameters<typeof joinCards>[0]> = {}) =>
   joinCards({ platform: "ios", storefront: "USA", trials: SIX, packages: EURO, layout: DEFAULT_JOIN_LAYOUT, ...over });
@@ -374,21 +376,21 @@ await check("paying on our website is offered to US App Store iPhones only: neve
     assert.equal(view({ platform: p }), null, `${p}: no cards at all`);
   }
 });
-await check("US cards: our prices, monthly cost first; both layout switches change only what they say", () => {
+await check("US cards: the normal monthly price, and what Pay yearly makes it; both layout switches change only what they say", () => {
   const us = view({ packages: null })!;
   assert.deepEqual(us, { website: true, appleOption: "small", cards: [
-    { membership: "flock", yearly: "$300", perMonth: "$25", lead: "monthly", trial: SIX.flock },
-    { membership: "crew", yearly: "$439.99", perMonth: "$36.67", lead: "monthly", trial: SIX.crew },
+    { membership: "flock", monthly: "$30", yearly: { price: "$25", per: "month" }, saving: "$60" },
+    { membership: "crew", monthly: "$45", yearly: { price: "$36.67", per: "month" }, saving: "$100" },
   ] });
   assert.deepEqual(joinLayout({}), { appleOption: "small", usLeadPrice: "monthly" });
   assert.deepEqual(joinLayout({ JOIN_APPLE_OPTION: "big", JOIN_US_LEAD_PRICE: "YEARLY" }), DEFAULT_JOIN_LAYOUT, "anything but the exact value keeps the default");
   const switched = view({ layout: joinLayout({ JOIN_APPLE_OPTION: "large", JOIN_US_LEAD_PRICE: "yearly" }) })!;
   assert.equal(switched.appleOption, "large");
-  assert.deepEqual(switched.cards.map((c) => c.lead), ["yearly", "yearly"]);
+  assert.deepEqual(switched.cards.map((c) => c.yearly), [{ price: "$300", per: "year" }, { price: "$439.99", per: "year" }]);
 });
-await check("cards outside the US: Apple's own price and currency, yearly total first whatever the switches say", () => {
+await check("cards outside the US: Apple's own prices and currency, and the yearly total whatever the switches say", () => {
   const nl = view({ storefront: "NLD", layout: { appleOption: "large", usLeadPrice: "monthly" } })!;
-  assert.deepEqual(nl.cards.map((c) => [c.yearly, c.perMonth, c.lead]), [["€ 299,99", "€25", "yearly"], ["€ 449,99", "€37.50", "yearly"]]);
+  assert.deepEqual(nl.cards.map((c) => [c.monthly, c.yearly.price, c.yearly.per, c.saving]), [["€ 29,99", "€ 299,99", "year", "€59"], ["€ 44,99", "€ 449,99", "year", "€89"]]);
   assert.equal(view({ storefront: "NLD", packages: null }), null, "no price from Apple yet: no cards");
 });
 await check("a free trial is never promised to someone who has had one, or when we can't tell", () => {
@@ -419,17 +421,15 @@ await check("the prices: $25 and $36.67 a month, saving $60 and $100", () => {
   assert.deepEqual([yearlyPerMonthCents(p.flock.yearly), yearlyPerMonthCents(p.crew.yearly)], [2500, 3667]);
   assert.deepEqual([yearlySavingCents(p.flock.yearly, p.flock.monthly), yearlySavingCents(p.crew.yearly, p.crew.monthly)], [6000, 10000]);
 });
-await check("every line about Safari, our checkout or our account page sits behind the US-only switch", () => {
+await check("no card, in any country, mentions Safari, our checkout or our website; each opens on the monthly price", () => {
   const cards = readFileSync("src/components/flock/MembershipCards.tsx", "utf8");
-  const lines = cards.split("\n").filter((l) => /safari|checkout|website|manage your account/i.test(l) && !l.trim().startsWith("//"));
-  assert.deepEqual(lines.map((l) => l.trim().slice(0, 60)), [
-    '<p data-testid="join-how" className="m-0">{view.website',
-    '? t("flock.cards.howWebsite", "Join opens our secure checkou',
-  ]);
+  const code = cards.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
+  assert.doesNotMatch(code, /safari|checkout|website|manage your account/i);
+  assert.match(code, /useState\(false\)/, "Pay yearly starts off, and the price shown is always the choice made");
   for (const file of ["en", "nl"]) {
     const all = readFileSync(`src/locales/${file}.jsonc`, "utf8").split("\n").filter((l) => /^\s*"flock\.cards\./.test(l));
-    assert.ok(all.length >= 24, file);
-    for (const l of all) if (!/"flock\.cards\.(howWebsite|websiteSoon)"/.test(l)) assert.doesNotMatch(l, /safari|website|checkout|betaalpagina|credit|creditcard/i, l);
+    assert.ok(all.length >= 13, file);
+    for (const l of all) if (!/"flock\.cards\.websiteSoon"/.test(l)) assert.doesNotMatch(l, /safari|website|checkout|betaalpagina|credit|creditcard/i, l);
   }
   const ui = readFileSync("src/components/flock/StoreMembership.tsx", "utf8");
   assert.match(ui, /onJoin=\{cards\.website \? \(\) => setNotice\("website_soon"\) : withApple\}/, "outside the US, Join is Apple's");

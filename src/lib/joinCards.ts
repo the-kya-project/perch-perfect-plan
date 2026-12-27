@@ -4,10 +4,11 @@
  *
  * Joining on our website is offered in one case only: an iPhone whose App
  * Store country is the US. Every other country, a country we couldn't read,
- * and Android never get `website: true`, and MembershipCards.tsx says nothing
- * about Safari, cards or our website without it.
+ * and Android never get `website: true`, so their Join is
+ * Apple's. The cards themselves never mention Safari or our website.
  */
-import { JOIN_PLANS, JOIN_PRICES_USD, money, storeTrialOffer, type JoinLayout, type JoinTrials, type Membership, type TrialOffer } from "./joinSettings";
+import { JOIN_PLANS, JOIN_PRICES_USD, money, storeTrialOffer, type JoinLayout, type JoinTrials, type Membership } from "./joinSettings";
+import { yearlySavingCents } from "./billing";
 import type { StorePlan } from "./storeBilling";
 
 /** The App Store's country for this Apple Account: "USA" from Apple, "US" in
@@ -20,11 +21,13 @@ export type CardPackage = { plan: StorePlan; priceString: string; price: number;
 
 export type JoinCard = {
   membership: Membership;
-  /** The yearly total, and what it comes to each month. */
-  yearly: string;
-  perMonth: string;
-  lead: "monthly" | "yearly";
-  trial: TrialOffer;
+  /** The normal monthly price, shown first. */
+  monthly: string;
+  /** What "Pay yearly" changes it to: on US cards the yearly plan's cost per
+   *  month; elsewhere (and on US cards with usLeadPrice "yearly") its total. */
+  yearly: { price: string; per: "month" | "year" };
+  /** What a year paid at once saves on twelve months; null when nothing. */
+  saving: string | null;
 };
 export type JoinCardsView = {
   website: boolean;
@@ -57,19 +60,31 @@ export function joinCards(input: {
       website: true,
       appleOption: input.layout.appleOption,
       cards: both.map((membership) => {
-        const yearly = JOIN_PRICES_USD[membership].yearly / 100;
-        return { membership, yearly: money(yearly), perMonth: money(yearly / 12), lead: input.layout.usLeadPrice, trial: input.trials[membership]! };
+        const { yearly, monthly } = JOIN_PRICES_USD[membership];
+        const saving = yearlySavingCents(yearly, monthly);
+        return {
+          membership,
+          monthly: money(monthly / 100),
+          yearly: input.layout.usLeadPrice === "yearly" ? { price: money(yearly / 100), per: "year" } : { price: money(yearly / 1200), per: "month" },
+          saving: saving ? money(saving / 100) : null,
+        };
       }),
     };
   }
 
   const cards: JoinCard[] = [];
   for (const membership of both) {
-    const p = input.packages?.find((x) => x.plan === JOIN_PLANS[membership].yearly);
-    if (!p) continue;
-    const trial = storeTrialOffer(p.trialDays);
-    if (!trial) return null;
-    cards.push({ membership, yearly: p.priceString, perMonth: money(p.price / 12, p.currencyCode, input.locale), lead: "yearly", trial });
+    const find = (plan: StorePlan) => input.packages?.find((x) => x.plan === plan);
+    const [year, month] = [find(JOIN_PLANS[membership].yearly), find(JOIN_PLANS[membership].monthly)];
+    if (!year || !month) continue;
+    if (!storeTrialOffer(year.trialDays) || !storeTrialOffer(month.trialDays)) return null;
+    const saving = yearlySavingCents(Math.round(year.price * 100), Math.round(month.price * 100));
+    cards.push({
+      membership,
+      monthly: month.priceString,
+      yearly: { price: year.priceString, per: "year" },
+      saving: saving ? money(saving / 100, year.currencyCode, input.locale) : null,
+    });
   }
   return cards.length > 0 ? { website: false, appleOption: null, cards } : null;
 }

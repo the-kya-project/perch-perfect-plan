@@ -7,10 +7,7 @@ Draft, Dec 27, 2026. Nothing here is approved yet unless it says so. Prices are 
 Shown when our records, or Apple, say the trial has been used. Kya's Crew uses the same lines with its own name and prices.
 
 **Cards**
-- $25 a month
-- $300 billed yearly, starting today
-- Below the cards: "Your first payment is due today. Your membership then renews at the price shown until you cancel. You can also choose to pay monthly on the next page."
-- US only: "Join opens our secure checkout in Safari, and you can cancel in Manage your account. If you join with Apple, cancel in iPhone Settings."
+- The same as for new members: since Dec 27, 2026 the cards show only the price, so nothing on them mentions a free trial.
 
 **Join with Apple**
 - Title and prices: the same as for new members
@@ -32,7 +29,7 @@ Shown when our records, or Apple, say the trial has been used. Kya's Crew uses t
 - Someone whose membership ended: "Your membership ended on [date]. The care app is always free." Button: "Join again"
 
 **When we can't tell**
-- Cards: "$300 billed yearly", and below: "You'll see exactly what's due today before you confirm. Your membership renews at the price shown until you cancel."
+- "You'll see exactly what's due today before you confirm. Your membership renews at the price shown until you cancel."
 
 ## 2. Confirmation email (sending will be switched off)
 

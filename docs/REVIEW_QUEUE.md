@@ -468,7 +468,7 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 - **Someone with no free trial left sees today's purchase screen,** not the cards, until their words are approved.
 - **Saving badges use whole dollars,** rounded down. Twelve months of Crew at $45 less $439.99 is $100.01, shown as "Save $100".
 - **Apple is asked whether someone can still have the free trial.** Before this, the purchase screen could have promised one to someone who had used it.
-- **Dutch:** 26 draft lines (`flock.cards.*` in `src/locales/nl.jsonc`) need a native speaker's read.
+- **Dutch:** 17 draft lines (`flock.cards.*` in `src/locales/nl.jsonc`) need a native speaker's read.
 
 ### [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) · 2.14 Pausing and removing Flock members · **not merged yet**
 - **Everyone agrees to the guidelines again.** The wording changed, so the walk-through shows once more. While the Flock is closed that's only admins.

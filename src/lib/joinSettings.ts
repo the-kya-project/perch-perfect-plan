@@ -38,8 +38,9 @@ export const JOIN_GIVING_PCT: Record<Membership, number> = { flock: 20, crew: 25
 export type JoinLayout = {
   /** "small": a text link under Join. "large": a button the size of Join. */
   appleOption: "small" | "large";
-  /** Which price is largest on the US cards. Cards outside the US, and Apple's
-   *  own purchase screen, always lead with the yearly total. */
+  /** What a US card shows once "Pay yearly" is on: the yearly plan's cost per
+   *  month, or its yearly total. Cards outside the US, and Apple's own purchase
+   *  screen, always show the total. */
   usLeadPrice: "monthly" | "yearly";
 };
 export const DEFAULT_JOIN_LAYOUT: JoinLayout = { appleOption: "small", usLeadPrice: "monthly" };

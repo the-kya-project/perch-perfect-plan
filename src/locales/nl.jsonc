@@ -3789,28 +3789,16 @@
   "flock.blocked.title": "Geblokkeerde leden",
   // Unblock
   "flock.blocked.unblock": "Deblokkeren",
-  // {{price}} a month
-  "flock.cards.aMonth": "{{price}} per maand",
-  // {{price}} a year
-  "flock.cards.aYear": "{{price}} per jaar",
   // You get everything in the Flock, and more of your membership helps parrots. {{pct}}% goes to parrot rescue and conservation partners.
   "flock.cards.crewBody": "Je krijgt alles van de Flock, en een groter deel van je lidmaatschap helpt papegaaien. {{pct}}% gaat naar partners in papegaaienopvang en natuurbehoud.",
   // Kya, a blue-and-gold macaw, at home
   "flock.cards.crewPhoto": "Kya, een blauwgele ara, thuis",
-  // {{count}} day
-  "flock.cards.days_one": "{{count}} dag",
-  // {{count}} days
-  "flock.cards.days_other": "{{count}} dagen",
   // The Flock
   "flock.cards.flock": "De Flock",
   // Join your local chapter, teach your bird something new, explore the full Library, and vote on where donations go. {{pct}}% goes to parrot rescue and conservation partners.
   "flock.cards.flockBody": "Sluit je aan bij je lokale afdeling, leer je vogel iets nieuws, ontdek de hele bibliotheek en stem mee over waar donaties naartoe gaan. {{pct}}% gaat naar partners in papegaaienopvang en natuurbehoud.",
   // A scarlet macaw and a blue-and-gold macaw nestled together
   "flock.cards.flockPhoto": "Een geelvleugelara en een blauwgele ara dicht tegen elkaar aan",
-  // Apple handles your payment, and you can cancel in iPhone Settings.
-  "flock.cards.howApple": "Apple regelt je betaling en je kunt opzeggen in Instellingen op je iPhone.",
-  // Join opens our secure checkout in Safari, and you can cancel in Manage your account. If you join with Apple, cancel in iPhone Settings.
-  "flock.cards.howWebsite": "Met de knop Lid worden open je onze beveiligde betaalpagina in Safari. Opzeggen doe je dan via Je account beheren. Word je lid via Apple, dan zeg je op in Instellingen op je iPhone.",
   // Join with Apple
   "flock.cards.joinApple": "Lid worden via Apple",
   // Join Kya's Crew
@@ -3819,28 +3807,20 @@
   "flock.cards.joinFlock": "Word lid van de Flock",
   // Memberships
   "flock.cards.memberships": "Lidmaatschappen",
-  // {{price}} a month, billed yearly after {{length}} free
-  "flock.cards.monthAfter": "{{price}} per maand, jaarlijks betaald na {{length}} gratis",
-  // {{price}} a month, billed yearly from {{date}}, free until then
-  "flock.cards.monthFrom": "{{price}} per maand, jaarlijks betaald vanaf {{date}}, tot dan gratis",
-  // {{count}} month
-  "flock.cards.months_one": "{{count}} maand",
-  // {{count}} months
-  "flock.cards.months_other": "{{count}} maanden",
   // Or join with Apple
   "flock.cards.orJoinApple": "Of word lid via Apple",
-  // You pay nothing today. After {{length}}, your membership renews at the price shown until you cancel. You can also choose to pay monthly on the next page.
-  "flock.cards.terms": "Je betaalt vandaag niets. Na {{length}} wordt je lidmaatschap verlengd voor de getoonde prijs, tot je opzegt. Op de volgende pagina kun je ook kiezen om per maand te betalen.",
-  // You pay nothing today. On {{date}}, your membership renews at the price shown, and it keeps renewing until you cancel. You can also choose to pay monthly on the next page.
-  "flock.cards.termsUntil": "Je betaalt vandaag niets. Op {{date}} wordt je lidmaatschap verlengd voor de getoonde prijs, en dat gaat door tot je opzegt. Op de volgende pagina kun je ook kiezen om per maand te betalen.",
+  // Pay yearly
+  "flock.cards.payYearly": "Betaal per jaar",
+  // Pay yearly (save {{amount}})
+  "flock.cards.payYearlySave": "Betaal per jaar (bespaar {{amount}})",
+  // / month
+  "flock.cards.perMonth": "/ maand",
+  // / year
+  "flock.cards.perYear": "/ jaar",
   // Find your place in the flock
   "flock.cards.title": "Vind je plek in de flock",
   // Our checkout page isn't ready yet. For now, you can join with Apple.
   "flock.cards.websiteSoon": "Onze betaalpagina is nog niet klaar. Voor nu kun je lid worden via Apple.",
-  // {{price}} billed yearly after {{length}} free
-  "flock.cards.yearlyAfter": "{{price}} per jaar na {{length}} gratis",
-  // {{price}} billed yearly from {{date}}, free until then
-  "flock.cards.yearlyFrom": "{{price}} per jaar vanaf {{date}}, tot dan gratis",
   // You've posted for every prompt. Nicely done.
   "flock.challenges.allPosted": "Je hebt voor elke opdracht iets geplaatst. Goed gedaan.",
   // You've already posted for this prompt.
