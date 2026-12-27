@@ -1,6 +1,6 @@
 # Join pages: draft words, giving list and sources (backlog 1.25)
 
-Draft, Dec 27, 2026. Nothing here is approved yet unless it says so. Prices are the US ones; each line changes with the membership and plan.
+Dec 27, 2026. Sections 1 and 2 (returning members, confirmation email) were approved by Brittany that day; everything else is a draft unless it says so. Prices are the US ones; each line changes with the membership and plan.
 
 ## 1. Words for people who have already had their free trial
 

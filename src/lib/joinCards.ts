@@ -7,7 +7,7 @@
  * and Android never get `website: true`, so their Join is
  * Apple's. The cards themselves never mention Safari or our website.
  */
-import { JOIN_PLANS, JOIN_PRICES_USD, money, storeTrialOffer, type JoinLayout, type JoinTrials, type Membership } from "./joinSettings";
+import { JOIN_PLANS, JOIN_PRICES_USD, money, storeTrialOffer, type JoinLayout, type Membership, type TrialOffer } from "./joinSettings";
 import { yearlySavingCents } from "./billing";
 import type { StorePlan } from "./storeBilling";
 
@@ -17,7 +17,7 @@ export function websiteJoinAllowed(platform: string, storefront: string | null |
   return platform === "ios" && (storefront === "USA" || storefront === "US");
 }
 
-export type CardPackage = { plan: StorePlan; priceString: string; price: number; currencyCode: string; trialDays: number | null };
+export type CardPackage = { plan: StorePlan; priceString: string; price: number; currencyCode: string };
 
 export type JoinCard = {
   membership: Membership;
@@ -37,23 +37,19 @@ export type JoinCardsView = {
 };
 
 /**
- * The cards, or null when they can't be shown truthfully: then the plain
- * purchase screen shows, with Apple's own prices and terms. That's Android,
- * someone who has had their free trial, and anyone whose trial we couldn't
- * confirm (from our records, and outside the US from Apple too).
+ * The cards, or null when there's nothing true to show: Android, and outside
+ * the US while Apple's own prices haven't loaded. They say nothing about a free
+ * trial, so they're the same for someone who has had one.
  */
 export function joinCards(input: {
   platform: string;
   storefront: string | null;
-  /** From our own records; null for someone who has had a trial. */
-  trials: JoinTrials;
   packages: CardPackage[] | null;
   layout: JoinLayout;
   locale?: string;
 }): JoinCardsView | null {
   if (input.platform !== "ios") return null;
   const both: Membership[] = ["flock", "crew"];
-  if (both.some((m) => !input.trials[m])) return null;
 
   if (websiteJoinAllowed(input.platform, input.storefront)) {
     return {
@@ -77,14 +73,35 @@ export function joinCards(input: {
     const find = (plan: StorePlan) => input.packages?.find((x) => x.plan === plan);
     const [year, month] = [find(JOIN_PLANS[membership].yearly), find(JOIN_PLANS[membership].monthly)];
     if (!year || !month) continue;
-    if (!storeTrialOffer(year.trialDays) || !storeTrialOffer(month.trialDays)) return null;
     const saving = yearlySavingCents(Math.round(year.price * 100), Math.round(month.price * 100));
     cards.push({
       membership,
-      monthly: month.priceString,
-      yearly: { price: year.priceString, per: "year" },
+      monthly: storePrice(month),
+      yearly: { price: storePrice(year), per: "year" },
       saving: saving ? money(saving / 100, year.currencyCode, input.locale) : null,
     });
   }
   return cards.length > 0 ? { website: false, appleOption: null, cards } : null;
+}
+
+/** The App Store's own price text. US dollars drop the cents when there are
+ *  none, as on our other pages ("$300"); every other currency is as Apple
+ *  writes it. */
+export function storePrice(p: { priceString: string; currencyCode: string }): string {
+  return p.currencyCode === "USD" ? p.priceString.replace(/\.00$/, "") : p.priceString;
+}
+
+export type AppleTerms = { kind: "trial"; trial: Exclude<TrialOffer, { kind: "until" }> } | { kind: "today" } | { kind: "unknown" };
+
+/**
+ * What the Join with Apple screen may say about today's payment. Apple decides
+ * who gets its free trial, so its answer comes first: "none" means the price is
+ * due today. When Apple offers one but our records show an earlier membership
+ * (or couldn't be checked, `ours` null), nothing is promised either way: the
+ * App Store's own sheet shows the amount before anyone confirms.
+ */
+export function appleTerms(pkg: { trialDays: number | null; trial: "free" | "none" | "unknown" }, ours: TrialOffer | null): AppleTerms {
+  if (pkg.trial === "none") return { kind: "today" };
+  const trial = pkg.trial === "free" ? storeTrialOffer(pkg.trialDays) : null;
+  return trial && trial.kind !== "until" && ours ? { kind: "trial", trial } : { kind: "unknown" };
 }

@@ -4,8 +4,10 @@
 // (IAP_ENABLED and BILLING_ENABLED, sandbox only); otherwise Membership looks
 // exactly as before.
 //
-// On an iPhone, someone who can still start a free trial first sees the two
-// membership cards (backlog 1.25, MembershipCards.tsx). This file, the holds
+// On an iPhone, the two membership cards come first (backlog 1.25,
+// MembershipCards.tsx), then Join with Apple (AppleJoin.tsx). The older plan
+// list below is Android's, and the iPhone's only when Apple's prices didn't
+// load. This file, the holds
 // and Android never offer the website; only the cards can, and only for the US
 // App Store (joinCards in src/lib/joinCards.ts).
 //
@@ -18,13 +20,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import { K, KyaCard } from "@/components/kya";
-import { FlockSubPage } from "@/components/flock/FlockSubPage";
+import { AppleJoin } from "@/components/flock/AppleJoin";
 import { MembershipCards } from "@/components/flock/MembershipCards";
 import { getStoreBillingState, syncMyPurchases } from "@/lib/storeBilling.functions";
 import { appMembershipScreen, type PurchaseHold, type StorePlan } from "@/lib/storeBilling";
 import { billingDay } from "@/lib/billing";
 import { joinCards } from "@/lib/joinCards";
-import { JOIN_PLANS, type Membership, type Period } from "@/lib/joinSettings";
+import type { Membership, Period } from "@/lib/joinSettings";
 import { FLOCK_CONTACT_EMAIL } from "@/lib/flockGuidelines";
 import { pickLocale } from "@/lib/i18n/config";
 import { buyPackage, configureStore, iapPluginAvailable, loadStorePackages, openStoreSubscriptions, readStorefront, restoreStorePurchases, type StorePackage } from "@/lib/iap";
@@ -97,8 +99,8 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
   const [loadFailed, setLoadFailed] = useState(false);
   // The App Store's country: undefined until asked, null when it can't be read.
   const [storefront, setStorefront] = useState<string | null | undefined>(undefined);
-  // Set once someone picks Apple on a card: on to the plans.
-  const [picked, setPicked] = useState<Membership | null>(null);
+  // Set once someone picks Apple on a card: on to Join with Apple.
+  const [picked, setPicked] = useState<{ membership: Membership; period: Period } | null>(null);
 
   // Configure RevenueCat for this account, then read the store's own prices.
   useEffect(() => {
@@ -122,8 +124,7 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
     await syncFn().catch(() => null);
     await qc.invalidateQueries({ queryKey: ["flock"] });
   };
-  const buy = async () => {
-    const pkg = packages?.find((p) => p.plan === choice);
+  const buy = async (pkg: StorePackage | null | undefined) => {
     if (!pkg) return;
     setBusy(true);
     setNotice(null);
@@ -200,21 +201,20 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
     );
   }
 
-  // The membership cards, when we can show them truthfully (joinCards).
+  // The membership cards, then Join with Apple for the one picked.
   // `join` can be missing when a page newer than the server asks during a release.
   const join = state?.enabled ? state.join : undefined;
-  const cardsPossible = apple && !!join?.trials.flock && !!join.trials.crew;
-  const cards = cardsPossible && join && storefront !== undefined
-    ? joinCards({ platform, storefront, trials: join.trials, packages, layout: join.layout, locale: i18n.language })
-    : null;
-  if (cardsPossible && !picked) {
+  if (apple && join) {
+    if (picked) {
+      return (
+        <AppleJoin membership={picked.membership} period={picked.period} packages={packages} trials={join.trials} loadFailed={loadFailed} busy={busy} notice={<Notice />}
+          onPeriod={(period) => { setNotice(null); setPicked({ ...picked, period }); }} onBack={() => { setPicked(null); setNotice(null); }}
+          onBuy={(p) => void buy(p)} onRestore={() => void restore()} />
+      );
+    }
+    const cards = storefront === undefined ? null : joinCards({ platform, storefront, packages, layout: join.layout, locale: i18n.language });
     if (cards) {
-      const withApple = (m: Membership, period: Period) => {
-        const plan = JOIN_PLANS[m][period];
-        if (packages?.some((p) => p.plan === plan)) setChoice(plan);
-        setNotice(null);
-        setPicked(m);
-      };
+      const withApple = (membership: Membership, period: Period) => { setNotice(null); setPicked({ membership, period }); };
       return (
         <MembershipCards view={cards} busy={busy} notice={<Notice />} onApple={withApple} onRestore={() => void restore()}
           onJoin={cards.website ? () => setNotice("website_soon") : withApple} />
@@ -223,7 +223,7 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
     if (storefront === undefined || (!packages && !loadFailed)) return card(<p className="m-0 text-[15px]" style={{ color: K.quiet }}>{t("flock.join.loading", "Loading")}</p>);
   }
 
-  // The purchase screen, on its own or after a card (Back returns to the cards).
+  // The plan list: Android, and an iPhone whose cards couldn't be shown.
   const pkg = packages?.find((p) => p.plan === choice) ?? null;
   const disclosure = pkg
     ? pkg.trialDays
@@ -234,14 +234,7 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
         ? t("flock.store.discloseYearly", "You'll pay {{price}} a year, and it renews automatically until you cancel.", { price: pkg.priceString })
         : t("flock.store.discloseMonthly", "You'll pay {{price}} a month, and it renews automatically until you cancel.", { price: pkg.priceString }))
     : null;
-  const plans = (children: ReactNode) => (picked
-    ? (
-      <FlockSubPage title={t("flock.you.membership", "Membership and billing")} fallback="/flock/you/membership" onBack={() => { setPicked(null); setNotice(null); }}>
-        <KyaCard className="flex flex-col gap-3 p-5">{children}</KyaCard>
-      </FlockSubPage>
-    )
-    : card(children));
-  return plans(
+  return card(
     <>
       <h2 className="m-0 text-[20px] font-[700]" style={{ color: K.forest }}>{t("flock.billing.pickMembership", "Pick your membership")}</h2>
       {loadFailed && <p role="alert" className="m-0 text-[15px]" style={{ color: K.red }}>{t("flock.store.loadFailed", "We couldn't load the plans from the store. Check your connection and try again.")}</p>}
@@ -265,7 +258,7 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
           ? t("flock.store.howCancelApple", "You can cancel anytime in your iPhone's Settings. Tap your name, then Subscriptions, at least a day before it renews.")
           : t("flock.store.howCancelGoogle", "You can cancel anytime in the Play Store. Tap your profile picture, then Payments and subscriptions, at least a day before it renews.")}</li>
       </ul>
-      {button(apple ? t("flock.store.continueApple", "Continue with Apple") : t("flock.store.continueGoogle", "Continue with Google Play"), () => void buy(), "store-buy", !pkg)}
+      {button(apple ? t("flock.store.continueApple", "Continue with Apple") : t("flock.store.continueGoogle", "Continue with Google Play"), () => void buy(pkg), "store-buy", !pkg)}
       {disclosure && <p data-testid="store-disclosure" className="m-0 text-[13px] leading-[1.45]" style={{ color: K.quiet }}>{disclosure}</p>}
       <Notice />
       {notice === "welcome" && <button type="button" onClick={() => void navigate({ to: "/flock" })} className="text-[15px] font-[700] underline" style={{ color: K.moss, background: "none", border: 0 }}>{t("flock.billing.backToFlock", "Back to the Flock")}</button>}

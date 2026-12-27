@@ -5256,6 +5256,48 @@
     "flock.add.title": {
       "stamp": "d94ac00c7348cd7a"
     },
+    "flock.apple.aMonth": {
+      "stamp": "5e628b9d40605aa5"
+    },
+    "flock.apple.aYear": {
+      "stamp": "d69bedb47aee7547"
+    },
+    "flock.apple.choose": {
+      "stamp": "e4fd394f4c4dae95"
+    },
+    "flock.apple.startTrial": {
+      "stamp": "7d25bd0a2075e69d"
+    },
+    "flock.apple.termsDays_one": {
+      "stamp": "87ccfa56aaade617"
+    },
+    "flock.apple.termsDays_other": {
+      "stamp": "a73e2a864fb625a4"
+    },
+    "flock.apple.termsMonths_one": {
+      "stamp": "91cb315788303f32"
+    },
+    "flock.apple.termsMonths_other": {
+      "stamp": "34b0201ea4fa4332"
+    },
+    "flock.apple.termsToday": {
+      "stamp": "45cd5b0e06d1fa11"
+    },
+    "flock.apple.termsUnknown": {
+      "stamp": "9aae8bb8cbe51364"
+    },
+    "flock.apple.titleCrew": {
+      "stamp": "d7de7845958ff2e2"
+    },
+    "flock.apple.titleFlock": {
+      "stamp": "47754095817b30aa"
+    },
+    "flock.apple.yearlyNote": {
+      "stamp": "1f9c20c48eb7316b"
+    },
+    "flock.apple.yearlyNoteSave": {
+      "stamp": "d76580df40e13222"
+    },
     "flock.badges.count": {
       "stamp": "03b118be5246719b"
     },
@@ -10376,6 +10418,15 @@
     },
     "flock.store.holdUnchecked": {
       "stamp": "73811a4a3af39794"
+    },
+    "flock.store.privacy": {
+      "stamp": "df510eeedc4e08cb"
+    },
+    "flock.store.restore": {
+      "stamp": "dd3f6cf4d0e61c31"
+    },
+    "flock.store.terms": {
+      "stamp": "d86303e7f40673d8"
     },
     "flock.today.bigMomentPill": {
       "stamp": "15c21494329af4dd"

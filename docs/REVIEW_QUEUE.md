@@ -463,12 +463,14 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
-### 1.25 step 1 · Membership cards (branch `claude/pensive-sagan-ng9unz`, no PR yet)
+### 1.25 steps 1 and 2 · Membership cards and Join with Apple (branch `claude/pensive-sagan-ng9unz`, no PR yet)
 - **Nothing here is merged.** All words, sources and the giving list are in [`docs/flock/specs/join-pages-copy.md`](flock/specs/join-pages-copy.md).
-- **Someone with no free trial left sees today's purchase screen,** not the cards, until their words are approved.
+- **Someone with no free trial left sees the same cards,** then their own approved words on Join with Apple.
+- **When our records and Apple disagree about the free trial, nothing is promised.** Someone who had a trial on the website may still be offered one by Apple; the screen says they'll see what's due before they confirm.
+- **US prices drop empty cents** ("$300", not "$300.00") on the Apple screens. Other currencies show as Apple writes them.
 - **Saving badges use whole dollars,** rounded down. Twelve months of Crew at $45 less $439.99 is $100.01, shown as "Save $100".
 - **Apple is asked whether someone can still have the free trial.** Before this, the purchase screen could have promised one to someone who had used it.
-- **Dutch:** 16 draft lines (`flock.cards.*` in `src/locales/nl.jsonc`) need a native speaker's read.
+- **Dutch:** 33 draft lines (`flock.cards.*`, `flock.apple.*`, and `flock.store.restore`, `.terms`, `.privacy` in `src/locales/nl.jsonc`) need a native speaker's read.
 
 ### [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) · 2.14 Pausing and removing Flock members · **not merged yet**
 - **Everyone agrees to the guidelines again.** The wording changed, so the walk-through shows once more. While the Flock is closed that's only admins.
