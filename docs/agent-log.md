@@ -20,6 +20,14 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2026-12-23 19:22 EST · Delete some of your data and keep your account (supervised session, not an hourly run)
+- **Built (at Brittany's request):** a section on the Delete your account page (English and Dutch), with its own link for Google Play, listing what people can delete themselves: a bird, a journal entry, a weight, a health check, a care plan clip, a sit and their saved emergency contacts.
+- **PR:** [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671)
+- **Outcome:** Approved by Brittany (Dec 27, 2026), to merge once every required check passes
+- **Updated later the same day:** photos and PDFs are now erased once nothing uses them (#676), so the page says so. It also says who can delete what.
+- **Dec 27:** updated from `main`, with the page's date set to the day it merges.
+- **Problems:** none
+
 ### 2026-12-23 22:51 EST · 2.14 The coded email no longer goes in the private history (supervised session, not an hourly run)
 - **Built (at Brittany's request, after her review):** the private history kept a copy of a removed person's coded email, and nothing can be deleted from it, so the code stayed after they were let back in. The history no longer holds it; a random removal number links its rows. New checks look through every table and find no code left after someone is let back in, with an account and after the account was deleted. The check that mixed "and" and "or" is rewritten.
 - **Also found and fixed:** someone removed, who deleted their account, signed up again with the same address and was removed again, stayed blocked after being let back in. Letting them back in now clears the earlier removal too.
