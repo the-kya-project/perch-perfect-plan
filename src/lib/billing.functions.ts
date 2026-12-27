@@ -30,12 +30,12 @@ async function allowed(context: Ctx): Promise<boolean> {
 /** Removed from the Flock, or using a removed person's address (backlog 2.14):
  *  stopped before anything in Stripe is created or opened, and noted in the
  *  private history. */
-async function barred(userId: string, attempt: string): Promise<boolean> {
+export async function barred(userId: string, attempt: string): Promise<boolean> {
   const { flockDoor } = await import("./removalBilling.server");
   return (await flockDoor(userId, attempt)) !== null;
 }
 
-async function stripeRows(userId: string) {
+export async function stripeRows(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await (supabaseAdmin as any)
     .from("entitlements")
@@ -49,14 +49,14 @@ async function stripeRows(userId: string) {
 
 /** Apple or Google, when the account already pays through a store (backlog
  *  1.22): one membership per person, so the web never starts a second one. */
-async function storeChannel(userId: string): Promise<"apple" | "google" | null> {
+export async function storeChannel(userId: string): Promise<"apple" | "google" | null> {
   const { membershipRows } = await import("./storeBilling.functions");
   const { membershipChannel, webBlockedByStore } = await import("./storeBilling");
   return webBlockedByStore(membershipChannel(await membershipRows(userId)));
 }
 
 /** The trial settings and what applies to this account (rescue code, gift or comp still running, founding price). */
-async function trialContext(userId: string): Promise<{
+export async function trialContext(userId: string): Promise<{
   settings: TrialSettings;
   foundingOpen: boolean;
   foundingTaken: number;
@@ -143,7 +143,7 @@ export const getBillingState = createServerFn({ method: "GET" })
   });
 
 /** The member's Stripe customer, created once and kept in billing_customers. */
-async function customerFor(userId: string, email: string | undefined): Promise<string> {
+export async function customerFor(userId: string, email: string | undefined): Promise<string> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const db = supabaseAdmin as any;
   const read = async () => {
@@ -189,7 +189,7 @@ async function findPromotionCode(code: string): Promise<string | null> {
   return found.data[0]?.id ?? null;
 }
 
-async function recordRow(userId: string, sub: SubscriptionLike) {
+export async function recordRow(userId: string, sub: SubscriptionLike) {
   const { billingPrices } = await import("./stripe.server");
   const parsed = subscriptionRow(sub, billingPrices());
   if (!parsed.ok) return;

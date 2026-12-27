@@ -145,12 +145,33 @@ test("US App Store: both cards, the monthly price with a Pay yearly switch, Appl
   await close(page);
   await expect(sheet(page)).toHaveCount(0);
   await expect(yearly(crew(page)), "the card keeps its choice").toHaveAttribute("aria-checked", "true");
-  // Until step 3 there's no checkout: Join says so and goes nowhere.
-  await flock(page).getByTestId("join-button").click();
-  await expect(page.getByTestId("store-notice-website_soon")).toBeVisible();
-  await expect(page).toHaveURL(/\/flock\/you\/membership$/);
   await page.getByTestId("store-restore").click();
   await expect(page.getByTestId("store-notice-nothing")).toBeVisible();
+});
+
+test("US App Store: Join opens checkout outside the app, for the choice on the card", async ({ browser, baseURL }) => {
+  const page = await open(browser, baseURL!, { rpc: { web_signin_create: "ok" } });
+  // The app's window.open is what hands a page to the phone's own browser.
+  await page.evaluate(() => { const w = window as any; w.opened = []; w.open = (...a: unknown[]) => { w.opened.push(a); return null; }; });
+  const opened = () => page.evaluate(() => (window as any).opened as string[][]);
+  await yearly(flock(page)).click();
+  await flock(page).getByTestId("join-button").click();
+  await expect.poll(async () => (await opened()).length).toBe(1);
+  const [[href, target]] = await opened();
+  expect(href).toMatch(/^https?:\/\/[^/]+\/checkout#[A-Za-z0-9_-]{43}$/);
+  expect(target).toBe("_blank");
+  await expect(page).toHaveURL(/\/flock\/you\/membership$/);
+  // iOS held it back: a button, whose own tap always opens it.
+  await expect(sheet(page)).toContainText("Continue in your browser");
+  await shot(page, "us-continue");
+  await page.getByTestId("join-continue").click();
+  expect((await opened())[1][0]).toBe(href);
+  await page.context().close();
+  // Too many tries, or no answer: said on the cards, with Apple still there.
+  const limited = await open(browser, baseURL!, { rpc: { web_signin_create: "rate_limited" } });
+  await flock(limited).getByTestId("join-button").click();
+  await expect(limited.getByTestId("store-notice-website_limit")).toBeVisible();
+  await expect(flock(limited).getByTestId("join-apple")).toBeVisible();
 });
 
 test("US App Store, both settings flipped: Pay yearly shows the total, Apple's button the size of Join", async ({ browser, baseURL }) => {

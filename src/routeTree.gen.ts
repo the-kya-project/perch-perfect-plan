@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AppSigninReturnRouteImport } from './routes/app-signin-return'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ConfirmEmailRouteImport } from './routes/confirm-email'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as FoundingRouteImport } from './routes/founding'
@@ -199,6 +200,11 @@ const AppSigninReturnRoute = AppSigninReturnRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfirmEmailRoute = ConfirmEmailRouteImport.update({
@@ -1157,6 +1163,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app-signin-return': typeof AppSigninReturnRoute
   '/auth': typeof AuthRoute
+  '/checkout': typeof CheckoutRoute
   '/confirm-email': typeof ConfirmEmailRoute
   '/delete-account': typeof DeleteAccountRoute
   '/founding': typeof FoundingRoute
@@ -1330,6 +1337,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/app-signin-return': typeof AppSigninReturnRoute
   '/auth': typeof AuthRoute
+  '/checkout': typeof CheckoutRoute
   '/confirm-email': typeof ConfirmEmailRoute
   '/delete-account': typeof DeleteAccountRoute
   '/founding': typeof FoundingRoute
@@ -1498,6 +1506,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/app-signin-return': typeof AppSigninReturnRoute
   '/auth': typeof AuthRoute
+  '/checkout': typeof CheckoutRoute
   '/confirm-email': typeof ConfirmEmailRoute
   '/delete-account': typeof DeleteAccountRoute
   '/founding': typeof FoundingRoute
@@ -1673,6 +1682,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app-signin-return'
     | '/auth'
+    | '/checkout'
     | '/confirm-email'
     | '/delete-account'
     | '/founding'
@@ -1846,6 +1856,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app-signin-return'
     | '/auth'
+    | '/checkout'
     | '/confirm-email'
     | '/delete-account'
     | '/founding'
@@ -2013,6 +2024,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/app-signin-return'
     | '/auth'
+    | '/checkout'
     | '/confirm-email'
     | '/delete-account'
     | '/founding'
@@ -2188,6 +2200,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AppSigninReturnRoute: typeof AppSigninReturnRoute
   AuthRoute: typeof AuthRoute
+  CheckoutRoute: typeof CheckoutRoute
   ConfirmEmailRoute: typeof ConfirmEmailRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
   FoundingRoute: typeof FoundingRoute
@@ -2261,6 +2274,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/confirm-email': {
@@ -3808,6 +3828,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AppSigninReturnRoute: AppSigninReturnRoute,
   AuthRoute: AuthRoute,
+  CheckoutRoute: CheckoutRoute,
   ConfirmEmailRoute: ConfirmEmailRoute,
   DeleteAccountRoute: DeleteAccountRoute,
   FoundingRoute: FoundingRoute,

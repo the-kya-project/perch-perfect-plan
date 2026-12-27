@@ -15,17 +15,19 @@
 // Wording: the lines from docs/flock/specs/app-billing-copy.md (approved,
 // sections 4 and 9) are used as written; new lines are drafts listed in
 // docs/REVIEW_QUEUE.md.
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
-import { K, KyaCard } from "@/components/kya";
+import { K, KyaCard, KyaSheet } from "@/components/kya";
 import { AppleJoinSheet } from "@/components/flock/AppleJoin";
 import { MembershipCards } from "@/components/flock/MembershipCards";
 import { getStoreBillingState, syncMyPurchases } from "@/lib/storeBilling.functions";
 import { appMembershipScreen, type PurchaseHold, type StorePlan } from "@/lib/storeBilling";
 import { billingDay } from "@/lib/billing";
+import { checkoutLink } from "@/lib/checkout";
+import { createCheckoutLink } from "@/lib/checkout.functions";
 import { joinCards } from "@/lib/joinCards";
 import type { Membership, Period } from "@/lib/joinSettings";
 import { FLOCK_CONTACT_EMAIL } from "@/lib/flockGuidelines";
@@ -33,7 +35,7 @@ import { pickLocale } from "@/lib/i18n/config";
 import { buyPackage, configureStore, iapPluginAvailable, loadStorePackages, openStoreSubscriptions, readStorefront, restoreStorePurchases, type StorePackage } from "@/lib/iap";
 import { nativePlatform } from "@/lib/nativeApp";
 
-type Notice = "restored" | "nothing" | "pending" | "failed" | "welcome" | "website_soon" | null;
+type Notice = "restored" | "nothing" | "pending" | "failed" | "welcome" | "website_failed" | "website_limit" | null;
 
 function trialText(t: ReturnType<typeof useTranslation>["t"], days: number): string {
   if (days >= 28 && days % 30 === 0) return t("flock.store.trialMonths", "{{count}} months free", { count: days / 30 });
@@ -103,6 +105,48 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
   // Set once someone picks Apple on a card: opens the Join with Apple pop-up.
   const [picked, setPicked] = useState<{ membership: Membership; period: Period } | null>(null);
 
+  // Join on a US iPhone: checkout, in the phone's own browser (backlog 1.25).
+  const linkFn = useServerFn(createCheckoutLink);
+  const [link, setLink] = useState<string | null>(null);
+  const sent = useRef(false);
+  const stillHere = useRef(0);
+  const openCheckout = (href: string) => {
+    sent.current = true;
+    // A new window leaves the app for the default browser (Capacitor hands it
+    // to iOS), whichever one that is. Never @capacitor/browser: that opens a
+    // Safari window inside the app.
+    window.open(href, "_blank");
+  };
+  const joinOnWebsite = async (membership: Membership, period: Period) => {
+    setBusy(true);
+    setNotice(null);
+    const r = await linkFn({ data: { membership, period } }).catch(() => ({ ok: false as const, reason: "error" as const }));
+    setBusy(false);
+    if (!r.ok) {
+      if (r.reason === "blocked") void qc.invalidateQueries({ queryKey: ["flock"] });
+      else setNotice(r.reason === "rate_limited" ? "website_limit" : "website_failed");
+      return;
+    }
+    const href = checkoutLink(window.location.origin, r.code);
+    openCheckout(href);
+    // iOS can hold back a window that opens a moment after the tap. Still here
+    // shortly after: show a button, whose own tap always works.
+    stillHere.current = window.setTimeout(() => { if (document.visibilityState === "visible") setLink(href); }, 1200);
+  };
+  // Back from the browser, maybe as a member: ask again.
+  useEffect(() => {
+    const back = () => {
+      // The browser opened. iOS may hold a timer until they return, so stop it.
+      window.clearTimeout(stillHere.current);
+      if (document.visibilityState !== "visible" || !sent.current) return;
+      sent.current = false;
+      setLink(null);
+      void qc.invalidateQueries({ queryKey: ["flock"] });
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => { window.clearTimeout(stillHere.current); document.removeEventListener("visibilitychange", back); };
+  }, [qc]);
+
   // Configure RevenueCat for this account, then read the store's own prices.
   useEffect(() => {
     if (!state?.enabled || !plugin || !state.sdkKey) return;
@@ -129,6 +173,14 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
     if (!pkg) return;
     setBusy(true);
     setNotice(null);
+    // They may have joined in a browser since this screen opened: ask once more
+    // right before Apple's or Google's sheet, so nobody pays twice.
+    const fresh = await stateFn({ data: { platform } }).catch(() => null);
+    if (!fresh?.enabled || fresh.channel || fresh.hold) {
+      if (fresh) { setPicked(null); await qc.invalidateQueries({ queryKey: ["flock"] }); } else setNotice("failed");
+      setBusy(false);
+      return;
+    }
     const r = await buyPackage(pkg).catch(() => "failed" as const);
     if (r === "purchased") { await after(); setPicked(null); setNotice("welcome"); }
     else if (r === "pending") setNotice("pending");
@@ -158,8 +210,8 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
     pending: t("flock.store.pending", "We're waiting for approval. Your membership starts as soon as it's approved."),
     failed: t("flock.store.failed", "Your purchase didn't go through, and you weren't charged. Would you like to try again?"),
     welcome: t("flock.store.welcome", "Welcome to the Flock."),
-    // Until the checkout page is built (1.25, step 3). Nobody but admins can see it.
-    website_soon: t("flock.cards.websiteSoon", "Our checkout page isn't ready yet. For now, you can join with Apple."),
+    website_failed: t("flock.cards.websiteFailed", "We couldn't open checkout just now. Try again in a moment, or join with Apple."),
+    website_limit: t("flock.cards.websiteLimit", "You've opened checkout several times in the last hour. Try again a little later, or join with Apple."),
   };
   const Notice = () => (notice ? <p role="status" data-testid={`store-notice-${notice}`} className="m-0 text-[15px] leading-[1.5]" style={{ color: notice === "failed" ? K.red : K.forest }}>{noticeLine[notice]}</p> : null);
   const button = (label: string, onClick: () => void, testid: string, disabled = false) => (
@@ -219,7 +271,14 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
       return (
         <>
           <MembershipCards view={cards} busy={busy} notice={picked ? null : <Notice />} onApple={withApple} onRestore={() => void restore()}
-            onJoin={cards.website ? () => setNotice("website_soon") : withApple} />
+            onJoin={cards.website ? (m, p) => void joinOnWebsite(m, p) : withApple} />
+          {link && (
+            <KyaSheet onClose={() => setLink(null)} closeLabel={t("flock.region.close", "Close")}
+              title={<h2 className="m-0 text-[22px] font-[700] leading-[1.2]" style={{ color: "#1a1a1a" }}>{t("flock.cards.continueTitle", "Continue in your browser")}</h2>}>
+              <p className="m-0 mb-5 text-[16px] leading-[1.5]" style={{ color: "#1a1a1a" }}>{t("flock.cards.continueLine", "Our secure checkout opens in your browser.")}</p>
+              <button type="button" data-testid="join-continue" onClick={() => openCheckout(link)} className="min-h-[52px] w-full rounded-full px-4 text-[17px] font-[700]" style={{ background: K.sunflower, color: "#1a1a1a", border: 0 }}>{t("flock.cards.continue", "Open checkout")}</button>
+            </KyaSheet>
+          )}
           {picked && (
             <AppleJoinSheet membership={picked.membership} period={picked.period} packages={packages} trials={join.trials} loadFailed={loadFailed} busy={busy}
               notice={notice ? <Notice /> : null} onClose={closeApple} onBuy={(p) => void buy(p)} />

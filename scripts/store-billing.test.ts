@@ -440,17 +440,19 @@ await check("no card, in any country, mentions Safari, our checkout or our websi
     const all = readFileSync(`src/locales/${file}.jsonc`, "utf8").split("\n").filter((l) => /^\s*"flock\.cards\./.test(l));
     assert.ok(all.length >= 13, file);
     all.push(...readFileSync(`src/locales/${file}.jsonc`, "utf8").split("\n").filter((l) => /^\s*"flock\.apple\./.test(l)));
-    for (const l of all) if (!/"flock\.cards\.websiteSoon"/.test(l)) assert.doesNotMatch(l, /safari|website|checkout|betaalpagina|credit|creditcard/i, l);
+    for (const l of all) if (!/"flock\.cards\.(website|continue)/.test(l)) assert.doesNotMatch(l, /safari|website|checkout|betaalpagina|credit|creditcard/i, l);
   }
   const ui = readFileSync("src/components/flock/StoreMembership.tsx", "utf8");
-  assert.match(ui, /onJoin=\{cards\.website \? \(\) => setNotice\("website_soon"\) : withApple\}/, "outside the US, Join is Apple's");
+  assert.match(ui, /onJoin=\{cards\.website \? \(m, p\) => void joinOnWebsite\(m, p\) : withApple\}/, "outside the US, Join is Apple's");
 });
 
 // ── The app code ───────────────────────────────────────────────────────────
 await check("nothing but the US cards offers our website: the purchase screen never does. It guards the plugin, and has Restore purchases, the disclosure, Terms and Privacy", () => {
   const ui = readFileSync("src/components/flock/StoreMembership.tsx", "utf8");
-  const screens = ui.replace(/^\s*website_soon: .*$/m, "").replace(/^\s*\/\/.*$/gm, "");
-  assert.doesNotMatch(screens, /checkout|stripe|startMembershipTrial|startPaidCheckout|href=["']https?:\/\/app\.thekyaproject/i);
+  // The one way out to checkout is Join on a card the US rule allows.
+  assert.equal(ui.match(/joinOnWebsite/g)?.length, 2, "defined once, used once: by a card's Join when cards.website");
+  assert.equal(ui.match(/linkFn\(/g)?.length, 1);
+  assert.doesNotMatch(ui.replace(/^\s*\/\/.*$/gm, ""), /@capacitor\/browser|startMembershipTrial|startPaidCheckout|href=["']https?:/i);
   for (const id of ["store-restore", "store-disclosure", "store-buy"]) assert.match(ui, new RegExp(id));
   const appleUi = readFileSync("src/components/flock/AppleJoin.tsx", "utf8").replace(/^\s*\/\/.*$/gm, "");
   assert.doesNotMatch(appleUi, /checkout|stripe|safari|website|https?:/i);

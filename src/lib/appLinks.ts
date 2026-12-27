@@ -129,9 +129,12 @@ export function incomingLink(url: string): IncomingLink | null {
   if (callback) return { kind: "route", href: callback };
   // "Open in the Kya & Co. app" from an iPhone browser (openInApp.ts):
   // kyaco://open/<path>. Only app screens; anything else opens the dashboard.
+  // The Flock is one here but not an APP_LINK_PREFIX, so web links to it stay
+  // in the browser: checkout's "Back to the app" uses it (backlog 1.25), and
+  // /flock itself sends anyone it isn't open to Home.
   if (u.protocol === `${APP_URL_SCHEME}:`) {
     const path = u.pathname || "/";
-    return { kind: "route", href: isAppLinkPath(path) && !u.searchParams.has("code") ? `${path}${u.search}` : "/dashboard" };
+    return { kind: "route", href: (isAppLinkPath(path) || path === "/flock") && !u.searchParams.has("code") ? `${path}${u.search}` : "/dashboard" };
   }
   if (u.protocol !== "https:") return null;
   if (u.hostname === APP_LINK_HOST) {

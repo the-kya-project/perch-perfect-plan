@@ -463,6 +463,14 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
+### 1.25 step 3 · Sign-in link and checkout (branch `claude/pensive-sagan-ng9unz`, no PR yet)
+- **Nobody's free trial starts until their card is accepted.** Leaving the page halfway starts nothing and doesn't use up the trial.
+- **A lost, stolen or suspicious card reads as an ordinary decline,** as Stripe asks. Other declines say what to do.
+- **A discount code that would run out during the free months is turned down,** because it would never take anything off.
+- **If the phone holds the browser back,** the app shows "Continue in your browser" with an "Open checkout" button.
+- **After ten tries in an hour,** Join says to try later or join with Apple.
+- **New words to read** (English, and Dutch drafts that need a native speaker): every `flock.checkout.*` line and `flock.cards.continue*` / `website*` in `src/locales/en.jsonc` and `nl.jsonc`.
+
 ### 1.25 steps 1 and 2 · Membership cards and Join with Apple (branch `claude/pensive-sagan-ng9unz`, no PR yet)
 - **Nothing here is merged.** All words, sources and the giving list are in [`docs/flock/specs/join-pages-copy.md`](flock/specs/join-pages-copy.md).
 - **Someone with no free trial left sees the same cards,** then their own approved words on Join with Apple.

@@ -1,0 +1,27 @@
+// Our own checkout page (e2e/checkout.screens.ts, backlog 1.25 step 3): the
+// Community check's setup with web billing switched on for this run, and the
+// app server's Stripe calls answered by e2e/stripe-mock-server.mjs. Nothing
+// real is reached and no key is real.
+//
+//   node e2e/build.mjs && npx playwright test -c e2e/checkout.config.ts
+import { defineConfig } from "@playwright/test";
+import duo from "./duo.config";
+
+const servers = Array.isArray(duo.webServer) ? duo.webServer : [];
+const STRIPE = Number(process.env.MOCK_STRIPE_PORT || 54401);
+const app = servers[1];
+
+export default defineConfig({
+  ...duo,
+  testMatch: /checkout\.screens\.ts$/,
+  projects: [{ name: "checkout", use: { browserName: "chromium" } }],
+  webServer: [
+    servers[0],
+    { command: "node e2e/stripe-mock-server.mjs", url: `http://127.0.0.1:${STRIPE}/__health`, env: { MOCK_STRIPE_PORT: String(STRIPE) }, reuseExistingServer: false, cwd: ".." },
+    { ...app, env: {
+      ...(app.env ?? {}), VERCEL_ENV: "preview", BILLING_ENABLED: "true", MOCK_STRIPE_PORT: String(STRIPE), NODE_OPTIONS: "--import ./e2e/stripe-redirect.mjs",
+      STRIPE_SECRET_KEY: "sk_test_e2e", STRIPE_PUBLISHABLE_KEY: "pk_test_e2e",
+      STRIPE_PRICE_FLOCK_YEARLY: "price_annual", STRIPE_PRICE_FLOCK_MONTHLY: "price_monthly", STRIPE_PRICE_CREW_YEARLY: "price_crew_annual", STRIPE_PRICE_CREW_MONTHLY: "price_crew_monthly",
+    } },
+  ],
+});

@@ -235,6 +235,10 @@ await check("sitter, sign-in, invite and public pages don't offer it", () => {
 await check("the app routes kyaco:// links to app screens only", () => {
   assert.deepEqual(L.incomingLink("kyaco://open/birds/new?next=weight"), { kind: "route", href: "/birds/new?next=weight" });
   assert.deepEqual(L.incomingLink("kyaco://open"), { kind: "route", href: "/" });
+  assert.deepEqual(L.incomingLink("kyaco://open/flock"), { kind: "route", href: "/flock" }, "checkout's Back to the app");
+  assert.equal(L.isAppLinkPath("/flock"), false, "web links to the Flock still stay in the browser");
+  assert.equal(L.isAppLinkPath("/checkout"), false, "checkout never opens inside the app");
+  assert.deepEqual(L.incomingLink("kyaco://open/checkout"), { kind: "route", href: "/dashboard" });
   assert.deepEqual(L.incomingLink("kyaco://open/sitter/tok"), { kind: "route", href: "/dashboard" });
   assert.deepEqual(L.incomingLink("kyaco://open/dashboard?code=x"), { kind: "route", href: "/dashboard" });
   assert.equal(L.incomingLink("kya://callback?code=x"), null, "the old OAuth scheme is ignored");

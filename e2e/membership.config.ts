@@ -9,7 +9,7 @@ import duo from "./duo.config";
 
 const servers = Array.isArray(duo.webServer) ? duo.webServer : [];
 const PORT = Number(process.env.E2E_APP_PORT || 4173);
-const billing = { VERCEL_ENV: "preview", IAP_ENABLED: "true", BILLING_ENABLED: "true", REVENUECAT_IOS_KEY: "appl_e2e", REVENUECAT_ANDROID_KEY: "goog_e2e" };
+const billing = { VERCEL_ENV: "preview", IAP_ENABLED: "true", BILLING_ENABLED: "true", REVENUECAT_IOS_KEY: "appl_e2e", REVENUECAT_ANDROID_KEY: "goog_e2e", STRIPE_SECRET_KEY: "sk_test_e2e" };
 const app = servers[1];
 
 export default defineConfig({

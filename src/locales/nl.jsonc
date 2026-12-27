@@ -3823,6 +3823,12 @@
   "flock.blocked.title": "Geblokkeerde leden",
   // Unblock
   "flock.blocked.unblock": "Deblokkeren",
+  // Open checkout
+  "flock.cards.continue": "Betaalpagina openen",
+  // Our secure checkout opens in your browser.
+  "flock.cards.continueLine": "Onze beveiligde betaalpagina opent in je browser.",
+  // Continue in your browser
+  "flock.cards.continueTitle": "Ga verder in je browser",
   // You get everything in the Flock, and more of your membership helps parrots. {{pct}}% goes to parrot rescue and conservation partners.
   "flock.cards.crewBody": "Je krijgt alles van de Flock, en een groter deel van je lidmaatschap helpt papegaaien. {{pct}}% gaat naar partners in papegaaienopvang en natuurbehoud.",
   // Kya, a blue-and-gold macaw, at home
@@ -3853,8 +3859,10 @@
   "flock.cards.perYear": "/ jaar",
   // Find your place in the flock
   "flock.cards.title": "Vind je plek in de flock",
-  // Our checkout page isn't ready yet. For now, you can join with Apple.
-  "flock.cards.websiteSoon": "Onze betaalpagina is nog niet klaar. Voor nu kun je lid worden via Apple.",
+  // We couldn't open checkout just now. Try again in a moment, or join with Apple.
+  "flock.cards.websiteFailed": "We konden de betaalpagina niet openen. Probeer het zo nog eens, of word lid via Apple.",
+  // You've opened checkout several times in the last hour. Try again a little later, or join with Apple.
+  "flock.cards.websiteLimit": "Je hebt de betaalpagina het afgelopen uur meerdere keren geopend. Probeer het later nog eens, of word lid via Apple.",
   // You've posted for every prompt. Nicely done.
   "flock.challenges.allPosted": "Je hebt voor elke opdracht iets geplaatst. Goed gedaan.",
   // You've already posted for this prompt.
@@ -4171,6 +4179,156 @@
   "flock.chapters.southwest": "Zuidwesten",
   // Texas
   "flock.chapters.texas": "Texas",
+  // Add
+  "flock.checkout.add": "Toevoegen",
+  // On {{date}}, you'll pay {{amount}}. Cancel before then and you'll pay nothing.
+  "flock.checkout.afterDate": "Op {{date}} betaal je {{amount}}. Zeg je voor die tijd op, dan betaal je niets.",
+  // After {{count}} day, you'll pay {{amount}}. Cancel before then and you'll pay nothing.
+  "flock.checkout.afterDays_one": "Na {{count}} dag betaal je {{amount}}. Zeg je voor die tijd op, dan betaal je niets.",
+  // After {{count}} days, you'll pay {{amount}}. Cancel before then and you'll pay nothing.
+  "flock.checkout.afterDays_other": "Na {{count}} dagen betaal je {{amount}}. Zeg je voor die tijd op, dan betaal je niets.",
+  // After {{count}} month, you'll pay {{amount}}. Cancel before then and you'll pay nothing.
+  "flock.checkout.afterMonths_one": "Na {{count}} maand betaal je {{amount}}. Zeg je voor die tijd op, dan betaal je niets.",
+  // After {{count}} months, you'll pay {{amount}}. Cancel before then and you'll pay nothing.
+  "flock.checkout.afterMonths_other": "Na {{count}} maanden betaal je {{amount}}. Zeg je voor die tijd op, dan betaal je niets.",
+  // It renews automatically until you cancel, and you can cancel any time in Manage your account. By subscribing, you agree to our <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>.
+  "flock.checkout.agree": "Je lidmaatschap wordt automatisch verlengd tot je opzegt, en je kunt op elk moment opzeggen via Je account beheren. Door te abonneren ga je akkoord met onze <terms>Gebruiksvoorwaarden</terms> en ons <privacy>Privacybeleid</privacy>.",
+  // {{price}} a month
+  "flock.checkout.aMonth": "{{price}} per maand",
+  // Apply
+  "flock.checkout.apply": "Toepassen",
+  // {{price}} a year
+  "flock.checkout.aYear": "{{price}} per jaar",
+  // Back to the app
+  "flock.checkout.backToApp": "Terug naar de app",
+  // Billed every month.
+  "flock.checkout.billedMonthly": "Elke maand betaald.",
+  // {{price}} billed yearly.
+  "flock.checkout.billedYearly": "{{price}} per jaar betaald.",
+  // Credit or debit card
+  "flock.checkout.card": "Creditcard of betaalpas",
+  // You can change your plan or cancel any time in Manage your account.
+  "flock.checkout.changeAnytime": "Je kunt op elk moment van abonnement wisselen of opzeggen via Je account beheren.",
+  // Choose a plan
+  "flock.checkout.choosePlan": "Kies hoe je betaalt",
+  // Discount code
+  "flock.checkout.discountCode": "Kortingscode",
+  // Discount ({{code}})
+  "flock.checkout.discountNamed": "Korting ({{code}})",
+  // To keep your account safe, the link from the app works once and for a short time. You haven't been charged. Go back to the app and tap Join again.
+  "flock.checkout.endedLine": "Om je account veilig te houden werkt de link uit de app één keer en maar kort. Er is niets afgeschreven. Ga terug naar de app en tik opnieuw op Word lid.",
+  // This page has timed out
+  "flock.checkout.endedTitle": "Deze pagina is verlopen",
+  // You haven't been charged. Check your connection and try again.
+  "flock.checkout.failedLine": "Er is niets afgeschreven. Controleer je verbinding en probeer het opnieuw.",
+  // We couldn't open checkout
+  "flock.checkout.failedTitle": "We konden de betaalpagina niet openen",
+  // You paid nothing today. Your first payment of {{amount}} is in {{count}} day.
+  "flock.checkout.firstInDays_one": "Je hebt vandaag niets betaald. Je eerste betaling van {{amount}} is over {{count}} dag.",
+  // You paid nothing today. Your first payment of {{amount}} is in {{count}} days.
+  "flock.checkout.firstInDays_other": "Je hebt vandaag niets betaald. Je eerste betaling van {{amount}} is over {{count}} dagen.",
+  // You paid nothing today. Your first payment of {{amount}} is in {{count}} month.
+  "flock.checkout.firstInMonths_one": "Je hebt vandaag niets betaald. Je eerste betaling van {{amount}} is over {{count}} maand.",
+  // You paid nothing today. Your first payment of {{amount}} is in {{count}} months.
+  "flock.checkout.firstInMonths_other": "Je hebt vandaag niets betaald. Je eerste betaling van {{amount}} is over {{count}} maanden.",
+  // You paid nothing today. Your first payment of {{amount}} is on {{date}}.
+  "flock.checkout.firstOn": "Je hebt vandaag niets betaald. Je eerste betaling van {{amount}} is op {{date}}.",
+  // Your first day is free.
+  "flock.checkout.freeDays_one": "Je eerste dag is gratis.",
+  // Your first {{count}} days are free.
+  "flock.checkout.freeDays_other": "Je eerste {{count}} dagen zijn gratis.",
+  // Your first month is free.
+  "flock.checkout.freeMonths_one": "Je eerste maand is gratis.",
+  // Your first {{count}} months are free.
+  "flock.checkout.freeMonths_other": "Je eerste {{count}} maanden zijn gratis.",
+  // Free trial
+  "flock.checkout.freeTrial": "Gratis proefperiode",
+  // It's free until {{date}}.
+  "flock.checkout.freeUntil": "Gratis tot {{date}}.",
+  // Go to the Flock
+  "flock.checkout.goToFlock": "Naar de Flock",
+  // Your account is set up differently. Membership and billing shows what you have.
+  "flock.checkout.heldLine": "Je account is anders ingesteld. Bij Lidmaatschap en betaling zie je wat je hebt.",
+  // There's nothing to buy here
+  "flock.checkout.heldTitle": "Hier hoef je niets te kopen",
+  // {{name}}, monthly
+  "flock.checkout.itemMonthly": "{{name}}, per maand",
+  // {{name}}, yearly
+  "flock.checkout.itemYearly": "{{name}}, per jaar",
+  // There's nothing more to pay here.
+  "flock.checkout.memberLine": "Je hoeft hier niets meer te betalen.",
+  // You already have a membership
+  "flock.checkout.memberTitle": "Je hebt al een lidmaatschap",
+  // Not for this plan
+  "flock.checkout.notThisPlan": "Niet voor deze keuze",
+  // Open the Kya & Co. app to carry on.
+  "flock.checkout.openApp": "Open de Kya & Co.-app om verder te gaan.",
+  // You're all set. Open the Kya & Co. app to get started.
+  "flock.checkout.openAppDone": "Alles is geregeld. Open de Kya & Co.-app om te beginnen.",
+  // Open Membership and billing
+  "flock.checkout.openMembership": "Open Lidmaatschap en betaling",
+  // Checkout — Kya & Co.
+  "flock.checkout.pageTitle": "Betalen — Kya & Co.",
+  // You paid {{amount}} today.
+  "flock.checkout.paidToday": "Je hebt vandaag {{amount}} betaald.",
+  // Payment method
+  "flock.checkout.paymentMethod": "Betaalmethode",
+  // You'll pay {{today}} today, then {{amount}} until you cancel.
+  "flock.checkout.payToday": "Je betaalt vandaag {{today}} en daarna {{amount}} tot je opzegt.",
+  // You'll pay {{today}} today, then {{amount}} once your discount ends, until you cancel.
+  "flock.checkout.payTodayDiscount": "Je betaalt vandaag {{today}} en, zodra je korting afloopt, {{amount}} tot je opzegt.",
+  // Your bank couldn't confirm it was you. You weren't charged. Try again and follow your bank's steps, or use another card.
+  "flock.checkout.problemBank": "Je bank kon niet bevestigen dat jij het was. Er is niets afgeschreven. Probeer het opnieuw en volg de stappen van je bank, of gebruik een andere kaart.",
+  // Something about this membership just changed, so nothing was started and you weren't charged. Reload the page to see the latest price.
+  "flock.checkout.problemChanged": "Er is net iets veranderd aan dit lidmaatschap. Er is niets gestart en niets afgeschreven. Laad de pagina opnieuw om de actuele prijs te zien.",
+  // That code doesn't work for this membership.
+  "flock.checkout.problemCode": "Die code werkt niet voor dit lidmaatschap.",
+  // The security code doesn't match this card. You weren't charged. Check the code and try again.
+  "flock.checkout.problemCvc": "De beveiligingscode hoort niet bij deze kaart. Er is niets afgeschreven. Controleer de code en probeer het opnieuw.",
+  // Your bank declined this card. You weren't charged. Try another card, or call your bank to ask why.
+  "flock.checkout.problemDeclined": "Je bank heeft deze kaart geweigerd. Er is niets afgeschreven. Probeer een andere kaart, of bel je bank om te vragen waarom.",
+  // This card has expired. You weren't charged. Check the date, or use another card.
+  "flock.checkout.problemExpired": "Deze kaart is verlopen. Er is niets afgeschreven. Controleer de datum, of gebruik een andere kaart.",
+  // Check the card details marked in red.
+  "flock.checkout.problemFields": "Controleer de kaartgegevens die rood zijn gemarkeerd.",
+  // Your bank declined this card because there isn't enough available on it. You weren't charged. Try another card or another way to pay.
+  "flock.checkout.problemFunds": "Je bank heeft deze kaart geweigerd omdat er niet genoeg saldo beschikbaar is. Er is niets afgeschreven. Probeer een andere kaart of betaalmethode.",
+  // We couldn't load the card fields. Check your connection, then reload the page.
+  "flock.checkout.problemLoad": "We konden de kaartvelden niet laden. Controleer je verbinding en laad de pagina opnieuw.",
+  // That card number isn't right. You weren't charged. Check it and try again.
+  "flock.checkout.problemNumber": "Dat kaartnummer klopt niet. Er is niets afgeschreven. Controleer het en probeer het opnieuw.",
+  // The postal code doesn't match this card. You weren't charged. Check it and try again.
+  "flock.checkout.problemPostcode": "De postcode hoort niet bij deze kaart. Er is niets afgeschreven. Controleer de postcode en probeer het opnieuw.",
+  // Something went wrong and you weren't charged. Please try again.
+  "flock.checkout.problemTryAgain": "Er ging iets mis en er is niets afgeschreven. Probeer het opnieuw.",
+  // Your card was accepted, but we're still setting up your membership. Please don't pay again. Reload this page in a minute.
+  "flock.checkout.problemUnsure": "Je kaart is geaccepteerd, maar we zijn je lidmaatschap nog aan het instellen. Betaal niet nog een keer. Laad deze pagina over een minuut opnieuw.",
+  // Remove
+  "flock.checkout.removeCode": "Verwijderen",
+  // Save {{saving}}.
+  "flock.checkout.save": "Bespaar {{saving}}.",
+  // Signed in
+  "flock.checkout.signedIn": "Ingelogd",
+  // Signed in as {{name}}
+  "flock.checkout.signedInAs": "Ingelogd als {{name}}",
+  // You joined through your phone's app store, so there's nothing to pay here.
+  "flock.checkout.storeLine": "Je bent lid geworden via de appstore op je telefoon, dus je hoeft hier niets te betalen.",
+  // {{first}}, then {{amount}} once your discount ends
+  "flock.checkout.thenFull": "{{first}}, en {{amount}} zodra je korting afloopt",
+  // You haven't been charged. Please try again in a few minutes.
+  "flock.checkout.unavailableLine": "Er is niets afgeschreven. Probeer het over een paar minuten opnieuw.",
+  // Welcome back.
+  "flock.checkout.welcomeBack": "Welkom terug.",
+  // Welcome back to Kya's Crew
+  "flock.checkout.welcomeBackCrew": "Welkom terug bij Kya's Crew",
+  // Welcome back to the Flock
+  "flock.checkout.welcomeBackFlock": "Welkom terug bij de Flock",
+  // Welcome to Kya's Crew
+  "flock.checkout.welcomeCrew": "Welkom bij Kya's Crew",
+  // Welcome to the Flock
+  "flock.checkout.welcomeFlock": "Welkom bij de Flock",
+  // One moment
+  "flock.checkout.working": "Een moment",
   // About you
   "flock.edit.bio": "Over jou",
   // {{n}} of {{max}} characters

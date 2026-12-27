@@ -40,6 +40,21 @@ export async function membershipRows(userId: string): Promise<MembershipRow[]> {
   return (data ?? []) as MembershipRow[];
 }
 
+/** What decides whether this account may be offered a membership (purchaseHold),
+ *  for the apps and for our checkout page alike. A failed lookup is kept as one. */
+export async function purchaseFacts(userId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const failed = (error: unknown) => ({ data: null, error: error ?? true });
+  const [rows, trialContext, gifts, trialConfig] = await Promise.all([
+    membershipRows(userId).catch(() => null),
+    (supabaseAdmin as any).rpc("billing_trial_context", { p_user_id: userId }).then((r: any) => r, failed),
+    (supabaseAdmin as any).from("entitlements").select("plan, status, starts_at, current_period_end")
+      .eq("user_id", userId).eq("source", "gift").then((r: any) => r, failed),
+    (supabaseAdmin as any).rpc("billing_trial_config").then((r: any) => r, failed),
+  ]);
+  return { rows, trialContext, gifts, trialConfig };
+}
+
 export type StoreBillingState =
   | { enabled: false }
   | {
@@ -62,15 +77,7 @@ export const getStoreBillingState = createServerFn({ method: "GET" })
   .handler(async ({ data, context }): Promise<StoreBillingState> => {
     const ctx = context as Ctx;
     if (!(await allowed(ctx, data.platform))) return { enabled: false };
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const failed = (error: unknown) => ({ data: null, error: error ?? true });
-    const [rows, trialContext, gifts, trialConfig] = await Promise.all([
-      membershipRows(ctx.userId).catch(() => null),
-      (supabaseAdmin as any).rpc("billing_trial_context", { p_user_id: ctx.userId }).then((r: any) => r, failed),
-      (supabaseAdmin as any).from("entitlements").select("plan, status, starts_at, current_period_end")
-        .eq("user_id", ctx.userId).eq("source", "gift").then((r: any) => r, failed),
-      (supabaseAdmin as any).rpc("billing_trial_config").then((r: any) => r, failed),
-    ]);
+    const { rows, trialContext, gifts, trialConfig } = await purchaseFacts(ctx.userId);
     const hold = purchaseHold({ rowsFailed: rows === null, context: trialContext, gifts });
     if (hold?.kind === "unchecked") console.error("[store billing] couldn't check the account; no purchase offered");
     return {

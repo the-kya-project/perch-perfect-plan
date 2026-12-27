@@ -61,6 +61,7 @@ jobs:
           npm run test:bereavement-note
           npm run test:billing
           npm run test:store-billing
+          npm run test:checkout
           npm run test:bird-age
           npm run test:bird-names
           npm run test:blog-feed
