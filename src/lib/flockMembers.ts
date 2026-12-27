@@ -2,12 +2,13 @@
 // comes from flock_chapter_roster (display name, photo, badges, shown birds'
 // names and species); leads are made by admins only (admin_set_chapter_lead).
 // Pure helpers are pinned by scripts/flock-shell.test.ts. Flock code only.
+import { flockRefused } from "@/lib/flockRefusal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 const sb = supabase as any;
 function must<T>(r: { data: T; error: unknown }): T {
-  if (r.error) throw r.error;
+  if (r.error) throw flockRefused(r.error);
   return r.data;
 }
 const asArray = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);

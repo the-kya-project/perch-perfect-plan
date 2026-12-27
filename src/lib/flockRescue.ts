@@ -4,18 +4,19 @@
 // gate (adopters) or admin (partners and review). Flock code only: the join
 // screen, /flock/rescue, /admin/rescues and /admin/review import it, and the
 // redeem page loads its link only once flock_enabled() is true.
+import { flockRefused } from "@/lib/flockRefusal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 const sb = supabase as any;
 function must<T>(r: { data: T; error: unknown }): T {
-  if (r.error) throw r.error;
+  if (r.error) throw flockRefused(r.error);
   return r.data;
 }
 const asArray = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
 /** Why a code can't be used, as the database answers. */
-export type RescueReason = "founder" | "already_redeemed" | "rate_limited" | "invalid";
+export type RescueReason = "founder" | "already_redeemed" | "rate_limited" | "invalid" | "removed" | "email_blocked";
 export type RescueStatus = "pending" | "approved" | "declined";
 
 export type MyRescue = {

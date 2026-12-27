@@ -4,6 +4,7 @@
 // from /flock routes, never from shared code.
 //
 // The tables and functions postdate the generated types, hence `sb`.
+import { flockRefused } from "@/lib/flockRefusal";
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,7 +16,7 @@ const sb = supabase as any;
 const STALE = 60_000;
 
 function must<T>(r: { data: T; error: unknown }): T {
-  if (r.error) throw r.error;
+  if (r.error) throw flockRefused(r.error);
   return r.data;
 }
 

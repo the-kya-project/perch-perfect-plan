@@ -159,6 +159,23 @@ await check("without expire, nothing about removed content is reported", async (
   assert.deepEqual(r.removed, { posts: 0, comments: 0, reports: 0 });
 });
 
+await check("a removed member's 180 days: moved into the purge first, one failure leaves only that member for the next run", async () => {
+  const f = fake([], [photo(1, 1)]);
+  const asked: string[] = [];
+  f.deps.removedMembers = async () => [{ user_id: "a", avatar_path: null }, { user_id: "b", avatar_path: "b/x.jpg" }];
+  f.deps.purgeMember = async (m) => {
+    asked.push(m.user_id);
+    if (m.user_id === "a") throw new Error("boom");
+    f.rows.set("theirs", { item_id: "theirs", paths: [photo(1, 1)] });
+  };
+  const dry = await runFlockPurge(f.deps, { dryRun: true });
+  assert.deepEqual([dry.members, asked.length], [2, 0]);
+  const r = await runFlockPurge(f.deps);
+  assert.deepEqual(asked, ["a", "b"]);
+  assert.deepEqual([r.members, r.failed, r.purged], [1, 1, 1]);
+  assert.equal(f.bucket.size, 0);
+});
+
 await check("held photos count as referenced for the storage-orphans sweep", () => {
   assert.ok(REFERENCE_COLUMNS.some((c) => c.table === "flock_deleted_items" && c.column === "photo_paths" && c.array));
 });

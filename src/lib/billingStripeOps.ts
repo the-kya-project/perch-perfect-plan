@@ -7,7 +7,8 @@
 import type Stripe from "stripe";
 import type { StripeCancelOps } from "./accountBilling";
 import { paidForPeriod, type RefundedCharge } from "./billingRefunds";
-import { subscriptionRow, type BillingPrices, type SubscriptionLike } from "./billing";
+import { planForPrice, subscriptionRow, type BillingPrices, type SubscriptionLike } from "./billing";
+import type { MembershipPayment } from "./removalRefund";
 import { isYearly, lowerPrice, type ChargePreview, type FreshSubscription, type PreviewDiscount } from "./billingNotices";
 
 /**
@@ -66,9 +67,9 @@ export function stripeCancelOps(stripe: Stripe): StripeCancelOps {
       }
     },
     listSubscriptions: async (customerId) => {
-      const all: { id: string; status: string }[] = [];
+      const all: { id: string; status: string; created: number }[] = [];
       for await (const s of stripe.subscriptions.list({ customer: customerId, status: "all", limit: 100 }, opts)) {
-        all.push({ id: s.id, status: s.status });
+        all.push({ id: s.id, status: s.status, created: s.created });
       }
       return all;
     },
@@ -123,6 +124,52 @@ export function refundOps(stripe: Stripe) {
       }
     },
   };
+}
+
+/**
+ * Every membership payment a customer has made, for working out what a removed
+ * member is owed (removalRefund.ts). Reads only. The charge comes through
+ * invoice payments, as in refundOps.
+ */
+export async function membershipPayments(stripe: Stripe, customerId: string, prices: BillingPrices): Promise<MembershipPayment[]> {
+  const opts = { timeout: 10_000, maxNetworkRetries: 1 };
+  const subs = new Map<string, Stripe.Subscription>();
+  for await (const s of stripe.subscriptions.list({ customer: customerId, status: "all", limit: 100 }, opts)) subs.set(s.id, s);
+  const out: MembershipPayment[] = [];
+  for await (const invoice of stripe.invoices.list({ customer: customerId, status: "paid", limit: 100 }, opts)) {
+    const parent = invoice.parent?.subscription_details?.subscription;
+    const subscriptionId = typeof parent === "string" ? parent : parent?.id;
+    const sub = subscriptionId ? subs.get(subscriptionId) : undefined;
+    if (!invoice.id || !subscriptionId || !sub || invoice.amount_paid <= 0) continue;
+    const line = invoice.lines.data.find((l) => {
+      const d = l.parent?.subscription_item_details;
+      return !!d && !d.proration && d.subscription === subscriptionId;
+    });
+    const priceId = line ? line.pricing?.price_details?.price : sub.items.data[0]?.price.id;
+    const price = typeof priceId === "string" ? priceId : priceId?.id ?? null;
+    const plan = planForPrice(price, prices) ?? planForPrice(sub.items.data[0]?.price.id, prices);
+    if (!plan) continue; // not a Flock membership
+    let chargeId: string | null = null;
+    let refundedCents = 0;
+    for await (const p of stripe.invoicePayments.list({ invoice: invoice.id, limit: 10 }, opts)) {
+      if (p.status !== "paid") continue;
+      const intentId = typeof p.payment.payment_intent === "string" ? p.payment.payment_intent : p.payment.payment_intent?.id;
+      if (!intentId) continue;
+      const intent = await stripe.paymentIntents.retrieve(intentId, { expand: ["latest_charge"] }, opts);
+      const charge = typeof intent.latest_charge === "string" ? null : intent.latest_charge;
+      if (!charge) continue;
+      chargeId ??= charge.id;
+      refundedCents += charge.amount_refunded;
+    }
+    out.push({
+      invoiceId: invoice.id, chargeId, subscriptionId, plan,
+      paidAt: (invoice.status_transitions.paid_at ?? invoice.created) * 1000,
+      paidCents: invoice.amount_paid, refundedCents, currency: invoice.currency,
+      period: line ? { start: line.period.start * 1000, end: line.period.end * 1000 } : null,
+      subscription: { status: sub.status, createdAt: sub.created * 1000, canceledAt: sub.ended_at ? sub.ended_at * 1000 : null },
+    });
+  }
+  return out;
 }
 
 /** What the emails before a charge ask Stripe (billingNotices.ts). */

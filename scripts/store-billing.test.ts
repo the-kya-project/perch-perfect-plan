@@ -16,9 +16,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   accountForEvent, appMembershipScreen, introTrialDays, membershipChannel, planForStoreProduct, STORE_PRODUCTS, STORE_SANDBOX_ONLY,
-  storeBillingEnabled, storeRow, storeRowsFromSubscriber, storeSourceFor, storesStillBilling, webBlockedByStore, type RcSubscription, type StoreRow,
+  purchaseHold, storeBillingEnabled, storeRow, storeRowsFromSubscriber, storeSourceFor, storesStillBilling, webBlockedByStore, type GiftRow, type PurchaseContext, type RcSubscription, type StoreRow,
 } from "@/lib/storeBilling";
 import { handleStoreEvent, syncAccount, webhookAuthorized, type StoreDeps } from "@/lib/storeWebhook";
+import { isIphone, mayRecordStorePurchase, mayUseStoreBilling } from "@/lib/storeTestAccess";
 import { cardPrompt, grantsAccess } from "@/lib/billingTrials";
 import { cardStep, billingScreen } from "@/lib/billing";
 import { runMembershipTrial } from "@/lib/billingStart";
@@ -112,6 +113,7 @@ function deps(subscriptions: Record<string, RcSubscription>) {
   const rows = new Map<string, StoreRow>();
   let reads = 0;
   const d: StoreDeps = {
+    mayRecord: () => true,
     fetchSubscriber: async () => { reads++; return { subscriptions }; },
     record: async (_u, row) => { rows.set(row.externalRef, row); },
     claimEvent: async (_p, id) => { if (events.get(id)) return false; events.set(id, false); return true; },
@@ -171,6 +173,61 @@ await check("sync my purchases (after buying or Restore purchases) writes the sa
   assert.deepEqual(rows.map((r) => [r.plan, r.status]).sort(), [["crew_annual", "trialing"], ["monthly", "canceled"]]);
 });
 
+// ── The Production test: one account, on an iPhone ────────────────────────
+// What 1.4.0 (16) really sends: no "KyaApp" (see capacitor.config.ts).
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
+const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 9; wv) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36 KyaApp";
+const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Safari/605.1.15";
+const OTHER = "9a8b7c6d-2222-4333-8444-555566667777";
+const PROD = { VERCEL_ENV: "production", IAP_TEST_ACCOUNT_ID: U };
+await check("Production: only the test account, on an iPhone, may see the purchase screen", () => {
+  const ask = (over: object) => mayUseStoreBilling(PROD, { userId: U, platform: "ios", userAgent: IPHONE, ...over });
+  assert.equal(ask({}), true);
+  assert.equal(ask({ userId: OTHER }), false, "any other account, admins included");
+  assert.equal(ask({ platform: "android", userAgent: ANDROID }), false, "the test account on Android");
+  assert.equal(ask({ userAgent: ANDROID }), false, "an Android phone that says it's an iPhone in the request");
+  assert.equal(ask({ platform: undefined, userAgent: ANDROID }), false, "sync my purchases from Android");
+  assert.equal(ask({ platform: undefined }), true, "sync my purchases from the iPhone app");
+  assert.equal(ask({ userAgent: `${IPHONE} KyaApp` }), true, "later builds, which do send the label");
+  assert.equal(ask({ userAgent: MAC }), false, "a computer");
+  assert.equal(ask({ userAgent: null }), false);
+  assert.equal(isIphone(ANDROID), false);
+});
+await check("Production: with no test account set, or a bad one, nobody can buy; anything that isn't a preview is limited", () => {
+  const who = { userId: U, platform: "ios", userAgent: IPHONE };
+  for (const id of [undefined, "", " ", "true", "*", U.slice(0, -1), `${U},${OTHER}`]) {
+    assert.equal(mayUseStoreBilling({ VERCEL_ENV: "production", IAP_TEST_ACCOUNT_ID: id }, who), false, String(id));
+    assert.equal(mayRecordStorePurchase({ VERCEL_ENV: "production", IAP_TEST_ACCOUNT_ID: id }, U, "apple"), false, String(id));
+  }
+  assert.equal(mayUseStoreBilling({}, who), false, "a deployment that doesn't say what it is");
+  assert.equal(mayUseStoreBilling({ VERCEL_ENV: "preview" }, { userId: OTHER, platform: "android", userAgent: ANDROID }), true, "previews (staging) as before");
+});
+await check("Production: the webhook writes nothing for another account or for Google, and doesn't even read RevenueCat", async () => {
+  const mayRecord = (u: string, s: "apple" | "google") => mayRecordStorePurchase(PROD, u, s);
+  const f = deps({ kya_flock_annual: sub() });
+  const d: StoreDeps = { ...f.d, mayRecord };
+  assert.equal((await handleStoreEvent(ev({ id: "o", app_user_id: OTHER }) as never, d)).handled, "ignored");
+  assert.equal((await handleStoreEvent(ev({ id: "g", store: "PLAY_STORE" }) as never, d)).handled, "ignored");
+  assert.equal(f.reads, 0);
+  assert.equal(f.rows.size, 0);
+  assert.equal((await handleStoreEvent(ev({ id: "a" }) as never, d)).handled, "recorded");
+  assert.equal(f.rows.size, 1);
+  const mixed = deps({ kya_flock_annual: sub(), "kya_flock_monthly:p1m": sub({ store: "play_store" }) });
+  const { rows, ignored } = await syncAccount(U, { ...mixed.d, mayRecord });
+  assert.deepEqual(rows.map((r) => r.source), ["apple"]);
+  assert.equal(ignored.length, 1);
+});
+await check("the server functions ask the limit before the database, and the real webhook uses it", () => {
+  const src = readFileSync("src/lib/storeBilling.functions.ts", "utf8");
+  const gate = src.slice(src.indexOf("async function allowed"), src.indexOf("export async function membershipRows"));
+  const order = ["storeBillingEnabled(process.env)", "mayUseStoreBilling(process.env", 'rpc("flock_enabled")'].map((x) => gate.indexOf(x));
+  assert.ok(order[0] > 0 && order[1] > order[0] && order[2] > order[1]);
+  assert.match(gate, /getRequestHeader\("user-agent"\)/);
+  assert.match(src, /allowed\(ctx, data\.platform\)\)\) return \{ enabled: false \}/);
+  assert.equal(src.match(/await allowed\(/g)?.length, src.match(/createServerFn\(/g)?.length, "every server function is gated");
+  assert.match(readFileSync("src/lib/storeWebhook.server.ts", "utf8"), /mayRecord: \(userId, source\) => mayRecordStorePurchase\(process\.env, userId, source\)/);
+});
+
 // ── One membership per person ──────────────────────────────────────────────
 const live = (source: string, status = "active", end: string | null = "2027-06-01T00:00:00Z") => ({ source, status, current_period_end: end });
 await check("where a membership is paid: web, Apple, Google, or none (ended ones don't count)", () => {
@@ -181,14 +238,61 @@ await check("where a membership is paid: web, Apple, Google, or none (ended ones
   assert.equal(membershipChannel([live("google", "past_due", "2027-03-10T00:00:00Z")], NOW), "google");
 });
 await check("in the app: a web member sees \"manage on the web\" and can't buy; a store member manages in the phone's settings", () => {
-  const base = { enabled: true, pluginAvailable: true, platform: "ios", foundingPriceOpen: false };
+  const base = { enabled: true, pluginAvailable: true, platform: "ios", hold: null };
   assert.deepEqual(appMembershipScreen({ ...base, channel: "stripe" }), { kind: "web_member" });
   assert.deepEqual(appMembershipScreen({ ...base, channel: "apple" }), { kind: "store_member", source: "apple", mismatched: false });
   assert.deepEqual(appMembershipScreen({ ...base, platform: "android", channel: "apple" }), { kind: "store_member", source: "apple", mismatched: true }, "Apple member on an Android phone");
   assert.deepEqual(appMembershipScreen({ ...base, channel: null }), { kind: "buy" });
-  assert.deepEqual(appMembershipScreen({ ...base, channel: null, foundingPriceOpen: true }), { kind: "founder_web" }, "the founding price stays on the web");
   assert.deepEqual(appMembershipScreen({ ...base, channel: null, pluginAvailable: false }), { kind: "update_app" });
   assert.deepEqual(appMembershipScreen({ ...base, enabled: false, channel: null }), { kind: "off" });
+});
+// ── Never sell to someone who already has a membership coming ───────────────
+const ctx = (over: PurchaseContext = {}) => ({ data: [{ founding_price_open: false, founding_taken: 0, rescue_redemption_id: null, ...over }], error: null });
+const gifts = (...rows: Partial<GiftRow>[]) => ({ data: rows.map((r) => ({ plan: "annual", status: "active", starts_at: null, current_period_end: null, ...r })), error: null });
+const holdFor = (over: Partial<Parameters<typeof purchaseHold>[0]> = {}) => purchaseHold({ rowsFailed: false, context: ctx(), gifts: gifts(), ...over }, NOW);
+const COMING = { starts_at: "2027-07-06T04:00:00Z", current_period_end: "2028-07-06T04:00:00Z" };
+const RUNNING = { starts_at: "2027-01-06T05:00:00Z", current_period_end: "2027-07-06T04:00:00Z" };
+await check("in the app: a founder, a gift not started, a gift running, an approved rescue adopter and a failed lookup never get the plans", () => {
+  const cases = {
+    founder: holdFor({ context: ctx({ founding_price_open: true, founding_taken: 12 }) }),
+    giftComing: holdFor({ gifts: gifts(COMING) }),
+    giftNoDate: holdFor({ gifts: gifts({}) }),
+    giftRunning: holdFor({ gifts: gifts(RUNNING) }),
+    rescue: holdFor({ context: ctx({ rescue_redemption_id: "r1" }) }),
+    contextFailed: holdFor({ context: { data: null, error: { message: "timeout" } } }),
+    contextEmpty: holdFor({ context: { data: [], error: null } }),
+    giftsFailed: holdFor({ gifts: { data: null, error: { message: "timeout" } } }),
+    rowsFailed: holdFor({ rowsFailed: true }),
+  };
+  assert.deepEqual(cases, {
+    founder: { kind: "founder" },
+    giftComing: { kind: "gift_coming", startsAt: COMING.starts_at },
+    giftNoDate: { kind: "gift_coming", startsAt: null },
+    giftRunning: { kind: "gift_running", until: RUNNING.current_period_end },
+    rescue: { kind: "rescue" },
+    contextFailed: { kind: "unchecked" }, contextEmpty: { kind: "unchecked" }, giftsFailed: { kind: "unchecked" }, rowsFailed: { kind: "unchecked" },
+  });
+  for (const platform of ["ios", "android"]) for (const pluginAvailable of [true, false]) for (const [name, hold] of Object.entries(cases)) {
+    assert.deepEqual(appMembershipScreen({ enabled: true, pluginAvailable, platform, channel: null, hold }), { kind: "held", hold }, `${name}, ${platform}, plugin ${pluginAvailable}`);
+  }
+});
+await check("holds: which one wins, queued gifts, and who can still buy", () => {
+  assert.equal(holdFor(), null, "nothing coming: the plans");
+  assert.equal(holdFor({ gifts: gifts({ starts_at: "2026-01-01T00:00:00Z", current_period_end: "2027-01-01T00:00:00Z" }) }), null, "a gift that has ended");
+  assert.equal(holdFor({ gifts: gifts({ ...COMING, status: "canceled" }) }), null, "a refunded gift");
+  assert.deepEqual(holdFor({ gifts: gifts(RUNNING, COMING) }), { kind: "gift_running", until: COMING.current_period_end }, "covered to the end of the last gift");
+  assert.deepEqual(holdFor({ context: ctx({ founding_price_open: true }), gifts: gifts(COMING) }), { kind: "founder" });
+  assert.deepEqual(holdFor({ context: ctx({ rescue_redemption_id: "r1" }), gifts: gifts(COMING) }), { kind: "rescue" }, "rescue time can start now");
+  const paying = { enabled: true, pluginAvailable: true, platform: "ios", hold: holdFor({ gifts: gifts(COMING) }) };
+  assert.deepEqual(appMembershipScreen({ ...paying, channel: "apple" }), { kind: "store_member", source: "apple", mismatched: false }, "someone already paying still sees where to manage it");
+  assert.deepEqual(appMembershipScreen({ ...paying, enabled: false, channel: null }), { kind: "off" }, "switched off: Membership as before");
+});
+await check("the messages name no website and no price", () => {
+  for (const file of ["en", "nl"]) {
+    const lines = readFileSync(`src/locales/${file}.jsonc`, "utf8").split("\n").filter((l) => l.trim().startsWith('"flock.store.hold'));
+    assert.equal(lines.length, 6, file);
+    for (const l of lines) assert.doesNotMatch(l.replace("brittany@thekyaproject.com", ""), /website|thekyaproject|https?:|[$€]/i, l);
+  }
 });
 await check("on the web: a store member gets \"manage in your phone's subscription settings\" and no Stripe offer", async () => {
   assert.equal(webBlockedByStore("apple"), "apple");
@@ -198,7 +302,7 @@ await check("on the web: a store member gets \"manage in your phone's subscripti
   assert.deepEqual(step, { kind: "store", source: "google" });
   assert.equal(billingScreen(step as never, false), "store");
   const r = await runMembershipTrial({
-    allowed: async () => true, storeMember: async () => true, stripeRows: async () => [],
+    allowed: async () => true, barred: async () => false, storeMember: async () => true, stripeRows: async () => [],
     trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: null, rescueMonths: null, coveredUntil: null }),
     findPromotionCode: async () => null, priceId: () => "price", customerFor: async () => { throw new Error("must not create a customer"); },
     customerSubscriptions: async () => [], createSubscription: async () => { throw new Error("must not create a subscription"); },

@@ -6,7 +6,8 @@
  * the ones whose 180 days are over: their photos first (through the Storage
  * API), then the items. Before that, posts and comments a reviewer removed
  * 180+ days ago join them, and reports closed 180+ days ago are deleted
- * (backlog 1.4, legal draft D9). The rules are in src/lib/flockPurge.ts.
+ * (backlog 1.4, legal draft D9), and members removed 180+ days ago lose what
+ * they'd added to the Flock (backlog 2.14). The rules are in src/lib/flockPurge.ts.
  *
  * Auth: `Authorization: Bearer <cron_hook_token>`, the Vault secret pg_cron sends
  * (src/lib/cronAuth.ts). JSON body: { "dryRun": true } → counts only, nothing deleted.
@@ -16,7 +17,7 @@ import { withErrorTelemetry } from "@/lib/errorTelemetry";
 import { createFileRoute } from "@tanstack/react-router";
 import { withCronTelemetry } from "@/lib/cronTelemetry";
 import { cronAuthFailure } from "@/lib/cronAuth";
-import { runFlockPurge, type DueItem } from "@/lib/flockPurge";
+import { runFlockPurge, type DueItem, type RemovedMember } from "@/lib/flockPurge";
 
 export const Route = createFileRoute("/api/public/hooks/flock-purge")({
   server: {
@@ -44,6 +45,22 @@ export const Route = createFileRoute("/api/public/hooks/flock-purge")({
                 if (error) throw new Error(`flock_moderation_purge: ${error.message}`);
                 const row = (Array.isArray(data) ? data[0] : data) ?? {};
                 return { posts: Number(row.posts ?? 0), comments: Number(row.comments ?? 0), reports: Number(row.reports ?? 0) };
+              },
+              removedMembers: async () => {
+                const { data, error } = await sb.rpc("flock_removed_members_due");
+                if (error) throw new Error(`flock_removed_members_due: ${error.message}`);
+                return (data ?? []) as RemovedMember[];
+              },
+              purgeMember: async (m) => {
+                if (m.avatar_path?.startsWith(`${m.user_id}/`)) {
+                  const { error } = await sb.storage.from("flock-avatars").remove([m.avatar_path]);
+                  if (error) throw new Error("remove failed");
+                }
+                const { error } = await sb.rpc("flock_removed_member_purge", { p_user_id: m.user_id });
+                if (error) {
+                  console.error(`[flock-purge] removed member: ${error.message}`);
+                  throw new Error("purge failed");
+                }
               },
               due: async (limit) => {
                 const { data, error } = await sb.rpc("flock_purge_due", { p_limit: limit });

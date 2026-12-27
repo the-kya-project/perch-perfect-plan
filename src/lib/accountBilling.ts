@@ -31,7 +31,7 @@ export type StripeCancelOps = {
    *  paid first). */
   closeCheckout(sessionId: string): Promise<{ status: string | null }>;
   /** Every subscription the customer has, ended ones included. */
-  listSubscriptions(customerId: string): Promise<{ id: string; status: string }[]>;
+  listSubscriptions(customerId: string): Promise<{ id: string; status: string; created?: number }[]>;
   /** Cancels now; resolves with the status Stripe reports afterwards. */
   cancelNow(subscriptionId: string): Promise<{ status: string }>;
 };
@@ -45,10 +45,67 @@ export type CancelMembershipDeps = {
 
 const hasEnded = (status: string) => status === "canceled" || status === "incomplete_expired";
 
-const codeOf = (err: unknown): string => {
+export const codeOf = (err: unknown): string => {
   const e = err as { code?: unknown; type?: unknown } | null | undefined;
   return typeof e?.code === "string" ? e.code : typeof e?.type === "string" ? e.type : "unknown";
 };
+
+/** Which subscriptions to end, and whether open checkouts are closed too. The
+ *  default is everything; removing a Flock member narrows it once they've been
+ *  let back in (removalBilling.ts). */
+export type EndScope = { checkouts: boolean; subscription(s: { id: string; status: string; created?: number }): boolean };
+const EVERYTHING: EndScope = { checkouts: true, subscription: () => true };
+
+/** Closes open membership checkouts, then cancels every subscription that
+ *  hasn't ended. Never throws: `problem` says what couldn't be confirmed (ids
+ *  and codes only), null when everything is ended. */
+export async function endStripeMembership(
+  loadStripe: () => Promise<StripeCancelOps>,
+  customerId: string,
+  scope: EndScope = EVERYTHING,
+): Promise<{ canceled: number; problem: string | null }> {
+  let stripe!: StripeCancelOps;
+  let open: { id: string }[] = [];
+  try {
+    stripe = await loadStripe();
+    if (scope.checkouts) open = await stripe.listOpenCheckouts(customerId);
+  } catch (err) {
+    // "No such customer" also means one deleted in Stripe, which has nothing
+    // left to pay. The subscription list below tells the two apart: it answers
+    // for a deleted customer and fails for an unknown one.
+    if (codeOf(err) !== "resource_missing") return { canceled: 0, problem: `could not list open checkouts for ${customerId} (${codeOf(err)})` };
+  }
+  const failed: string[] = [];
+  for (const { id } of open) {
+    try {
+      const { status } = await stripe.closeCheckout(id);
+      if (status !== "expired" && status !== "complete") failed.push(`${id} (still ${status})`);
+    } catch (err) {
+      if (codeOf(err) !== "resource_missing") failed.push(`${id} (${codeOf(err)})`);
+    }
+  }
+
+  // Even if a checkout wouldn't close, still cancel what can be canceled.
+  let live: { id: string }[] = [];
+  try {
+    live = (await stripe.listSubscriptions(customerId)).filter((s) => !hasEnded(s.status) && scope.subscription(s));
+  } catch (err) {
+    return { canceled: 0, problem: `could not list subscriptions for ${customerId} (${codeOf(err)})` };
+  }
+
+  // Try every one before giving up, so one failure leaves as little as possible.
+  let canceled = live.length;
+  for (const { id } of live) {
+    try {
+      const { status } = await stripe.cancelNow(id);
+      if (!hasEnded(status)) { failed.push(`${id} (still ${status})`); canceled -= 1; }
+    } catch (err) {
+      // Stripe's answer for one that's already canceled, or doesn't exist.
+      if (codeOf(err) !== "resource_missing") { failed.push(`${id} (${codeOf(err)})`); canceled -= 1; }
+    }
+  }
+  return { canceled, problem: failed.length ? `could not confirm cancellation for ${customerId}: ${failed.join(", ")}` : null };
+}
 
 export async function cancelMembershipForDeletion(
   deps: CancelMembershipDeps,
@@ -69,45 +126,7 @@ export async function cancelMembershipForDeletion(
   }
   if (!customerId) return { canceled: 0 };
 
-  let stripe!: StripeCancelOps;
-  let open: { id: string }[] = [];
-  try {
-    stripe = await deps.loadStripe();
-    open = await stripe.listOpenCheckouts(customerId);
-  } catch (err) {
-    // "No such customer" also means one deleted in Stripe, which has nothing
-    // left to pay. The subscription list below tells the two apart: it answers
-    // for a deleted customer and fails for an unknown one.
-    if (codeOf(err) !== "resource_missing") stop(`could not list open checkouts for ${customerId} (${codeOf(err)})`);
-  }
-  const failed: string[] = [];
-  for (const { id } of open) {
-    try {
-      const { status } = await stripe.closeCheckout(id);
-      if (status !== "expired" && status !== "complete") failed.push(`${id} (still ${status})`);
-    } catch (err) {
-      if (codeOf(err) !== "resource_missing") failed.push(`${id} (${codeOf(err)})`);
-    }
-  }
-
-  // Even if a checkout wouldn't close, still cancel what can be canceled.
-  let live: { id: string }[] = [];
-  try {
-    live = (await stripe.listSubscriptions(customerId)).filter((s) => !hasEnded(s.status));
-  } catch (err) {
-    stop(`could not list subscriptions for ${customerId} (${codeOf(err)})`);
-  }
-
-  // Try every one before giving up, so one failure leaves as little as possible.
-  for (const { id } of live) {
-    try {
-      const { status } = await stripe.cancelNow(id);
-      if (!hasEnded(status)) failed.push(`${id} (still ${status})`);
-    } catch (err) {
-      // Stripe's answer for one that's already canceled, or doesn't exist.
-      if (codeOf(err) !== "resource_missing") failed.push(`${id} (${codeOf(err)})`);
-    }
-  }
-  if (failed.length) stop(`could not confirm cancellation for ${customerId}: ${failed.join(", ")}`);
-  return { canceled: live.length };
+  const { canceled, problem } = await endStripeMembership(() => deps.loadStripe(), customerId);
+  if (problem) stop(problem);
+  return { canceled };
 }

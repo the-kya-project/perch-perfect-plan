@@ -10,6 +10,7 @@ import { ClipRecorder } from "@/components/ClipRecorder";
 import { ClipPlayer } from "@/components/ClipPlayer";
 import { ClipState } from "@/components/flock/JourneyClipView";
 import { useOwnerClipPreview } from "@/lib/useOwnerClipPreview";
+import { PausedBanner, usePause } from "@/components/flock/StandingParts";
 import { FlockSubPage } from "@/components/flock/FlockSubPage";
 import { DeskTask } from "@/components/flock/DeskTask";
 import { ChoiceChips, FlockOnlySheet, FlowFooter } from "@/components/flock/JourneyParts";
@@ -54,6 +55,7 @@ function PostUpdate() {
   const { data: journey } = useJourney(journeyId);
   const { data: birds } = useJourneyBirds();
   const { data: access } = useJourneyAccess();
+  const { paused } = usePause();
   const bird = birds?.find((b) => b.id === journey?.bird_id);
   const skill = journey?.template?.name ?? journey?.custom_name ?? "";
   const toJourney = () => void navigate({ to: "/flock/journeys/$journeyId", params: { journeyId }, replace: true });
@@ -64,6 +66,15 @@ function PostUpdate() {
         <p className="m-0 text-[15px]" style={{ color: K.ink }} data-testid="post-not-active">
           {t("flock.journeys.post.notActive", "This journey is paused or finished, so there's nothing to post to right now.")}
         </p>
+      </FlockSubPage>
+    );
+  }
+
+  // Paused (backlog 2.14): a shared journey can't take updates; "Just me" ones can.
+  if (paused && journey?.visibility === "community") {
+    return (
+      <FlockSubPage title={t("flock.journeys.post.title", "Post an update")} fallback={`/flock/journeys/${journeyId}`} dialog>
+        <PausedBanner />
       </FlockSubPage>
     );
   }

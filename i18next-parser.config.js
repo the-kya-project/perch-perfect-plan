@@ -27,6 +27,7 @@ export default {
     "!src/lib/flockClub.ts",
     "!src/lib/flockEmails.ts",
     "!src/lib/appLaunchEmail.ts",
+    "!src/lib/flockStandingEmails.ts",
     "!src/lib/sitter.functions.ts",
     "!src/lib/routineTaskRender.ts",
   ],

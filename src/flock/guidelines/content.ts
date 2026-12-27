@@ -193,7 +193,9 @@ export function fullGuidelines(t: TFunction): GuidelineSection[] {
           t("flock.rules.rules.age", "Members must be 18 or older."),
         ] },
         { kind: "lead", lead: t("flock.rules.rules.brokenLead", "What happens when a rule is broken."),
-          text: t("flock.rules.rules.broken", "Most of the time, it starts with a private note from the Kya team. If it keeps happening, the content comes down, then the member's account is paused for 30 days, and after that they're removed from the Flock. Harassment, hateful content, animal cruelty, sharing someone's personal information, and selling birds lead straight to removal. Anyone removed from the Flock gets a refund for the unused part of their membership.") },
+          text: t("flock.rules.rules.broken", "Most of the time, it starts with a private note from the Kya team. If it keeps happening, the content comes down, then the member is paused for 30 days, which means they can read the Flock but can't post or take part. After that, they're removed. Harassment, hateful content, animal cruelty, sharing someone's personal information, and selling birds lead straight to removal.") },
+        { kind: "p", text: t("flock.rules.rules.brokenRemoved", "When someone is removed, their posts, comments, and shared journeys come down, and they can't rejoin unless the Kya team lets them back in. Either way, we'll tell them why privately, and they can write to brittany@thekyaproject.com to ask us to take another look. Their birds, records, and the care app are never affected.") },
+        { kind: "p", text: t("flock.rules.rules.brokenRefund", "If they paid on our website, we refund the unused part of their membership. If they pay through Apple or Google, the refund comes from the store, and we'll explain how to cancel and ask for one.") },
       ],
     },
   ];

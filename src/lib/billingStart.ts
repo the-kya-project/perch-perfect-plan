@@ -10,7 +10,7 @@ import { foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSubscr
 
 export type TrialResult =
   | { ok: true; status: "trialing"; trialEnd: string; plan: PaidPlan; promoApplied: boolean }
-  | { ok: false; reason: "off" | "on_file" | "store_member" | "trial_used" | "unavailable" | "bad_promo" | "error" };
+  | { ok: false; reason: "off" | "removed" | "on_file" | "store_member" | "trial_used" | "unavailable" | "bad_promo" | "error" };
 
 export type TrialContext = {
   settings: TrialSettings;
@@ -24,6 +24,8 @@ export type TrialContext = {
 export type StartTrialDeps = {
   /** BILLING_ENABLED is on and the caller passes flock_enabled(). */
   allowed(): Promise<boolean>;
+  /** Removed from the Flock, or using a removed person's address: stopped before Stripe (backlog 2.14). */
+  barred(): Promise<boolean>;
   /** Already pays through Apple or Google (backlog 1.22): never a second, web membership. */
   storeMember(): Promise<boolean>;
   /** The account's Stripe entitlement rows, newest first. */
@@ -50,6 +52,7 @@ export async function runMembershipTrial(
 ): Promise<TrialResult> {
   if (!(await deps.allowed())) return { ok: false, reason: "off" };
   try {
+    if (await deps.barred()) return { ok: false, reason: "removed" };
     if (await deps.storeMember()) return { ok: false, reason: "store_member" };
     const rows = await deps.stripeRows();
     if (liveSubscription(rows)) return { ok: false, reason: "on_file" };

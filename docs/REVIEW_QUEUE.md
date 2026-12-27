@@ -21,8 +21,8 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
-### [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671) · Delete some of your data and keep your account · **not merged, held for Brittany**
-- **Needs:** a native Dutch speaker's read of the fifteen Dutch lines below.
+### [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671) · Delete some of your data and keep your account · **merged on Brittany's approval (Dec 27, 2026)**
+- **Still needs:** a native Dutch speaker's read of the fifteen Dutch lines below.
 - **Where:** a new section on the Delete your account page, after "How to request deletion" (`/delete-account#delete-some-data`)
   - "Delete some of your data and keep your account"
     - Dutch: "Een deel van je gegevens verwijderen en je account houden"
@@ -54,8 +54,61 @@ Format:
   - Before: "Everything listed below is removed as soon as you confirm"
   - After: "There is no waiting period and no recovery step. Everything listed under "What gets deleted" is removed as soon as you confirm, and you are signed out."
     - Dutch: "Er is geen wachttijd en geen herstelmogelijkheid. Alles onder "Wat er wordt verwijderd" wordt verwijderd zodra je bevestigt, en je wordt uitgelogd."
-  - "Last updated: 25 December 2026." (set to the day it merges)
-    - Dutch: "Laatst bijgewerkt: 25 december 2026."
+  - "Last updated: 27 December 2026." (set to the day it merges)
+    - Dutch: "Laatst bijgewerkt: 27 december 2026."
+
+### [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) · 2.14 Pausing and removing Flock members · **not merged yet**
+- **English approved by Brittany (Dec 23, 2026).**
+- **Still needs:** a native Dutch speaker's read of all the Dutch (`flock.standing.*`, `flock.standingAdmin.*` and `founding.removed` in `nl.jsonc`; `email.standing.*` in `emails.nl.jsonc`). Everything else is worded as in [the approved spec and mockups](flock/specs/removing-members.md).
+- **Where:** community guidelines, "When someone breaks the rules" (approved wording)
+  - Before: "Most of the time, it starts with a private note from the Kya team. If it keeps happening, the content comes down, then the member's account is paused for 30 days, and after that they're removed from the Flock. Harassment, hateful content, animal cruelty, sharing someone's personal information, and selling birds lead straight to removal. Anyone removed from the Flock gets a refund for the unused part of their membership."
+  - After: the three approved paragraphs, starting "Most of the time, it starts with a private note from the Kya team. If it keeps happening, the content comes down, then the member is paused for 30 days, which means they can read the Flock but can't post or take part."
+- **All of these are new:**
+- **Where:** the removed screen, Google Play version (the mockup showed Apple only)
+  - "Cancel your membership with Google Play" / "You joined through Google Play, so you'll need to cancel it there. Until you do, Google will keep charging you."
+  - "Open Google Play, tap your profile picture, then Payments & subscriptions, then Subscriptions." / "Tap Kya & Co., then Cancel subscription." / "Ask Google for a refund at your Google Play order history. Google decides whether to give one."
+- **Where:** the removed screen, other membership cases
+  - Trial: "Your free trial has ended, and you won't be charged."
+  - Stripe hasn't confirmed: "We're canceling it, and we'll refund anything you're charged in the meantime."
+  - Part already refunded: "We'll refund the rest of your last payment, {amount}, to the card you paid with."
+  - After 180 days: "Your posts and comments, and the comments and reactions on your journeys, have been deleted for good."
+- **Where:** Journeys, for someone who's been let back in
+  - "Share your journeys again?" / "They're "Just me" now. Share the ones you'd like the community to see, and their comments and reactions come back with them."
+  - A journey that can't be shared: "This journey can't be shared with the community right now."
+- **Where:** the founding page and the rescue code step, for a removed member
+  - "This account can't join the Flock, so it can't claim a founding spot. If you have a question about this, write to {email}."
+  - "This account can't join the Flock."
+- **Where:** email to a member whose pause you end early, "Your pause in the Flock has ended"
+  - "The Kya team ended your pause early, so you can post, comment and take part in the Flock again."
+- **Where:** email to someone you let back in, "You can rejoin the Flock"
+  - "The Kya team has let you back in, so this account can join the Flock again. Membership doesn't restart by itself. Whether to join again is up to you."
+  - Within 180 days: "Once you've joined, the posts and comments that were hidden will show again. Journeys you'd shared stay "Just me" until you choose to share them."
+- **Where:** emails to you
+  - "Fixed: a removed member's membership is canceled": "Stripe has now confirmed that their membership is canceled. They won't be charged again, and there's nothing to refund."
+  - "A removed member has time left on a gift", sent when a gift is the only thing left to decide
+- **Where:** "Paused and removed" (admins only)
+  - "Someone who deleted their account" / "We keep only a coded version of a removed member's email address, so type it to look it up."
+  - Letting someone back in: "They can join again, with a new membership. Their posts and comments come back, and they choose which journeys to share again. We'll tell them by email."
+  - Ending a pause: "They can post and take part again right away. We'll tell them by email."
+
+### [#681](https://github.com/the-kya-project/perch-perfect-plan/pull/681) · The apps never sell a membership to someone who already has one coming
+- **English approved by Brittany (Dec 23, 2026). Still needs:** a native Dutch speaker's read of the six Dutch lines below.
+- **Where:** Membership and billing in the iPhone and Android apps, in place of the plans. Hidden while `BILLING_ENABLED` and `IAP_ENABLED` are off, except the last line, which the apps' Membership and billing screen (the Community, admins only today) also shows when the request itself fails.
+  - Founder
+    - Before (iPhone): "Your founding price is set up on the Kya & Co. website, not in the app."
+    - Before (Android): "Your founding price is set up on the Kya & Co. website at app.thekyaproject.com."
+    - After: "You have a founding spot, so there's nothing to buy here. Email brittany@thekyaproject.com and we'll help you set up your founding membership."
+    - Dutch: "Je hebt een oprichtersplek, dus je hoeft hier niets te kopen. Mail naar brittany@thekyaproject.com en we helpen je om je oprichterslidmaatschap te regelen."
+  - Gift, not started (new): "You have a gift membership, so there's nothing to buy. Your gift time starts on {{date}}. Want to join before then? Email brittany@thekyaproject.com and we'll help you get in."
+    - Dutch: "Je hebt een cadeaulidmaatschap, dus je hoeft niets te kopen. Je cadeau gaat in op {{date}}. Wil je eerder meedoen? Mail naar brittany@thekyaproject.com en we helpen je om binnen te komen."
+  - Gift, no date yet (new): "You have a gift membership, so there's nothing to buy. We'll email you when the Flock opens."
+    - Dutch: "Je hebt een cadeaulidmaatschap, dus je hoeft niets te kopen. We mailen je als de Flock opengaat."
+  - Gift, running (new): "Your gift membership covers you until {{date}}, so there's nothing to buy."
+    - Dutch: "Je cadeaulidmaatschap loopt tot {{date}}, dus je hoeft niets te kopen."
+  - Rescue adopter (new): "Your rescue adoption is confirmed, so there's nothing to buy. Email brittany@thekyaproject.com and we'll help you get started."
+    - Dutch: "Je adoptie is bevestigd, dus je hoeft niets te kopen. Mail naar brittany@thekyaproject.com en we helpen je op weg."
+  - Couldn't check (new): "We couldn't check your membership just now. Check your connection and try again."
+    - Dutch: "We konden je lidmaatschap nu niet controleren. Controleer je verbinding en probeer het opnieuw."
 
 ### [#669](https://github.com/the-kya-project/perch-perfect-plan/pull/669) · Legal pages: gifts, the waitlist and email tracking · **merged on Brittany's approval (Dec 23, 2026)**
 - **English approved by Brittany (Dec 23, 2026). Still needs:** a native Dutch speaker's read of the four Dutch lines below. The privacy policy itself is English only.
@@ -410,7 +463,30 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
-### [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676) · Photo and PDF files are erased once their record is gone
+### [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) · 2.14 Pausing and removing Flock members · **not merged yet**
+- **Everyone agrees to the guidelines again.** The wording changed, so the walk-through shows once more. While the Flock is closed that's only admins.
+- **A returning member's journeys** are offered in one card at the top of Journeys, each with its own Share button, until they've shared them or 180 days pass.
+- **A removed member's journeys page** lists only their own birds' journeys, with nothing from the community and no way to share.
+- **The confirm step names the event** and how many are going ("Everyone going to Harness training online (12) will hear that it's canceled."), because someone can host more than one.
+- **The billing line on the pause form** shows only when the member has a paid membership.
+- **Looking up a deleted account:** since we keep only a coded email, you type the address to find it and let it back in. That's a small card the mockups didn't have.
+- **Letting someone back in also clears an earlier account of theirs** that was removed and then deleted with the same address. Otherwise its coded email would stay and keep them blocked.
+- **If the member's own email can't be sent,** the admin page says so. They still see the message in the app.
+- **A paused member can take back a reaction,** but not add one.
+
+### In-app purchase test in Production, one account, iPhone only (Dec 23, 2026)
+- The one account is a Vercel setting (`IAP_TEST_ACCOUNT_ID`), not written in the code, because this repository is public. Without it, nobody can buy.
+- The website's billing stays off in Production even with `BILLING_ENABLED` on, for everyone, until web billing goes live. That is what stops the errors on Membership.
+- Pressing Redeploy in Vercel now always builds. Before, our docs-only rule skipped it, so a changed setting never took effect.
+
+### [#681](https://github.com/the-kya-project/perch-perfect-plan/pull/681) · The apps never sell a membership to someone who already has one coming
+- **Someone who fits two messages** sees the first that applies: founder, gift running, rescue adopter, gift not started.
+- **A second gift queued after a running one:** "covers you until" gives the end of the last gift.
+- **The email address is a link** that opens the phone's mail app.
+- **Founders now see their message before "Please update the app".**
+- **Complimentary and chapter lead memberships still see the plans.** They weren't in the approved wording.
+
+### [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676) · Photo and PDF files are erased once their record is gone · **merged on Brittany's approval (Dec 23, 2026)**
 - A file that isn't in its own bird's or owner's folder is set aside on the list and never erased by the job, so nobody can get someone else's file erased by pointing their own record at it.
 - When a file is let go of again, its 24 hours start over.
 - While erasing is paused, files still go on the list, and the "failing for a day" alert stays quiet. The "more than 50 in an hour" alert still goes.
@@ -502,17 +578,39 @@ Format:
 ## Held for Brittany
 
 ### [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671) · Delete some of your data and keep your account
-- **Needs:** Brittany's review of the page, then her go-ahead to merge. The Dutch lines are under "Copy that merged".
-- **Waits for the first real photo erase** (#676) to be seen working, because the page now says files are erased within a few days.
-- **The date** is set to December 25; it changes if the page merges on another day.
+- **Approved by Brittany (Dec 27, 2026)**, to merge once every required check passes.
+- **The first real photo erase** (#676) was checked on Dec 24, 2026: the test photo was erased, and nothing else was.
+- **Still needs:** a native Dutch speaker's read. The lines are under "Copy that merged".
 
-### [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676) · Photo and PDF files are erased once their record is gone
-- **Needs:** your review and your word to merge. Merging it changes the live database and starts the job in production.
+### [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) · 2.14 Pausing and removing Flock members · **waiting for your merge**
+- **Why it's held:** merging applies the database change to production, and it touches existing Flock functions, the billing code and member emails. Nobody but admins sees anything while the Flock is closed.
+- **Reviewed by Brittany (Dec 23, 2026),** who asked for one fix: the coded email was also copied into the private history, where it could never be deleted. It isn't any more.
+- **Needs from you:** approval of that fix, then the merge. Supabase Preview and every required check have to pass first.
+- **Nobody is removed for real until the new privacy policy is live** (1.5).
+- **Before billing opens (required, in the backlog):** one real removal in Stripe's test mode, which needs a test key, and changing the Stripe links in the emails from test to live.
+
+### In-app purchase test in Production, one account, iPhone only
+- **Approved by Brittany (Dec 23, 2026)**, to merge once every check passes, and to test with a new account. Merging turns nothing on. **Still needs:** her OK before the account is made an admin and before the switches go on. The steps are in [`docs/release/iap-testflight-production-test.md`](release/iap-testflight-production-test.md).
+
+### [#681](https://github.com/the-kya-project/perch-perfect-plan/pull/681) · The apps never sell a membership to someone who already has one coming
+- **Approved by Brittany (Dec 23, 2026)** at b13a25a, to merge once every required check passes. The Dutch still needs a native speaker's read. The two screenshot sheets are in `docs/flock/mockups/app-membership-messages/`.
+- **One thing to look at:** for founders, rescue adopters and "couldn't check", the card above the message still says "No membership yet", as it does today.
+
+### [#677](https://github.com/the-kya-project/perch-perfect-plan/pull/677) · An email when a file is set aside instead of erased · **approved by Brittany (Dec 23, 2026)**
+- **Needs:** your read of the email and your word to merge. It changes the live database (one new column, one function's answers).
+  - Subject: "Kya & Co.: 2 files set aside instead of erased"
+  - "2 files on the to-erase list have been set aside for more than a day. That happens when a file isn't in its own bird's or owner's folder, so the app can't be sure whose it is. It never erases these on its own."
+  - "To see them:" and the line to run
+- It repeats once a day until the files are dealt with by hand, and still goes while erasing is paused.
+
+### [#676](https://github.com/the-kya-project/perch-perfect-plan/pull/676) · Photo and PDF files are erased once their record is gone · **merged on Brittany's approval (Dec 23, 2026)**
+- **Approved by Brittany (Dec 23, 2026):** the merge, as it was at 1f7e3db.
+- **Still needs:** the first real erase, checked about a day after she removes a test photo.
 - **Then:** the wording changes to the Delete your account page in [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671), and your separate approval of the plan for older leftovers (`docs/photo-leftovers-cleanup.md`).
 
 ### [#672](https://github.com/the-kya-project/perch-perfect-plan/pull/672) · Spec and mockups for pausing and removing Flock members (2.14) · **approved by Brittany (Dec 23, 2026)**
 - **Approved:** [the spec and mockups](flock/specs/removing-members.md), the new community guidelines wording, and "Choices I made", with her five answers and three changes.
-- **Still needs:** her go-ahead to build. It must be finished before the Flock opens.
+- **Built** in [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) on her go-ahead.
 - **Two small choices added after her approval,** to follow through on her change to shared journeys: someone who's let back in chooses whether to share each journey again, and nobody else in the household can share those journeys while the member is removed.
 
 ### [#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667) · Emails before a yearly renewal and before a trial with a card ends · **merged on Brittany's approval (Dec 23, 2026)**
@@ -550,9 +648,6 @@ Format:
 
 ### [#665](https://github.com/the-kya-project/perch-perfect-plan/pull/665) · Browser checks keep their Ubuntu packages between runs · **merged on Brittany's approval (Dec 23, 2026)**
 - **Needs:** your OK to merge. Nothing to set up.
-
-### [#660](https://github.com/the-kya-project/perch-perfect-plan/pull/660) · Joining before opening day stays on "You're in" · **merged on Brittany's word (Dec 23, 2026)**
-- **Needs:** an answer, separate from that PR: if the members switch goes on before opening day, should people who join on the website get in right away? Today joining there starts their free trial at once, and a running trial opens the Flock, so new members, founders and gift holders would be let in before opening day. It doesn't matter if both happen at the same moment.
 
 ### Open PRs held on Dec 12, 2026
 Each PR's description and its own branch's queue entry have the full detail.

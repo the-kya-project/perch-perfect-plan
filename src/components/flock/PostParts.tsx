@@ -151,7 +151,7 @@ export function ReactionPicker({ mine, onPick, onClose }: { mine: ReactionKind[]
     <KyaSheet onClose={onClose} closeLabel={t("flock.region.close", "Close")} title={<KyaHeading size={21}>{t("flock.posts.reactTitle", "React")}</KyaHeading>}>
       <div className="flex justify-around pb-2" data-testid="reaction-picker">
         {REACTIONS.map((k) => (
-          <button key={k} type="button" data-pick={k} aria-pressed={mine.includes(k)} onClick={() => onPick(k)}
+          <button key={k} type="button" data-pick={k} data-takes-part={!mine.includes(k) || undefined} aria-pressed={mine.includes(k)} onClick={() => onPick(k)}
             className="flex w-[76px] flex-col items-center gap-1.5 text-center text-[12px] font-[700]" style={{ color: K.forest }}>
             <span className="rounded-full p-0.5" style={{ boxShadow: mine.includes(k) ? `0 0 0 2px ${K.forest}` : undefined }}><ReactionIcon kind={k} size={48} /></span>
             {reactionLabel(t, k)}
@@ -189,7 +189,7 @@ export function ActionRow({ counts, onToggle, onComment, commentLabel, canReact 
   return (
     <div className="grid border-y" style={{ borderColor: K.line, gridTemplateColumns: onComment ? "1fr 1fr" : "1fr" }}>
       {canReact && (
-        <button type="button" {...hold} data-testid="react-button" aria-pressed={!!current}
+        <button type="button" {...hold} data-testid="react-button" data-takes-part={!current || undefined} aria-pressed={!!current}
           aria-label={current ? reactionLabel(t, current) : t("flock.journeys.react.greatJob", "Great job")}
           aria-description={t("flock.posts.holdForMore", "Press and hold for more reactions")}
           onClick={() => (current ? onToggle(current, false) : onToggle("great_job", true))}
@@ -200,7 +200,7 @@ export function ActionRow({ counts, onToggle, onComment, commentLabel, canReact 
         </button>
       )}
       {onComment && (
-        <button type="button" onClick={onComment} data-testid="comment-button" className="flex min-h-[44px] items-center justify-center gap-2 text-[14px] font-[700]" style={{ color: K.forest }}>
+        <button type="button" onClick={onComment} data-testid="comment-button" data-takes-part className="flex min-h-[44px] items-center justify-center gap-2 text-[14px] font-[700]" style={{ color: K.forest }}>
           <MessageCircle className="size-4" aria-hidden="true" />
           {commentLabel ?? t("flock.posts.comment", "Comment")}
         </button>
@@ -346,7 +346,7 @@ function CompactActions({ counts, onToggle, onComment }: {
   const current = REACTIONS.find((k) => counts.mine.includes(k));
   return (
     <>
-      <button type="button" {...hold} data-testid="react-button" aria-pressed={!!current}
+      <button type="button" {...hold} data-testid="react-button" data-takes-part={!current || undefined} aria-pressed={!!current}
         aria-label={current ? reactionLabel(t, current) : t("flock.journeys.react.greatJob", "Great job")}
         aria-description={t("flock.posts.holdForMore", "Press and hold for more reactions")}
         onClick={() => (current ? onToggle(current, false) : onToggle("great_job", true))}
@@ -354,7 +354,7 @@ function CompactActions({ counts, onToggle, onComment }: {
         {current && <ReactionIcon kind={current} size={18} />}
         {current ? reactionLabel(t, current) : t("flock.journeys.react.greatJob", "Great job")}
       </button>
-      <button type="button" onClick={onComment} data-testid="comment-button" className="inline-flex min-h-[36px] items-center text-[13px] font-[600]" style={{ color: K.moss }}>
+      <button type="button" onClick={onComment} data-testid="comment-button" data-takes-part className="inline-flex min-h-[36px] items-center text-[13px] font-[600]" style={{ color: K.moss }}>
         {t("flock.posts.comment", "Comment")}
       </button>
       {picking && (

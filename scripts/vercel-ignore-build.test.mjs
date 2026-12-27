@@ -69,6 +69,12 @@ test("a previous commit missing from the shallow clone is fetched first", () => 
   assert.ok(g.calls.includes(`fetch --depth=200 origin ${PREV}`));
 });
 
+test("deploying the same commit again builds (a setting changed)", () => {
+  const sha = "a".repeat(40);
+  const noGit = () => { throw new Error("git shouldn't be needed"); };
+  assert.equal(decide({ VERCEL_GIT_PREVIOUS_SHA: sha, VERCEL_GIT_COMMIT_SHA: sha }, noGit, () => {}), 1);
+});
+
 test("a git error builds", () => {
   assert.equal(decide(env, fakeGit({ fail: "diff" }).run, quiet), 1);
   assert.equal(decide(env, fakeGit({ missing: true, fail: "fetch" }).run, quiet), 1);

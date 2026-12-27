@@ -5,6 +5,7 @@
 // (20261107180000_flock_profiles.sql), which return just the public fields.
 //
 // The new tables and functions postdate the generated types, hence `sb`.
+import { flockRefused } from "@/lib/flockRefusal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getLocalUser } from "@/integrations/supabase/currentUser";
@@ -61,7 +62,7 @@ async function myId(): Promise<string> {
 }
 
 function must<T>(r: { data: T; error: unknown }): T {
-  if (r.error) throw r.error;
+  if (r.error) throw flockRefused(r.error);
   return r.data;
 }
 

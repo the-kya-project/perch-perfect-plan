@@ -44,7 +44,7 @@ export function ReactionChips({ counts, mine, canReact, onToggle, testId }: {
         const n = counts[k];
         if (!canReact && n === 0) return null;
         return (
-          <button key={k} type="button" disabled={!canReact} aria-pressed={on} data-reaction={k}
+          <button key={k} type="button" disabled={!canReact} aria-pressed={on} data-reaction={k} data-takes-part={!on || undefined}
             onClick={() => onToggle(k, !on)}
             className="min-h-[38px] rounded-full px-3 text-[13px] disabled:cursor-default"
             style={on

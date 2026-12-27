@@ -1,21 +1,23 @@
 import { useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Plus, Route as RouteIcon, Settings2 } from "lucide-react";
+import { Plus, Route as RouteIcon, Settings2 } from "lucide-react";
 import { useIsAdmin } from "@/lib/flockData";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { FlockHeader, FlockWideBody } from "@/components/FlockShell";
 import { FlockChips, FlockEmpty } from "@/components/flock/FlockChips";
 import { K } from "@/components/kya";
-import { DayBadge, JourneyEyebrow, WhichJourneySheet } from "@/components/flock/JourneyParts";
+import { JourneyEyebrow, WhichJourneySheet } from "@/components/flock/JourneyParts";
 import { JourneyBigCard, useCardBirdPhotos } from "@/components/flock/JourneyBrowse";
-import { JourneysDesktop, JourneysHeaderLine, yourJourneyLine } from "@/components/flock/JourneysDesktop";
+import { JourneysDesktop, JourneysHeaderLine } from "@/components/flock/JourneysDesktop";
+import { YourJourneyRow } from "@/components/flock/YourJourneyRow";
+import { ShareAgainCard } from "@/components/flock/ShareAgain";
 import { ChallengeCard } from "@/components/flock/ChallengeParts";
 import { useCurrentChallenges } from "@/lib/flockChallenges";
 import { useMarkFlockSeen } from "@/lib/flockMenuCounts";
 import { useDesktopLayout } from "@/lib/duo";
-import { useJourneyAccess, useJourneyFeed, useYourJourneys, type JourneysFilterKey, type YourJourney } from "@/lib/journeyData";
-import { daysSince, journeyDay, journeyDays, sortYourJourneys } from "@/lib/journeys";
+import { useJourneyAccess, useJourneyFeed, useYourJourneys, type JourneysFilterKey } from "@/lib/journeyData";
+import { daysSince, journeyDay, sortYourJourneys } from "@/lib/journeys";
 import { JOURNEYS_FILTERS, pickOptional, type JourneysFilter } from "@/lib/flockNav";
 
 // Journeys (journeys redesign, screen 1): "Your journeys" (active and paused,
@@ -61,25 +63,6 @@ function emptyCopy(t: TFunction, f: JourneysFilter): { title: string; line: stri
   }
 }
 
-/** One of your journeys: Day N (or how it ended), the bird and skill, and
- *  where it stands. */
-function YourJourneyRow({ j }: { j: YourJourney }) {
-  const { t } = useTranslation();
-  const skill = j.template?.name ?? j.custom_name ?? "";
-  const line = yourJourneyLine(t, j);
-  return (
-    <Link to="/flock/journeys/$journeyId" params={{ journeyId: j.id }} data-your-journey={j.id} data-status={j.status}
-      className="flex min-h-[60px] items-center gap-3 rounded-[14px] bg-white px-3 py-2" style={{ color: K.forest }}>
-      <DayBadge day={j.status === "active" || j.status === "paused" ? journeyDay(j.started_at) : journeyDays(j.started_at, j.finished_at)} />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[15px] font-[700]">{j.bird?.name ?? ""} · {skill}</span>
-        <span className="text-[12.5px]" style={{ color: K.quiet }}>{line}</span>
-      </span>
-      <ChevronRight className="size-[18px] shrink-0" aria-hidden="true" />
-    </Link>
-  );
-}
-
 function FlockJourneys() {
   const { t } = useTranslation();
   const { filter } = Route.useSearch();
@@ -123,6 +106,7 @@ function FlockJourneys() {
     <>
       <FlockHeader wide title={t("flock.journeys.title", "Journeys")} line={desktop ? <JourneysHeaderLine community={community} /> : undefined} />
       <FlockWideBody>
+        {community && <ShareAgainCard />}
         {desktop ? (
           <JourneysDesktop
             yours={sorted}

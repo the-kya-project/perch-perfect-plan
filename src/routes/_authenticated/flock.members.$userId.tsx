@@ -10,6 +10,7 @@ import { chapterName, chapterLine } from "@/lib/flockNav";
 import { useAvatarUrls, useBirdPhotoUrls, useIsAdmin, useMemberProfile, useMyId, useVisibleBirds } from "@/lib/flockData";
 import { setChapterLead, useChapterLeadOf, useInvalidateMembers } from "@/lib/flockMembers";
 import { ConfirmSheet } from "@/components/flock/PostParts";
+import { StandingAdminCard, StandingForm } from "@/components/flock/StandingAdmin";
 import { BlockSheet } from "@/components/flock/BlockSheet";
 import { blockName } from "@/lib/flockBlocks";
 import { useMemberBadges } from "@/lib/flockBadges";
@@ -43,6 +44,7 @@ function FlockMember() {
   const [blocking, setBlocking] = useState(false);
   const navigate = useNavigate();
   const { data: myId } = useMyId();
+  const [standingStep, setStandingStep] = useState<"pause" | "remove" | null>(null);
   const isLead = !!leadOf;
   if (!isLoading && !m) {
     return (
@@ -52,6 +54,10 @@ function FlockMember() {
         </FlockEmpty>
       </FlockSubPage>
     );
+  }
+  if (isAdmin && standingStep) {
+    return <StandingForm step={standingStep} userId={userId} onClose={() => setStandingStep(null)}
+      onDone={() => void navigate({ to: "/admin/members", search: { show: standingStep === "pause" ? "paused" : "removed" } })} />;
   }
   return (
     <FlockSubPage title={m?.display_name ?? " "} line={m ? chapterLine(m.region_name, m.region_states, t) : undefined} fallback="/flock/members">
@@ -111,6 +117,7 @@ function FlockMember() {
           </button>
         </KyaCard></div>
       )}
+      {isAdmin && m && <StandingAdminCard userId={userId} onStart={(s) => { setStandingStep(s); window.scrollTo(0, 0); }} />}
       {m && myId && myId !== userId && (
         <button type="button" onClick={() => setBlocking(true)} data-testid="member-block"
           className="mx-auto min-h-[44px] px-4 text-[15px] font-[700] underline underline-offset-4" style={{ color: K.red }}>

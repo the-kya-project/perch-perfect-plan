@@ -2,6 +2,7 @@
 // (calendar file, date lines) that scripts/flock-shell.test.ts pins. Reads and
 // writes go through database functions (20261108130000_flock_chapter_events.sql).
 // Flock code only.
+import { flockRefused } from "@/lib/flockRefusal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getFlockEventPhoto } from "@/lib/flockPostMedia.functions";
@@ -9,7 +10,7 @@ import { trackFlock } from "@/lib/flockAnalytics";
 
 const sb = supabase as any;
 function must<T>(r: { data: T; error: unknown }): T {
-  if (r.error) throw r.error;
+  if (r.error) throw flockRefused(r.error);
   return r.data;
 }
 const asArray = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);

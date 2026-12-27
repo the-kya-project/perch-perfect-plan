@@ -68,6 +68,8 @@ try {
     finishEvent: async (id) => { events.add(id); },
     removeDiscounts: unused, setupPaymentMethod: unused, liveSubscriptions: unused, setCard: unused, resume: unused, alertFoundingFailure: unused,
     ...refundOps(stripe),
+    barred: async () => false,
+    settleBarred: async () => {},
     alertRefund: async (a) => { if (!alerts.some((x) => x.refundId === a.refundId)) alerts.push(a); },
   };
   const member = async (priceId: string) => {

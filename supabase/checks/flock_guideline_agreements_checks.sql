@@ -37,9 +37,9 @@ begin
   -- Like production today: the Flock is open to admins only.
   update public.flock_settings set ui_enabled = true, members_open = false where id;
 
-  -- 1) The version is 1, and it's the same number the app uses.
-  ok := v = 1;
-  if ok then passed := passed + 1; else failed := array_append(failed, 'version is 1'); end if;
+  -- 1) The version is 2 (2.14 changed the words), and it's the same number the app uses.
+  ok := v = 2;
+  if ok then passed := passed + 1; else failed := array_append(failed, 'version is 2'); end if;
 
   -- 2) RLS is on, and app users can't update or delete rows, or set agreed_at.
   ok := (select relrowsecurity from pg_class where oid = 'public.flock_guideline_agreements'::regclass)

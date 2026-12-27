@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import Stripe from "stripe";
 import {
-  BILLING_CHOICES, billingEnabled, cardStep, CHECKOUT_CHOICES, checkoutPlan, discountsToRemove, entitlementStatus, givingRate, isCrewPlan,
+  BILLING_CHOICES, billingEnabled, webBillingEnabled, WEB_BILLING_TEST_ONLY, cardStep, CHECKOUT_CHOICES, checkoutPlan, discountsToRemove, entitlementStatus, givingRate, isCrewPlan,
   liveSubscription, planForPrice, promotionCodesAllowed, subscriptionRow,
   type BillingPrices, type BillingState, type SubscriptionLike, type SubscriptionRow,
   billingDay,
@@ -86,6 +86,23 @@ await check("billing is off unless BILLING_ENABLED is exactly \"true\"", () => {
   assert.equal(billingEnabled("on"), false);
   assert.equal(billingEnabled("true"), true);
 });
+await check("in Production, BILLING_ENABLED on its own never opens web billing while it's test mode only; previews are unchanged", () => {
+  assert.equal(WEB_BILLING_TEST_ONLY, true, "going live is a code change Brittany approves");
+  assert.equal(webBillingEnabled({ BILLING_ENABLED: "true", VERCEL_ENV: "production" }), false);
+  assert.equal(webBillingEnabled({ BILLING_ENABLED: "true", VERCEL_ENV: "preview" }), true);
+  assert.equal(webBillingEnabled({ BILLING_ENABLED: "true" }), true);
+  assert.equal(webBillingEnabled({ VERCEL_ENV: "preview" }), false);
+  // Every web billing entry point asks this, never the bare switch.
+  for (const f of ["src/lib/billing.functions.ts", "src/routes/api/public/stripe/billing.ts", "src/routes/api/public/hooks/trial-reminders.ts"]) {
+    const s = readFileSync(f, "utf8");
+    assert.match(s, /webBillingEnabled\(process\.env\)/, f);
+    assert.doesNotMatch(s, /BILLING_ENABLED\)/, `${f} must not read the bare switch`);
+  }
+  // Membership's server function answers "off" before it can reach Stripe.
+  const fns = readFileSync("src/lib/billing.functions.ts", "utf8");
+  const state = fns.slice(fns.indexOf("export const getBillingState"));
+  assert.ok(state.indexOf("return { enabled: false }") < state.indexOf("getBillingStripe"));
+});
 
 // ── Webhook signature, with the billing secret ──────────────────────────────
 const stripe = new Stripe("sk_test_not_a_real_key");
@@ -108,7 +125,7 @@ await check("a tampered or replayed billing event is rejected", async () => {
 // ── Route: off means 503, before anything is read ──────────────────────────
 await check("the route returns 503 while billing is off or the secret is missing, then checks the signature", () => {
   const src = readFileSync("src/routes/api/public/stripe/billing.ts", "utf8");
-  const off = src.indexOf("billingEnabled(process.env.BILLING_ENABLED)");
+  const off = src.indexOf("webBillingEnabled(process.env)");
   const secret = src.indexOf("STRIPE_BILLING_WEBHOOK_SECRET;");
   const sig = src.indexOf("constructEventAsync");
   assert.ok(off > 0 && secret > off && sig > secret, "switch, then secret, then signature");
@@ -279,6 +296,8 @@ function fakeDeps(subs: Record<string, SubscriptionLike>, customers: Record<stri
     latestPeriodInvoice: async () => null,
     cancelNow: async (id) => { throw new Error(`unexpected cancel ${id}`); },
     alertRefund: async () => { throw new Error("unexpected refund alert"); },
+    barred: async () => false,
+    settleBarred: async () => { throw new Error("unexpected settle"); },
   };
   return { deps, rows, events, cleared, cards, resumed, alerts, get retrieved() { return retrieved; } };
 }
@@ -301,6 +320,25 @@ await check("checkout completed: the row is written from the re-read subscriptio
   assert.equal(f.rows.length, 1);
   assert.equal(f.rows[0].userId, "user_1");
   assert.equal(f.events.get("evt_a")?.done, true);
+});
+await check("a removed member who pays anyway is recorded, then ended and Brittany told; a saved card never charges them", async () => {
+  const f = fakeDeps({ sub_1: sub({ status: "active" }) });
+  const settled: string[] = [];
+  f.deps.barred = async () => true;
+  f.deps.settleBarred = async (u) => { settled.push(u); };
+  const r = await handleBillingEvent(ev("evt_b1", "checkout.session.completed", { mode: "subscription", metadata: { kind: "flock_billing" }, subscription: "sub_1" }), f.deps);
+  assert.equal(r.handled, "recorded");
+  assert.equal(settled.length, 1);
+  const g = fakeDeps({ sub_1: sub({ status: "paused" }) });
+  g.deps.barred = async () => true;
+  g.deps.settleBarred = async (u) => { settled.push(u); };
+  await handleBillingEvent(ev("evt_b2", "checkout.session.completed", { id: "cs_card", mode: "setup", status: "complete", metadata: { kind: "flock_card" }, customer: "cus_1", setup_intent: "seti_1" }), g.deps);
+  assert.equal(settled.length, 2, "ended instead");
+  assert.deepEqual([g.cards, g.resumed], [[], []], "no card set, nothing resumed");
+  // Our own cancellation coming back doesn't go round again.
+  const h = fakeDeps({ sub_1: sub({ status: "canceled" }) });
+  h.deps.barred = async () => true;
+  await handleBillingEvent(ev("evt_b3", "customer.subscription.deleted", { id: "sub_1" }), h.deps);
 });
 await check("the same event twice is handled once", async () => {
   const f = fakeDeps({ sub_1: sub() });
@@ -914,7 +952,7 @@ await check("billing off: nothing is read or sent, and the hook needs no Stripe 
   const { sendChargeNotices } = await import("@/lib/billingNotices.server");
   assert.deepEqual(await sendChargeNotices(false), { off: true });
   const hook = readFileSync("src/routes/api/public/hooks/trial-reminders.ts", "utf8");
-  assert.match(hook, /const enabled = billingEnabled\(process\.env\.BILLING_ENABLED\);/);
+  assert.match(hook, /const enabled = webBillingEnabled\(process\.env\);/);
   assert.match(hook, /sendChargeNotices\(enabled\)/);
 });
 await check("a comped membership, or a renewal that costs nothing, gets no email; a free first payment with a charge later does", async () => {
@@ -1027,6 +1065,7 @@ function trialDeps(over: Partial<StartTrialDeps> = {}) {
   const linked: [string, string][] = [];
   const deps: StartTrialDeps = {
     allowed: async () => true,
+    barred: async () => false,
     storeMember: async () => false,
     stripeRows: async () => [],
     trialContext: async () => ({ settings: { ...DEFAULT_TRIAL_SETTINGS, seasonJoinsUntil: "2027-06-01T04:00:00Z" }, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: null, rescueMonths: null, coveredUntil: null }),

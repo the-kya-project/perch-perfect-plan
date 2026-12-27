@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { ChevronRight, Gift, Loader2 } from "lucide-react";
@@ -15,6 +15,10 @@ import { useFlockPublicDates } from "@/lib/useFlockPublicDates";
 import { giftPlanName, giftRedeemed } from "@/lib/giftCopy";
 import { K, SERIF, KyaCard, KyaHeading, KyaPrimaryButton, KyaSecondaryButton } from "@/components/kya";
 import { FrontDoorBody, FrontDoorHeader, FrontDoorPage, LegalLinks } from "@/components/frontDoor";
+
+// Flock code, loaded only when the database refuses the code for this account.
+const GiftRefusedBody = lazy(() => import("@/components/flock/BarredScreens").then((m) => ({ default: m.GiftRefusedBody })));
+const EmailBlockedBody = lazy(() => import("@/components/flock/BarredScreens").then((m) => ({ default: m.EmailBlockedBody })));
 
 // Redeem a gift code. Public page; redeeming needs an account, so a signed-out
 // visitor is sent to sign up (or in) and brought straight back, code intact.
@@ -48,6 +52,7 @@ function RedeemPage() {
   // The redeemer's own dates, once the Flock's opening day is set (until then
   // the gift has no dates yet, so nothing extra is shown).
   const [dates, setDates] = useState<{ start: string; end: string } | null>(null);
+  const [refused, setRefused] = useState<"removed" | "email_blocked" | null>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
 
   const { data: session, isLoading } = useQuery({
@@ -83,6 +88,9 @@ function RedeemPage() {
         track("gift_redeemed", { plan: row.plan });
         setRedeemed(row.plan);
         void loadGiftDates().then(setDates);
+      } else if (row.reason === "removed" || row.reason === "email_blocked") {
+        // Removed from the Flock (backlog 2.14): refused before the code is used.
+        setRefused(row.reason);
       } else if (row.reason === "rate_limited") {
         setError(t("redeem.rateLimited", "That's a lot of tries in a short time. Please wait an hour, then try again."));
       } else {
@@ -98,8 +106,10 @@ function RedeemPage() {
   return (
     <FrontDoorPage duoForm>
       <FrontDoorHeader
-        title={redeemed ? t("redeem.doneTitle", "Your gift is saved.") : t("redeem.title", "Redeem a gift")}
-        line={redeemed ? undefined : t("redeem.line", "Someone gave you a year with The Kya Project. Enter your code to save it to your account.")}
+        title={redeemed ? t("redeem.doneTitle", "Your gift is saved.")
+          : refused === "removed" ? t("flock.standing.gift.title", "This gift can't be used on your account")
+          : refused ? t("flock.standing.blocked.title", "This account can't join the Flock") : t("redeem.title", "Redeem a gift")}
+        line={redeemed || refused ? undefined : t("redeem.line", "Someone gave you a year with The Kya Project. Enter your code to save it to your account.")}
       />
       <FrontDoorBody>
         {isLoading ? (
@@ -124,6 +134,8 @@ function RedeemPage() {
             </p>
             <KyaSecondaryButton onClick={() => void navigate({ to: "/dashboard" })}>{t("redeem.toApp", "Go to Kya & Co.")}</KyaSecondaryButton>
           </>
+        ) : refused ? (
+          <Suspense fallback={null}>{refused === "removed" ? <GiftRefusedBody /> : <EmailBlockedBody />}</Suspense>
         ) : !session ? (
           <KyaCard className="p-5">
             <KyaHeading size={21}>{t("redeem.signInTitle", "Sign in to redeem")}</KyaHeading>

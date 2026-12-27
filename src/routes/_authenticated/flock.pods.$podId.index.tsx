@@ -95,7 +95,7 @@ function PodPage() {
           </div>
         )}
         {open && !showWeeklyCard(pod) && (
-          <button type="button" onClick={checkIn} data-testid="pod-post"
+          <button type="button" onClick={checkIn} data-testid="pod-post" data-takes-part
             className="min-h-[48px] rounded-full border-2 px-4 text-[15px] font-[700]" style={{ background: K.sunflower, borderColor: K.forest, color: K.forest }}>
             {t("flock.pods.post", "Post to the pod")}
           </button>

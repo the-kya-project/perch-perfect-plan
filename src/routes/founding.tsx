@@ -174,6 +174,10 @@ function FoundingPage() {
                   ? t("founding.justFilled", "The last founding spot was claimed just before yours. Thank you for wanting in.")
                   : t("founding.justClosed", "Founding spots have closed.")}
               </FrontDoorError>
+            ) : notice === "removed" ? (
+              <FrontDoorError>
+                {t("founding.removed", "This account can't join the Flock, so it can't claim a founding spot. If you have a question about this, write to {{email}}.", { email: "brittany@thekyaproject.com" })}
+              </FrontDoorError>
             ) : notice ? (
               <FrontDoorError>{t("founding.claimError", "We couldn't save your spot just now. Please try again.")}</FrontDoorError>
             ) : null}

@@ -140,7 +140,8 @@ await check("iOS: Associated Domains lists both hosts", () => {
   assert.ok(ent.includes(`<string>applinks:${L.CLICK_LINK_HOST}</string>`));
 });
 await check("Capacitor marks the app's requests with KyaApp", () => {
-  assert.match(readFileSync("capacitor.config.ts", "utf8"), /appendUserAgent:\s*'KyaApp'/);
+  // At the top level: Capacitor ignores it under `server`.
+  assert.match(readFileSync("capacitor.config.ts", "utf8"), /^ {2}appendUserAgent: 'KyaApp',$/m);
 });
 
 console.log("incoming links in the app");

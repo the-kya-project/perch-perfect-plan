@@ -13,7 +13,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { CHECKOUT_CHOICES, billingDay, billingEnabled, checkoutDesign, checkoutNote, liveSubscription, promotionCodesAllowed, subscriptionRow, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
+import { CHECKOUT_CHOICES, billingDay, checkoutDesign, checkoutNote, liveSubscription, promotionCodesAllowed, subscriptionRow, webBillingEnabled, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
 import { DEFAULT_TRIAL_SETTINGS, foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, type TrialSettings } from "./billingTrials";
 import type { TrialResult } from "./billingStart";
 
@@ -22,9 +22,17 @@ type Ctx = { supabase: any; userId: string; claims: { email?: string } };
 /** Billing is on, and the caller may see the Flock (flock_enabled(): admins
  *  only today). */
 async function allowed(context: Ctx): Promise<boolean> {
-  if (!billingEnabled(process.env.BILLING_ENABLED)) return false;
+  if (!webBillingEnabled(process.env)) return false;
   const { data, error } = await context.supabase.rpc("flock_enabled");
   return !error && data === true;
+}
+
+/** Removed from the Flock, or using a removed person's address (backlog 2.14):
+ *  stopped before anything in Stripe is created or opened, and noted in the
+ *  private history. */
+async function barred(userId: string, attempt: string): Promise<boolean> {
+  const { flockDoor } = await import("./removalBilling.server");
+  return (await flockDoor(userId, attempt)) !== null;
 }
 
 async function stripeRows(userId: string) {
@@ -164,7 +172,7 @@ async function customerFor(userId: string, email: string | undefined): Promise<s
 
 export type BillingCheckoutResult =
   | { ok: true; url: string }
-  | { ok: false; reason: "off" | "on_file" | "not_ready" | "unavailable" | "store_member" | "error" };
+  | { ok: false; reason: "off" | "removed" | "on_file" | "not_ready" | "unavailable" | "store_member" | "error" };
 
 /** The member's language for Stripe's page and our sentence on it. */
 async function noteTranslator(locale: BillingLocale): Promise<NoteT> {
@@ -226,6 +234,7 @@ export const startMembershipTrial = createServerFn({ method: "POST" })
     return runMembershipTrial(
       {
         allowed: () => allowed(ctx),
+        barred: () => barred(ctx.userId, "trial"),
         storeMember: async () => (await storeChannel(ctx.userId)) !== null,
         stripeRows: () => stripeRows(ctx.userId),
         trialContext: () => trialContext(ctx.userId),
@@ -264,6 +273,7 @@ export const startAddCardCheckout = createServerFn({ method: "POST" })
     const ctx = context as Ctx;
     if (!(await allowed(ctx))) return { ok: false, reason: "off" };
     try {
+      if (await barred(ctx.userId, "add_card")) return { ok: false, reason: "removed" };
       if (await storeChannel(ctx.userId)) return { ok: false, reason: "store_member" };
       const rows = await stripeRows(ctx.userId);
       const live = liveSubscription(rows);
@@ -306,6 +316,7 @@ export const startPaidCheckout = createServerFn({ method: "POST" })
     const ctx = context as Ctx;
     if (!(await allowed(ctx))) return { ok: false, reason: "off" };
     try {
+      if (await barred(ctx.userId, "checkout")) return { ok: false, reason: "removed" };
       if (await storeChannel(ctx.userId)) return { ok: false, reason: "store_member" };
       if (liveSubscription(await stripeRows(ctx.userId))) return { ok: false, reason: "on_file" };
       const tc = await trialContext(ctx.userId);
@@ -341,7 +352,7 @@ export const startPaidCheckout = createServerFn({ method: "POST" })
     }
   });
 
-export type PromoResult = { ok: true } | { ok: false; reason: "off" | "not_ready" | "founding" | "bad_promo" | "error" };
+export type PromoResult = { ok: true } | { ok: false; reason: "off" | "removed" | "not_ready" | "founding" | "bad_promo" | "error" };
 
 /** A promotion code added later, on Membership, to a regular Flock or Kya's
  *  Crew subscription (never founding). With a trial running it applies once
@@ -354,6 +365,7 @@ export const applyMembershipPromo = createServerFn({ method: "POST" })
     const ctx = context as Ctx;
     if (!(await allowed(ctx))) return { ok: false, reason: "off" };
     try {
+      if (await barred(ctx.userId, "promo")) return { ok: false, reason: "removed" };
       const live = liveSubscription(await stripeRows(ctx.userId));
       if (!live) return { ok: false, reason: "not_ready" };
       if (!promoAllowedFor(live.plan)) return { ok: false, reason: "founding" };
@@ -379,6 +391,8 @@ export const openBillingPortal = createServerFn({ method: "POST" })
     const ctx = context as Ctx;
     if (!(await allowed(ctx))) return { ok: false, reason: "off" };
     try {
+      // The portal can restart a canceled membership.
+      if (await barred(ctx.userId, "checkout")) return { ok: false, reason: "removed" };
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data } = await (supabaseAdmin as any).from("billing_customers").select("stripe_customer_id").eq("user_id", ctx.userId).maybeSingle();
       if (!data?.stripe_customer_id) return { ok: false, reason: "unavailable" };

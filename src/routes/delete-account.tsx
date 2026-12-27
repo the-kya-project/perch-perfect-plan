@@ -157,7 +157,7 @@ function DeleteAccountPage() {
         />
       </p>
 
-      <LegalUpdated>{t("deleteAccountPage.lastUpdated", "Last updated: 25 December 2026.")}</LegalUpdated>
+      <LegalUpdated>{t("deleteAccountPage.lastUpdated", "Last updated: 27 December 2026.")}</LegalUpdated>
     </LegalPage>
   );
 }

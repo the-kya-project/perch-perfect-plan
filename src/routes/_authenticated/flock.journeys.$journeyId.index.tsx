@@ -3,6 +3,7 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AlertTriangle, Check, MoreHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { K, KyaHeading, KyaPrimaryButton, KyaSecondaryButton, KyaSheet } from "@/components/kya";
+import { usePause } from "@/components/flock/StandingParts";
 import { FlockSubPage } from "@/components/flock/FlockSubPage";
 import { FlockEmpty } from "@/components/flock/FlockChips";
 import { ClipTile, JourneyMenuSheet, shortDay } from "@/components/flock/JourneyBrowse";
@@ -46,6 +47,7 @@ function JourneyPage() {
   const { data: card, isLoading } = useJourneyView(journeyId);
   const { data: updates } = useJourneyViewUpdates(journeyId);
   const { data: access } = useJourneyAccess();
+  const { guard: pauseGuard } = usePause();
   const { data: clips } = useJourneyClips(journeyId, !!card);
   const mine = !!card?.is_mine;
   const { data: own } = useJourney(mine ? journeyId : "");
@@ -91,7 +93,11 @@ function JourneyPage() {
   const act = async (fn: () => Promise<unknown>) => {
     setError(null);
     try { await fn(); await invalidate(); }
-    catch { setError(t("flock.journeys.page.error", "We couldn't save that. Check your connection and try again.")); }
+    catch (e) {
+      setError(/flock_journey_not_shareable/.test(String((e as { message?: string })?.message))
+        ? t("flock.journeys.page.notShareable", "This journey can't be shared with the community right now.")
+        : t("flock.journeys.page.error", "We couldn't save that. Check your connection and try again."));
+    }
   };
   const learned = async () => {
     setFinishing(true);
@@ -180,7 +186,7 @@ function JourneyPage() {
         {canPost || canCompare ? (
           <div className="flex gap-2.5">
             {canPost && (
-              <Link to="/flock/journeys/$journeyId/post" params={{ journeyId }} search={{}} data-testid="post-update"
+              <Link to="/flock/journeys/$journeyId/post" params={{ journeyId }} search={{}} data-testid="post-update" data-takes-part={card?.visibility === "community" || undefined}
                 className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-full border-2 px-4 text-[15px] font-[700]"
                 style={{ background: K.sunflower, borderColor: K.forest, color: K.forest }}>
                 {t("flock.journeys.page.post", "Post an update")}
@@ -231,7 +237,7 @@ function JourneyPage() {
           onPause={() => { setMenu(false); void act(() => setJourneyStatus(journeyId, "paused")); }}
           onResume={() => { setMenu(false); void act(() => setJourneyStatus(journeyId, "active")); }}
           onHappy={() => { setMenu(false); void act(() => finishJourney(journeyId, "happy_where_we_are")); }}
-          onVisibility={(v) => { setMenu(false); void act(() => setJourneyVisibility(journeyId, v)); }}
+          onVisibility={(v) => { setMenu(false); if (v !== "community" || !pauseGuard()) void act(() => setJourneyVisibility(journeyId, v)); }}
           onDelete={async () => {
             setMenu(false);
             try { await deleteJourney({ data: { journeyId } }); await invalidate(); void navigate({ to: "/flock/journeys", replace: true }); }

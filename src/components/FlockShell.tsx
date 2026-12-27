@@ -84,6 +84,7 @@ function AddButton({ column }: { column?: boolean }) {
       ref={ref}
       type="button"
       data-flock-add
+      data-takes-part
       aria-label={t("flock.nav.add", "Add something")}
       aria-haspopup="dialog"
       onClick={() => add?.open(ref.current)}

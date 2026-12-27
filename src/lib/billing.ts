@@ -46,6 +46,20 @@ export function billingEnabled(value: string | undefined | null): boolean {
   return value === "true";
 }
 
+/** Web (Stripe) billing runs in Stripe test mode only. Going live means
+ *  changing this to false together with getBillingStripe (stripe.server.ts),
+ *  a reviewed code change. */
+export const WEB_BILLING_TEST_ONLY = true;
+
+/** Is web billing on in this deployment? BILLING_ENABLED is also one of the two
+ *  in-app purchase switches, so in Production it can be on for an iPhone test
+ *  while web billing can't work yet. Until going live, everything that uses
+ *  Stripe billing stays off there and shows what it always did. */
+export function webBillingEnabled(env: { BILLING_ENABLED?: string; VERCEL_ENV?: string }): boolean {
+  if (!billingEnabled(env.BILLING_ENABLED)) return false;
+  return !(WEB_BILLING_TEST_ONLY && env.VERCEL_ENV === "production");
+}
+
 /** A paid row's plan comes from its price, never from metadata. */
 export function planForPrice(priceId: string | null | undefined, prices: BillingPrices): PaidPlan | null {
   if (!priceId) return null;

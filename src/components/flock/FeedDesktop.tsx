@@ -32,7 +32,7 @@ export function FeedPrompt() {
   const { data: avatars } = useAvatarUrls([me?.photo_path]);
   const name = me?.display_name ?? "";
   return (
-    <Link to="/flock/post/new" data-testid="feed-prompt"
+    <Link to="/flock/post/new" data-testid="feed-prompt" data-takes-part
       className={`flex items-center gap-3 rounded-[16px] border bg-white px-3.5 py-3 text-left text-[15px] transition-colors hover:border-[#cfdccf] ${FOCUS}`}
       style={{ borderColor: K.line, color: K.quiet }}>
       <FlockAvatar name={name || "?"} url={me?.photo_path ? avatars?.get(me.photo_path) : null} size={34} />

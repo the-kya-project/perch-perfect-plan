@@ -206,7 +206,7 @@ function JoinCard({ c }: { c: Challenge }) {
             <KyaSwitch checked={feature} onChange={setFeature} label={t("flock.challenges.featureOk", "It's OK to feature my entries in the wrap-up.")} />
           </div>
           {error && <p role="alert" className="m-0 text-[14px]" style={{ color: K.red }}>{error}</p>}
-          <button type="button" onClick={() => void join()} disabled={!picked || busy} data-testid="challenge-join-button"
+          <button type="button" onClick={() => void join()} disabled={!picked || busy} data-testid="challenge-join-button" data-takes-part
             className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full px-4 text-[14px] font-[700] disabled:opacity-50"
             style={{ background: K.sunflower, color: K.forest, border: `2px solid ${K.forest}` }}>
             {busy ? t("flock.challenges.joining", "Joining…") : t("flock.challenges.join", "Join the challenge")}
@@ -231,7 +231,7 @@ function ProgressCard({ c }: { c: Challenge }) {
         <>
           <PromptChecklist prompts={c.prompts} current={next?.position ?? null} />
           {open && next && (
-            <Link to="/flock/challenges/$challengeId/entry" params={{ challengeId: c.challenge_id }} search={{ prompt: next.position }} data-testid="challenge-post"
+            <Link to="/flock/challenges/$challengeId/entry" params={{ challengeId: c.challenge_id }} search={{ prompt: next.position }} data-testid="challenge-post" data-takes-part
               className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full px-4 text-[14px] font-[700]"
               style={{ background: K.sunflower, color: K.forest, border: `2px solid ${K.forest}` }}>
               {t("flock.challenges.postEntry", "Post today's entry")}
@@ -260,7 +260,7 @@ function ProgressCard({ c }: { c: Challenge }) {
             </Link>
           )}
           {open && (
-            <Link to="/flock/challenges/$challengeId/entry" params={{ challengeId: c.challenge_id }} search={{}} data-testid="challenge-post"
+            <Link to="/flock/challenges/$challengeId/entry" params={{ challengeId: c.challenge_id }} search={{}} data-testid="challenge-post" data-takes-part
               className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full px-4 text-[14px] font-[700]"
               style={{ background: K.mist, color: K.forest }}>
               {t("flock.challenges.postJourneyEntry", "Post an entry")}

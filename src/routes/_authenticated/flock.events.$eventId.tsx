@@ -149,7 +149,7 @@ function EventPage() {
             ) : (
               <div className="grid grid-cols-2 gap-2">
                 {(["going", "maybe"] as const).map((a) => (
-                  <button key={a} type="button" disabled={busy} aria-pressed={e.my_answer === a} onClick={() => void answer(a)} data-answer={a}
+                  <button key={a} type="button" disabled={busy} aria-pressed={e.my_answer === a} onClick={() => void answer(a)} data-answer={a} data-takes-part={e.my_answer !== a || undefined}
                     className="min-h-[52px] rounded-full text-[16px] font-[700] disabled:opacity-60"
                     style={e.my_answer === a ? { background: K.forest, color: "#fff" } : a === "going" ? { background: K.lime, color: K.forest } : { background: "#fff", color: K.forest, border: `2px solid ${K.forest}` }}>
                     {a === "going" ? t("flock.events.imGoing", "I'm going") : t("flock.events.maybe", "Maybe")}

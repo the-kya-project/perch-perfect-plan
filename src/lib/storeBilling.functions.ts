@@ -1,7 +1,9 @@
 // Flock membership in the apps (backlog 1.22): the server functions the
 // native purchase screen calls. Switched off: unless IAP_ENABLED and
 // BILLING_ENABLED are both "true" (and the caller passes flock_enabled()),
-// each returns "off" before reading anything.
+// each returns "off" before reading anything. While purchases are sandbox only,
+// Production also answers "off" to everyone but one test account on an iPhone
+// (storeTestAccess.ts).
 //
 // None of these sells anything: the purchase happens in Apple's or Google's
 // own sheet through RevenueCat's SDK, and rows are written only from what
@@ -10,12 +12,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { membershipChannel, storeBillingEnabled, type MembershipRow, type StoreSource } from "./storeBilling";
+import { membershipChannel, purchaseHold, storeBillingEnabled, type MembershipRow, type PurchaseHold, type StoreSource } from "./storeBilling";
+import { mayUseStoreBilling } from "./storeTestAccess";
 
 type Ctx = { supabase: any; userId: string };
 
-async function allowed(ctx: Ctx): Promise<boolean> {
+async function allowed(ctx: Ctx, platform?: string): Promise<boolean> {
   if (!storeBillingEnabled(process.env)) return false;
+  const { getRequestHeader } = await import("@tanstack/react-start/server");
+  if (!mayUseStoreBilling(process.env, { userId: ctx.userId, platform, userAgent: getRequestHeader("user-agent") })) return false;
   const { data, error } = await ctx.supabase.rpc("flock_enabled");
   return !error && data === true;
 }
@@ -42,7 +47,8 @@ export type StoreBillingState =
       /** The Supabase user id, used as RevenueCat's app user id. */
       appUserId: string;
       channel: "stripe" | StoreSource | null;
-      foundingPriceOpen: boolean;
+      /** Set when this account must not be offered a purchase (purchaseHold). */
+      hold: PurchaseHold | null;
     };
 
 export const getStoreBillingState = createServerFn({ method: "GET" })
@@ -50,19 +56,23 @@ export const getStoreBillingState = createServerFn({ method: "GET" })
   .inputValidator((d: { platform: string }) => z.object({ platform: z.enum(["ios", "android"]) }).parse(d))
   .handler(async ({ data, context }): Promise<StoreBillingState> => {
     const ctx = context as Ctx;
-    if (!(await allowed(ctx))) return { enabled: false };
+    if (!(await allowed(ctx, data.platform))) return { enabled: false };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [rows, tc] = await Promise.all([
-      membershipRows(ctx.userId),
-      (supabaseAdmin as any).rpc("billing_trial_context", { p_user_id: ctx.userId }),
+    const failed = (error: unknown) => ({ data: null, error: error ?? true });
+    const [rows, trialContext, gifts] = await Promise.all([
+      membershipRows(ctx.userId).catch(() => null),
+      (supabaseAdmin as any).rpc("billing_trial_context", { p_user_id: ctx.userId }).then((r: any) => r, failed),
+      (supabaseAdmin as any).from("entitlements").select("plan, status, starts_at, current_period_end")
+        .eq("user_id", ctx.userId).eq("source", "gift").then((r: any) => r, failed),
     ]);
-    const x = (Array.isArray(tc.data) ? tc.data[0] : tc.data) ?? {};
+    const hold = purchaseHold({ rowsFailed: rows === null, context: trialContext, gifts });
+    if (hold?.kind === "unchecked") console.error("[store billing] couldn't check the account; no purchase offered");
     return {
       enabled: true,
       sdkKey: (data.platform === "ios" ? process.env.REVENUECAT_IOS_KEY : process.env.REVENUECAT_ANDROID_KEY) ?? null,
       appUserId: ctx.userId,
-      channel: membershipChannel(rows),
-      foundingPriceOpen: x.founding_price_open === true && Number(x.founding_taken ?? 0) < 50,
+      channel: membershipChannel(rows ?? []),
+      hold,
     };
   });
 

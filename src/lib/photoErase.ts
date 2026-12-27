@@ -16,7 +16,8 @@
 // that's already gone isn't an error, so running again is always safe.
 //
 // Alerts go to Brittany, at most one a day of each kind: a file that has been
-// failing for a full day, and more than 50 files listed within an hour.
+// failing for a full day, more than 50 files listed within an hour, and a file
+// held for more than a day (never erased by the job, so someone has to look).
 //
 // Pure apart from the calls it's given, so scripts/photo-erase.test.ts pins it.
 
@@ -34,8 +35,10 @@ export type EraseStatus = {
   failing_a_day: number;
   failing_alert_due: boolean;
   burst_alert_due: boolean;
+  held_a_day: number;
+  held_alert_due: boolean;
 };
-export type AlertKind = "failing" | "burst";
+export type AlertKind = "failing" | "burst" | "held";
 export type AlertEmail = { subject: string; html: string; text: string };
 
 export type EraseDeps = {
@@ -105,15 +108,24 @@ export function alertsDue(s: EraseStatus): AlertKind[] {
   const kinds: AlertKind[] = [];
   if (s.failing_a_day > 0 && s.failing_alert_due && !s.paused) kinds.push("failing");
   if (s.added_last_hour > BURST_LIMIT && s.burst_alert_due) kinds.push("burst");
+  // Pausing doesn't change a held file, so this one goes either way.
+  if (s.held_a_day > 0 && s.held_alert_due) kinds.push("held");
   return kinds;
 }
 
 const PAUSE = "select public.admin_set_photo_erasing(false);";
+const HELD = "select * from public.photo_erase_list where held order by added_at;";
 const LIST = "select * from public.photo_erase_list order by added_at;";
 
 export function buildAlert(kind: AlertKind, s: EraseStatus): AlertEmail {
   const files = (n: number) => `${n} ${n === 1 ? "file" : "files"}`;
-  const [subject, lines] = kind === "failing"
+  const [subject, lines] = kind === "held"
+    ? [`Kya & Co.: ${files(s.held_a_day)} set aside instead of erased`, [
+        `${files(s.held_a_day)} on the to-erase list ${s.held_a_day === 1 ? "has" : "have"} been set aside for more than a day. That happens when a file isn't in its own bird's or owner's folder, so the app can't be sure whose it is. It never erases these on its own.`,
+        "To see them:",
+        HELD,
+      ]]
+    : kind === "failing"
     ? [`Kya & Co.: ${files(s.failing_a_day)} couldn't be erased for a full day`, [
         `${files(s.failing_a_day)} that should be erased from storage ${s.failing_a_day === 1 ? "has" : "have"} been failing for at least a day. The person's delete worked, and the app keeps trying every 15 minutes.`,
         "The last_error column says why:",
