@@ -463,6 +463,13 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
+### 1.25 step 1 · Membership cards (branch `claude/pensive-sagan-ng9unz`, no PR yet)
+- **Nothing here is merged.** All words, sources and the giving list are in [`docs/flock/specs/join-pages-copy.md`](flock/specs/join-pages-copy.md).
+- **Someone with no free trial left sees today's purchase screen,** not the cards, until their words are approved.
+- **Saving badges use whole dollars,** rounded down. Twelve months of Crew at $45 less $439.99 is $100.01, shown as "Save $100".
+- **Apple is asked whether someone can still have the free trial.** Before this, the purchase screen could have promised one to someone who had used it.
+- **Dutch:** 26 draft lines (`flock.cards.*` in `src/locales/nl.jsonc`) need a native speaker's read.
+
 ### [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) · 2.14 Pausing and removing Flock members · **not merged yet**
 - **Everyone agrees to the guidelines again.** The wording changed, so the walk-through shows once more. While the Flock is closed that's only admins.
 - **A returning member's journeys** are offered in one card at the top of Journeys, each with its own Share button, until they've shared them or 180 days pass.
@@ -552,9 +559,9 @@ Format:
 - **No outside legal review is planned.** This question is closed, with nothing left open.
 
 ### [#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638) · 1.22 Apple's price points (picked Dec 12, 2026)
-- **Your pick:** $300.00, $30.00 and $45.00 as planned, and **$439.99 for Kya's Crew yearly**, because Apple has no $444 price point. The website and Google Play stay at $444.
+- **Your pick:** $300.00, $30.00 and $45.00 as planned, and **$439.99 for Kya's Crew yearly**, because Apple has no $444 price point. **Updated Dec 27, 2026 (Brittany): $439.99 everywhere,** the website and Google Play included.
 - **Nothing in the app assumes the prices match.** The purchase screen shows the store's own price.
-- **Needs:** one line in the legal update (1.5) before it's published. The draft gives Crew as "$37 a month billed annually ($444 a year)" without saying the App Store price is different.
+- **No longer needed (Dec 27, 2026):** a line in the legal update about the App Store price being different. The draft now gives $439.99 a year everywhere.
 
 ### 1.22 The purchase screen may promise a free trial to someone who has used theirs (not confirmed)
 - **What:** the screen takes "6 months free" from the product itself (`introTrialDays` in `src/lib/storeBilling.ts`). On iPhone, RevenueCat may return that offer even when this Apple ID has already used it, and Apple would then charge that day. Apple's own payment sheet would still show the right terms.

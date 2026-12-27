@@ -14,7 +14,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { CHECKOUT_CHOICES, billingDay, checkoutDesign, checkoutNote, liveSubscription, promotionCodesAllowed, subscriptionRow, webBillingEnabled, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
-import { DEFAULT_TRIAL_SETTINGS, foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, type TrialSettings } from "./billingTrials";
+import { foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSettingsFrom, type TrialSettings } from "./billingTrials";
 import type { TrialResult } from "./billingStart";
 
 type Ctx = { supabase: any; userId: string; claims: { email?: string } };
@@ -71,14 +71,7 @@ async function trialContext(userId: string): Promise<{
   const c = (Array.isArray(cfg.data) ? cfg.data[0] : cfg.data) ?? {};
   const x = (Array.isArray(ctx.data) ? ctx.data[0] : ctx.data) ?? {};
   return {
-    settings: {
-      trialMode: c.trial_mode === "fixed" ? "fixed" : DEFAULT_TRIAL_SETTINGS.trialMode,
-      seasonTrialMonths: c.season_trial_months ?? DEFAULT_TRIAL_SETTINGS.seasonTrialMonths,
-      seasonFixedEnd: c.season_fixed_end ?? null,
-      seasonJoinsUntil: c.season_joins_until ?? null,
-      standardTrialDays: c.standard_trial_days ?? DEFAULT_TRIAL_SETTINGS.standardTrialDays,
-      crewInSeason: c.crew_in_season ?? DEFAULT_TRIAL_SETTINGS.crewInSeason,
-    },
+    settings: trialSettingsFrom(c),
     foundingOpen: x.founding_price_open === true,
     foundingTaken: Number(x.founding_taken ?? 0),
     rescueRedemptionId: x.rescue_redemption_id ?? null,

@@ -33,6 +33,9 @@ function data(variant: string | null) {
 }
 
 let lastVariant: string | null = null;
+// Answers a test sets for itself (e2e/membership.cards.ts): PUT /__override
+// with { rpc: { name: answer }, tables: { name: rows } }; {} clears them.
+let override: { rpc?: Record<string, unknown>; tables?: Record<string, Record<string, unknown>[]> } = {};
 
 http.createServer((req, res) => {
   const url = new URL(req.url ?? "/", `http://127.0.0.1:${port}`);
@@ -46,6 +49,12 @@ http.createServer((req, res) => {
   };
   if (req.method === "OPTIONS") return send(204, undefined);
   if (p === "/__health") return send(200, { ok: true });
+  if (p === "/__override" && req.method === "PUT") {
+    let body = "";
+    req.on("data", (d) => { body += d; });
+    req.on("end", () => { override = JSON.parse(body || "{}"); send(200, { ok: true }); });
+    return;
+  }
   // The blog's JSON Feed (the app server reads it via BLOG_FEED_URL).
   if (p === "/__feed.json") return send(200, duoFeed(APP));
 
@@ -68,12 +77,12 @@ http.createServer((req, res) => {
   if (p.startsWith("/rest/v1/rpc/")) {
     const fn = p.split("/").pop()!;
     if (fn === "auth_email_confirmed") return send(200, false);
-    return send(200, fx.rpc[fn] ?? null);
+    return send(200, override.rpc?.[fn] ?? fx.rpc[fn] ?? null);
   }
   if (p.startsWith("/rest/v1/")) {
     if (req.method !== "GET" && req.method !== "HEAD") return send(201, []);
     const table = p.split("/")[3];
-    const all = tables[table] ?? [];
+    const all = override.tables?.[table] ?? tables[table] ?? [];
     const rows = embed(table, filterRows(all, url.searchParams), url.searchParams.get("select"), tables);
     const range = { "content-range": `0-${Math.max(rows.length - 1, 0)}/${rows.length}` };
     if ((req.headers.accept ?? "").includes("vnd.pgrst.object")) {

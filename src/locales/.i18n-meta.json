@@ -5679,6 +5679,84 @@
     "flock.blocked.unblock": {
       "stamp": "f01a34d00eb84f83"
     },
+    "flock.cards.aMonth": {
+      "stamp": "5e628b9d40605aa5"
+    },
+    "flock.cards.aYear": {
+      "stamp": "d69bedb47aee7547"
+    },
+    "flock.cards.crewBody": {
+      "stamp": "20a21d4a7ea74059"
+    },
+    "flock.cards.crewPhoto": {
+      "stamp": "b93ebb7ea40ce200"
+    },
+    "flock.cards.days_one": {
+      "stamp": "4fd978633030957c"
+    },
+    "flock.cards.days_other": {
+      "stamp": "61aff90b101588bf"
+    },
+    "flock.cards.flock": {
+      "stamp": "ec2cc2964c329c15"
+    },
+    "flock.cards.flockBody": {
+      "stamp": "da27ef6c8e1afab6"
+    },
+    "flock.cards.flockPhoto": {
+      "stamp": "f89883f1714f269f"
+    },
+    "flock.cards.howApple": {
+      "stamp": "0fdef9c8288e22b7"
+    },
+    "flock.cards.howWebsite": {
+      "stamp": "66b336777642dc7f"
+    },
+    "flock.cards.joinApple": {
+      "stamp": "c07cf72944d18c1d"
+    },
+    "flock.cards.joinCrew": {
+      "stamp": "86d9435a6e46389b"
+    },
+    "flock.cards.joinFlock": {
+      "stamp": "874f61e3ee58e788"
+    },
+    "flock.cards.memberships": {
+      "stamp": "cacbf9169d2d534a"
+    },
+    "flock.cards.monthAfter": {
+      "stamp": "1ff28025a0778ccd"
+    },
+    "flock.cards.monthFrom": {
+      "stamp": "ecfcecdf9c2fd482"
+    },
+    "flock.cards.months_one": {
+      "stamp": "7401ca62a060a1b4"
+    },
+    "flock.cards.months_other": {
+      "stamp": "29fab6b7afca0178"
+    },
+    "flock.cards.orJoinApple": {
+      "stamp": "8ae2de8a890a01fa"
+    },
+    "flock.cards.terms": {
+      "stamp": "884a4c99b1242a58"
+    },
+    "flock.cards.termsUntil": {
+      "stamp": "8fc15ca0d5f09cd9"
+    },
+    "flock.cards.title": {
+      "stamp": "db473438fbe26cf4"
+    },
+    "flock.cards.websiteSoon": {
+      "stamp": "adb212e172af82a9"
+    },
+    "flock.cards.yearlyAfter": {
+      "stamp": "9940f46dcfd6f9e7"
+    },
+    "flock.cards.yearlyFrom": {
+      "stamp": "079b227fdebb83f4"
+    },
     "flock.challenges.allPosted": {
       "stamp": "bc078efbabf651c4"
     },
@@ -10310,6 +10388,24 @@
     },
     "flock.standingAdmin.yesterday": {
       "stamp": "fba3054b05ab61f7"
+    },
+    "flock.store.holdFounder": {
+      "stamp": "4d1bc50de5bc8642"
+    },
+    "flock.store.holdGiftComing": {
+      "stamp": "3c20389d999ab89c"
+    },
+    "flock.store.holdGiftNoDate": {
+      "stamp": "513d8613b79c5c38"
+    },
+    "flock.store.holdGiftRunning": {
+      "stamp": "58ebf99851a3b1e2"
+    },
+    "flock.store.holdRescue": {
+      "stamp": "245b3db4d12c795d"
+    },
+    "flock.store.holdUnchecked": {
+      "stamp": "73811a4a3af39794"
     },
     "flock.today.bigMomentPill": {
       "stamp": "15c21494329af4dd"
@@ -17864,24 +17960,6 @@
     },
     "weightTrend.notEnough": {
       "stamp": "90f20266b85001ee"
-    },
-    "flock.store.holdFounder": {
-      "stamp": "4d1bc50de5bc8642"
-    },
-    "flock.store.holdGiftComing": {
-      "stamp": "3c20389d999ab89c"
-    },
-    "flock.store.holdGiftNoDate": {
-      "stamp": "513d8613b79c5c38"
-    },
-    "flock.store.holdGiftRunning": {
-      "stamp": "58ebf99851a3b1e2"
-    },
-    "flock.store.holdRescue": {
-      "stamp": "245b3db4d12c795d"
-    },
-    "flock.store.holdUnchecked": {
-      "stamp": "73811a4a3af39794"
     }
   }
 }

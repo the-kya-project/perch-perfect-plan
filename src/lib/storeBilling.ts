@@ -45,7 +45,7 @@ export const RC_ENTITLEMENTS = { flock: "flock", crew: "kyas_crew" } as const;
 export const STORE_TARGET_PRICES_USD: Record<StorePlan, { target: string; apple: string; google: string }> = {
   annual: { target: "$300/yr", apple: "$300.00, else $299.99", google: "$300.00" },
   monthly: { target: "$30/mo", apple: "$30.00, else $29.99", google: "$30.00" },
-  crew_annual: { target: "$444/yr", apple: "$444.00 if listed, else $443.99, else the nearest point below", google: "$444.00" },
+  crew_annual: { target: "$439.99/yr", apple: "$439.99", google: "$439.99" },
   crew_monthly: { target: "$45/mo", apple: "$45.00, else $44.99", google: "$45.00" },
 };
 

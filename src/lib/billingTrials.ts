@@ -36,6 +36,19 @@ export const DEFAULT_TRIAL_SETTINGS: TrialSettings = {
   crewInSeason: true,
 };
 
+/** billing_trial_config()'s row → settings, with the defaults for anything missing. */
+export function trialSettingsFrom(c: Record<string, any>): TrialSettings {
+  const d = DEFAULT_TRIAL_SETTINGS;
+  return {
+    trialMode: c.trial_mode === "fixed" ? "fixed" : d.trialMode,
+    seasonTrialMonths: c.season_trial_months ?? d.seasonTrialMonths,
+    seasonFixedEnd: c.season_fixed_end ?? null,
+    seasonJoinsUntil: c.season_joins_until ?? null,
+    standardTrialDays: c.standard_trial_days ?? d.standardTrialDays,
+    crewInSeason: c.crew_in_season ?? d.crewInSeason,
+  };
+}
+
 /** Default trial for a rescue partner code, in months (per partner in the database). */
 export const DEFAULT_RESCUE_TRIAL_MONTHS = 6;
 

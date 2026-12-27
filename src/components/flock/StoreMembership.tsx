@@ -2,7 +2,12 @@
 // and billing, sold through Apple or Google in-app purchase via RevenueCat.
 // Shown only inside the native apps, only while store billing is on
 // (IAP_ENABLED and BILLING_ENABLED, sandbox only); otherwise Membership looks
-// exactly as before. It never links to the website to pay.
+// exactly as before.
+//
+// On an iPhone, someone who can still start a free trial first sees the two
+// membership cards (backlog 1.25, MembershipCards.tsx). This file, the holds
+// and Android never offer the website; only the cards can, and only for the US
+// App Store (joinCards in src/lib/joinCards.ts).
 //
 // Wording: the lines from docs/flock/specs/app-billing-copy.md (approved,
 // sections 4 and 9) are used as written; new lines are drafts listed in
@@ -13,15 +18,19 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import { K, KyaCard } from "@/components/kya";
+import { FlockSubPage } from "@/components/flock/FlockSubPage";
+import { MembershipCards } from "@/components/flock/MembershipCards";
 import { getStoreBillingState, syncMyPurchases } from "@/lib/storeBilling.functions";
 import { appMembershipScreen, type PurchaseHold, type StorePlan } from "@/lib/storeBilling";
 import { billingDay } from "@/lib/billing";
+import { joinCards } from "@/lib/joinCards";
+import { JOIN_PLANS, type Membership } from "@/lib/joinSettings";
 import { FLOCK_CONTACT_EMAIL } from "@/lib/flockGuidelines";
 import { pickLocale } from "@/lib/i18n/config";
-import { buyPackage, configureStore, iapPluginAvailable, loadStorePackages, openStoreSubscriptions, restoreStorePurchases, type StorePackage } from "@/lib/iap";
+import { buyPackage, configureStore, iapPluginAvailable, loadStorePackages, openStoreSubscriptions, readStorefront, restoreStorePurchases, type StorePackage } from "@/lib/iap";
 import { nativePlatform } from "@/lib/nativeApp";
 
-type Notice = "restored" | "nothing" | "pending" | "failed" | "welcome" | null;
+type Notice = "restored" | "nothing" | "pending" | "failed" | "welcome" | "website_soon" | null;
 
 function trialText(t: ReturnType<typeof useTranslation>["t"], days: number): string {
   if (days >= 28 && days % 30 === 0) return t("flock.store.trialMonths", "{{count}} months free", { count: days / 30 });
@@ -86,6 +95,10 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  // The App Store's country: undefined until asked, null when it can't be read.
+  const [storefront, setStorefront] = useState<string | null | undefined>(undefined);
+  // Set once someone picks Apple on a card: on to the plans.
+  const [picked, setPicked] = useState<Membership | null>(null);
 
   // Configure RevenueCat for this account, then read the store's own prices.
   useEffect(() => {
@@ -95,15 +108,15 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
       try {
         await configureStore(state.sdkKey!, state.appUserId);
         if (screen.kind !== "buy") return;
+        if (apple) void readStorefront().then((c) => { if (live) setStorefront(c); });
         const p = await loadStorePackages();
         if (live) { setPackages(p); if (p[0]) setChoice(p[0].plan); }
       } catch {
-        if (live) setLoadFailed(true);
+        if (live) { setLoadFailed(true); setStorefront((c) => c ?? null); }
       }
     })();
     return () => { live = false; };
-  }, [state, plugin, screen.kind]);
-
+  }, [state, plugin, screen.kind, apple]);
 
   const after = async () => {
     await syncFn().catch(() => null);
@@ -136,6 +149,8 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
     pending: t("flock.store.pending", "We're waiting for approval. Your membership starts as soon as it's approved."),
     failed: t("flock.store.failed", "Your purchase didn't go through, and you weren't charged. Would you like to try again?"),
     welcome: t("flock.store.welcome", "Welcome to the Flock."),
+    // Until the checkout page is built (1.25, step 3). Nobody but admins can see it.
+    website_soon: t("flock.cards.websiteSoon", "Our checkout page isn't ready yet. For now, you can join with Apple."),
   };
   const Notice = () => (notice ? <p role="status" data-testid={`store-notice-${notice}`} className="m-0 text-[15px] leading-[1.5]" style={{ color: notice === "failed" ? K.red : K.forest }}>{noticeLine[notice]}</p> : null);
   const button = (label: string, onClick: () => void, testid: string, disabled = false) => (
@@ -185,7 +200,30 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
     );
   }
 
-  // The purchase screen.
+  // The membership cards, when we can show them truthfully (joinCards).
+  // `join` can be missing when a page newer than the server asks during a release.
+  const join = state?.enabled ? state.join : undefined;
+  const cardsPossible = apple && !!join?.trials.flock && !!join.trials.crew;
+  const cards = cardsPossible && join && storefront !== undefined
+    ? joinCards({ platform, storefront, trials: join.trials, packages, layout: join.layout, locale: i18n.language })
+    : null;
+  if (cardsPossible && !picked) {
+    if (cards) {
+      const withApple = (m: Membership) => {
+        const plan = JOIN_PLANS[m].yearly;
+        if (packages?.some((p) => p.plan === plan)) setChoice(plan);
+        setNotice(null);
+        setPicked(m);
+      };
+      return (
+        <MembershipCards view={cards} busy={busy} notice={<Notice />} onApple={withApple} onRestore={() => void restore()}
+          onJoin={cards.website ? () => setNotice("website_soon") : withApple} />
+      );
+    }
+    if (storefront === undefined || (!packages && !loadFailed)) return card(<p className="m-0 text-[15px]" style={{ color: K.quiet }}>{t("flock.join.loading", "Loading")}</p>);
+  }
+
+  // The purchase screen, on its own or after a card (Back returns to the cards).
   const pkg = packages?.find((p) => p.plan === choice) ?? null;
   const disclosure = pkg
     ? pkg.trialDays
@@ -196,7 +234,14 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
         ? t("flock.store.discloseYearly", "You'll pay {{price}} a year, and it renews automatically until you cancel.", { price: pkg.priceString })
         : t("flock.store.discloseMonthly", "You'll pay {{price}} a month, and it renews automatically until you cancel.", { price: pkg.priceString }))
     : null;
-  return card(
+  const plans = (children: ReactNode) => (picked
+    ? (
+      <FlockSubPage title={t("flock.you.membership", "Membership and billing")} fallback="/flock/you/membership" onBack={() => { setPicked(null); setNotice(null); }}>
+        <KyaCard className="flex flex-col gap-3 p-5">{children}</KyaCard>
+      </FlockSubPage>
+    )
+    : card(children));
+  return plans(
     <>
       <h2 className="m-0 text-[20px] font-[700]" style={{ color: K.forest }}>{t("flock.billing.pickMembership", "Pick your membership")}</h2>
       {loadFailed && <p role="alert" className="m-0 text-[15px]" style={{ color: K.red }}>{t("flock.store.loadFailed", "We couldn't load the plans from the store. Check your connection and try again.")}</p>}

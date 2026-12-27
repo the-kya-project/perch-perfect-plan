@@ -48,6 +48,38 @@ export type StorePackage = {
   raw: unknown;
 };
 
+/** INTRO_ELIGIBILITY_STATUS_ELIGIBLE in RevenueCat's SDK. */
+const TRIAL_ELIGIBLE = 2;
+
+/** Which of these products Apple would give this person a free trial on. Apple
+ *  lists the trial on a product even for someone who has already used it, so
+ *  it has to be asked. Anything but a clear yes counts as no. */
+async function appleTrialEligible(productIds: string[]): Promise<Set<string>> {
+  try {
+    const { Purchases } = await sdk();
+    const answer = await Purchases.checkTrialOrIntroductoryPriceEligibility({ productIdentifiers: productIds });
+    return new Set(productIds.filter((id) => Number(answer[id]?.status) === TRIAL_ELIGIBLE));
+  } catch {
+    return new Set();
+  }
+}
+
+/** The App Store country of this phone's Apple Account ("USA"), or null when
+ *  it can't be read: an older build, an error, or no answer in four seconds.
+ *  Needs configureStore first. */
+export async function readStorefront(): Promise<string | null> {
+  try {
+    const { Purchases } = await sdk();
+    const answer = await Promise.race([
+      Purchases.getStorefront(),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+    ]);
+    return answer?.countryCode || null;
+  } catch {
+    return null;
+  }
+}
+
 /** The current offering's packages that are Flock plans, in our order. */
 export async function loadStorePackages(): Promise<StorePackage[]> {
   const { Purchases } = await sdk();
@@ -56,10 +88,13 @@ export async function loadStorePackages(): Promise<StorePackage[]> {
     product: { identifier: string; priceString: string; price: number; currencyCode: string; introPrice?: never; defaultOption?: never };
   }[];
   const out: StorePackage[] = [];
+  const eligible = nativePlatform() === "ios"
+    ? await appleTrialEligible(pkgs.map((p) => p.product.identifier).filter((id) => planForStoreProduct(id)))
+    : null;
   for (const p of pkgs) {
     const plan = planForStoreProduct(p.product.identifier);
     if (!plan) continue;
-    out.push({ plan, priceString: p.product.priceString, price: p.product.price, currencyCode: p.product.currencyCode, trialDays: introTrialDays(p.product), raw: p });
+    out.push({ plan, priceString: p.product.priceString, price: p.product.price, currencyCode: p.product.currencyCode, trialDays: eligible && !eligible.has(p.product.identifier) ? null : introTrialDays(p.product), raw: p });
   }
   const order: StorePlan[] = ["annual", "monthly", "crew_annual", "crew_monthly"];
   return out.sort((a, b) => order.indexOf(a.plan) - order.indexOf(b.plan));

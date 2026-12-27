@@ -58,7 +58,7 @@ def crew_static(plan="flock-year"):
     charges = {
         "flock-year": "Your first charge of $300, then once a year.",
         "flock-month": "Your first charge of $30, then every month.",
-        "crew-year": "Your first charge of $444, then once a year.",
+        "crew-year": "Your first charge of $439.99, then once a year.",
         "crew-month": "Your first charge of $45, then every month.",
     }
     html = html.replace("{{givingPct}}", "25%" if crew else "20%")

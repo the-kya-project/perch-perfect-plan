@@ -132,7 +132,10 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
 - [ ] **Required, before the Flock opens: rescue and gift codes are entered on the website only** (Brittany, Dec 23, 2026; not built). In the apps, hide "Have a rescue code?" on the join step and stop `/flock/rescue` from taking a code; an adopter who is already approved can still join in the app. The same for gift codes: `/redeem` has no guard in the apps today, though nothing in the apps links to it, so it needs one.
   - **Links from an email open in the browser** on both phones: `/redeem`, `/gift`, `/founding` and `/flock/…` aren't in `APP_LINK_PREFIXES` (`src/lib/appLinks.ts`). Keep them out, and add a test that says so (approved).
   - **One catch on iPhone:** `/verify` (the confirm-your-email link) does open the app, so someone creating an account in the browser to use a code can end up in the app. Send them back to the website's code page after confirming (approved). Test on a real iPhone and Android phone.
-- [ ] **Required, before the Flock opens: US iPhone members can pay with a card on our website** (asked by Brittany, Dec 27, 2026; not built). Item 1.25, below.
+- [ ] **Required, before the Flock opens: US iPhone members can pay with a card on our website** (asked by Brittany, Dec 27, 2026; in progress). Item 1.25, below.
+- [ ] **Required before launch: sales tax** (Brittany, Dec 27, 2026). Our checkout doesn't calculate it. Brittany asks an accountant, who will need: the business's legal form and home state; where any staff, contractors or property are; what a membership includes (online community, videos, events, app features) and what it costs; that 20% or 25% is given to partners; where members live, by US state and country, with expected numbers and sales in each; that Apple and Google sales are separate from our own website's; that gifts and free trials exist; and whether the business is registered for sales tax anywhere now. Ask the accountant: where to register, whether these memberships are taxable there, whether prices should include tax, and what the checkout must show.
+- [ ] **Required before launch: set the free trial length in App Store Connect to match ours** (Brittany, Dec 27, 2026). Apple's introductory offer is set by hand on each of the four products and doesn't follow our own trial setting. Outside the US the cards show Apple's length; on the US cards they show ours, so a mismatch would promise the wrong trial to someone who taps Apple. Change both together.
+- [ ] **Set the free season's end or the trial settings before testing the 6-month wording for real:** with neither set, our own setting gives new members 14 days, and the cards say so.
 - [ ] Opening the Flock now needs billing on: with free-season rows retired, Flock access for new members comes only from their Stripe trial. Going live (a live Stripe key) is a code change Brittany approves.
 - [x] ~~Build the founder release job.~~ Not needed with trial-first billing: a founder's trial pauses, and the price is lost only if the membership is canceled (1.24).
 - **Decided (Brittany, Nov 30, 2026): no production read-only test account.** Brittany tests in the live app herself. Don't add a checklist item for the `PROD_READONLY_EMAIL` / `PROD_READONLY_PASSWORD` secrets. The read-only production check in `.github/workflows/free-user-regression.yml` stays in place but unused; don't delete it.
@@ -187,7 +190,7 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
   2. **Kya & Co.** → **Monetize with Play** → **Products** → **Subscriptions** → **Create subscription**, four times (Product ID / Name):
      - `kya_flock_annual` / Flock yearly. Base plan ID `p1y`, **Auto-renewing**, billing period **1 year**, price **$300.00**.
      - `kya_flock_monthly` / Flock monthly. Base plan ID `p1m`, **1 month**, **$30.00**.
-     - `kya_crew_annual` / Kya's Crew yearly. Base plan ID `p1y`, **1 year**, **$444.00**.
+     - `kya_crew_annual` / Kya's Crew yearly. Base plan ID `p1y`, **1 year**, **$439.99**.
      - `kya_crew_monthly` / Kya's Crew monthly. Base plan ID `p1m`, **1 month**, **$45.00**.
      Google takes exact prices, so all four match. Set the other countries from the US price, then **Activate** each base plan.
   3. On each base plan, **Add offer** twice (this is where the trial length lives):
@@ -285,7 +288,7 @@ Brittany's decisions: rescue adopters on Nov 28, 2026, gift holders and the foll
 
 Each app sells only through its own store, via RevenueCat. The web keeps Stripe. One membership per person: store purchases write the same `entitlements` rows, and the web and app each send members who pay the other way to where they manage it. Founders, rescue codes and Stripe promo codes stay web-only. Trials are the stores' introductory offers (6 months for the opening season, 14 days after), rolling only. Code: `src/lib/storeBilling.ts`, `src/lib/storeWebhook.ts`, `src/lib/iap.ts`, `src/components/flock/StoreMembership.tsx`, `/api/public/revenuecat/webhook`, `20261201100000_store_billing.sql`. Tests: `npm run test:store-billing`, `supabase/checks/store_billing_checks.sql`. Brittany's setup checklist is under "Before billing opens".
 
-**Crew yearly costs $439.99 in the App Store, not $444 (Brittany, Dec 12, 2026),** because Apple has no $444 price point. The website (Stripe) and Google Play stay at $444. The other three match everywhere: $300, $30 and $45. The app shows the store's own price, so its screens are right. Nothing in the app's code or copy assumes the two prices are equal. Two places still describe the old plan: the reference note `STORE_TARGET_PRICES_USD` in `src/lib/storeBilling.ts` (nothing reads it), and the unpublished legal draft (`docs/legal/drafts/2026-11-flock-legal-update.md`), which gives $444 a year without saying the App Store price differs.
+**Crew yearly costs $439.99 in the App Store, not $444 (Brittany, Dec 12, 2026),** because Apple has no $444 price point. **Changed Dec 27, 2026 (Brittany): $439.99 everywhere,** the website (Stripe) and Google Play included, so all four prices match: $300, $30, $439.99 and $45. Stripe needs a new price for it, and the old one must stay recognized so nobody already on it changes. The app shows the store's own price, so its screens are right. The join pages' US prices are in one place, `src/lib/joinSettings.ts`.
 
 Brittany's decision (Nov 29, 2026): adding a card has to work in the apps, not only on the web (#613). Later the same day she set the direction below and approved its mockups and copy (#615). Today the card step never runs in the native apps (CLAUDE.md, "Flock billing"). That line is updated as part of this build, which also needs a new App Store and Play Store build, archived after `npx cap sync` (see CLAUDE.md, "Conventions and gotchas") and shipped early enough that most people have it before billing opens. The same rules apply as on the web: no charge without the member starting it, free months and grace counted the same, and nothing combined with a founding spot.
 
@@ -396,6 +399,11 @@ No new screens either way.
 - **Needs Brittany:** the decision.
 
 ### 1.25 Pay with a card on our website, for US iPhone members
+**Plan approved by Brittany (Dec 27, 2026), in five steps, stopping for her after each:** 1) shared settings and the two membership cards, 2) the Apple screen, 3) the one-time sign-in link and our own checkout page, 4) the welcome and account pages, 5) full testing. **Step 1 is built** on `claude/pensive-sagan-ng9unz`, not merged. Where her approved plan differs from the list below, the plan wins:
+- Our own checkout page with Stripe's payment fields, instead of the page Stripe hosts, for people coming from the app. It asks for a payment method first; joining from our website still starts without a card.
+- US cards lead with the yearly plan's monthly cost, with "Or join with Apple" as a smaller link. This replaces "at least as easy to see" and carries more risk with Apple. Two settings (`JOIN_APPLE_OPTION`, `JOIN_US_LEAD_PRICE`) change it without a new app version. **Before anything goes to App Store review, ask Brittany to decide on both again.**
+- People who have used their free trial get their own version of every screen, once Brittany approves the words. Draft words, the giving-percentage list and photo sources: [`docs/flock/specs/join-pages-copy.md`](flock/specs/join-pages-copy.md).
+
 Brittany's decision (Dec 27, 2026), after her first test purchase on an iPhone: people should be able to type in a card themselves, and not only pay through their Apple account. **Build it before the Flock opens.** It replaces "no web-checkout links in the apps" (1.22) for US iPhones only.
 
 - **Done means:**
@@ -404,7 +412,7 @@ Brittany's decision (Dec 27, 2026), after her first test purchase on an iPhone: 
   - **Only the US App Store.** The country comes from the App Store itself, not the person's address or language. Any other country, or a country we can't read, sees Apple's option only, with no mention of the website. It's a setting (US only to start), so it can be switched off without a new app build.
   - **One membership per person** still holds: whoever pays on the website sees "You pay for your membership on the Kya & Co. website" in the app and can't buy a second one through Apple.
   - Founders, gift holders and approved rescue adopters keep their own messages (#681) and see neither choice.
-  - Switched off until Brittany turns it on. The free trial and prices shown for each choice are true for that choice (Kya's Crew yearly is $439.99 through Apple and $444 on the website).
+  - Switched off until Brittany turns it on. The free trial and prices shown for each choice are true for that choice.
 - **Start from what's already approved:** the US iPhone screens in 1.22a and 1.22b, their mockups ([`docs/flock/mockups/billing/v2/`](flock/mockups/billing/v2/)) and wording ([`docs/flock/specs/app-billing-copy.md`](flock/specs/app-billing-copy.md), section 3). They were drawn before both choices showed from the start, so the purchase screen needs an updated mockup.
 - **Check again before building and before release:** Apple's rules and any fee on US website sales. On Dec 27, 2026 guideline 3.1.1(a) allowed buttons and links in the US without special permission, but whether Apple may charge for those sales is still in court (see 1.22).
 - **Also update:** CLAUDE.md ("the apps never link to web checkout"), the `test:store-billing` check that enforces it, and the App Store review notes.
@@ -554,10 +562,15 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 - **App Store Connect rejection emails go somewhere unread.** Point App Review notifications at a mailbox that's read (Brittany, in App Store Connect).
 
 ### Housekeeping
+- **Fix the other logo files** (Brittany, Dec 27, 2026). All eight SVGs in `public/brand/lockups/` that came before `horizontal-near-black.svg` keep the name as live text in Cormorant Garamond, a font the app doesn't have, so it falls back to another one, and the PNGs were saved that way. Redraw them in Fraunces with the letters as shapes, as in `horizontal-near-black.svg`, and show Brittany before replacing any.
 - **Run `test:no-home-screen` in CI** once QA credentials can be stored as a secret.
 - **`appstore-screenshots/` is untracked.** Decide: commit, Git LFS, or keep out. It's left undecided on purpose.
 
 ---
+
+### Payments (added Dec 27, 2026)
+- **PayPal** as a third payment choice in our checkout. Needs our own PayPal business account.
+- **Android's payment options.** Confirm Google's current rules on Google's own pages first; they changed several times in 2026. Search results from Google's help pages (Dec 27, 2026; the pages themselves couldn't be opened, so none of this is confirmed) say US apps may link out or use another way to pay after enrolling, must offer Google Play billing alongside, report each sale, and pay fees from Oct 1, 2026. Pages: support.google.com/googleplay/android-developer/answer/16470497, /15582165 and /17161464.
 
 ## Dropped (do not build)
 

@@ -428,6 +428,15 @@ await check("Crew prices map to the two Crew plans; unset ones match nothing", (
   assert.equal(planForPrice("price_crew_monthly", PRICES), null);
   assert.equal(planForPrice("price_monthly", CREW_PRICES), "monthly", "the regular plans still map");
 });
+await check("the old Crew yearly price still means Crew yearly after a new one replaces it, and is never the one sold", () => {
+  const moved: BillingPrices = { ...CREW_PRICES, crew_annual: "price_crew_new", retiredCrewAnnual: ["price_crew_yearly"] };
+  assert.equal(planForPrice("price_crew_yearly", moved), "crew_annual");
+  assert.equal(planForPrice("price_crew_new", moved), "crew_annual");
+  assert.equal(planForPrice("price_other", moved), null);
+  const srv = readFileSync("src/lib/stripe.server.ts", "utf8");
+  assert.match(srv, /STRIPE_PRICE_CREW_YEARLY_OLD \?\? ""\)\.split\(","\)/);
+  assert.match(srv, /const id = billingPrices\(\)\[plan\];/, "checkout reads the current price only");
+});
 await check("Crew gives 25%, every other membership 20%", () => {
   assert.equal(givingRate("crew_monthly"), 0.25);
   assert.equal(givingRate("crew_annual"), 0.25);
@@ -643,11 +652,11 @@ await check("every failed payment on a founding membership alerts Brittany; othe
 
 // ── Kya's Crew on the card step (backlog 1.15a) ───────────────────────────
 await check("1.15a: Crew yearly's badge is the saving on twelve Crew months, and only ever true", () => {
-  assert.equal(yearlySavingCents(44400, 4500), 9600);
-  assert.equal(yearlyPerMonthCents(44400), 3700);
+  assert.equal(yearlySavingCents(43999, 4500), 10000);
+  assert.equal(yearlyPerMonthCents(43999), 3667);
   assert.equal(yearlySavingCents(54000, 4500), null);
   assert.equal(yearlySavingCents(60000, 4500), null);
-  assert.equal(yearlySavingCents(44400, 0), null);
+  assert.equal(yearlySavingCents(43999, 0), null);
 });
 await check("1.15a: the card step offers Crew only when both its prices are set, and checks out with the Crew plan", () => {
   const src = readFileSync("src/components/flock/BillingScreens.tsx", "utf8");
@@ -975,10 +984,10 @@ await check("how long a lower price lasts", () => {
   assert.deepEqual(lowerPrice({ dueCents: 1000, totalCents: 3000 }, 3000, [], on, false), { why: "credit" });
 });
 await check("Email A says what Brittany wrote, for the Flock and Kya's Crew", () => {
-  const c = chargeNoticeCopy("yearly_renewal", { chargeOn: RENEWS, plan: "crew_annual", charge: plain(44400) });
+  const c = chargeNoticeCopy("yearly_renewal", { chargeOn: RENEWS, plan: "crew_annual", charge: plain(43999) });
   assert.equal(c.subject, "Your yearly membership renews on September 1, 2028");
   assert.deepEqual(c.body, [
-    "Your yearly Kya's Crew membership renews on September 1, 2028. We'll charge $444.00 to the card you have on file, and you'll have another year in the Flock.",
+    "Your yearly Kya's Crew membership renews on September 1, 2028. We'll charge $439.99 to the card you have on file, and you'll have another year in the Flock.",
     "If you'd like to stay, there's nothing you need to do. If you'd like to update your card, change your plan, or cancel, you can do that in Membership and billing any time before September 1, 2028.",
     "If you change your mind after it renews, let us know within 14 days and we'll refund that payment in full. Your birds and the care app stay free either way.",
   ]);

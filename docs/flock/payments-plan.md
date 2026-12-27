@@ -105,7 +105,7 @@ Built switched off (`IAP_ENABLED` and `BILLING_ENABLED`) and sandbox only in cod
 | Flock, one year (gift) | **$300 one-off. The year starts on redemption, or when the free season ends if it's redeemed during the free season** | Vercel `STRIPE_PRICE_FLOCK_YEAR_GIFT`; `place_grant` |
 | Flock, six months (gift) | **$150 one-off (PR #487), with the same start rule, running six months** | Vercel `STRIPE_PRICE_FLOCK_HALF_YEAR_GIFT`; `gift_purchases.plan = 'flock_half_year'`; `place_grant` |
 | App premium | **Removed (Nov 19, PR #482).** No plan, trial or gift; the care app is free and its journeys come with Flock membership | removed in #482 |
-| Kya's Crew | **$37 a month billed annually ($444 a year) or $45 month to month**, on sale when billing starts; includes everything in a Flock membership; 25% to rescue and conservation partners; each Crew member sponsors six free months for a new rescue adopter; no trial. **Built before opening** (Nov 21), switched off until billing starts | build item 1.15 in `docs/BACKLOG.md` |
+| Kya's Crew | **$36.67 a month billed annually ($439.99 a year) or $45 month to month**, on sale when billing starts; includes everything in a Flock membership; 25% to rescue and conservation partners; each Crew member sponsors six free months for a new rescue adopter; no trial. **Built before opening** (Nov 21), switched off until billing starts | build item 1.15 in `docs/BACKLOG.md` |
 | Rescue adopters | six months of free membership for anyone who adopts a parrot and applies within 60 days. **Built before opening as rescue partner codes** (Nov 21), starting when the free season ends | build item 1.16 |
 | Chapter lead, comp | free, granted by admins | plans `chapter_lead`, `comp` |
 
