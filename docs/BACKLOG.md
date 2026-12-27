@@ -89,7 +89,7 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
 - [ ] Have a native speaker read the three new Dutch lines from #663: the Apple and Google Play notes on the delete screen, and the "couldn't confirm" message (`docs/REVIEW_QUEUE.md`, "Copy that merged").
 - [ ] Before switching to a live Stripe key: clear any rows made in test mode from `billing_customers`. A live key doesn't know those customers, so those accounts couldn't be deleted (#663).
 - [x] ~~Refunding a membership also cancels it.~~ Done: [#664](https://github.com/the-kya-project/perch-perfect-plan/pull/664), merged on Brittany's approval (Dec 23, 2026). A full refund of the latest payment cancels the subscription at once; any other refund leaves the membership and emails Brittany. Steps for the Stripe Dashboard: `docs/flock/refunds.md`.
-- [x] ~~Answer the Apple checkout question~~: answered by Brittany (Dec 23, 2026). iPhone sign-ups use Apple's own free trial, as #638 is built, and the apps never link to web checkout. Details in `docs/REVIEW_QUEUE.md`, "Decisions agents made", #628.
+- [x] ~~Answer the Apple checkout question~~: answered by Brittany (Dec 23, 2026). iPhone sign-ups use Apple's own free trial, as #638 is built, and the apps never link to web checkout (changed for US iPhones on Dec 27, 2026: see 1.25). Details in `docs/REVIEW_QUEUE.md`, "Decisions agents made", #628.
 - [ ] Set the trial settings at opening (`admin_set_billing_trials`: rolling or fixed, the season's length or end, the standard trial, Kya's Crew in the season).
 - [ ] Add `charge.refunded` to the billing webhook's events in Stripe (`/api/public/stripe/billing`, not only the gift webhook). Brittany does this herself. Without it, a refund never cancels a membership ([#664](https://github.com/the-kya-project/perch-perfect-plan/pull/664)).
 - [ ] **Required:** one real removal in Stripe's test mode (2.14, [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680)): remove a test member who has a paid membership, and check that Stripe cancels it and that Brittany's refund email has the right amount. It needs a Stripe test key. So far it's only been tested with a stand-in for Stripe.
@@ -132,6 +132,7 @@ Billing merged switched off (`BILLING_ENABLED` off, Stripe test mode only). **Tr
 - [ ] **Required, before the Flock opens: rescue and gift codes are entered on the website only** (Brittany, Dec 23, 2026; not built). In the apps, hide "Have a rescue code?" on the join step and stop `/flock/rescue` from taking a code; an adopter who is already approved can still join in the app. The same for gift codes: `/redeem` has no guard in the apps today, though nothing in the apps links to it, so it needs one.
   - **Links from an email open in the browser** on both phones: `/redeem`, `/gift`, `/founding` and `/flock/…` aren't in `APP_LINK_PREFIXES` (`src/lib/appLinks.ts`). Keep them out, and add a test that says so (approved).
   - **One catch on iPhone:** `/verify` (the confirm-your-email link) does open the app, so someone creating an account in the browser to use a code can end up in the app. Send them back to the website's code page after confirming (approved). Test on a real iPhone and Android phone.
+- [ ] **Required, before the Flock opens: US iPhone members can pay with a card on our website** (asked by Brittany, Dec 27, 2026; not built). Item 1.25, below.
 - [ ] Opening the Flock now needs billing on: with free-season rows retired, Flock access for new members comes only from their Stripe trial. Going live (a live Stripe key) is a code change Brittany approves.
 - [x] ~~Build the founder release job.~~ Not needed with trial-first billing: a founder's trial pauses, and the price is lost only if the membership is canceled (1.24).
 - **Decided (Brittany, Nov 30, 2026): no production read-only test account.** Brittany tests in the live app herself. Don't add a checklist item for the `PROD_READONLY_EMAIL` / `PROD_READONLY_PASSWORD` secrets. The read-only production check in `.github/workflows/free-user-regression.yml` stays in place but unused; don't delete it.
@@ -279,7 +280,7 @@ Brittany's decisions: rescue adopters on Nov 28, 2026, gift holders and the foll
 
 ### 1.22 Membership in the iPhone and Android apps (full build)
 **Built and merged Dec 1, 2026 (#638), switched off and sandbox only.** Brittany changed the direction (Dec 1, 2026), and it replaces two earlier decisions below:
-- **No web-checkout links in the apps**, US included (this replaces 1.22a's US link-out).
+- ~~**No web-checkout links in the apps**, US included (this replaces 1.22a's US link-out).~~ Changed for US iPhones by Brittany (Dec 27, 2026): see 1.25. It still holds for every other country and for Android.
 - **Google Play billing on Android** (this replaces 1.22c's "no payment in the Android app").
 
 Each app sells only through its own store, via RevenueCat. The web keeps Stripe. One membership per person: store purchases write the same `entitlements` rows, and the web and app each send members who pay the other way to where they manage it. Founders, rescue codes and Stripe promo codes stay web-only. Trials are the stores' introductory offers (6 months for the opening season, 14 days after), rolling only. Code: `src/lib/storeBilling.ts`, `src/lib/storeWebhook.ts`, `src/lib/iap.ts`, `src/components/flock/StoreMembership.tsx`, `/api/public/revenuecat/webhook`, `20261201100000_store_billing.sql`. Tests: `npm run test:store-billing`, `supabase/checks/store_billing_checks.sql`. Brittany's setup checklist is under "Before billing opens".
@@ -393,6 +394,27 @@ No new screens either way.
 - **Size:** S
 - **Overnight alone:** no
 - **Needs Brittany:** the decision.
+
+### 1.25 Pay with a card on our website, for US iPhone members
+Brittany's decision (Dec 27, 2026), after her first test purchase on an iPhone: people should be able to type in a card themselves, and not only pay through their Apple account. **Build it before the Flock opens.** It replaces "no web-checkout links in the apps" (1.22) for US iPhones only.
+
+- **Done means:**
+  - **Two choices on the purchase screen,** for someone using the US App Store: "Continue with Apple", as today, and "Pay with a card on our website". Apple's own purchase always stays, at least as easy to see.
+  - **The website opens in the phone's browser,** never inside the app, already signed in to the same account (a short-lived, one-time sign-in hand-off). They enter their card in Stripe Checkout, come back to the app, and see their membership.
+  - **Only the US App Store.** The country comes from the App Store itself, not the person's address or language. Any other country, or a country we can't read, sees Apple's option only, with no mention of the website. It's a setting (US only to start), so it can be switched off without a new app build.
+  - **One membership per person** still holds: whoever pays on the website sees "You pay for your membership on the Kya & Co. website" in the app and can't buy a second one through Apple.
+  - Founders, gift holders and approved rescue adopters keep their own messages (#681) and see neither choice.
+  - Switched off until Brittany turns it on. The free trial and prices shown for each choice are true for that choice (Kya's Crew yearly is $439.99 through Apple and $444 on the website).
+- **Start from what's already approved:** the US iPhone screens in 1.22a and 1.22b, their mockups ([`docs/flock/mockups/billing/v2/`](flock/mockups/billing/v2/)) and wording ([`docs/flock/specs/app-billing-copy.md`](flock/specs/app-billing-copy.md), section 3). They were drawn before both choices showed from the start, so the purchase screen needs an updated mockup.
+- **Check again before building and before release:** Apple's rules and any fee on US website sales. On Dec 27, 2026 guideline 3.1.1(a) allowed buttons and links in the US without special permission, but whether Apple may charge for those sales is still in court (see 1.22).
+- **Also update:** CLAUDE.md ("the apps never link to web checkout"), the `test:store-billing` check that enforces it, and the App Store review notes.
+- **Not included:** Android (Google requires enrolling, reporting and a fee; see 1.22c), and iPhones outside the US.
+- **Tests:** US, another country and an unreadable country; each of the three groups above; paying on the website and then opening the app; the hand-off link used twice or too late. Then a test-mode run on Brittany's iPhone.
+- **Free-user impact:** none. It's inside `/flock` only.
+- **Size:** L
+- **Depends on:** 1.22 tested on a real iPhone, and website billing ready to go live (a live Stripe key is a code change Brittany approves). First find out whether it needs a new app build to read the App Store country.
+- **Overnight alone:** no
+- **Needs Brittany:** the updated mockup and wording, how the free trial works for someone who pays on the website from the app (no card needed, as on the website, or card first), the test on her iPhone, and her OK to merge and switch on.
 
 ### What Brittany sets up herself (for 1.21 and 1.22)
 - **App Store Connect agreements:** the Paid Apps agreement, banking and tax forms (1–3 business days to verify the bank). Small Business Program enrollment, for 15% (about 2 weeks). It also lowers any future US web-link fee.
