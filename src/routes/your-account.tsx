@@ -302,6 +302,9 @@ function Other({ state, via }: { state: Extract<AccountState, { me: CheckoutPers
   }
   if (state.kind !== "none") return <p data-testid="account-held" className={line}>{t("flock.checkout.heldLine", "Your account is set up differently. Membership and billing shows what you have.")}</p>;
   const ended = state.endedOn ? billingDay(state.endedOn, pickLocale(i18n.language)) : null;
+  // On the website, a first membership starts with no card, on Membership.
+  // Someone coming back pays today, so they go to checkout, as from the app.
+  const join = via === "app" ? "/checkout?via=app" : ended ? "/checkout" : "/flock/you/membership";
   return (
     <div data-testid="account-none" className="flex flex-col gap-5">
       <p className={line}>
@@ -309,7 +312,7 @@ function Other({ state, via }: { state: Extract<AccountState, { me: CheckoutPers
           ? t("flock.account.endedOn", "Your membership ended on {{date}}. The care app is always free.", { date: ended })
           : t("flock.account.none", "You don't have a paid membership yet. The care app is always free.")}
       </p>
-      <a href={via === "app" ? "/checkout?via=app" : "/checkout"} data-testid="account-join" className={goldButton} style={goldStyle}>
+      <a href={join} data-testid="account-join" className={goldButton} style={goldStyle}>
         {ended ? t("flock.account.joinAgain", "Join again") : t("flock.account.finishJoining", "Finish joining")}
       </a>
     </div>

@@ -172,7 +172,7 @@ test("a Dutch account, a Dutch page", async ({ browser, baseURL }) => {
 test.describe("the membership cards in a browser", () => {
   const web = (baseURL: string) => { const u = new URL(baseURL); u.port = String(Number(u.port) + 1); return u.origin; };
 
-  test("switched on: both side by side on a computer, nothing about Apple, and Join goes to checkout", async ({ browser, baseURL }) => {
+  test("switched on: both side by side on a computer, nothing about Apple, and Join starts the free trial with no card", async ({ browser, baseURL }) => {
     const page = await visit(browser, web(baseURL!), "/flock/you/membership", { desktop: true, signedIn: true, noPass: true });
     const [flock, crew] = [page.getByTestId("join-card-flock"), page.getByTestId("join-card-crew")];
     await expect(flock.getByTestId("join-price")).toHaveText("$30 / month");
@@ -189,7 +189,26 @@ test.describe("the membership cards in a browser", () => {
     await expect(crew.getByTestId("join-price")).toHaveText("$36.67 / month");
     await shot(page, "b1-computer-cards", false);
     await crew.getByTestId("join-button").click();
-    await page.waitForURL(/\/checkout\?membership=crew&plan=yearly/);
+    await expect.poll(async () => (await calls("/v1/subscriptions")).filter((c) => c.method === "POST").length).toBe(1);
+    const made = (await calls("/v1/subscriptions")).find((c) => c.method === "POST")!.body;
+    expect(JSON.stringify(made)).toContain("price_crew_annual");
+    expect(JSON.stringify(made)).toContain("trial_end");
+    expect(made.default_payment_method, "no card is asked for").toBeUndefined();
+    expect(new URL(page.url()).pathname, "and no checkout page").toBe("/flock/you/membership");
+  });
+
+  test("someone who has had their free trial goes to checkout, where they pay today", async ({ browser, baseURL }) => {
+    const past = [{ ...row("stripe")[0], status: "canceled", external_ref: "sub_old", current_period_end: "2026-06-01T00:00:00Z", will_renew: false }];
+    const page = await visit(browser, web(baseURL!), "/flock/you/membership", { desktop: true, signedIn: true, noPass: true, past: true, entitlements: past });
+    await page.getByTestId("join-card-flock").getByTestId("join-button").click();
+    await page.waitForURL(/\/checkout\?membership=flock&plan=monthly/);
+    await expect(page.locator("main")).toContainText("$30.00");
+    expect((await calls("/v1/subscriptions")).filter((c) => c.method === "POST")).toHaveLength(0);
+  });
+
+  test("Finish joining on the website goes to Membership, never to a page that asks for a card", async ({ browser, baseURL }) => {
+    const page = await visit(browser, web(baseURL!), "/your-account", { desktop: true, signedIn: true, noPass: true });
+    await expect(page.getByTestId("account-join")).toHaveAttribute("href", "/flock/you/membership");
   });
 
   test("switched on, on a phone: the same cards to swipe", async ({ browser, baseURL }) => {

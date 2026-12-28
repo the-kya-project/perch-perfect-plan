@@ -9,13 +9,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import {
   BillingConfirming, BillingStoreMember, BillingMembership, BillingPastDue, BillingPaused, BillingTrial, BillingWelcome,
-  CardStepAfterSeason, CardStepTrialFounder, CardStepTrialMember, TrialReminderBanner, type MembershipSub,
+  CardStepAfterSeason, CardStepTrialFounder, CardStepTrialMember, ErrorLine, TrialReminderBanner, type MembershipSub,
 } from "@/components/flock/BillingScreens";
 import { applyMembershipPromo, getBillingState, openBillingPortal, startAddCardCheckout, startMembershipTrial, startPaidCheckout } from "@/lib/billing.functions";
 import { billingDay, billingScreen, CONFIRM_WAIT_MS, cardStep, type CheckoutChoice } from "@/lib/billing";
 import { cardPrompt } from "@/lib/billingTrials";
 import { MembershipCards } from "@/components/flock/MembershipCards";
 import { webJoinCards } from "@/lib/joinCards";
+import { JOIN_PLANS } from "@/lib/joinSettings";
 import { StoreMembership } from "@/components/flock/StoreMembership";
 import { pickLocale } from "@/lib/i18n/config";
 import { isNativeApp } from "@/lib/nativeApp";
@@ -96,7 +97,18 @@ export function BillingCardStep({ returned, page, soon }: {
   if (step.kind === "start") {
     const cards = data.webCards ? webJoinCards(data.prices) : null;
     if (cards) {
-      return <MembershipCards view={cards} busy={busy} onJoin={(membership, plan) => { setBusy(true); window.location.assign(`/checkout?membership=${membership}&plan=${plan}`); }} />;
+      // Joining on the website never asks for a card first (Brittany, Dec 28,
+      // 2026): Join starts the free trial. Someone who has had theirs pays
+      // today, so they go to checkout.
+      return (
+        <MembershipCards view={cards} busy={busy}
+          notice={failed && <ErrorLine />}
+          onJoin={(membership, plan) => {
+            if (screen !== "start_paid") { void startTrial(JOIN_PLANS[membership][plan] as CheckoutChoice); return; }
+            setBusy(true);
+            window.location.assign(`/checkout?membership=${membership}&plan=${plan}`);
+          }} />
+      );
     }
     const shared = { prices: data.prices, busy, failed };
     if (screen === "start_paid") return <CardStepAfterSeason {...shared} founding={step.founding} onCheckout={paid} />;

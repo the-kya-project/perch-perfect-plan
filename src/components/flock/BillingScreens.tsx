@@ -217,7 +217,7 @@ function Primary({ children, disabled, onClick, height = 56 }: { children: React
 const Secure = ({ children }: { children: ReactNode }) => (
   <p style={{ margin: 0, display: "flex", justifyContent: "center", alignItems: "center", gap: 6, fontSize: 13, color: K.quiet }}><Lock />{children}</p>
 );
-function ErrorLine() {
+export function ErrorLine() {
   const { t } = useTranslation();
   return <p role="alert" style={{ margin: 0, textAlign: "center", fontSize: 14, color: K.red }}>{t("flock.billing.error", "That didn't work. Try again in a moment.")}</p>;
 }
