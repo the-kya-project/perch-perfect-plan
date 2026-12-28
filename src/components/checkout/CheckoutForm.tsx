@@ -16,6 +16,7 @@ import type { FinishResult } from "@/lib/checkoutStart";
 import { billingDay } from "@/lib/billing";
 import { pickLocale } from "@/lib/i18n/config";
 import { CARD_PHOTOS, money, type Period } from "@/lib/joinSettings";
+import { ACCOUNT_PATH } from "@/lib/yourAccount";
 import { loadStripeJs, type StripeElements, type StripeError, type StripeJs } from "@/lib/stripeJs";
 
 type Ready = Extract<CheckoutState, { kind: "ready" }>;
@@ -196,7 +197,7 @@ export function CheckoutForm({ state, via, startWith, onDone, onEnded }: { state
             const { terms, period, trialEnd } = now.current;
             const label = `Kya & Co.: ${name}`;
             e.resolve(apple ? {
-              applePay: { recurringPaymentRequest: applePayRecurring({ terms, period, trialEnd, label, trialLabel: t("flock.checkout.freeTrial", "Free trial"), managementURL: `${window.location.origin}/flock/you/membership` }) },
+              applePay: { recurringPaymentRequest: applePayRecurring({ terms, period, trialEnd, label, trialLabel: t("flock.checkout.freeTrial", "Free trial"), managementURL: `${window.location.origin}${ACCOUNT_PATH}` }) },
             } : {});
           });
           button.on("confirm", (e) => void payRef.current(how, e));
@@ -262,7 +263,7 @@ export function CheckoutForm({ state, via, startWith, onDone, onEnded }: { state
   const away = "pointer-events-none absolute left-0 top-0 h-[54px] w-full opacity-0";
 
   return (
-    <CheckoutFrame me={state.me} wide>
+    <CheckoutFrame me={state.me} via={via} wide>
       <form onSubmit={(e: FormEvent) => { e.preventDefault(); if (method === "card") void pay("card"); }} aria-busy={busy}
         className="mx-auto grid max-w-[520px] gap-9 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16">
         <div className="flex flex-col gap-8">

@@ -48,7 +48,7 @@ export type PrepareResult =
   | { ok: true; mode: "setup" | "payment"; clientSecret: string; reference: string }
   | { ok: false; reason: Refusal };
 export type FinishResult =
-  | { ok: true; membership: Membership; period: Period; terms: Terms; trialEnd: string | null }
+  | { ok: true; membership: Membership; period: Period; terms: Terms; trialEnd: string | null; /** For someone who paid today. */ renewsOn: string | null }
   /** The payment hasn't gone through, or not yet. */
   | { ok: false; reason: Refusal | "not_paid" };
 
@@ -184,7 +184,13 @@ async function finishSetup(deps: CheckoutDeps, userId: string, id: string): Prom
   // The same key for two tabs at once, so Stripe itself refuses the second.
   const { sub } = await deps.createSubscription(params, `flock-checkout-${userId}-${s.subs.length}-${q.promo?.id ?? "none"}`);
   await deps.recordRow(sub);
-  return { ok: true, ...pick, terms: q.terms, trialEnd: q.trialEnd };
+  return { ok: true, ...pick, terms: q.terms, trialEnd: q.trialEnd, renewsOn: renewal(sub, q.terms) };
+}
+
+/** The next charge, for a membership with no free trial. */
+function renewal(sub: StripeSub, terms: Terms): string | null {
+  const end = terms.trial ? null : sub.items?.data[0]?.current_period_end;
+  return end ? new Date(end * 1000).toISOString() : null;
 }
 
 /** The welcome page's facts, for a membership that exists. */
@@ -200,5 +206,5 @@ async function receipt(deps: CheckoutDeps, sub: StripeSub, paidToday: boolean): 
     const promo = await deps.findPromo(sub.metadata.promo);
     if (promo) terms = termsFor({ priceCents: terms.priceCents, discount: promo.discount, trial: terms.trial, trialEnd: q.trialEnd, now: start });
   }
-  return { ok: true, ...pick, terms, trialEnd: q.trialEnd && sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : q.trialEnd };
+  return { ok: true, ...pick, terms, renewsOn: renewal(sub, terms), trialEnd: q.trialEnd && sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : q.trialEnd };
 }

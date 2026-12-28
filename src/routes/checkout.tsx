@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import i18next from "i18next";
 import { z } from "zod";
 import { CheckoutForm, finishWith, usd, type Done } from "@/components/checkout/CheckoutForm";
-import { CheckoutFrame, CheckoutMessage, goldButton, goldStyle, OnwardButton, SOFT } from "@/components/checkout/CheckoutParts";
+import { CheckoutFrame, CheckoutMessage, accountHref, goldButton, goldStyle, INK, ManageLink, OnwardButton, SOFT } from "@/components/checkout/CheckoutParts";
 import { getReadySession } from "@/lib/authReady";
 import { billingDay } from "@/lib/billing";
 import { codeFromHash, type CheckoutVia } from "@/lib/checkout";
@@ -95,10 +95,16 @@ function Checkout() {
       const ref = search.ref;
       const end = await finishWith(() => endFn({ data: { via: from, reference: ref } }));
       await navigate({ to: "/checkout", search: { via: search.via, membership: search.membership, plan: search.plan }, replace: true });
-      if (end.ok) setView({ at: "done", done: end });
+      if (end.ok) {
+        // For the name, photo and language, which a bank's page interrupted.
+        const s = await stateFn({ data: { via: from } }).catch(() => null);
+        const me = s && "me" in s ? s.me : undefined;
+        if (me) applyOwnerLocale(me.locale);
+        setView({ at: "done", done: end, me });
+      }
       else await load(from, end.reason === "not_paid" ? "bank_check" : null);
     })();
-  }, [navigate, openFn, endFn, load, search]);
+  }, [navigate, openFn, endFn, stateFn, load, search]);
 
   if (view.at === "loading") {
     return <CheckoutFrame><p role="status" className="m-0 pt-4 text-[16px]" style={{ color: SOFT }}>{t("flock.join.loading", "Loading")}</p></CheckoutFrame>;
@@ -120,19 +126,19 @@ function Checkout() {
     case "member":
     case "store_member":
       return (
-        <CheckoutMessage testid="checkout-member" me={state.me} title={t("flock.checkout.memberTitle", "You already have a membership")} action={<OnwardButton via={via} />}>
+        <CheckoutMessage testid="checkout-member" me={state.me} via={via} title={t("flock.checkout.memberTitle", "You already have a membership")} action={<><OnwardButton via={via} /><ManageLink via={via} /></>}>
           <p className="m-0">{state.kind === "member" ? t("flock.checkout.memberLine", "There's nothing more to pay here.") : t("flock.checkout.storeLine", "You joined through your phone's app store, so there's nothing to pay here.")}</p>
         </CheckoutMessage>
       );
     case "held":
       return (
-        <CheckoutMessage testid="checkout-held" me={state.me} title={t("flock.checkout.heldTitle", "There's nothing to buy here")} action={<OnwardButton via={via} href="/flock/you/membership" />}>
+        <CheckoutMessage testid="checkout-held" me={state.me} via={via} title={t("flock.checkout.heldTitle", "There's nothing to buy here")} action={<OnwardButton via={via} href="/flock/you/membership" />}>
           <p className="m-0">{t("flock.checkout.heldLine", "Your account is set up differently. Membership and billing shows what you have.")}</p>
         </CheckoutMessage>
       );
     case "unavailable":
       return (
-        <CheckoutMessage testid="checkout-unavailable" me={state.me} title={t("flock.checkout.failedTitle", "We couldn't open checkout")} action={again}>
+        <CheckoutMessage testid="checkout-unavailable" me={state.me} via={via} title={t("flock.checkout.failedTitle", "We couldn't open checkout")} action={again}>
           <p className="m-0">{t("flock.checkout.unavailableLine", "You haven't been charged. Please try again in a few minutes.")}</p>
         </CheckoutMessage>
       );
@@ -145,7 +151,8 @@ function Checkout() {
   }
 }
 
-/** Shown only once Stripe has confirmed the membership. Step 4 finishes it. */
+/** Shown only once Stripe has confirmed the membership. A confirmation email
+ *  isn't mentioned until one is sent (buildJoinedEmail, switched off). */
 function Welcome({ done, me, via, locale }: { done: Done; me?: CheckoutPerson; via: CheckoutVia; locale: "en" | "nl" }) {
   const { t } = useTranslation();
   const crew = done.membership === "crew";
@@ -154,14 +161,20 @@ function Welcome({ done, me, via, locale }: { done: Done; me?: CheckoutPerson; v
   const title = trial
     ? (crew ? t("flock.checkout.welcomeCrew", "Welcome to Kya's Crew") : t("flock.checkout.welcomeFlock", "Welcome to the Flock"))
     : (crew ? t("flock.checkout.welcomeBackCrew", "Welcome back to Kya's Crew") : t("flock.checkout.welcomeBackFlock", "Welcome back to the Flock"));
-  const line = !trial ? t("flock.checkout.paidToday", "You paid {{amount}} today.", { amount })
+  const line = !trial
+    ? (done.renewsOn
+      ? t("flock.checkout.paidRenews", "You paid {{amount}} today. Your membership renews on {{date}}.", { amount, date: billingDay(done.renewsOn, locale) })
+      : t("flock.checkout.paidToday", "You paid {{amount}} today.", { amount }))
     : trial.kind === "until" ? t("flock.checkout.firstOn", "You paid nothing today. Your first payment of {{amount}} is on {{date}}.", { amount, date: billingDay(trial.date, locale) })
       : trial.kind === "months" ? t("flock.checkout.firstInMonths", "You paid nothing today. Your first payment of {{amount}} is in {{count}} months.", { amount, count: trial.count, defaultValue_one: "You paid nothing today. Your first payment of {{amount}} is in {{count}} month." })
         : t("flock.checkout.firstInDays", "You paid nothing today. Your first payment of {{amount}} is in {{count}} days.", { amount, count: trial.count, defaultValue_one: "You paid nothing today. Your first payment of {{amount}} is in {{count}} day." });
   return (
-    <CheckoutMessage testid="checkout-done" me={me} title={title} action={<OnwardButton via={via} done />}>
+    <CheckoutMessage testid="checkout-done" me={me} via={via} title={title} action={<OnwardButton via={via} done />}>
       <p className="m-0">{line}</p>
-      <p className="m-0" style={{ color: SOFT }}>{t("flock.checkout.changeAnytime", "You can change your plan or cancel any time in Manage your account.")}</p>
+      <p className="m-0" style={{ color: SOFT }}>
+        <Trans i18nKey="flock.checkout.changeAnytime" defaults="You can change your plan or cancel any time in <account>Manage your account</account>."
+          components={{ account: <a href={accountHref(via)} data-testid="manage-account" className="font-[600] underline underline-offset-2" style={{ color: INK }} /> }} />
+      </p>
     </CheckoutMessage>
   );
 }

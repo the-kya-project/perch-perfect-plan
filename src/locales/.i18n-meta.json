@@ -5232,6 +5232,102 @@
     "farewell.yourBird": {
       "stamp": "fb5d7aead9178f25"
     },
+    "flock.account.amountOn": {
+      "stamp": "2e09d2c2114ec390"
+    },
+    "flock.account.apple": {
+      "stamp": "93b959865409b5c3"
+    },
+    "flock.account.cancel": {
+      "stamp": "9b5c94ea522c74c2"
+    },
+    "flock.account.card": {
+      "stamp": "d733b74bb09bf781"
+    },
+    "flock.account.cardEnding": {
+      "stamp": "fc4c09fb9eefe02c"
+    },
+    "flock.account.changePlan": {
+      "stamp": "edf52949dde57dc2"
+    },
+    "flock.account.endedLine": {
+      "stamp": "f36270e9d5d8839e"
+    },
+    "flock.account.endedOn": {
+      "stamp": "72dfb82ed25c4560"
+    },
+    "flock.account.endsOn": {
+      "stamp": "70c572e1116c02c2"
+    },
+    "flock.account.failedLine": {
+      "stamp": "0b65bc9e87749d74"
+    },
+    "flock.account.failedTitle": {
+      "stamp": "3d8bc3d94f6d405e"
+    },
+    "flock.account.finishJoining": {
+      "stamp": "3ddd2cffd547faa3"
+    },
+    "flock.account.firstPayment": {
+      "stamp": "232ac4f4a421a7f9"
+    },
+    "flock.account.google": {
+      "stamp": "5fe2fcddd7cc8953"
+    },
+    "flock.account.joinAgain": {
+      "stamp": "5f0174280878323e"
+    },
+    "flock.account.keep": {
+      "stamp": "3b0d897be296f1f4"
+    },
+    "flock.account.leftApp": {
+      "stamp": "f151222438b3c3e7"
+    },
+    "flock.account.leftTitle": {
+      "stamp": "d24ead1051ca1e54"
+    },
+    "flock.account.membership": {
+      "stamp": "89626b93323a1187"
+    },
+    "flock.account.nextPayment": {
+      "stamp": "2b049bbda34aa92a"
+    },
+    "flock.account.none": {
+      "stamp": "7cef12b11aeeb212"
+    },
+    "flock.account.noReceipts": {
+      "stamp": "15a96c6d78a691e1"
+    },
+    "flock.account.pageTitle": {
+      "stamp": "1531795a48c586c5"
+    },
+    "flock.account.planOff": {
+      "stamp": "bb81d6b6afde98f0"
+    },
+    "flock.account.problem": {
+      "stamp": "335233be0e5c0477"
+    },
+    "flock.account.receipts": {
+      "stamp": "97fa6a7f7f6c05e8"
+    },
+    "flock.account.signIn": {
+      "stamp": "dc9922893e139658"
+    },
+    "flock.account.signOut": {
+      "stamp": "6221008880067164"
+    },
+    "flock.account.title": {
+      "stamp": "30a6131b937401bd"
+    },
+    "flock.account.update": {
+      "stamp": "cbac30d75d0cf5ac"
+    },
+    "flock.account.view": {
+      "stamp": "5c82e762c70a893a"
+    },
+    "flock.account.viewReceipt": {
+      "stamp": "3ea0c60045b007f5"
+    },
     "flock.add.check": {
       "stamp": "1ef05daeda7e5e11"
     },
@@ -6307,7 +6403,7 @@
       "stamp": "f68458ba4e67c3c5"
     },
     "flock.checkout.changeAnytime": {
-      "stamp": "ccb6648626471415"
+      "stamp": "fe91ea367c282ea5"
     },
     "flock.checkout.choosePlan": {
       "stamp": "e4fd394f4c4dae95"
@@ -6378,6 +6474,9 @@
     "flock.checkout.itemYearly": {
       "stamp": "93860b8f9735079e"
     },
+    "flock.checkout.manage": {
+      "stamp": "75e11af259a54a94"
+    },
     "flock.checkout.memberLine": {
       "stamp": "7b769817bc4897f8"
     },
@@ -6386,6 +6485,9 @@
     },
     "flock.checkout.notThisPlan": {
       "stamp": "2252ae7eb8e3caca"
+    },
+    "flock.checkout.openAccount": {
+      "stamp": "30a6131b937401bd"
     },
     "flock.checkout.openApp": {
       "stamp": "27ae7902918366db"
@@ -6398,6 +6500,9 @@
     },
     "flock.checkout.pageTitle": {
       "stamp": "5657cfc218e25528"
+    },
+    "flock.checkout.paidRenews": {
+      "stamp": "79c07bc1991d42bb"
     },
     "flock.checkout.paidToday": {
       "stamp": "e261a890ff288a0d"

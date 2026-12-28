@@ -7,8 +7,8 @@
  * and Android never get `website: true`, so their Join is
  * Apple's. The cards themselves never mention Safari or our website.
  */
-import { JOIN_PLANS, JOIN_PRICES_USD, money, storeTrialOffer, type JoinLayout, type Membership, type TrialOffer } from "./joinSettings";
-import { yearlySavingCents } from "./billing";
+import { DEFAULT_JOIN_LAYOUT, JOIN_PLANS, JOIN_PRICES_USD, money, storeTrialOffer, type JoinLayout, type Membership, type TrialOffer } from "./joinSettings";
+import { yearlySavingCents, type PaidPlan } from "./billing";
 import type { StorePlan } from "./storeBilling";
 
 /** The App Store's country for this Apple Account: "USA" from Apple, "US" in
@@ -82,6 +82,24 @@ export function joinCards(input: {
     });
   }
   return cards.length > 0 ? { website: false, appleOption: null, cards } : null;
+}
+
+/**
+ * The same cards in a browser (switched on with JOIN_WEB_CARDS=on), with the
+ * prices Stripe has. Nothing about Apple: an app can't be asked anything here.
+ * Null when a price is missing, and Membership shows what it did before.
+ */
+export function webJoinCards(prices: Partial<Record<PaidPlan, number>>, layout: Pick<JoinLayout, "usLeadPrice"> = DEFAULT_JOIN_LAYOUT): JoinCardsView | null {
+  const cards = (["flock", "crew"] as const).flatMap((membership): JoinCard[] => {
+    const [year, month] = [prices[JOIN_PLANS[membership].yearly], prices[JOIN_PLANS[membership].monthly]];
+    if (!year || !month) return [];
+    const saving = yearlySavingCents(year, month);
+    return [{
+      membership, monthly: money(month / 100), saving: saving ? money(saving / 100) : null,
+      yearly: layout.usLeadPrice === "yearly" ? { price: money(year / 100), per: "year" } : { price: money(year / 1200), per: "month" },
+    }];
+  });
+  return cards.length === 2 ? { website: true, appleOption: null, cards } : null;
 }
 
 /** The App Store's own price text. US dollars drop the cents when there are

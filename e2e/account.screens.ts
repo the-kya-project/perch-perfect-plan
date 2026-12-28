@@ -1,0 +1,211 @@
+// Your account (/your-account, backlog 1.25 step 4) and the membership cards in
+// a browser, with stand-ins for Stripe and Supabase. What must hold:
+//   - each kind of member sees their own true version, amounts from Stripe;
+//   - a card, a plan change and a cancellation open the right Stripe page and
+//     come back to an up-to-date one;
+//   - nobody is offered a plan change that would end their free trial;
+//   - nothing about iPhone Settings unless they joined with Apple;
+//   - signing out ends the visit from the app.
+// Set SHOTS=<folder> to save pictures.
+import { test, expect, type Page } from "@playwright/test";
+import { calls, CLEAR, CODE, shot, STRIPE, USER, visit } from "./checkout-visit";
+
+const DAY = 86400;
+const at = (iso: string) => Date.parse(iso) / 1000;
+const sub = (o: Record<string, unknown> = {}, price = "price_annual") => {
+  const end = at("2027-06-28T16:00:00Z");
+  return {
+    id: "sub_1", object: "subscription", customer: "cus_e2e", status: "trialing", created: end - 180 * DAY, metadata: {}, trial_end: end, default_payment_method: "pm_e2e",
+    cancel_at_period_end: false, cancel_at: null, canceled_at: null, ended_at: null, items: { data: [{ price: { id: price, product: "prod_e2e" }, current_period_end: end }] }, ...o,
+  };
+};
+const paid = (n: number, iso: string, cents: number) => ({ id: `in_${n}`, object: "invoice", amount_paid: cents, created: at(iso), status_transitions: { paid_at: at(iso) }, hosted_invoice_url: `https://invoice.stripe.com/i/e2e_${n}` });
+const row = (source: string) => [{ user_id: USER, source, status: "active", plan: "annual", current_period_end: "2099-01-01T00:00:00Z", starts_at: "2026-01-01T00:00:00Z", created_at: "2026-01-01T00:00:00Z" }];
+const page_ = (p: Page) => p.getByTestId("your-account");
+const app = "/your-account?via=app";
+const portal = async () => (await calls("/v1/billing_portal/sessions")).map((c) => c.body);
+
+test("in a free trial: what's next, the card, and Stripe's page for each change", async ({ browser, baseURL }) => {
+  const page = await visit(browser, baseURL!, app, { subs: [sub()] });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your account");
+  await expect(page.getByTestId("account-name")).toHaveText("Robin");
+  await expect(page.getByTestId("account-plan")).toContainText("The Flock, yearly");
+  await expect(page.getByTestId("account-next")).toContainText("First payment");
+  await expect(page.getByTestId("account-next")).toContainText("$300.00 on Jun 28, 2027");
+  await expect(page.getByTestId("account-card")).toContainText("Visa ending in 4242");
+  await expect(page.getByTestId("account-no-receipts")).toBeVisible();
+  await expect(page.getByTestId("back-to-app")).toBeVisible();
+  expect(await page.locator("main").innerText()).not.toMatch(/apple|iphone settings/i);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await shot(page, "a1-phone-trial");
+  for (const [button, type] of [["account-update-card", "payment_method_update"], ["account-change-plan", "subscription_update"], ["account-cancel", "subscription_cancel"]]) {
+    await page.getByTestId(button).click();
+    await page.waitForURL(/\/portal/);
+    const asked = (await portal()).at(-1);
+    expect(asked.flow_data.type).toBe(type);
+    expect(asked.configuration).toBe("bpc_e2e");
+    expect(new URL(asked.return_url).pathname + new URL(asked.return_url).search).toBe("/your-account?via=app&back=1");
+    if (button === "account-cancel") {
+      expect(asked.flow_data.subscription_cancel.subscription).toBe("sub_1");
+      await fetch(`${STRIPE}/__sub`, { method: "POST", body: JSON.stringify({ id: "sub_1", cancel_at_period_end: true, cancel_at: at("2027-06-28T16:00:00Z") }) });
+    }
+    await page.locator("#back").click();
+    await expect(page_(page)).toBeVisible();
+    await expect(page).toHaveURL(/\/your-account\?via=app$/);
+  }
+  await expect(page.getByTestId("account-notice")).toContainText("Your membership ends on Jun 28, 2027. You won't be charged again.");
+  for (const gone of ["account-cancel", "account-change-plan", "account-next", "account-no-receipts"]) await expect(page.getByTestId(gone)).toHaveCount(0);
+  await shot(page, "a4-phone-canceled");
+  await page.getByTestId("account-notice-manage").click();
+  await page.waitForURL(/\/portal/);
+  expect((await portal()).at(-1).flow_data).toBeUndefined();
+});
+
+test("a plan change that would end the free trial is never opened", async ({ browser, baseURL }) => {
+  const page = await visit(browser, baseURL!, app, { subs: [sub()], keepsTrial: false });
+  await page.getByTestId("account-change-plan").click();
+  await expect(page.getByTestId("account-problem")).toContainText("Nothing has changed.");
+  expect(await portal()).toHaveLength(0);
+});
+
+test("a paying Crew member, on a computer: next payment, receipts, and the keyboard", async ({ browser, baseURL }) => {
+  const page = await visit(browser, baseURL!, "/your-account", {
+    desktop: true, signedIn: true, noPass: true, subs: [sub({ status: "active", trial_end: null, next: 41999 }, "price_crew_annual")],
+    invoices: [paid(2, "2026-06-28T16:00:00Z", 43999), paid(1, "2025-06-28T16:00:00Z", 43999), paid(0, "2024-12-28T16:00:00Z", 0)],
+  });
+  await expect(page.getByTestId("account-plan")).toContainText("Kya's Crew, yearly");
+  await expect(page.getByTestId("account-next")).toContainText("Next payment");
+  await expect(page.getByTestId("account-next"), "Stripe's amount, discounts included").toContainText("$419.99 on Jun 28, 2027");
+  const receipts = page.getByTestId("account-receipts").locator("li");
+  await expect(receipts, "a free trial's $0 isn't a receipt").toHaveCount(2);
+  await expect(receipts.first()).toContainText("Jun 28, 2026");
+  await expect(receipts.first().getByRole("link")).toHaveAttribute("href", "https://invoice.stripe.com/i/e2e_2");
+  await expect(page.getByTestId("go-to-flock")).toHaveText("Go to the Flock");
+  await shot(page, "a5-computer", false);
+  const order: (string | null)[] = [];
+  for (let i = 0; i < 7; i++) { await page.keyboard.press("Tab"); order.push(await page.evaluate(() => document.activeElement!.getAttribute("data-testid") ?? document.activeElement!.textContent)); }
+  expect(order).toEqual(["account-change-plan", "account-update-card", "View", "View", "account-cancel", "go-to-flock", "account-sign-out"]);
+});
+
+test("a payment that failed, a paused membership and a trial with no card each say what to do", async ({ browser, baseURL }) => {
+  for (const [o, words, button] of [
+    [{ status: "past_due" }, "Your last payment didn't go through", "Update my card"],
+    [{ status: "paused", default_payment_method: null }, "Your membership is paused", "Add a card and resume"],
+    [{ default_payment_method: null }, "Your free trial ends on Jun 28, 2027. Add a card", "Add a card"],
+  ] as const) {
+    const page = await visit(browser, baseURL!, app, { subs: [sub(o)] });
+    await expect(page.getByTestId("account-notice")).toContainText(words);
+    await expect(page.getByTestId("account-next")).toHaveCount(0);
+    await expect(page.getByTestId("account-notice-card")).toHaveText(button);
+    if (o.status === "past_due") await shot(page, "a6-phone-failed-payment", false);
+    await page.context().close();
+  }
+});
+
+test("no membership, one that ended, Apple, Google, and a gift", async ({ browser, baseURL }) => {
+  const none = await visit(browser, baseURL!, app, {});
+  await expect(none.getByTestId("account-none")).toContainText("You don't have a paid membership yet. The care app is always free.");
+  await expect(none.getByTestId("account-join")).toHaveText("Finish joining");
+  await shot(none, "a2-phone-none", false);
+  await none.getByTestId("account-join").click();
+  await expect(none.getByTestId("plan-monthly")).toBeVisible();
+
+  const ended = await visit(browser, baseURL!, app, { subs: [sub({ status: "canceled", ended_at: at("2026-11-03T16:00:00Z") }), { ...sub({ status: "incomplete" }), id: "sub_2" }] });
+  await expect(ended.getByTestId("account-none")).toContainText("Your membership ended on Nov 3, 2026. The care app is always free.");
+  await expect(ended.getByTestId("account-join")).toHaveText("Join again");
+  await shot(ended, "a7-phone-ended", false);
+
+  const apple = await visit(browser, baseURL!, app, { entitlements: row("apple") });
+  await expect(apple.getByTestId("account-store")).toHaveText("You joined with Apple, so you can change or cancel your membership in iPhone Settings.");
+  await expect(apple.getByTestId("account-join")).toHaveCount(0);
+  await expect(apple.getByTestId("account-cancel")).toHaveCount(0);
+  await shot(apple, "a3-phone-apple", false);
+  const google = await visit(browser, baseURL!, app, { entitlements: row("google") });
+  await expect(google.getByTestId("account-store")).toContainText("Google Play");
+
+  const gift = await visit(browser, baseURL!, app, { entitlements: row("gift") });
+  await expect(gift.getByTestId("account-held")).toBeVisible();
+  await expect(gift.getByTestId("account-join")).toHaveCount(0);
+});
+
+test("the photo on checkout and the welcome page's link both open it", async ({ browser, baseURL }) => {
+  const page = await visit(browser, baseURL!, `/checkout#${CODE}`, { pick: { membership: "flock", period: "yearly" } });
+  await page.getByTestId("checkout-avatar").click();
+  await expect(page.getByTestId("account-none")).toBeVisible();
+  await page.getByTestId("account-join").click();
+  await page.locator("[data-stub=number]").fill("4242 4242 4242 4242");
+  await page.getByTestId("subscribe").click();
+  await expect(page.getByTestId("checkout-done")).toContainText("You can change your plan or cancel any time in Manage your account.");
+  await page.getByTestId("manage-account").click();
+  await expect(page.getByTestId("account-plan")).toContainText("The Flock, yearly");
+  await expect(page.getByTestId("account-next")).toContainText("$300.00 on ");
+});
+
+test("signing out ends the visit, and an old visit asks for a sign-in", async ({ browser, baseURL }) => {
+  const page = await visit(browser, baseURL!, app, { subs: [sub()], rpc: { web_signin_end: null } });
+  await page.getByTestId("account-sign-out").click();
+  await expect(page.getByTestId("account-left")).toContainText("You're still signed in to the app on your phone.");
+  const old = await visit(browser, baseURL!, app, { noPass: true });
+  await expect(old.getByTestId("account-ended")).toContainText("Sign in to open it again.");
+  await shot(old, "a8-phone-timed-out", false);
+  await old.getByTestId("account-sign-in").click();
+  await old.waitForURL(/\/auth\?/);
+  expect(new URL(old.url()).searchParams.get("redirect")).toBe("/your-account");
+});
+
+test("signed out goes to sign in; an account the Flock is closed to goes Home and asks Stripe nothing", async ({ browser, baseURL }) => {
+  const out = await visit(browser, baseURL!, "/your-account", { desktop: true, noPass: true });
+  await out.waitForURL(/\/auth\?/);
+  const closed = await visit(browser, baseURL!, "/your-account", { signedIn: true, noPass: true, rpc: { flock_enabled: false }, subs: [sub()] });
+  await closed.waitForURL(/\/dashboard/);
+  expect(await calls("/v1/invoices/create_preview")).toHaveLength(0);
+});
+
+test("a Dutch account, a Dutch page", async ({ browser, baseURL }) => {
+  const page = await visit(browser, baseURL!, app, { dutch: true, subs: [sub()] });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Je account");
+  await expect(page.getByTestId("account-card")).toContainText("Visa eindigend op 4242");
+  expect(await page.locator("main").innerText()).not.toMatch(/cancel|payment|membership|receipt/i);
+  await shot(page, "a9-phone-dutch");
+});
+
+test.describe("the membership cards in a browser", () => {
+  const web = (baseURL: string) => { const u = new URL(baseURL); u.port = String(Number(u.port) + 1); return u.origin; };
+
+  test("switched on: both side by side on a computer, nothing about Apple, and Join goes to checkout", async ({ browser, baseURL }) => {
+    const page = await visit(browser, web(baseURL!), "/flock/you/membership", { desktop: true, signedIn: true, noPass: true });
+    const [flock, crew] = [page.getByTestId("join-card-flock"), page.getByTestId("join-card-crew")];
+    await expect(flock.getByTestId("join-price")).toHaveText("$30 / month");
+    await expect(crew.getByTestId("join-price")).toHaveText("$45 / month");
+    const [a, b] = [(await flock.boundingBox())!, (await crew.boundingBox())!];
+    expect(Math.abs(a.y - b.y)).toBeLessThan(1);
+    expect(Math.abs(a.width - b.width)).toBeLessThan(1);
+    expect(b.x).toBeGreaterThan(a.x + a.width);
+    expect(await page.getByTestId("join-cards").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(page.getByTestId("join-dots")).toBeHidden();
+    for (const gone of ["join-apple", "store-restore"]) await expect(page.getByTestId(gone)).toHaveCount(0);
+    expect(await page.locator("main").last().innerText()).not.toMatch(/apple|iphone|restore/i);
+    await crew.getByTestId("join-yearly").click();
+    await expect(crew.getByTestId("join-price")).toHaveText("$36.67 / month");
+    await shot(page, "b1-computer-cards", false);
+    await crew.getByTestId("join-button").click();
+    await page.waitForURL(/\/checkout\?membership=crew&plan=yearly/);
+  });
+
+  test("switched on, on a phone: the same cards to swipe", async ({ browser, baseURL }) => {
+    const page = await visit(browser, web(baseURL!), "/flock/you/membership", { signedIn: true, noPass: true });
+    await expect(page.getByTestId("join-dots").locator("span")).toHaveCount(2);
+    expect(await page.getByTestId("join-cards").evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+    await expect(page.getByTestId("join-apple")).toHaveCount(0);
+    await shot(page, "b2-phone-browser-cards", false);
+  });
+
+  test("off, as it is now, or for a founder: the screens people had before", async ({ browser, baseURL }) => {
+    const off = await visit(browser, baseURL!, "/flock/you/membership", { desktop: true, signedIn: true, noPass: true });
+    await expect(off.getByRole("button", { name: /free trial|Join the Flock/i }).first()).toBeVisible();
+    await expect(off.getByTestId("join-cards")).toHaveCount(0);
+    const founder = await visit(browser, web(baseURL!), "/flock/you/membership", { desktop: true, signedIn: true, noPass: true, rpc: { billing_trial_context: [{ ...CLEAR[0], founding_price_open: true, founding_taken: 3 }] } });
+    await expect(founder.locator("main").last()).toBeVisible();
+    await expect(founder.getByTestId("join-cards")).toHaveCount(0);
+  });
+});

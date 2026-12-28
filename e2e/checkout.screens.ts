@@ -8,54 +8,9 @@
 //   - it works with a keyboard alone, and in two columns on a computer.
 // Card fields and wallet buttons here are plain stand-ins (stripe-js-stub.js),
 // not Stripe's. Set SHOTS=<folder> to save pictures.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { test, expect, devices, type Browser, type Page } from "@playwright/test";
-import { duoFixture } from "./duo-fixture";
-import { mockDuo } from "./duo-mock";
-import { MOCK } from "./helpers";
+import { test, expect, type Page } from "@playwright/test";
+import { calls, CLEAR, CODE, shot, USER, visit, type Setup } from "./checkout-visit";
 
-const { defaultBrowserType: _d, ...IPHONE } = devices["iPhone 13"];
-const CHROME_IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0.7339.101 Mobile/15E148 Safari/604.1";
-const PORT = Number(process.env.MOCK_STRIPE_PORT || 54401);
-const STRIPE = `http://127.0.0.1:${PORT}`;
-const STUB = readFileSync(join(import.meta.dirname, "stripe-js-stub.js"), "utf8");
-const CODE = "k".repeat(43);
-const SEASON = [{ trial_mode: "rolling", season_trial_months: 6, season_fixed_end: null, season_joins_until: "2099-01-01T00:00:00Z", standard_trial_days: 14, crew_in_season: true }];
-const CLEAR = [{ founding_price_open: false, founding_taken: 0, rescue_redemption_id: null, rescue_months: null, covered_until: null }];
-const USER = duoFixture("http://x", Date.now(), "base").user.id;
-const PAST = [{ id: "sub_old", object: "subscription", customer: "cus_e2e", status: "canceled", metadata: {}, trial_end: 1, items: { data: [] } }];
-
-type Setup = {
-  desktop?: boolean; chrome?: boolean; locale?: string; signedIn?: boolean;
-  wallets?: ("apple" | "google")[];
-  pick?: { membership: "flock" | "crew"; period: "yearly" | "monthly" };
-  dutch?: boolean; noPass?: boolean; past?: boolean; rpc?: Record<string, unknown>; entitlements?: Record<string, unknown>[];
-};
-async function visit(browser: Browser, baseURL: string, path: string, o: Setup = {}): Promise<Page> {
-  const pass = o.noPass ? [] : [{ user_id: USER, membership: o.pick?.membership ?? "flock", period: o.pick?.period ?? "monthly" }];
-  await fetch(`${MOCK}/__override`, { method: "PUT", body: JSON.stringify({
-    rpc: { flock_enabled: true, billing_trial_config: SEASON, billing_trial_context: CLEAR, web_signin_use: pass, web_signin_pass: pass, ...o.rpc },
-    tables: { entitlements: o.entitlements ?? [], billing_customers: [{ user_id: USER, stripe_customer_id: "cus_e2e" }], ...(o.dutch ? { profiles: [{ id: USER, locale: "nl" }] } : {}), flock_profiles: [{ user_id: USER, display_name: "Robin", photo_path: null }] },
-  }) });
-  await fetch(`${STRIPE}/__reset`, { method: "PUT", body: JSON.stringify({ subscriptions: o.past ? PAST : [] }) });
-  const context = await browser.newContext(o.desktop
-    ? { baseURL, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: o.locale ?? "en-US" }
-    : { ...IPHONE, ...(o.chrome ? { userAgent: CHROME_IPHONE } : {}), baseURL, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: o.locale ?? "en-US" });
-  if (o.signedIn) await mockDuo(context, duoFixture(baseURL, Date.now(), "base"));
-  await context.addInitScript(([port, wallets]) => Object.assign(window, { __stripePort: port, __wallets: wallets }), [PORT, o.wallets ?? []] as const);
-  await context.route("https://js.stripe.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: STUB }));
-  const page = await context.newPage();
-  await page.goto(path);
-  return page;
-}
-const calls = async (path: string) => ((await (await fetch(`${STRIPE}/__state`)).json()).calls as { path: string; method: string; body: any }[]).filter((c) => c.path === path);
-const shot = async (page: Page, name: string, fullPage = true) => {
-  if (!process.env.SHOTS) return;
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(250);
-  await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage });
-};
 const due = (p: Page) => p.getByTestId("due-today");
 const words = (p: Page) => p.getByTestId("checkout-terms");
 const pay = (p: Page) => p.getByTestId("subscribe");
@@ -72,7 +27,7 @@ test("from the app: the code leaves the address, and checkout opens on the plan 
   expect(page.url()).not.toContain(CODE);
   await page.goto("/checkout?via=app");
   await expect(page.getByTestId("checkout-top")).toHaveText("Your first 6 months are free.");
-  await expect(page.getByTestId("checkout-avatar")).toHaveAccessibleName("Signed in as Robin");
+  await expect(page.getByTestId("checkout-avatar")).toHaveAccessibleName("Your account");
   await expect(page.getByTestId("plan-monthly").locator("input")).toBeChecked();
   await expect(page.getByTestId("line-price")).toHaveText("$30.00");
   await expect(words(page)).toHaveText("After 6 months, you'll pay $30.00 a month. Cancel before then and you'll pay nothing.");
@@ -146,7 +101,8 @@ test("someone who has had a membership: no free months anywhere, and the real am
   await card(page);
   await pay(page).click();
   await expect(page.getByTestId("checkout-done")).toContainText("Welcome back to the Flock");
-  await expect(page.getByTestId("checkout-done")).toContainText("You paid $300.00 today.");
+  await expect(page.getByTestId("checkout-done")).toContainText(/You paid \$300\.00 today\. Your membership renews on [A-Z][a-z]{2} \d{1,2}, \d{4}\./);
+  await shot(page, "14-phone-welcome-back", false);
   const [sub] = await calls("/v1/subscriptions");
   expect(sub.body.payment_behavior).toBe("default_incomplete");
   expect(sub.body.trial_end).toBeUndefined();
@@ -210,7 +166,9 @@ test("on a computer: ordinary sign-in, two columns, and the keyboard alone", asy
   const [left, right] = [(await page.getByTestId("plan-monthly").boundingBox())!, (await due(page).boundingBox())!];
   expect(right.x).toBeGreaterThan(left.x + left.width);
   await shot(page, "9-computer", false);
-  // Tab reaches each choice; arrows change it; Enter in the form pays.
+  // Tab reaches the photo, then each choice; arrows change it; Enter pays.
+  await page.keyboard.press("Tab");
+  await expect(page.getByTestId("checkout-avatar")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByTestId("plan-monthly").locator("input")).toBeFocused();
   await page.keyboard.press("ArrowUp");

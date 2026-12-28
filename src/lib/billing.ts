@@ -256,6 +256,11 @@ export type BillingState =
       trialEnd: string | null;
       /** They've had a Flock subscription before, so a new one starts paid. */
       trialUsed: boolean;
+      /** JOIN_WEB_CARDS=on, and this account may be sold a membership: the
+       *  website shows the two membership cards, and Join opens our own
+       *  checkout, which asks for a card first (backlog 1.25). Off until
+       *  Brittany decides how joining on the website starts. */
+      webCards?: boolean;
       /** Already pays through Apple or Google (backlog 1.22): the web shows
        *  "manage in your phone's subscription settings" and sells nothing. */
       storeChannel?: "apple" | "google" | null;

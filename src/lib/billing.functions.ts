@@ -124,6 +124,8 @@ export const getBillingState = createServerFn({ method: "GET" })
       }),
     );
     const live = liveSubscription(rows);
+    // Founders, gift holders and adopters keep the screens they have.
+    const webCards = process.env.JOIN_WEB_CARDS === "on" && !live && !store && !(await (await import("./checkoutPerson.server")).held(userId));
     const last4 = live?.has_payment_method ? await cardLast4(userId) : null;
     const foundingOpen = foundingAvailable(tc.foundingOpen, tc.foundingTaken);
     const trialUsed = rows.length > 0;
@@ -136,6 +138,7 @@ export const getBillingState = createServerFn({ method: "GET" })
       trialEnd: trialUsed ? null : preview.trialEnd.toISOString(),
       trialUsed,
       storeChannel: store,
+      ...(webCards ? { webCards } : {}),
       subscription: live
         ? { plan: live.plan, status: live.status, current_period_end: live.current_period_end, trial_end: live.trial_end, starts_at: live.starts_at, will_renew: live.will_renew, has_payment_method: live.has_payment_method, card_last4: last4 }
         : null,

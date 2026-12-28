@@ -47,6 +47,15 @@ export async function openPass(code: string): Promise<PassHolder | null> {
   return who;
 }
 
+/** Sign out: the pass stops working everywhere, then leaves this browser. */
+export async function endPass(): Promise<void> {
+  const { deleteCookie, getCookie } = await import("@tanstack/react-start/server");
+  const pass = getCookie(COOKIE);
+  if (!pass) return;
+  await rpc<null>("web_signin_end", { p_pass_hash: scramble(pass) });
+  deleteCookie(COOKIE, COOKIE_OPTIONS);
+}
+
 export async function readPass(): Promise<PassHolder | null> {
   const { getCookie } = await import("@tanstack/react-start/server");
   const pass = getCookie(COOKIE);

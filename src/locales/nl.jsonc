@@ -3491,6 +3491,70 @@
   "farewell.you": "jij",
   // your bird
   "farewell.yourBird": "je vogel",
+  // {{amount}} on {{date}}
+  "flock.account.amountOn": "{{amount}} op {{date}}",
+  // You joined with Apple, so you can change or cancel your membership in iPhone Settings.
+  "flock.account.apple": "Je bent lid geworden via Apple, dus je kunt je lidmaatschap wijzigen of opzeggen in de iPhone-instellingen.",
+  // Cancel membership
+  "flock.account.cancel": "Lidmaatschap opzeggen",
+  // Card
+  "flock.account.card": "Kaart",
+  // {{brand}} ending in {{last4}}
+  "flock.account.cardEnding": "{{brand}} eindigend op {{last4}}",
+  // Change plan
+  "flock.account.changePlan": "Abonnement wijzigen",
+  // To keep your account safe, this page closes after an hour. Nothing has changed. Sign in to open it again.
+  "flock.account.endedLine": "Om je account veilig te houden, sluit deze pagina na een uur. Er is niets veranderd. Log in om de pagina weer te openen.",
+  // Your membership ended on {{date}}. The care app is always free.
+  "flock.account.endedOn": "Je lidmaatschap is geëindigd op {{date}}. De verzorgingsapp is altijd gratis.",
+  // Your membership ends on {{date}}. You won't be charged again.
+  "flock.account.endsOn": "Je lidmaatschap eindigt op {{date}}. Er wordt niets meer afgeschreven.",
+  // Nothing has changed. Check your connection and try again.
+  "flock.account.failedLine": "Er is niets veranderd. Controleer je verbinding en probeer het opnieuw.",
+  // We couldn't open your account
+  "flock.account.failedTitle": "We konden je account niet openen",
+  // Finish joining
+  "flock.account.finishJoining": "Lid worden afronden",
+  // First payment
+  "flock.account.firstPayment": "Eerste betaling",
+  // You joined with Google Play, so you can change or cancel your membership in the Play Store app.
+  "flock.account.google": "Je bent lid geworden via Google Play, dus je kunt je lidmaatschap wijzigen of opzeggen in de Play Store-app.",
+  // Join again
+  "flock.account.joinAgain": "Opnieuw lid worden",
+  // Keep my membership
+  "flock.account.keep": "Lidmaatschap behouden",
+  // You're still signed in to the app on your phone.
+  "flock.account.leftApp": "In de app op je telefoon ben je nog ingelogd.",
+  // You're signed out
+  "flock.account.leftTitle": "Je bent uitgelogd",
+  // Membership
+  "flock.account.membership": "Lidmaatschap",
+  // Next payment
+  "flock.account.nextPayment": "Volgende betaling",
+  // You don't have a paid membership yet. The care app is always free.
+  "flock.account.none": "Je hebt nog geen betaald lidmaatschap. De verzorgingsapp is altijd gratis.",
+  // Your receipts will be here after your first payment.
+  "flock.account.noReceipts": "Je bonnen staan hier na je eerste betaling.",
+  // Your account — Kya & Co.
+  "flock.account.pageTitle": "Je account — Kya & Co.",
+  // Plans can't be changed on this page right now. Nothing has changed. Email brittany@thekyaproject.com and we'll change it for you.
+  "flock.account.planOff": "Je abonnement kan op deze pagina nu niet worden gewijzigd. Er is niets veranderd. Mail brittany@thekyaproject.com, dan wijzigen we het voor je.",
+  // That didn't work, and nothing has changed. Please try again.
+  "flock.account.problem": "Dat lukte niet, en er is niets veranderd. Probeer het opnieuw.",
+  // Receipts
+  "flock.account.receipts": "Bonnen",
+  // Sign in
+  "flock.account.signIn": "Inloggen",
+  // Sign out
+  "flock.account.signOut": "Uitloggen",
+  // Your account
+  "flock.account.title": "Je account",
+  // Update
+  "flock.account.update": "Wijzigen",
+  // View
+  "flock.account.view": "Bekijken",
+  // View the receipt from {{date}}
+  "flock.account.viewReceipt": "Bon van {{date}} bekijken",
   // Weigh & check your flock
   "flock.add.check": "Je vogels wegen en checken",
   // Opens your daily check for all your birds
@@ -4207,8 +4271,8 @@
   "flock.checkout.billedYearly": "{{price}} per jaar betaald.",
   // Credit or debit card
   "flock.checkout.card": "Creditcard of betaalpas",
-  // You can change your plan or cancel any time in Manage your account.
-  "flock.checkout.changeAnytime": "Je kunt op elk moment van abonnement wisselen of opzeggen via Je account beheren.",
+  // You can change your plan or cancel any time in <account>Manage your account</account>.
+  "flock.checkout.changeAnytime": "Je kunt je abonnement op elk moment wijzigen of opzeggen in <account>Je account beheren</account>.",
   // Choose a plan
   "flock.checkout.choosePlan": "Kies hoe je betaalt",
   // Discount code
@@ -4255,12 +4319,16 @@
   "flock.checkout.itemMonthly": "{{name}}, per maand",
   // {{name}}, yearly
   "flock.checkout.itemYearly": "{{name}}, per jaar",
+  // Manage your account
+  "flock.checkout.manage": "Je account beheren",
   // There's nothing more to pay here.
   "flock.checkout.memberLine": "Je hoeft hier niets meer te betalen.",
   // You already have a membership
   "flock.checkout.memberTitle": "Je hebt al een lidmaatschap",
   // Not for this plan
   "flock.checkout.notThisPlan": "Niet voor deze keuze",
+  // Your account
+  "flock.checkout.openAccount": "Je account",
   // Open the Kya & Co. app to carry on.
   "flock.checkout.openApp": "Open de Kya & Co.-app om verder te gaan.",
   // You're all set. Open the Kya & Co. app to get started.
@@ -4269,6 +4337,8 @@
   "flock.checkout.openMembership": "Open Lidmaatschap en betaling",
   // Checkout — Kya & Co.
   "flock.checkout.pageTitle": "Betalen — Kya & Co.",
+  // You paid {{amount}} today. Your membership renews on {{date}}.
+  "flock.checkout.paidRenews": "Je hebt vandaag {{amount}} betaald. Je lidmaatschap wordt verlengd op {{date}}.",
   // You paid {{amount}} today.
   "flock.checkout.paidToday": "Je hebt vandaag {{amount}} betaald.",
   // Payment method

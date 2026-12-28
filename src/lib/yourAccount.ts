@@ -1,0 +1,123 @@
+/**
+ * Your account (/your-account, backlog 1.25 step 4), also called "Manage your
+ * account": what it says about a membership paid on our website, and which of
+ * Stripe's own pages it may open. Everything it touches is passed in, so
+ * `npm run test:checkout` can run it. yourAccount.functions.ts wires the real
+ * calls.
+ *
+ * Amounts, dates, the card and receipts are read from Stripe each time and
+ * never stored.
+ */
+import { planForPrice, subscriptionRow, type BillingPrices, type EntitlementStatus, type PaidPlan, type SubscriptionLike } from "./billing";
+
+export const ACCOUNT_PATH = "/your-account";
+
+export type Receipt = { id: string; date: string; cents: number; url: string };
+export type PaidMembership = {
+  plan: PaidPlan;
+  status: EntitlementStatus;
+  /** Nothing more will be charged: it was canceled and runs out on `date`. */
+  ending: boolean;
+  /** The next charge, or the day it ends. */
+  date: string | null;
+  /** What Stripe says that charge will be; null when it couldn't say. */
+  nextCents: number | null;
+  card: { brand: string; last4: string } | null;
+  receipts: Receipt[];
+  canChangePlan: boolean;
+};
+
+export type AccountSub = SubscriptionLike & { created?: number };
+/** Never paid for and never started, or over. */
+const OVER = new Set(["canceled", "incomplete", "incomplete_expired"]);
+
+/** The website membership on this Stripe customer: the newest that isn't over. */
+export function currentSub(subs: AccountSub[], prices: BillingPrices): AccountSub | null {
+  return subs
+    .filter((s) => !OVER.has(s.status) && planForPrice(s.items.data[0]?.price.id, prices))
+    .sort((a, b) => (b.created ?? 0) - (a.created ?? 0))[0] ?? null;
+}
+
+/** When their last website membership ended; null if there never was one. */
+export function endedOn(subs: AccountSub[]): string | null {
+  const ends = subs.filter((s) => s.status === "canceled").map((s) => s.ended_at ?? s.canceled_at ?? 0);
+  const last = Math.max(0, ...ends);
+  return last ? new Date(last * 1000).toISOString() : null;
+}
+
+/** The facts on the page, from the subscription as Stripe has it now. */
+export function describeSub(sub: AccountSub, prices: BillingPrices, extra: { nextCents: number | null; card: PaidMembership["card"]; receipts: Receipt[] }): PaidMembership | null {
+  const parsed = subscriptionRow(sub, prices);
+  if (!parsed.ok) return null;
+  const { plan, status, willRenew, currentPeriodEnd } = parsed.row;
+  const ending = (status === "active" || status === "trialing") && !willRenew;
+  return {
+    plan, status, ending, ...extra,
+    date: status === "paused" || status === "unpaid" ? null : (ending && sub.cancel_at ? new Date(sub.cancel_at * 1000).toISOString() : currentPeriodEnd),
+    nextCents: ending ? null : extra.nextCents,
+    // The founding price isn't for sale, so nobody is led away from it here.
+    canChangePlan: plan !== "founding" && !ending && (status === "active" || status === "trialing"),
+  };
+}
+
+const BRANDS: Record<string, string> = {
+  visa: "Visa", mastercard: "Mastercard", amex: "American Express", american_express: "American Express", discover: "Discover",
+  diners: "Diners Club", diners_club: "Diners Club", jcb: "JCB", unionpay: "UnionPay", union_pay: "UnionPay", cartes_bancaires: "Cartes Bancaires",
+};
+/** "Visa", as people write it; null for one we don't know. */
+export const cardBrand = (brand: string): string | null => BRANDS[brand] ?? null;
+
+/** What a button on the page opens at Stripe. */
+export type PortalFor = "card" | "plan" | "cancel" | "manage";
+
+/** The parts of Stripe's portal settings that matter here. */
+export type PortalSettings = { id: string; planChanges: boolean; keepsTrial: boolean };
+
+export type PortalDeps = {
+  barred(): Promise<boolean>;
+  existingCustomer(): Promise<string | null>;
+  customerSubscriptions(customer: string): Promise<AccountSub[]>;
+  settings(): Promise<PortalSettings | null>;
+  open(params: Record<string, unknown>): Promise<string>;
+};
+export type PortalResult = { ok: true; url: string } | { ok: false; reason: "removed" | "nothing" | "plan_off" | "error" };
+
+/**
+ * Opens Stripe's page for one thing, straight at that thing.
+ *
+ * Changing plan has a guard. Out of the box, Stripe's page ends a free trial
+ * the moment someone switches plan and charges them that day. So it opens for
+ * someone in their trial only when the settings say the trial carries on.
+ */
+export async function openPortal(deps: PortalDeps, input: { what: PortalFor; prices: BillingPrices; locale: string; returnUrl: string }): Promise<PortalResult> {
+  try {
+    if (await deps.barred()) return { ok: false, reason: "removed" };
+    const customer = await deps.existingCustomer();
+    const sub = customer ? currentSub(await deps.customerSubscriptions(customer), input.prices) : null;
+    if (!customer || !sub) return { ok: false, reason: "nothing" };
+    const settings = await deps.settings();
+    if (input.what === "plan") {
+      const plan = planForPrice(sub.items.data[0]?.price.id, input.prices);
+      if (!settings?.planChanges || plan === "founding" || (sub.status === "trialing" && !settings.keepsTrial)) return { ok: false, reason: "plan_off" };
+    }
+    const base = { customer, locale: input.locale, return_url: input.returnUrl, ...(settings ? { configuration: settings.id } : {}) };
+    const after_completion = { type: "redirect", redirect: { return_url: input.returnUrl } };
+    const flow_data =
+      input.what === "card" ? { type: "payment_method_update", after_completion }
+      : input.what === "plan" ? { type: "subscription_update", subscription_update: { subscription: sub.id }, after_completion }
+      : input.what === "cancel" ? { type: "subscription_cancel", subscription_cancel: { subscription: sub.id }, after_completion }
+      : null;
+    if (!flow_data) return { ok: true, url: await deps.open(base) };
+    try {
+      return { ok: true, url: await deps.open({ ...base, flow_data }) };
+    } catch (err) {
+      if (input.what === "plan") throw err;
+      // Never a dead end for a card or a cancellation: Stripe's main page has both.
+      console.error("[your account] opening Stripe's main page instead", err instanceof Error ? err.message : err);
+      return { ok: true, url: await deps.open(base) };
+    }
+  } catch (err) {
+    console.error("[your account] portal failed", err instanceof Error ? err.message : err);
+    return { ok: false, reason: "error" };
+  }
+}

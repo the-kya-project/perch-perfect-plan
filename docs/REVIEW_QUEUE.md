@@ -463,6 +463,11 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
+### 1.25 step 4 · Welcome and Your account (branch `claude/pensive-sagan-ng9unz`, no PR yet)
+- **Words Brittany hasn't approved yet, on Your account:** "This page has timed out / To keep your account safe, this page closes after an hour. Nothing has changed. Sign in to open it again."; "Your membership ends on {date}. You won't be charged again." with "Keep my membership"; "Your receipts will be here after your first payment."; "Plans can't be changed on this page right now. Nothing has changed. Email brittany@thekyaproject.com and we'll change it for you."; "That didn't work, and nothing has changed. Please try again."; "You're signed out / You're still signed in to the app on your phone."; the Google Play version of the Apple line.
+- **Dutch:** all 36 lines on these pages are drafts and need a native speaker's read (keys `flock.account.*`, `flock.checkout.changeAnytime`, `manage`, `openAccount`, `paidRenews` in `src/locales/nl.jsonc`).
+- **Choices made:** there's no "Open iPhone Settings" button, because a web page can't open iPhone Settings; the line says where to go. "Sign out" from the app's page ends that page's visit only, never the app. After a visit times out, "Sign in" opens the account with their ordinary sign-in. Founders see no "Change plan", so nobody gives up their price by accident. A plan change is refused, not opened, until Stripe's settings keep the free trial.
+
 ### 1.25 step 3 · Sign-in link and checkout (branch `claude/pensive-sagan-ng9unz`, no PR yet)
 - **Nobody's free trial starts until their card is accepted.** Leaving the page halfway starts nothing and doesn't use up the trial.
 - **A lost, stolen or suspicious card reads as an ordinary decline,** as Stripe asks. Other declines say what to do.

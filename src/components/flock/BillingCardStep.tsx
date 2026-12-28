@@ -14,6 +14,8 @@ import {
 import { applyMembershipPromo, getBillingState, openBillingPortal, startAddCardCheckout, startMembershipTrial, startPaidCheckout } from "@/lib/billing.functions";
 import { billingDay, billingScreen, CONFIRM_WAIT_MS, cardStep, type CheckoutChoice } from "@/lib/billing";
 import { cardPrompt } from "@/lib/billingTrials";
+import { MembershipCards } from "@/components/flock/MembershipCards";
+import { webJoinCards } from "@/lib/joinCards";
 import { StoreMembership } from "@/components/flock/StoreMembership";
 import { pickLocale } from "@/lib/i18n/config";
 import { isNativeApp } from "@/lib/nativeApp";
@@ -92,6 +94,10 @@ export function BillingCardStep({ returned, page, soon }: {
   if (step.kind === "store") return <BillingStoreMember source={step.source} />;
   if (screen === "confirming") return <BillingConfirming slow={slow} />;
   if (step.kind === "start") {
+    const cards = data.webCards ? webJoinCards(data.prices) : null;
+    if (cards) {
+      return <MembershipCards view={cards} busy={busy} onJoin={(membership, plan) => { setBusy(true); window.location.assign(`/checkout?membership=${membership}&plan=${plan}`); }} />;
+    }
     const shared = { prices: data.prices, busy, failed };
     if (screen === "start_paid") return <CardStepAfterSeason {...shared} founding={step.founding} onCheckout={paid} />;
     const date = step.trialEnd ? billingDay(step.trialEnd, locale) : "";

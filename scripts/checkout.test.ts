@@ -11,6 +11,9 @@ import { readFileSync } from "node:fs";
 import { applePayRecurring, checkoutLink, checkoutMode, codeFromHash, payProblem, planFor, promoFits, termsFor, type Discount, type PromoLike } from "@/lib/checkout";
 import { finishCheckout, hasBeenMember, prepareCheckout, quote, type CheckoutDeps, type FoundPromo, type SetupLike, type StripeSub } from "@/lib/checkoutStart";
 import { DEFAULT_TRIAL_SETTINGS } from "@/lib/billingTrials";
+import { buildJoinedEmail } from "@/lib/billingEmails";
+import { webJoinCards } from "@/lib/joinCards";
+import { cardBrand, currentSub, describeSub, endedOn, openPortal, type AccountSub, type PortalDeps } from "@/lib/yourAccount";
 
 let passed = 0;
 async function check(name: string, fn: () => void | Promise<void>) {
@@ -245,6 +248,86 @@ await check("a plan with no price here can't be bought, and Crew has its own", a
   assert.ok(q.ok && q.terms.dueTodayCents === 4500);
 });
 
+console.log("your account");
+const PRICES = { founding: "price_f", monthly: "price_m", annual: "price_a", crew_annual: "price_c", retiredCrewAnnual: ["price_c_old"] };
+const END = Date.parse("2027-07-15T12:00:00Z") / 1000;
+const asub = (over: Record<string, unknown> = {}, price = "price_a") => ({
+  id: "sub_1", customer: "cus_1", status: "trialing", created: 10, trial_end: END, default_payment_method: "pm_1",
+  items: { data: [{ current_period_end: END, price: { id: price, product: "prod_1" } }] }, ...over,
+}) as unknown as AccountSub;
+const facts = (s: AccountSub) => describeSub(s, PRICES, { nextCents: 30000, card: null, receipts: [] })!;
+await check("the membership that counts: never an unfinished, ended or unrelated one", () => {
+  const live = asub({ id: "sub_live" });
+  assert.equal(currentSub([asub({ status: "incomplete", created: 99 }), asub({ status: "canceled", created: 98 }), asub({ id: "x", created: 97 }, "price_other"), live], PRICES), live);
+  assert.equal(currentSub([], PRICES), null);
+  assert.equal(endedOn([asub({ status: "canceled", ended_at: 100 }), asub({ status: "canceled", ended_at: 200 }), asub({ status: "incomplete_expired", ended_at: 900 })]), new Date(200_000).toISOString());
+  assert.equal(endedOn([asub({ status: "incomplete_expired" })]), null, "never having paid isn't a membership that ended");
+  assert.equal(facts(asub({}, "price_c_old")).plan, "crew_annual", "the old Crew price still counts");
+});
+await check("canceled: no next payment and no plan change, just the day it ends", () => {
+  const e = facts(asub({ cancel_at_period_end: true }));
+  assert.deepEqual([e.ending, e.nextCents, e.canChangePlan, e.date], [true, null, false, "2027-07-15T12:00:00.000Z"]);
+  assert.deepEqual([facts(asub()).ending, facts(asub()).nextCents, facts(asub()).canChangePlan], [false, 30000, true]);
+  assert.equal(facts(asub({}, "price_f")).canChangePlan, false, "a founder isn't led away from their price");
+  assert.equal(facts(asub({ status: "paused" })).date, null);
+});
+const opened: any[] = [];
+const portal = (over: Partial<PortalDeps> = {}): PortalDeps => {
+  opened.length = 0;
+  return { barred: async () => false, existingCustomer: async () => "cus_1", customerSubscriptions: async () => [asub()], settings: async () => ({ id: "bpc_1", planChanges: true, keepsTrial: true }), open: async (p) => { opened.push(p); return "https://stripe"; }, ...over };
+};
+const go = (d: PortalDeps, what: "card" | "plan" | "cancel" | "manage") => openPortal(d, { what, prices: PRICES, locale: "en", returnUrl: "https://app/your-account?back=1" });
+await check("changing plan never ends a free trial early", async () => {
+  assert.ok((await go(portal(), "plan")).ok);
+  assert.equal(opened[0].configuration, "bpc_1", "opened with the settings that were checked");
+  for (const settings of [{ id: "b", planChanges: true, keepsTrial: false }, { id: "b", planChanges: false, keepsTrial: true }, null]) {
+    assert.deepEqual(await go(portal({ settings: async () => settings }), "plan"), { ok: false, reason: "plan_off" });
+    assert.equal(opened.length, 0);
+  }
+  const paying = portal({ settings: async () => ({ id: "b", planChanges: true, keepsTrial: false }), customerSubscriptions: async () => [asub({ status: "active", trial_end: null })] });
+  assert.ok((await go(paying, "plan")).ok, "no trial to lose");
+  assert.deepEqual(await go(portal({ customerSubscriptions: async () => [asub({}, "price_f")] }), "plan"), { ok: false, reason: "plan_off" });
+});
+await check("canceling and changing a card always open, even if Stripe turns the shortcut down", async () => {
+  for (const what of ["cancel", "card"] as const) {
+    const d = portal();
+    const open = d.open;
+    d.open = async (p) => { if (p.flow_data) { opened.push(p); throw new Error("no such flow"); } return open(p); };
+    assert.ok((await go(d, what)).ok, what);
+    assert.deepEqual(opened.map((o) => !!o.flow_data), [true, false]);
+  }
+  assert.deepEqual(await go(portal({ customerSubscriptions: async () => [] }), "cancel"), { ok: false, reason: "nothing" });
+  assert.deepEqual(await go(portal({ barred: async () => true }), "card"), { ok: false, reason: "removed" });
+  assert.equal(cardBrand("amex"), "American Express");
+});
+await check("the welcome page's renewal date is for people who paid today only", async () => {
+  const w = world({ customer: "cus_1", subs: [canceled("sub_old")] });
+  const s = await start(w, { expectCents: 30000 }); assert.ok(s.ok);
+  Object.assign(w.subs[1], { status: "active", items: { data: [{ current_period_end: END }] } });
+  const f = await finishCheckout(w.deps, { userId: U, reference: s.reference });
+  assert.ok(f.ok && f.renewsOn === "2027-07-15T12:00:00.000Z");
+  const t = world(); const b = await start(t); assert.ok(b.ok); accept(t, b.reference);
+  const g = await finishCheckout(t.deps, { userId: U, reference: b.reference });
+  assert.ok(g.ok && g.renewsOn === null);
+});
+await check("the cards in a browser use Stripe's prices, and need all four", () => {
+  const v = webJoinCards({ annual: 30000, monthly: 3000, crew_annual: 43999, crew_monthly: 4500 })!;
+  assert.deepEqual(v.cards.map((c) => [c.monthly, c.yearly.price, c.saving]), [["$30", "$25", "$60"], ["$45", "$36.67", "$100"]]);
+  assert.equal(v.appleOption, null);
+  assert.equal(webJoinCards({ annual: 30000, monthly: 3000 }), null);
+});
+await check("the confirmation email says what Brittany approved, and nothing sends it", () => {
+  const trial = buildJoinedEmail({ plan: "annual", firstCents: 30000, laterCents: 30000, firstOn: "2027-07-15T12:00:00Z", renewsOn: null, card: "Visa ending in 4242", firstName: "Robin <b>" });
+  assert.equal(trial.subject, "Your Flock membership is set up");
+  for (const line of ["Hi Robin,", "Welcome to the Flock. You paid nothing today.", "Your membership: The Flock, yearly", "Your first payment: $300.00 on July 15, 2027", "Paying with: Visa ending in 4242",
+    "After that, your membership renews every year at $300.00 until you cancel. We'll email you before your first payment.", "If you cancel before July 15, 2027, you won't be charged.", "Questions? Reply to this email and I'll help.", "Brittany and Kya"]) assert.ok(trial.text.includes(line), line);
+  const back = buildJoinedEmail({ plan: "annual", firstCents: 30000, laterCents: 30000, firstOn: null, renewsOn: "2028-01-15T12:00:00Z", card: null });
+  assert.equal(back.subject, "Your Flock membership has started");
+  assert.ok(back.text.includes("Welcome back to the Flock. You paid $300.00 today, and your membership renews on January 15, 2028 at $300.00 a year until you cancel."));
+  assert.doesNotMatch(back.text, /nothing|first payment|before/);
+  for (const f of ["src/lib/checkout.functions.ts", "src/lib/checkoutStart.ts", "src/lib/billingWebhook.server.ts", "src/lib/yourAccount.functions.ts"]) assert.doesNotMatch(readFileSync(f, "utf8"), /buildJoinedEmail|joinedCopy/, f);
+});
+
 console.log("the page and its server");
 await check("no card number reaches us, no stored price, and the code leaves the address first", () => {
   const read = (f: string) => readFileSync(f, "utf8");
@@ -257,7 +340,10 @@ await check("no card number reaches us, no stored price, and the code leaves the
   assert.match(route, /noindex,nofollow/);
   const server = read("src/lib/webSignin.server.ts");
   for (const s of ["httpOnly: true", "secure: true", "__Host-", "randomBytes(32)"]) assert.ok(server.includes(s), s);
-  assert.match(read("src/lib/checkout.functions.ts"), /if \(!webBillingEnabled\(process\.env\)\) return "off"/);
+  const account = read("src/routes/your-account.tsx");
+  assert.match(account, /noindex,nofollow/);
+  assert.doesNotMatch(account, /K\.(forest|fern|sage|lime|moss)|feather/i);
+  assert.match(read("src/lib/checkoutPerson.server.ts"), /if \(!webBillingEnabled\(process\.env\)\) return "off"/);
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

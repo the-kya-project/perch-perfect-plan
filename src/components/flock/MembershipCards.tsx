@@ -1,5 +1,7 @@
-// The two membership cards in the iPhone app (backlog 1.25, screen 1): the
-// Flock and Kya's Crew, side by side to swipe between. What they show is
+// The two membership cards (backlog 1.25, screen 1): the Flock and Kya's Crew.
+// In the iPhone app, and on a phone's browser, they're side by side to swipe
+// between; in a browser with room, both show at once and nothing is about
+// Apple (onApple and onRestore left out). What they show is
 // decided by joinCards (src/lib/joinCards.ts). Nothing here mentions Safari,
 // paying by card or our website, in any country.
 //
@@ -19,7 +21,7 @@ const INK = "#1a1a1a";
 const SOFT = "#55555a";
 const LINE = "#e4e4e4";
 
-function CardFace({ card, view, busy, onJoin, onApple }: { card: JoinCard; view: JoinCardsView; busy: boolean; onJoin: (period: Period) => void; onApple: (period: Period) => void }) {
+function CardFace({ card, view, busy, wide, onJoin, onApple }: { wide: string; card: JoinCard; view: JoinCardsView; busy: boolean; onJoin: (period: Period) => void; onApple: (period: Period) => void }) {
   const { t } = useTranslation();
   const crew = card.membership === "crew";
   const photo = CARD_PHOTOS[card.membership];
@@ -30,7 +32,7 @@ function CardFace({ card, view, busy, onJoin, onApple }: { card: JoinCard; view:
   const pill = "min-h-[52px] w-full rounded-full px-4 text-[17px] font-[700]";
   return (
     <article data-testid={`join-card-${card.membership}`} aria-labelledby={`join-card-${card.membership}-name`}
-      className="flex w-[84%] max-w-[340px] shrink-0 snap-center flex-col overflow-hidden rounded-[22px] bg-white" style={{ color: INK, border: `1px solid ${LINE}` }}>
+      className={`flex w-[84%] max-w-[340px] shrink-0 snap-center flex-col overflow-hidden rounded-[22px] bg-white ${wide}`} style={{ color: INK, border: `1px solid ${LINE}` }}>
       <img src={photo.src} width={photo.width} height={photo.height} decoding="async"
         alt={crew ? t("flock.cards.crewPhoto", "Kya, a blue-and-gold macaw, at home") : t("flock.cards.flockPhoto", "A scarlet macaw and a blue-and-gold macaw nestled together")}
         className="block aspect-[3/2] w-full object-cover object-top" />
@@ -79,12 +81,13 @@ function CardFace({ card, view, busy, onJoin, onApple }: { card: JoinCard; view:
 export function MembershipCards({ view, busy, notice, onJoin, onApple, onRestore }: {
   view: JoinCardsView;
   busy: boolean;
-  notice: ReactNode;
+  notice?: ReactNode;
   onJoin: (membership: Membership, period: Period) => void;
-  onApple: (membership: Membership, period: Period) => void;
-  onRestore: () => void;
+  onApple?: (membership: Membership, period: Period) => void;
+  onRestore?: () => void;
 }) {
   const { t } = useTranslation();
+  const web = !onRestore;
   const scroller = useRef<HTMLDivElement>(null);
   // Which dot is filled.
   const [active, setActive] = useState(0);
@@ -98,19 +101,19 @@ export function MembershipCards({ view, busy, notice, onJoin, onApple, onRestore
   return (
     <FlockSubPage title={<span className="block text-balance">{t("flock.cards.title", "Find your place in the flock")}</span>} fallback="/flock/you">
       <div ref={scroller} onScroll={onScroll} data-testid="join-cards" role="group" aria-label={t("flock.cards.memberships", "Memberships")}
-        className="-mx-4 flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        className={`-mx-4 flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${web ? "md:mx-0 md:justify-center md:gap-5 md:overflow-visible md:px-0" : ""}`}>
         {view.cards.map((card) => (
-          <CardFace key={card.membership} card={card} view={view} busy={busy} onJoin={(p) => onJoin(card.membership, p)} onApple={(p) => onApple(card.membership, p)} />
+          <CardFace key={card.membership} card={card} view={view} busy={busy} wide={web ? "md:w-0 md:max-w-[400px] md:shrink md:grow" : ""} onJoin={(p) => onJoin(card.membership, p)} onApple={(p) => onApple?.(card.membership, p)} />
         ))}
       </div>
       {view.cards.length > 1 && (
-        <div data-testid="join-dots" aria-hidden="true" className="flex justify-center gap-2">
+        <div data-testid="join-dots" aria-hidden="true" className={`flex justify-center gap-2 ${web ? "md:hidden" : ""}`}>
           {view.cards.map((card, i) => <span key={card.membership} className="size-2 rounded-full" style={{ background: i === active ? INK : "#b9beb9" }} />)}
         </div>
       )}
       {notice}
       <div className="flex flex-wrap justify-center gap-x-5 px-1" style={{ color: INK }}>
-        <button type="button" data-testid="store-restore" disabled={busy} onClick={onRestore} className={link} style={{ background: "none", border: 0, padding: 0, color: INK }}>{t("flock.store.restore", "Restore purchases")}</button>
+        {onRestore && <button type="button" data-testid="store-restore" disabled={busy} onClick={onRestore} className={link} style={{ background: "none", border: 0, padding: 0, color: INK }}>{t("flock.store.restore", "Restore purchases")}</button>}
         <Link to="/terms" className={link} style={{ color: INK }}>{t("flock.store.terms", "Terms of Use")}</Link>
         <Link to="/privacy" className={link} style={{ color: INK }}>{t("flock.store.privacy", "Privacy Policy")}</Link>
       </div>

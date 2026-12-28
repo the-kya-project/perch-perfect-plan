@@ -26,6 +26,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ReviewRouteImport } from './routes/review'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyRouteImport } from './routes/verify'
+import { Route as YourAccountRouteImport } from './routes/your-account'
 import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known.apple-app-site-association'
 import { Route as DotwellKnownAssetlinksDotjsonRouteImport } from './routes/[.]well-known.assetlinks[.]json'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
@@ -265,6 +266,11 @@ const TermsRoute = TermsRouteImport.update({
 const VerifyRoute = VerifyRouteImport.update({
   id: '/verify',
   path: '/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const YourAccountRoute = YourAccountRouteImport.update({
+  id: '/your-account',
+  path: '/your-account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DotwellKnownAppleAppSiteAssociationRoute =
@@ -1176,6 +1182,7 @@ export interface FileRoutesByFullPath {
   '/review': typeof ReviewRoute
   '/terms': typeof TermsRoute
   '/verify': typeof VerifyRoute
+  '/your-account': typeof YourAccountRoute
   '/sitter/$token': typeof SitterTokenRouteRouteWithChildren
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
@@ -1350,6 +1357,7 @@ export interface FileRoutesByTo {
   '/review': typeof ReviewRoute
   '/terms': typeof TermsRoute
   '/verify': typeof VerifyRoute
+  '/your-account': typeof YourAccountRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/check': typeof AuthenticatedCheckRoute
@@ -1519,6 +1527,7 @@ export interface FileRoutesById {
   '/review': typeof ReviewRoute
   '/terms': typeof TermsRoute
   '/verify': typeof VerifyRoute
+  '/your-account': typeof YourAccountRoute
   '/sitter/$token': typeof SitterTokenRouteRouteWithChildren
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
@@ -1695,6 +1704,7 @@ export interface FileRouteTypes {
     | '/review'
     | '/terms'
     | '/verify'
+    | '/your-account'
     | '/sitter/$token'
     | '/.well-known/apple-app-site-association'
     | '/.well-known/assetlinks.json'
@@ -1869,6 +1879,7 @@ export interface FileRouteTypes {
     | '/review'
     | '/terms'
     | '/verify'
+    | '/your-account'
     | '/.well-known/apple-app-site-association'
     | '/.well-known/assetlinks.json'
     | '/check'
@@ -2037,6 +2048,7 @@ export interface FileRouteTypes {
     | '/review'
     | '/terms'
     | '/verify'
+    | '/your-account'
     | '/sitter/$token'
     | '/.well-known/apple-app-site-association'
     | '/.well-known/assetlinks.json'
@@ -2213,6 +2225,7 @@ export interface RootRouteChildren {
   ReviewRoute: typeof ReviewRoute
   TermsRoute: typeof TermsRoute
   VerifyRoute: typeof VerifyRoute
+  YourAccountRoute: typeof YourAccountRoute
   SitterTokenRouteRoute: typeof SitterTokenRouteRouteWithChildren
   DotwellKnownAppleAppSiteAssociationRoute: typeof DotwellKnownAppleAppSiteAssociationRoute
   DotwellKnownAssetlinksDotjsonRoute: typeof DotwellKnownAssetlinksDotjsonRoute
@@ -2365,6 +2378,13 @@ declare module '@tanstack/react-router' {
       path: '/verify'
       fullPath: '/verify'
       preLoaderRoute: typeof VerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/your-account': {
+      id: '/your-account'
+      path: '/your-account'
+      fullPath: '/your-account'
+      preLoaderRoute: typeof YourAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/apple-app-site-association': {
@@ -3841,6 +3861,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReviewRoute: ReviewRoute,
   TermsRoute: TermsRoute,
   VerifyRoute: VerifyRoute,
+  YourAccountRoute: YourAccountRoute,
   SitterTokenRouteRoute: SitterTokenRouteRouteWithChildren,
   DotwellKnownAppleAppSiteAssociationRoute:
     DotwellKnownAppleAppSiteAssociationRoute,

@@ -6,26 +6,41 @@ import { useTranslation } from "react-i18next";
 import { K } from "@/components/kya";
 import type { CheckoutPerson } from "@/lib/checkout.functions";
 import type { CheckoutVia } from "@/lib/checkout";
+import { ACCOUNT_PATH } from "@/lib/yourAccount";
 import { appSchemeUrl, isIPhoneBrowser } from "@/lib/openInApp";
 
 export const INK = "#1a1a1a";
 export const SOFT = "#55555a";
 export const LINE = "#d9d9dc";
 export const goldButton = "flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-full px-5 text-[17px] font-[700] no-underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#1a1a1a] disabled:opacity-60";
+export const quietLink = "inline-flex min-h-[44px] items-center justify-center self-center text-[16px] font-[600] underline underline-offset-4";
 export const goldStyle = { background: K.sunflower, color: INK, border: 0 };
+/** The same button when it isn't the main thing on the page. */
+export const outlineStyle = { background: "#fff", color: INK, border: `1.5px solid ${INK}` };
 
-export function CheckoutFrame({ me, wide = false, children }: { me?: CheckoutPerson; wide?: boolean; children: ReactNode }) {
+/** Your account, for whoever this page is for. */
+export const accountHref = (via: CheckoutVia) => (via === "app" ? `${ACCOUNT_PATH}?via=app` : ACCOUNT_PATH);
+
+/** `via` makes the photo open Your account; left out on that page itself. */
+export function CheckoutFrame({ me, via, wide = false, children }: { me?: CheckoutPerson; via?: CheckoutVia; wide?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
   const [broken, setBroken] = useState(false);
+  const face = "grid size-10 place-items-center overflow-hidden rounded-full text-[16px] font-[700] text-white no-underline";
+  const inside = me && (me.photo && !broken ? <img src={me.photo} alt="" onError={() => setBroken(true)} className="size-full object-cover" /> : me.initial);
   return (
     <div className="setup-frame checkout-frame min-h-dvh bg-white" style={{ color: INK, paddingBottom: "env(safe-area-inset-bottom)" }}>
       <header className="border-b" style={{ borderColor: LINE, paddingTop: "env(safe-area-inset-top)" }}>
         <div className={`mx-auto flex h-[68px] items-center justify-between px-5 ${wide ? "max-w-[1040px]" : "max-w-[560px]"} lg:px-8`}>
           <img src="/brand/lockups/horizontal-near-black.svg" alt="Kya & Co." width={770} height={300} className="-ml-2 h-[52px] w-auto" />
-          {me && (
+          {me && via && (
+            <a href={accountHref(via)} data-testid="checkout-avatar" aria-label={t("flock.checkout.openAccount", "Your account")} title={me.name || undefined} className="-m-1 rounded-full p-1 no-underline">
+              <span className={face} style={{ background: INK }}>{inside}</span>
+            </a>
+          )}
+          {me && !via && (
             <span data-testid="checkout-avatar" role="img" aria-label={me.name ? t("flock.checkout.signedInAs", "Signed in as {{name}}", { name: me.name }) : t("flock.checkout.signedIn", "Signed in")} title={me.name || undefined}
-              className="grid size-10 place-items-center overflow-hidden rounded-full text-[16px] font-[700] text-white" style={{ background: INK }}>
-              {me.photo && !broken ? <img src={me.photo} alt="" onError={() => setBroken(true)} className="size-full object-cover" /> : me.initial}
+              className={face} style={{ background: INK }}>
+              {inside}
             </span>
           )}
         </div>
@@ -36,12 +51,12 @@ export function CheckoutFrame({ me, wide = false, children }: { me?: CheckoutPer
 }
 
 /** A title, a line or two, and one thing to do. */
-export function CheckoutMessage({ me, title, children, action, testid }: { me?: CheckoutPerson; title: string; children?: ReactNode; action: ReactNode; testid: string }) {
+export function CheckoutMessage({ me, via, title, children, action, testid }: { me?: CheckoutPerson; via?: CheckoutVia; title: string; children?: ReactNode; action: ReactNode; testid: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   // Moves screen readers and the keyboard to what has just changed.
   useEffect(() => heading.current?.focus(), []);
   return (
-    <CheckoutFrame me={me}>
+    <CheckoutFrame me={me} via={via}>
       <div data-testid={testid} className="flex flex-col gap-4 pt-4">
         <h1 ref={heading} tabIndex={-1} className="m-0 text-[28px] font-[700] leading-[1.2] tracking-[-0.01em] outline-none" style={{ fontFamily: "inherit" }}>{title}</h1>
         <div className="flex flex-col gap-2 text-[16px] leading-[1.5]">{children}</div>
@@ -60,7 +75,7 @@ const APP_WAIT_MS = 1800;
  * page can't ask whether the app is there, so if we're still in front a moment
  * later, it says what to do instead.
  */
-export function BackToApp({ done = false }: { done?: boolean }) {
+export function BackToApp({ done = false, second = false }: { done?: boolean; second?: boolean }) {
   const { t } = useTranslation();
   const [stuck, setStuck] = useState(false);
   const timer = useRef(0);
@@ -83,7 +98,7 @@ export function BackToApp({ done = false }: { done?: boolean }) {
   };
   return (
     <>
-      <button type="button" data-testid="back-to-app" onClick={go} className={goldButton} style={goldStyle}>{t("flock.checkout.backToApp", "Back to the app")}</button>
+      <button type="button" data-testid="back-to-app" onClick={go} className={goldButton} style={second ? outlineStyle : goldStyle}>{t("flock.checkout.backToApp", "Back to the app")}</button>
       <p role="status" data-testid="back-to-app-stuck" className="m-0 text-center text-[15px] leading-[1.5]" style={{ color: INK }}>
         {stuck && (done
           ? t("flock.checkout.openAppDone", "You're all set. Open the Kya & Co. app to get started.")
@@ -93,13 +108,19 @@ export function BackToApp({ done = false }: { done?: boolean }) {
   );
 }
 
-/** Where a message page leads: back to the app, or on to the Flock here. */
-export function OnwardButton({ via, href = "/flock", done }: { via: CheckoutVia; href?: string; done?: boolean }) {
+/** "Manage your account", as a quiet second choice under the button. */
+export function ManageLink({ via }: { via: CheckoutVia }) {
   const { t } = useTranslation();
-  if (via === "app") return <BackToApp done={done} />;
+  return <a href={accountHref(via)} data-testid="manage-account" className={quietLink} style={{ color: INK }}>{t("flock.checkout.manage", "Manage your account")}</a>;
+}
+
+/** Where a message page leads: back to the app, or on to the Flock here. */
+export function OnwardButton({ via, href = "/flock", done, second }: { via: CheckoutVia; href?: string; done?: boolean; second?: boolean }) {
+  const { t } = useTranslation();
+  if (via === "app") return <BackToApp done={done} second={second} />;
   // A full page load, so the Community reads the new membership afresh.
   return (
-    <a href={href} data-testid="go-to-flock" className={goldButton} style={goldStyle}>
+    <a href={href} data-testid="go-to-flock" className={goldButton} style={second ? outlineStyle : goldStyle}>
       {href === "/flock" ? t("flock.checkout.goToFlock", "Go to the Flock") : t("flock.checkout.openMembership", "Open Membership and billing")}
     </a>
   );
