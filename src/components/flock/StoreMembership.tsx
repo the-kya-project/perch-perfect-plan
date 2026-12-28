@@ -22,17 +22,18 @@ import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import { K, KyaCard, KyaSheet } from "@/components/kya";
 import { AppleJoinSheet } from "@/components/flock/AppleJoin";
+import { KeepMembershipSheet } from "@/components/flock/KeepMembership";
 import { MembershipCards } from "@/components/flock/MembershipCards";
 import { getStoreBillingState, syncMyPurchases } from "@/lib/storeBilling.functions";
 import { appMembershipScreen, type PurchaseHold, type StorePlan } from "@/lib/storeBilling";
 import { billingDay } from "@/lib/billing";
 import { checkoutLink } from "@/lib/checkout";
 import { createCheckoutLink } from "@/lib/checkout.functions";
-import { joinCards } from "@/lib/joinCards";
+import { joinCards, websiteJoinAllowed } from "@/lib/joinCards";
 import type { Membership, Period } from "@/lib/joinSettings";
 import { FLOCK_CONTACT_EMAIL } from "@/lib/flockGuidelines";
 import { useMyEntitlements } from "@/lib/flockData";
-import { isWebMembershipEnding } from "@/lib/flockProfile";
+import { isWebMembershipEnding, storeMembershipEndsOn } from "@/lib/flockProfile";
 import { pickLocale } from "@/lib/i18n/config";
 import { buyPackage, configureStore, iapPluginAvailable, loadStorePackages, openStoreSubscriptions, readStorefront, restoreStorePurchases, type StorePackage } from "@/lib/iap";
 import { nativePlatform } from "@/lib/nativeApp";
@@ -108,6 +109,11 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
   // Set once someone picks Apple on a card: opens the Join with Apple pop-up.
   const [picked, setPicked] = useState<{ membership: Membership; period: Period } | null>(null);
 
+  // "Keep my membership" (backlog 1.25).
+  const [keeping, setKeeping] = useState(false);
+  const webEnding = screen.kind === "web_member" && isWebMembershipEnding(ents ?? []);
+  const storeEnds = screen.kind === "store_member" ? storeMembershipEndsOn(ents ?? []) : null;
+
   // Join on a US iPhone: checkout, in the phone's own browser (backlog 1.25).
   const linkFn = useServerFn(createCheckoutLink);
   const [link, setLink] = useState<string | null>(null);
@@ -157,6 +163,7 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
     (async () => {
       try {
         await configureStore(state.sdkKey!, state.appUserId);
+        if (apple && webEnding) void readStorefront().then((c) => { if (live) setStorefront(c); });
         if (screen.kind !== "buy") return;
         if (apple) void readStorefront().then((c) => { if (live) setStorefront(c); });
         const p = await loadStorePackages();
@@ -166,12 +173,24 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
       }
     })();
     return () => { live = false; };
-  }, [state, plugin, screen.kind, apple]);
+  }, [state, plugin, screen.kind, apple, webEnding]);
 
   const after = async () => {
     await syncFn().catch(() => null);
     await qc.invalidateQueries({ queryKey: ["flock"] });
   };
+  // Back from Apple's or Google's own page, where they may have kept it.
+  const managing = useRef(false);
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState !== "visible" || !managing.current) return;
+      managing.current = false;
+      void syncFn().catch(() => null).then(() => qc.invalidateQueries({ queryKey: ["flock"] }));
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [qc, syncFn]);
+  const manageStore = () => { managing.current = true; void openStoreSubscriptions(); };
   const buy = async (pkg: StorePackage | null | undefined) => {
     if (!pkg) return;
     setBusy(true);
@@ -238,8 +257,25 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
   }
   if (screen.kind === "held") return held(screen.hold);
   if (screen.kind === "web_member") {
+    // Only where the App Store lets an app speak of our website (US iPhones).
+    // Anywhere else, or when the country can't be read, it's the plain note.
+    if (webEnding && websiteJoinAllowed(platform, storefront)) {
+      const ends = ents?.find((e) => e.source === "stripe" && e.will_renew === false)?.current_period_end;
+      return (
+        <>
+          {card(
+            <>
+              <p data-testid="store-web-ending" className="m-0 text-[15px] leading-[1.5]" style={{ color: K.ink }}>
+                {ends ? t("flock.account.endsOn", "Your membership ends on {{date}}. You won't be charged again.", { date: billingDay(ends, pickLocale(i18n.language)) }) : t("flock.billing.ends", "Your membership won't renew.")}</p>
+              {button(t("flock.account.keep", "Keep my membership"), () => setKeeping(true), "store-web-keep")}
+            </>,
+          )}
+          {keeping && <KeepMembershipSheet via="account" onClose={(changed) => { setKeeping(false); if (changed) void qc.invalidateQueries({ queryKey: ["flock"] }); }} />}
+        </>
+      );
+    }
     return card(<p data-testid="store-web-member" className="m-0 text-[15px] leading-[1.5]" style={{ color: K.ink }}>
-      {isWebMembershipEnding(ents ?? [])
+      {webEnding
         ? t("flock.store.webMemberEnding", "You canceled your membership, and you won't be charged again. You joined on the Kya & Co. website, so you can keep your membership there if you change your mind.")
         : t("flock.store.webMember", "You pay for your membership on the Kya & Co. website, so you can change your plan or card there.")}</p>);
   }
@@ -249,12 +285,18 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
       <>
         <p className="m-0 text-[15px] leading-[1.5]" style={{ color: K.ink }}>{isApple ? t("flock.store.payApple", "You pay through Apple.") : t("flock.store.payGoogle", "You pay through Google Play.")}</p>
         {screen.mismatched ? (
-          <p data-testid="store-other-store" className="m-0 text-[15px] leading-[1.5]" style={{ color: K.ink }}>{isApple
+          <p data-testid="store-other-store" className="m-0 text-[15px] leading-[1.5]" style={{ color: K.ink }}>{storeEnds
+            ? isApple
+              ? t("flock.keep.whereApple", "You joined with Apple, so you can keep it in Settings on your iPhone.")
+              : t("flock.keep.whereGoogle", "You joined with Google Play, so you can keep it in the Play Store app on your phone.")
+            : isApple
             ? t("flock.store.otherApple", "Your membership is with Apple, so you can change your plan or cancel in Settings on your iPhone or iPad.")
             : t("flock.store.otherGoogle", "Your membership is with Google Play, so you can change your plan or cancel in the Play Store on your Android phone.")}</p>
         ) : (
           <>
-            {button(isApple ? t("flock.store.manageSettings", "Manage in Settings") : t("flock.store.managePlay", "Manage in Google Play"), () => void openStoreSubscriptions(), "store-manage")}
+            {button(storeEnds
+              ? isApple ? t("flock.keep.settings", "Keep it in iPhone Settings") : t("flock.keep.play", "Keep it in Google Play")
+              : isApple ? t("flock.store.manageSettings", "Manage in Settings") : t("flock.store.managePlay", "Manage in Google Play"), manageStore, "store-manage")}
             <p className="m-0 text-[13px] leading-[1.45]" style={{ color: K.quiet }}>{isApple
               ? t("flock.store.manageAppleLine", "Apple handles your payment, so you can change your plan or cancel in your iPhone's Settings.")
               : t("flock.store.manageGoogleLine", "Google Play handles your payment, so you can change your plan or cancel in the Play Store.")}</p>

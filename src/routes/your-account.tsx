@@ -6,6 +6,7 @@ import i18next from "i18next";
 import { z } from "zod";
 import { usd } from "@/components/checkout/CheckoutForm";
 import { BackToApp, CheckoutFrame, CheckoutMessage, goldButton, goldStyle, INK, LINE, OnwardButton, quietLink, SOFT } from "@/components/checkout/CheckoutParts";
+import { KeepMembershipSheet } from "@/components/flock/KeepMembership";
 import { supabase } from "@/integrations/supabase/client";
 import { getReadySession } from "@/lib/authReady";
 import { billingDay, isCrewPlan, type PaidPlan } from "@/lib/billing";
@@ -52,6 +53,7 @@ function YourAccount() {
   const [via] = useState<CheckoutVia>(search.via ?? "account");
   const [view, setView] = useState<View>({ at: "loading" });
   const [busy, setBusy] = useState(false);
+  const [keeping, setKeeping] = useState(false);
   const [problem, setProblem] = useState<"plan_off" | "error" | null>(null);
   const stateFn = useServerFn(getYourAccount);
   const portalFn = useServerFn(openAccountPortal);
@@ -146,8 +148,9 @@ function YourAccount() {
     <CheckoutFrame me={state.me}>
       <Page me={state.me} busy={busy} problem={problem} onSignOut={() => void signOut()}
         onward={<OnwardButton via={via} second={state.kind === "none"} />}>
-        {state.kind === "paid" ? <Paid paid={state.paid} busy={busy} onOpen={(w) => void open(w)} /> : <Other state={state} via={via} />}
+        {state.kind === "paid" ? <Paid paid={state.paid} busy={busy} onOpen={(w) => void open(w)} onKeep={() => setKeeping(true)} /> : <Other state={state} via={via} />}
       </Page>
+      {keeping && <KeepMembershipSheet via={via} onClose={(changed) => { setKeeping(false); if (changed) void load(false, true); }} />}
     </CheckoutFrame>
   );
 }
@@ -210,7 +213,7 @@ function Notice({ title, children, action }: { title?: string; children: ReactNo
   );
 }
 
-function Paid({ paid, busy, onOpen }: { paid: PaidMembership; busy: boolean; onOpen: (what: PortalFor) => void }) {
+function Paid({ paid, busy, onOpen, onKeep }: { paid: PaidMembership; busy: boolean; onOpen: (what: PortalFor) => void; onKeep: () => void }) {
   const { t, i18n } = useTranslation();
   const locale = pickLocale(i18n.language);
   const plan = usePlanName(paid.plan);
@@ -218,15 +221,15 @@ function Paid({ paid, busy, onOpen }: { paid: PaidMembership; busy: boolean; onO
   const trial = paid.status === "trialing";
   const stuck = paid.status === "past_due" || paid.status === "unpaid";
   const noCard = trial && !paid.card && !paid.ending;
-  const wide = (what: PortalFor, words: string) => (
-    <button type="button" data-testid={`account-notice-${what}`} disabled={busy} onClick={() => onOpen(what)} className="min-h-[48px] w-full rounded-full bg-white px-5 text-[16px] font-[700] disabled:opacity-60" style={{ border: `1.5px solid ${INK}`, color: INK }}>{words}</button>
+  const wide = (what: PortalFor | "keep", words: string) => (
+    <button type="button" data-testid={`account-notice-${what}`} disabled={busy} onClick={() => (what === "keep" ? onKeep() : onOpen(what))} className="min-h-[48px] w-full rounded-full bg-white px-5 text-[16px] font-[700] disabled:opacity-60" style={{ border: `1.5px solid ${INK}`, color: INK }}>{words}</button>
   );
   const brand = paid.card ? cardBrand(paid.card.brand) ?? t("flock.account.card", "Card") : "";
   const amount = paid.nextCents != null ? usd(paid.nextCents) : null;
   return (
     <>
       {paid.ending && (
-        <Notice action={wide("manage", t("flock.account.keep", "Keep my membership"))}>
+        <Notice action={wide("keep", t("flock.account.keep", "Keep my membership"))}>
           {date ? t("flock.account.endsOn", "Your membership ends on {{date}}. You won't be charged again.", { date }) : t("flock.billing.ends", "Your membership won't renew.")}
         </Notice>
       )}
@@ -294,8 +297,11 @@ function Other({ state, via }: { state: Extract<AccountState, { me: CheckoutPers
   if (state.kind === "store") {
     return (
       <p data-testid="account-store" className={line}>
+        {state.endsOn && <>{t("flock.account.endsOn", "Your membership ends on {{date}}. You won't be charged again.", { date: billingDay(state.endsOn, pickLocale(i18n.language)) })}{" "}</>}
         {state.source === "apple"
-          ? t("flock.account.apple", "You joined with Apple, so you can change or cancel your membership in iPhone Settings.")
+          ? state.endsOn ? t("flock.keep.whereApple", "You joined with Apple, so you can keep it in Settings on your iPhone.")
+          : t("flock.account.apple", "You joined with Apple, so you can change or cancel your membership in iPhone Settings.")
+          : state.endsOn ? t("flock.keep.whereGoogle", "You joined with Google Play, so you can keep it in the Play Store app on your phone.")
           : t("flock.account.google", "You joined with Google Play, so you can change or cancel your membership in the Play Store app.")}
       </p>
     );

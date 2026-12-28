@@ -56,9 +56,23 @@ test("in a free trial: what's next, the card, and Stripe's page for each change"
   await expect(page.getByTestId("account-notice")).toContainText("Your membership ends on Jun 28, 2027. You won't be charged again.");
   for (const gone of ["account-cancel", "account-change-plan", "account-next", "account-no-receipts"]) await expect(page.getByTestId(gone)).toHaveCount(0);
   await shot(page, "a4-phone-canceled");
-  await page.getByTestId("account-notice-manage").click();
-  await page.waitForURL(/\/portal/);
-  expect((await portal()).at(-1).flow_data).toBeUndefined();
+  // Kept on our own page: one change, on the same subscription.
+  await page.getByTestId("account-notice-keep").click();
+  await expect(page.getByRole("heading", { name: "Keep the Flock?" })).toBeVisible();
+  await expect(page.getByTestId("keep-line")).toHaveText("Your free trial still ends June 28, 2027, and nothing is due today. After that, it's $300 a year.");
+  await shot(page, "k1-phone-keep-card", false);
+  await page.getByTestId("keep-not-now").click();
+  await expect(page.getByTestId("keep-sheet")).toHaveCount(0);
+  expect(await calls("/v1/subscriptions/sub_1"), "not now changes nothing").toHaveLength(0);
+  await page.getByTestId("account-notice-keep").click();
+  await page.getByTestId("keep-confirm").dblclick();
+  await expect(page.getByTestId("keep-kept")).toHaveText("You're all set. Your membership will continue.");
+  await shot(page, "k4-phone-kept", false);
+  await page.getByTestId("keep-close").click();
+  await expect(page.getByTestId("account-next")).toContainText("$300.00 on Jun 28, 2027");
+  const changes = await calls("/v1/subscriptions/sub_1");
+  expect(changes.map((c) => c.body)).toEqual([{ cancel_at_period_end: "false" }]);
+  expect(await calls("/v1/subscriptions"), "no second subscription").toHaveLength(0);
 });
 
 test("canceled in a free trial with no card: Membership says the same day as Your account, asks for no card, and can be kept", async ({ browser, baseURL }) => {
@@ -73,12 +87,46 @@ test("canceled in a free trial with no card: Membership says the same day as You
   await expect(page.getByText(/add a card|no card yet|free trial/i)).toHaveCount(0);
   await shot(page, "a10-phone-membership-canceled");
   await box.getByRole("button", { name: "Keep my membership" }).click();
-  await page.waitForURL(/\/portal/);
-  await page.locator("#back").click();
-  await expect(page.getByTestId("account-notice")).toContainText("Your membership ends on Jun 28, 2027. You won't be charged again.");
+  await expect(page.getByRole("heading", { name: "Keep Kya's Crew?" })).toBeVisible();
+  await expect(page.getByTestId("keep-line")).toHaveText("Your free trial still ends June 28, 2027, and nothing is due today. To continue after that at $439.99 a year, add a card before your trial ends. Without one, your membership will pause.");
+  await shot(page, "k2-phone-keep-no-card", false);
+  await fetch(`${STRIPE}/__sub`, { method: "POST", body: JSON.stringify({ id: "sub_1", refuses: true }) });
+  await page.getByTestId("keep-confirm").click();
+  await expect(page.getByTestId("keep-failed")).toHaveText("We couldn't do that just now. Your membership still ends on June 28, 2027, and nothing was charged. Try again in a moment.");
+  await shot(page, "k3-phone-keep-failed", false);
+  await fetch(`${STRIPE}/__sub`, { method: "POST", body: JSON.stringify({ id: "sub_1", refuses: false }) });
+  await page.getByTestId("keep-confirm").click();
+  await expect(page.getByTestId("keep-kept")).toBeVisible();
+  expect((await calls("/v1/subscriptions/sub_1")).map((c) => c.body)).toEqual([{ cancel_at: "" }, { cancel_at: "" }]);
+  await page.getByTestId("keep-close").click();
   expect(await calls("/v1/invoices/create_preview"), "Stripe isn't asked for a charge that won't happen").toHaveLength(0);
   await page.goto("/flock");
   await expect(page.getByTestId("billing-trial-banner")).toHaveCount(0);
+});
+
+test("keeping a paid membership on a computer, and one that has just ended", async ({ browser, baseURL }) => {
+  const page = await visit(browser, baseURL!, "/your-account", { desktop: true, signedIn: true, noPass: true, subs: [sub({ status: "active", trial_end: null, cancel_at_period_end: true }, "price_monthly")] });
+  await page.getByTestId("account-notice-keep").click();
+  await expect(page.getByTestId("keep-line")).toHaveText("Your membership will continue at $30 a month. Your next payment is on June 28, 2027, and nothing is due today.");
+  await shot(page, "k5-computer-keep-paying", false);
+  await fetch(`${STRIPE}/__sub`, { method: "POST", body: JSON.stringify({ id: "sub_1", status: "canceled", ended_at: at("2026-11-03T16:00:00Z") }) });
+  await page.getByTestId("keep-confirm").click();
+  await expect(page.getByTestId("keep-over")).toHaveText("Your membership has ended, so it can't be kept. You can join again any time.");
+  expect(await calls("/v1/subscriptions/sub_1")).toHaveLength(0);
+  await page.getByTestId("keep-close").click();
+  await expect(page.getByTestId("account-none")).toContainText("Your membership ended on Nov 3, 2026.");
+});
+
+test("canceled with Apple or Google: where to keep it, and no button here", async ({ browser, baseURL }) => {
+  for (const [source, words] of [["apple", "You joined with Apple, so you can keep it in Settings on your iPhone."], ["google", "You joined with Google Play, so you can keep it in the Play Store app on your phone."]]) {
+    const gone = [{ ...row(source)[0], will_renew: false, current_period_end: "2099-06-28T16:00:00Z" }];
+    const page = await visit(browser, baseURL!, "/your-account", { signedIn: true, noPass: true, entitlements: gone });
+    await expect(page.getByTestId("account-store")).toHaveText(`Your membership ends on Jun 28, 2099. You won't be charged again. ${words}`);
+    await page.goto("/flock/you/membership");
+    await expect(page.getByTestId("billing-store-member")).toContainText(words);
+    await expect(page.getByRole("button", { name: /keep/i })).toHaveCount(0);
+    await page.context().close();
+  }
 });
 
 test("a plan change that would end the free trial is never opened", async ({ browser, baseURL }) => {

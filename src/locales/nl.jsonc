@@ -5473,6 +5473,40 @@
   "flock.journeys.yours.paused": "Gepauzeerd",
   // Your journeys
   "flock.journeys.yours.title": "Je trajecten",
+  // {{price}} a month
+  "flock.keep.aMonth": "{{price}} per maand",
+  // {{price}} a year
+  "flock.keep.aYear": "{{price}} per jaar",
+  // Any discount you have still applies.
+  "flock.keep.discount": "Een korting die je hebt, blijft gelden.",
+  // We couldn't do that just now. Your membership still ends on {{date}}, and nothing was charged. Try again in a moment.
+  "flock.keep.failed": "Dat lukte nu even niet. Je lidmaatschap eindigt nog steeds op {{date}} en er is niets afgeschreven. Probeer het zo nog eens.",
+  // You're all set. Your membership will continue.
+  "flock.keep.kept": "Alles is geregeld. Je lidmaatschap loopt door.",
+  // Not now
+  "flock.keep.notNow": "Niet nu",
+  // Your membership has ended, so it can't be kept. You can join again any time.
+  "flock.keep.over": "Je lidmaatschap is afgelopen en kan niet meer worden behouden. Je kunt op elk moment weer lid worden.",
+  // Your membership will continue at {{price}}. Your next payment is on {{date}}, and nothing is due today.
+  "flock.keep.paying": "Je lidmaatschap loopt door voor {{price}}. Je volgende betaling is op {{date}} en je hoeft vandaag niets te betalen.",
+  // Keep it in Google Play
+  "flock.keep.play": "Behoud het in Google Play",
+  // Keep it in iPhone Settings
+  "flock.keep.settings": "Behoud het in iPhone-instellingen",
+  // Keep Kya's Crew?
+  "flock.keep.titleCrew": "Kya's Crew behouden?",
+  // Keep the Flock?
+  "flock.keep.titleFlock": "De Flock behouden?",
+  // Keep your founding membership?
+  "flock.keep.titleFounding": "Je founding-lidmaatschap behouden?",
+  // Your free trial still ends {{date}}, and nothing is due today. After that, it's {{price}}.
+  "flock.keep.trialCard": "Je gratis proefperiode loopt nog steeds tot {{date}} en je hoeft vandaag niets te betalen. Daarna is het {{price}}.",
+  // Your free trial still ends {{date}}, and nothing is due today. To continue after that at {{price}}, add a card before your trial ends. Without one, your membership will pause.
+  "flock.keep.trialNoCard": "Je gratis proefperiode loopt nog steeds tot {{date}} en je hoeft vandaag niets te betalen. Wil je daarna doorgaan voor {{price}}, voeg dan een kaart toe voordat je proefperiode eindigt. Zonder kaart wordt je lidmaatschap gepauzeerd.",
+  // You joined with Apple, so you can keep it in Settings on your iPhone.
+  "flock.keep.whereApple": "Je bent lid geworden via Apple, dus je kunt het behouden in Instellingen op je iPhone.",
+  // You joined with Google Play, so you can keep it in the Play Store app on your phone.
+  "flock.keep.whereGoogle": "Je bent lid geworden via Google Play, dus je kunt het behouden in de Play Store-app op je telefoon.",
   // Checklists
   "flock.library.checklists": "Checklists",
   // Conservation

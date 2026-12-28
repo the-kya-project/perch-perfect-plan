@@ -291,6 +291,13 @@ export function billingDay(iso: string, locale: BillingLocale = "en"): string {
   return new Date(iso).toLocaleDateString(locale === "nl" ? "nl-NL" : "en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
 }
 
+/** The same day written out, for a sentence: "January 11, 2027". */
+export function longBillingDay(iso: string, locale: BillingLocale = "en"): string {
+  return new Date(iso).toLocaleDateString(locale === "nl" ? "nl-NL" : "en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+}
+
+export const isYearlyPlan = (plan: PaidPlan): boolean => plan === "annual" || plan === "crew_annual";
+
 /** The yearly plan's price per month, for the big number on its tile. */
 export function yearlyPerMonthCents(annualCents: number): number {
   return Math.round(annualCents / 12);

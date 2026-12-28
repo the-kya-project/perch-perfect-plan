@@ -502,7 +502,7 @@ export function BillingMembership({ sub, busy, failed, onManage }: { sub: Member
 
 /** BillingEnding: canceled, and theirs until the day it ends. Says the same as
  *  Your account, with the same way back, and never asks for a card. */
-export function BillingEnding({ sub, busy, failed, onKeep }: { sub: MembershipSub; busy: boolean; failed: boolean; onKeep: () => void }) {
+export function BillingEnding({ sub, onKeep }: { sub: MembershipSub; onKeep: () => void }) {
   const { t, i18n } = useTranslation();
   const card = useCardValue(sub.last4);
   const date = sub.periodEnd ? billingDay(sub.periodEnd, pickLocale(i18n.language)) : null;
@@ -521,8 +521,7 @@ export function BillingEnding({ sub, busy, failed, onKeep }: { sub: MembershipSu
           {date && <SumRow label={t("flock.billing.accessUntil", "Access until")} value={date} />}
           {card && <SumRow label={t("flock.billing.cardLabel", "Card")} value={card} />}
         </div>
-        <div style={{ marginTop: 10 }}><Primary height={52} disabled={busy} onClick={onKeep}>{t("flock.account.keep", "Keep my membership")}</Primary></div>
-        {failed && <div style={{ marginTop: 10 }}><ErrorLine /></div>}
+        <div style={{ marginTop: 10 }}><Primary height={52} onClick={onKeep}>{t("flock.account.keep", "Keep my membership")}</Primary></div>
       </section>
     </MembershipFrame>
   );
@@ -669,8 +668,8 @@ export function TrialReminderBanner({ prompt }: { prompt: CardPrompt }) {
 /** The web, for someone who pays through Apple or Google (backlog 1.22): one
  *  membership per person, so nothing here sells; it says where to manage it.
  *  Draft wording (docs/REVIEW_QUEUE.md). */
-export function BillingStoreMember({ source }: { source: "apple" | "google" }) {
-  const { t } = useTranslation();
+export function BillingStoreMember({ source, endsOn }: { source: "apple" | "google"; endsOn: string | null }) {
+  const { t, i18n } = useTranslation();
   return (
     <MembershipFrame>
       <section data-testid="billing-store-member" style={{ background: "#fff", borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 10 }}>
@@ -679,7 +678,12 @@ export function BillingStoreMember({ source }: { source: "apple" | "google" }) {
           <span style={{ fontSize: 17, fontWeight: 700 }}>{t("flock.billing.flockMember", "Flock member")}</span>
         </div>
         <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: K.ink }}>
-          {source === "apple"
+          {endsOn && <>{t("flock.account.endsOn", "Your membership ends on {{date}}. You won't be charged again.", { date: billingDay(endsOn, pickLocale(i18n.language)) })}{" "}</>}
+          {endsOn
+            ? source === "apple"
+              ? t("flock.keep.whereApple", "You joined with Apple, so you can keep it in Settings on your iPhone.")
+              : t("flock.keep.whereGoogle", "You joined with Google Play, so you can keep it in the Play Store app on your phone.")
+            : source === "apple"
             ? t("flock.store.webApple", "You pay for your membership through Apple. To change your plan or cancel, open Settings on your iPhone, tap your name, then Subscriptions.")
             : t("flock.store.webGoogle", "You pay for your membership through Google Play. To change your plan or cancel, open the Play Store app, tap your profile picture, then Payments and subscriptions.")}
         </p>

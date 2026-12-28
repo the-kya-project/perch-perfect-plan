@@ -68,7 +68,7 @@ const BRANDS: Record<string, string> = {
 export const cardBrand = (brand: string): string | null => BRANDS[brand] ?? null;
 
 /** What a button on the page opens at Stripe. */
-export type PortalFor = "card" | "plan" | "cancel" | "manage";
+export type PortalFor = "card" | "plan" | "cancel";
 
 /** The parts of Stripe's portal settings that matter here. */
 export type PortalSettings = { id: string; planChanges: boolean; keepsTrial: boolean };
@@ -105,9 +105,7 @@ export async function openPortal(deps: PortalDeps, input: { what: PortalFor; pri
     const flow_data =
       input.what === "card" ? { type: "payment_method_update", after_completion }
       : input.what === "plan" ? { type: "subscription_update", subscription_update: { subscription: sub.id }, after_completion }
-      : input.what === "cancel" ? { type: "subscription_cancel", subscription_cancel: { subscription: sub.id }, after_completion }
-      : null;
-    if (!flow_data) return { ok: true, url: await deps.open(base) };
+      : { type: "subscription_cancel", subscription_cancel: { subscription: sub.id }, after_completion };
     try {
       return { ok: true, url: await deps.open({ ...base, flow_data }) };
     } catch (err) {

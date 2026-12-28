@@ -48,6 +48,10 @@ export type EntitlementRow = {
 export function isWebMembershipEnding(rows: EntitlementRow[]): boolean {
   return rows.some((e) => e.source === "stripe" && isEnding(e));
 }
+/** The day an Apple or Google membership runs out, once it's canceled there. */
+export function storeMembershipEndsOn(rows: EntitlementRow[]): string | null {
+  return rows.find((e) => (e.source === "apple" || e.source === "google") && isEnding(e))?.current_period_end ?? null;
+}
 const isEnding = (e: EntitlementRow) => e.will_renew === false && (e.status === "trialing" || e.status === "active");
 
 /** "Mar 9, 2026" in UTC. */

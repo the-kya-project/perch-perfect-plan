@@ -13,6 +13,7 @@ import { finishCheckout, hasBeenMember, prepareCheckout, quote, type CheckoutDep
 import { DEFAULT_TRIAL_SETTINGS } from "@/lib/billingTrials";
 import { buildJoinedEmail } from "@/lib/billingEmails";
 import { webJoinCards } from "@/lib/joinCards";
+import { keepChange, keepMembership, lookToKeep, type KeepDeps } from "@/lib/keepMembership";
 import { cardBrand, currentSub, describeSub, endedOn, openPortal, type AccountSub, type PortalDeps } from "@/lib/yourAccount";
 
 let passed = 0;
@@ -286,7 +287,7 @@ const portal = (over: Partial<PortalDeps> = {}): PortalDeps => {
   opened.length = 0;
   return { barred: async () => false, existingCustomer: async () => "cus_1", customerSubscriptions: async () => [asub()], settings: async () => ({ id: "bpc_1", planChanges: true, keepsTrial: true }), open: async (p) => { opened.push(p); return "https://stripe"; }, ...over };
 };
-const go = (d: PortalDeps, what: "card" | "plan" | "cancel" | "manage") => openPortal(d, { what, prices: PRICES, locale: "en", returnUrl: "https://app/your-account?back=1" });
+const go = (d: PortalDeps, what: "card" | "plan" | "cancel") => openPortal(d, { what, prices: PRICES, locale: "en", returnUrl: "https://app/your-account?back=1" });
 await check("changing plan never ends a free trial early", async () => {
   assert.ok((await go(portal(), "plan")).ok);
   assert.equal(opened[0].configuration, "bpc_1", "opened with the settings that were checked");
@@ -309,6 +310,82 @@ await check("canceling and changing a card always open, even if Stripe turns the
   assert.deepEqual(await go(portal({ customerSubscriptions: async () => [] }), "cancel"), { ok: false, reason: "nothing" });
   assert.deepEqual(await go(portal({ barred: async () => true }), "card"), { ok: false, reason: "removed" });
   assert.equal(cardBrand("amex"), "American Express");
+});
+
+console.log("keep my membership");
+const priced = (over: Record<string, unknown> = {}, price = "price_c", cents: number | null = 43999) => asub({ items: { data: [{ current_period_end: END, price: { id: price, product: "prod_1", unit_amount: cents } }] }, ...over });
+type Kept = { deps: KeepDeps; subs: AccountSub[]; changes: unknown[]; recorded: string[] };
+const keeper = (subs: AccountSub[], over: Partial<KeepDeps> = {}): Kept => {
+  const k: Kept = { subs, changes: [], recorded: [], deps: null as never };
+  k.deps = {
+    barred: async () => false, storeMember: async () => false, existingCustomer: async () => "cus_1", customerSubscriptions: async () => k.subs,
+    update: async (id, change) => {
+      k.changes.push([id, change]);
+      k.subs = k.subs.map((s) => (s.id === id ? { ...s, cancel_at_period_end: false, cancel_at: null } : s));
+      return k.subs.find((s) => s.id === id)!;
+    },
+    record: async (s) => { k.recorded.push(s.id); },
+    ...over,
+  };
+  return k;
+};
+await check("the confirmation has the real plan, date and price", async () => {
+  const at = "2027-07-15T12:00:00.000Z";
+  assert.deepEqual(await lookToKeep(keeper([priced({ cancel_at_period_end: true })]).deps, PRICES),
+    { kind: "offer", offer: { plan: "crew_annual", trial: true, date: at, cents: 43999, hasCard: true, discounted: false } });
+  assert.deepEqual(await lookToKeep(keeper([priced({ cancel_at: END, status: "active", trial_end: null, default_payment_method: null, discounts: ["di_1"] }, "price_m", 3000)]).deps, PRICES),
+    { kind: "offer", offer: { plan: "monthly", trial: false, date: at, cents: 3000, hasCard: false, discounted: true } });
+  assert.deepEqual(await lookToKeep(keeper([priced()]).deps, PRICES), { kind: "kept" });
+  assert.deepEqual(await lookToKeep(keeper([priced({ status: "canceled" })]).deps, PRICES), { kind: "over" });
+  assert.deepEqual(await lookToKeep(keeper([priced({ cancel_at: END }, "price_c", null)]).deps, PRICES), { kind: "error" }, "never a confirmation without its price");
+});
+await check("only the scheduled end is taken off, whichever way Stripe stored it", async () => {
+  assert.deepEqual(keepChange(priced({ cancel_at_period_end: true, cancel_at: END })), { cancel_at_period_end: false });
+  assert.deepEqual(keepChange(priced({ cancel_at: END })), { cancel_at: "" });
+  const before = priced({ cancel_at_period_end: true });
+  const k = keeper([before]);
+  assert.deepEqual(await keepMembership(k.deps, PRICES), { ok: true });
+  assert.deepEqual(k.changes, [["sub_1", { cancel_at_period_end: false }]]);
+  assert.equal(k.subs.length, 1);
+  assert.equal(k.subs[0].trial_end, before.trial_end);
+  assert.deepEqual(k.recorded, ["sub_1"]);
+});
+await check("tapping twice changes it once", async () => {
+  const k = keeper([priced({ cancel_at_period_end: true })]);
+  assert.deepEqual([await keepMembership(k.deps, PRICES), await keepMembership(k.deps, PRICES)], [{ ok: true }, { ok: true }]);
+  assert.equal(k.changes.length, 1);
+  const both = keeper([priced({ cancel_at: END })]);
+  assert.deepEqual(await Promise.all([keepMembership(both.deps, PRICES), keepMembership(both.deps, PRICES)]), [{ ok: true }, { ok: true }]);
+  assert.equal(both.subs.length, 1);
+});
+await check("a failure leaves the cancellation as it was; a lost answer that worked isn't called a failure", async () => {
+  const failing = keeper([priced({ cancel_at: END })], { update: async () => { throw new Error("stripe down"); } });
+  assert.deepEqual(await keepMembership(failing.deps, PRICES), { ok: false, reason: "error" });
+  assert.equal(failing.subs[0].cancel_at, END);
+  assert.deepEqual(failing.recorded, []);
+  const lost = keeper([priced({ cancel_at: END })]);
+  const real = lost.deps.update;
+  lost.deps.update = async (id, c) => { await real(id, c); throw new Error("connection lost"); };
+  assert.deepEqual(await keepMembership(lost.deps, PRICES), { ok: true });
+  const noRecord = keeper([priced({ cancel_at: END })], { record: async () => { throw new Error("db"); } });
+  assert.deepEqual(await keepMembership(noRecord.deps, PRICES), { ok: true }, "Stripe has it; our copy catches up");
+});
+await check("ended, removed, and Apple or Google members change nothing", async () => {
+  const ended = keeper([priced({ status: "canceled" })]);
+  assert.deepEqual(await keepMembership(ended.deps, PRICES), { ok: false, reason: "over" });
+  const midway = keeper([priced({ cancel_at: END })], { update: async () => { midway.subs = [priced({ status: "canceled" })]; throw new Error("already canceled"); } });
+  assert.deepEqual(await keepMembership(midway.deps, PRICES), { ok: false, reason: "over" });
+  for (const over of [{ barred: async () => true }, { storeMember: async () => true }]) {
+    const k = keeper([priced({ cancel_at: END })], over);
+    assert.deepEqual(await keepMembership(k.deps, PRICES), { ok: false, reason: "error" });
+    assert.deepEqual(k.changes, []);
+  }
+  assert.deepEqual(await keepMembership(keeper([priced({ cancel_at: END })], { existingCustomer: async () => null }).deps, PRICES), { ok: false, reason: "over" });
+});
+await check("the page can't say whose membership it is, and nothing here can create or charge", () => {
+  const f = readFileSync("src/lib/keepMembership.functions.ts", "utf8");
+  assert.equal(f.match(/z\.object\(([^)]*\))/g)!.join(), 'z.object({ via: z.enum(["app", "account"])');
+  assert.doesNotMatch(f, /\.create\(|\.pay\(|\.resume\(|trial_end|invoices|paymentIntents/);
 });
 await check("the welcome page's renewal date is for people who paid today only", async () => {
   const w = world({ customer: "cus_1", subs: [canceled("sub_old")] });

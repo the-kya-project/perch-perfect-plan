@@ -14,7 +14,9 @@ import {
 import { applyMembershipPromo, getBillingState, openBillingPortal, startAddCardCheckout, startMembershipTrial, startPaidCheckout } from "@/lib/billing.functions";
 import { billingDay, billingScreen, CONFIRM_WAIT_MS, cardStep, type CheckoutChoice } from "@/lib/billing";
 import { cardPrompt } from "@/lib/billingTrials";
-import { openAccountPortal } from "@/lib/yourAccount.functions";
+import { KeepMembershipSheet } from "@/components/flock/KeepMembership";
+import { useMyEntitlements } from "@/lib/flockData";
+import { storeMembershipEndsOn } from "@/lib/flockProfile";
 import { MembershipCards } from "@/components/flock/MembershipCards";
 import { webJoinCards } from "@/lib/joinCards";
 import { JOIN_PLANS } from "@/lib/joinSettings";
@@ -48,7 +50,6 @@ export function BillingCardStep({ returned, page, soon }: {
   const cardFn = useServerFn(startAddCardCheckout);
   const promoFn = useServerFn(applyMembershipPromo);
   const portalFn = useServerFn(openBillingPortal);
-  const keepFn = useServerFn(openAccountPortal);
   const qc = useQueryClient();
   const [promoState, setPromoState] = useState<"idle" | "applied" | "bad">("idle");
   const { data } = useQuery({
@@ -59,6 +60,8 @@ export function BillingCardStep({ returned, page, soon }: {
     refetchInterval: (q) => (returned && !slow && q.state.data?.enabled && !q.state.data.subscription?.has_payment_method ? 3000 : false),
   });
   const [busy, setBusy] = useState(false);
+  const [keeping, setKeeping] = useState(false);
+  const { data: ents } = useMyEntitlements();
   const [failed, setFailed] = useState(false);
 
   // In the iPhone and Android apps: Apple or Google in-app purchase (backlog
@@ -86,8 +89,6 @@ export function BillingCardStep({ returned, page, soon }: {
   const paid = (choice: CheckoutChoice) => go(() => paidFn({ data: { choice, locale } }));
   const addCard = () => go(() => cardFn({ data: { locale } }));
   const manage = () => go(() => portalFn({ data: { locale } }));
-  // Comes back by way of Your account, which brings our record up to date.
-  const keep = () => go(() => keepFn({ data: { via: "account", what: "manage", locale } }));
   const promo = async (code: string) => {
     setBusy(true);
     const res = await promoFn({ data: { code } }).catch(() => ({ ok: false as const }));
@@ -96,7 +97,7 @@ export function BillingCardStep({ returned, page, soon }: {
   };
 
   const screen = billingScreen(step, returned);
-  if (step.kind === "store") return <BillingStoreMember source={step.source} />;
+  if (step.kind === "store") return <BillingStoreMember source={step.source} endsOn={storeMembershipEndsOn(ents ?? [])} />;
   if (screen === "confirming") return <BillingConfirming slow={slow} />;
   if (step.kind === "start") {
     const cards = data.webCards ? webJoinCards(data.prices) : null;
@@ -140,7 +141,14 @@ export function BillingCardStep({ returned, page, soon }: {
       />
     );
   }
-  if (screen === "ending") return <BillingEnding sub={sub} busy={busy} failed={failed} onKeep={keep} />;
+  if (screen === "ending") {
+    return (
+      <>
+        <BillingEnding sub={sub} onKeep={() => setKeeping(true)} />
+        {keeping && <KeepMembershipSheet via="account" onClose={(changed) => { setKeeping(false); if (changed) void qc.invalidateQueries({ queryKey: ["flock"] }); }} />}
+      </>
+    );
+  }
   if (screen === "paused") return <BillingPaused sub={sub} busy={busy} failed={failed} onAddCard={addCard} />;
   if (screen === "trial") {
     return (

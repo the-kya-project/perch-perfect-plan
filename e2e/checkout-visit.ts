@@ -35,7 +35,11 @@ export async function visit(browser: Browser, baseURL: string, path: string, o: 
   const context = await browser.newContext(o.desktop
     ? { baseURL, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: o.locale ?? "en-US" }
     : { ...IPHONE, ...(o.chrome ? { userAgent: CHROME_IPHONE } : {}), baseURL, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: o.locale ?? "en-US" });
-  if (o.signedIn) await mockDuo(context, duoFixture(baseURL, Date.now(), "base"));
+  if (o.signedIn) {
+    const fx = duoFixture(baseURL, Date.now(), "base");
+    if (o.entitlements) (fx.tables as Record<string, unknown[]>).entitlements = o.entitlements;
+    await mockDuo(context, fx);
+  }
   await context.addInitScript(([port, wallets]) => Object.assign(window, { __stripePort: port, __wallets: wallets }), [PORT, o.wallets ?? []] as const);
   await context.route("https://js.stripe.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: STUB }));
   // Your account opened on its own: this phone already swapped its code.

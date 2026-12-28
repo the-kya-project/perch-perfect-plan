@@ -8202,6 +8202,57 @@
     "flock.journeys.yours.title": {
       "stamp": "15718b8eb5d4fcba"
     },
+    "flock.keep.aMonth": {
+      "stamp": "5e628b9d40605aa5"
+    },
+    "flock.keep.aYear": {
+      "stamp": "d69bedb47aee7547"
+    },
+    "flock.keep.discount": {
+      "stamp": "77768450d4dbe0ad"
+    },
+    "flock.keep.failed": {
+      "stamp": "0313674da6fb5159"
+    },
+    "flock.keep.kept": {
+      "stamp": "8812d97c6539f1fb"
+    },
+    "flock.keep.notNow": {
+      "stamp": "e09226312af9076b"
+    },
+    "flock.keep.over": {
+      "stamp": "33bf253b677323ab"
+    },
+    "flock.keep.paying": {
+      "stamp": "bb4a1888db826a38"
+    },
+    "flock.keep.play": {
+      "stamp": "54facc556050e03c"
+    },
+    "flock.keep.settings": {
+      "stamp": "a910ae08b35bdd87"
+    },
+    "flock.keep.titleCrew": {
+      "stamp": "089676b671b77c4b"
+    },
+    "flock.keep.titleFlock": {
+      "stamp": "159f7a101743da59"
+    },
+    "flock.keep.titleFounding": {
+      "stamp": "4057e0b3374b8e1f"
+    },
+    "flock.keep.trialCard": {
+      "stamp": "35bd94d5bb2eee6f"
+    },
+    "flock.keep.trialNoCard": {
+      "stamp": "249669da1958d382"
+    },
+    "flock.keep.whereApple": {
+      "stamp": "b96bed4906de5df6"
+    },
+    "flock.keep.whereGoogle": {
+      "stamp": "6ed475d94b243f06"
+    },
     "flock.library.checklists": {
       "stamp": "018518af3ce2ba2b"
     },

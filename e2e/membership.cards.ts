@@ -332,21 +332,31 @@ test("founders, rescue adopters, members and a failed check keep their messages,
   }
 });
 
-test("canceled, in the iPhone and Android apps: the day it ends and where to keep it, with no link to our website", async ({ browser, baseURL }) => {
+test("canceled, in the apps: only a US App Store iPhone gets the website button; Apple and Google members get theirs", async ({ browser, baseURL }) => {
   const id = duoFixture(baseURL!, Date.now(), "base").user.id;
   const gone = (source: string) => [{ user_id: id, source, status: "trialing", plan: "crew_annual", current_period_end: "2099-01-11T20:59:00Z", trial_end: "2099-01-11T20:59:00Z", starts_at: "2026-01-01T00:00:00Z", created_at: "2026-01-01T00:00:00Z", will_renew: false, has_payment_method: false }];
-  for (const platform of ["ios", "android"] as const) {
-    const web = await open(browser, baseURL!, { platform, entitlements: gone("stripe") });
+  const us = await open(browser, baseURL!, { country: "USA", entitlements: gone("stripe") });
+  await expect(us.getByTestId("store-web-ending")).toHaveText("Your membership ends on Jan 11, 2099. You won't be charged again.");
+  await expect(us.getByTestId("store-web-keep")).toHaveText("Keep my membership");
+  await shot(us, "canceled-ios-us");
+  await us.context().close();
+  for (const [platform, country] of [["ios", "NLD"], ["ios", null], ["android", "USA"]] as const) {
+    const web = await open(browser, baseURL!, { platform, country, entitlements: gone("stripe") });
     await expect(web.getByTestId("membership-line")).toHaveText("Ends on Jan 11, 2099");
     await expect(web.getByTestId("store-web-member")).toContainText("you can keep your membership there");
     expect(await web.locator("main").last().innerText()).not.toMatch(/add a card|free trial/i);
     await expect(web.locator('main a[href^="http"], main a[href*="your-account"]')).toHaveCount(0);
-    await shot(web, `canceled-${platform}`);
+    await expect(web.getByTestId("store-web-keep")).toHaveCount(0);
+    await shot(web, `canceled-${platform}-${country}`);
     await web.context().close();
     const store = await open(browser, baseURL!, { platform, entitlements: gone(platform === "ios" ? "apple" : "google") });
     await expect(store.getByTestId("membership-line")).toHaveText("Ends on Jan 11, 2099");
-    await expect(store.getByTestId("store-manage")).toBeVisible();
+    await expect(store.getByTestId("store-manage")).toHaveText(platform === "ios" ? "Keep it in iPhone Settings" : "Keep it in Google Play");
     await store.context().close();
+    const other = await open(browser, baseURL!, { platform, entitlements: gone(platform === "ios" ? "google" : "apple") });
+    await expect(other.getByTestId("store-other-store")).toContainText("so you can keep it in");
+    await expect(other.getByTestId("store-manage")).toHaveCount(0);
+    await other.context().close();
   }
 });
 

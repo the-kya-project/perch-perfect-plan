@@ -16,7 +16,8 @@ export type AccountState =
   | { kind: "none"; me: CheckoutPerson; endedOn: string | null }
   /** Founders, gifts and adopters without a paid membership, and removed accounts. */
   | { kind: "held"; me: CheckoutPerson }
-  | { kind: "store"; me: CheckoutPerson; source: "apple" | "google" }
+  /** `endsOn`: canceled at Apple or Google, and still running until then. */
+  | { kind: "store"; me: CheckoutPerson; source: "apple" | "google"; endsOn: string | null }
   | { kind: "paid"; me: CheckoutPerson; paid: PaidMembership };
 
 const RECEIPTS = 24;
@@ -32,6 +33,14 @@ async function receiptsOf(customer: string): Promise<Receipt[]> {
   return data
     .filter((i) => i.id && i.amount_paid > 0 && i.hosted_invoice_url)
     .map((i) => ({ id: i.id!, date: new Date((i.status_transitions.paid_at ?? i.created) * 1000).toISOString(), cents: i.amount_paid, url: i.hosted_invoice_url! }));
+}
+
+async function storeEndsOn(userId: string, source: "apple" | "google"): Promise<string | null> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await (supabaseAdmin as any).from("entitlements").select("status, will_renew, current_period_end")
+    .eq("user_id", userId).eq("source", source).order("created_at", { ascending: false }).limit(1);
+  const row = data?.[0];
+  return row?.will_renew === false && (row.status === "active" || row.status === "trialing") ? row.current_period_end : null;
 }
 
 /** Stripe's own answer for the next charge, discounts and credit included. */
@@ -81,14 +90,14 @@ export const getYourAccount = createServerFn({ method: "POST" })
       if (paid) return { kind: "paid", me, paid };
     }
     const source = await storeChannel(userId);
-    if (source) return { kind: "store", me, source };
+    if (source) return { kind: "store", me, source, endsOn: await storeEndsOn(userId, source) };
     if (await held(userId)) return { kind: "held", me };
     return { kind: "none", me, endedOn: endedOn(subs) };
   });
 
 export const openAccountPortal = createServerFn({ method: "POST" })
   .inputValidator((d: { via: CheckoutVia; what: PortalFor; locale: "en" | "nl" }) =>
-    z.object({ via, what: z.enum(["card", "plan", "cancel", "manage"]), locale: z.enum(["en", "nl"]) }).parse(d))
+    z.object({ via, what: z.enum(["card", "plan", "cancel"]), locale: z.enum(["en", "nl"]) }).parse(d))
   .handler(async ({ data }): Promise<PortalResult | { ok: false; reason: "off" | "signed_out" | "ended" }> => {
     const { customerOf, person } = await import("./checkoutPerson.server");
     const p = await person(data.via);

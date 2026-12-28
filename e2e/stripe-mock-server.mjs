@@ -80,7 +80,7 @@ http.createServer((req, res) => {
       return send(200, world.setups[sid]);
     }
     if (p.startsWith("/v1/setup_intents/")) return send(200, world.setups[id]);
-    if (p === "/v1/subscriptions" && req.method === "GET") return list(world.subs.map((s) => (s.default_payment_method === "pm_e2e" ? { ...s, default_payment_method: CARD } : s)));
+    if (p === "/v1/subscriptions" && req.method === "GET") return list(world.subs.map((s) => ({ ...s, items: { data: (s.items?.data ?? []).map((i) => ({ ...i, price: { ...i.price, unit_amount: PRICES[i.price.id] } })) }, ...(s.default_payment_method === "pm_e2e" ? { default_payment_method: CARD } : {}) })));
     if (p === "/v1/subscriptions" && req.method === "POST") {
       const sid = `sub_e2e${++world.n}`;
       const price = body.items[0].price;
@@ -97,6 +97,10 @@ http.createServer((req, res) => {
     if (p.startsWith("/v1/subscriptions/")) {
       const sub = world.subs.find((s) => s.id === id);
       if (req.method === "DELETE") sub.status = "incomplete_expired";
+      if (req.method === "POST") {
+        if (sub.refuses) return send(400, { error: { type: "invalid_request_error", message: "e2e: refused" } });
+        if (body.cancel_at_period_end === "false" || body.cancel_at === "") Object.assign(sub, { cancel_at_period_end: false, cancel_at: null });
+      }
       return send(200, sub);
     }
     if (p === "/v1/invoices" && req.method === "GET") return list(world.invoices);
