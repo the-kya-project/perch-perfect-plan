@@ -27,6 +27,8 @@ export type CheckoutDeps = {
   trialContext(): Promise<{ settings: TrialSettings; rescueMonths: number | null; coveredUntil: string | null }>;
   /** The plan's price as Stripe has it, or null when this deployment has none. */
   price(plan: CheckoutPlan): Promise<{ id: string; cents: number; product: string | null } | null>;
+  /** Which plan a Stripe price is, or null when it isn't one of ours. */
+  planOf(priceId: string | undefined): string | null;
   findPromo(code: string): Promise<FoundPromo | null>;
   /** The account's Stripe customer if it has one; never creates one. */
   existingCustomer(): Promise<string | null>;
@@ -195,7 +197,9 @@ function renewal(sub: StripeSub, terms: Terms): string | null {
 
 /** The welcome page's facts, for a membership that exists. */
 async function receipt(deps: CheckoutDeps, sub: StripeSub, paidToday: boolean): Promise<FinishResult> {
-  const pick = pickFor(sub.metadata?.plan ?? "");
+  // From the price, never from the label Stripe keeps: the label says what they
+  // joined on, and a plan change on Stripe's page doesn't update it.
+  const pick = pickFor(deps.planOf(sub.items?.data[0]?.price?.id) ?? "");
   if (!pick) return { ok: false, reason: "error" };
   const start = new Date((sub.created ?? deps.now().getTime() / 1000) * 1000);
   const q = await quote(deps, { plan: planFor(pick.membership, pick.period), code: null, returning: paidToday || !sub.trial_end, customer: null, now: start });

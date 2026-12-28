@@ -315,7 +315,7 @@ export function yearlySavingCents(annualCents: number, monthlyCents: number): nu
 export type BillingScreen =
   | "store"
   | "start_member" | "start_founder" | "start_paid" | "confirming"
-  | "trial" | "paused" | "welcome" | "membership" | "past_due";
+  | "trial" | "paused" | "welcome" | "membership" | "ending" | "past_due";
 
 /** Which billing screen shows. `returned` means just back from Checkout. */
 export function billingScreen(step: Exclude<CardStep, { kind: "hidden" }>, returned: boolean): BillingScreen {
@@ -327,9 +327,11 @@ export function billingScreen(step: Exclude<CardStep, { kind: "hidden" }>, retur
   }
   if (step.status === "paused") return "paused";
   if (step.status === "past_due" || step.status === "unpaid") return "past_due";
+  // Canceled, and running to its end: never asked for a card, with or without one.
+  if (!step.willRenew) return "ending";
   if (step.status === "trialing" && !step.hasCard) return "trial";
   // "You're all set": just back from adding the card, with the first charge ahead.
-  return returned && step.status === "trialing" && step.firstChargeOn && step.willRenew ? "welcome" : "membership";
+  return returned && step.status === "trialing" && step.firstChargeOn ? "welcome" : "membership";
 }
 
 /** The line above Checkout's button. Stripe needs it as text, so it's English

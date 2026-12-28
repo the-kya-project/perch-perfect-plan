@@ -1,5 +1,6 @@
 // Pure helpers for Community profiles, so scripts/flock-shell.test.ts can pin
 // them. Flock code only (CLAUDE.md, Flock safety rules).
+import { billingDay } from "./billing";
 
 /** First name + last initial ("Brittany K."), from what the care profile
  *  knows. Never an email. Falls back to "Member". */
@@ -39,7 +40,15 @@ export type EntitlementRow = {
   starts_at: string | null;
   current_period_end: string | null;
   free_until: string | null;
+  /** False once a paid membership (website, Apple or Google) is canceled. */
+  will_renew?: boolean | null;
 };
+
+/** The website membership someone has canceled that is still running. */
+export function isWebMembershipEnding(rows: EntitlementRow[]): boolean {
+  return rows.some((e) => e.source === "stripe" && isEnding(e));
+}
+const isEnding = (e: EntitlementRow) => e.will_renew === false && (e.status === "trialing" || e.status === "active");
 
 /** "Mar 9, 2026" in UTC. */
 export function day(iso: string): string {
@@ -67,6 +76,8 @@ export function membershipSummary(rows: EntitlementRow[], isAdmin: boolean, now:
   const stripe = live.find((e) => (e.source === "stripe" || e.source === "apple" || e.source === "google") && e.status !== "canceled");
   if (stripe) {
     const title = stripe.plan === "founding" ? "Founding member" : stripe.plan === "crew_monthly" || stripe.plan === "crew_annual" ? "Kya's Crew" : "Flock member";
+    // Canceled: the day it ends, as Your account says it (Eastern).
+    if (isEnding(stripe) && stripe.current_period_end) return { title, line: `Ends on ${billingDay(stripe.current_period_end)}` };
     if (stripe.status === "paused") return { title, line: "Paused · add a card to pick up where you left off" };
     if (stripe.status === "trialing") return { title, line: stripe.current_period_end ? `Free trial until ${day(stripe.current_period_end)}` : "Free trial" };
     if (stripe.status === "past_due" || stripe.status === "unpaid") return { title, line: "Your last payment didn't go through" };

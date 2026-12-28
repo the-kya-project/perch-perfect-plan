@@ -219,12 +219,13 @@ export type CardPrompt =
   | { kind: "paused" };
 
 export function cardPrompt(
-  sub: { status: BillingStatus; trial_end: string | null; has_payment_method: boolean | null; starts_at?: string | null } | null,
+  sub: { status: BillingStatus; trial_end: string | null; has_payment_method: boolean | null; starts_at?: string | null; will_renew?: boolean | null } | null,
   now: Date = new Date(),
 ): CardPrompt {
   if (!sub) return { kind: "none" };
   if (sub.status === "paused") return { kind: "paused" };
-  if (sub.status !== "trialing" || sub.has_payment_method || !sub.trial_end) return { kind: "none" };
+  // Canceled: they've said they're leaving, so nothing asks for a card.
+  if (sub.status !== "trialing" || sub.has_payment_method || !sub.trial_end || sub.will_renew === false) return { kind: "none" };
   const r = reminderDue(sub.starts_at ?? null, sub.trial_end, now);
   return r ? { kind: "reminder", reminder: r, trialEnd: sub.trial_end } : { kind: "none" };
 }

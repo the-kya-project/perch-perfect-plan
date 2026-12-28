@@ -7191,6 +7191,8 @@
   "flock.store.restore": "Aankopen herstellen",
   // Terms of Use
   "flock.store.terms": "Gebruiksvoorwaarden",
+  // You canceled your membership, and you won't be charged again. You joined on the Kya & Co. website, so you can keep your membership there if you change your mind.
+  "flock.store.webMemberEnding": "Je hebt je lidmaatschap opgezegd en er wordt niets meer afgeschreven. Je bent lid geworden via de website van Kya & Co., dus je kunt je lidmaatschap daar behouden als je van gedachten verandert.",
   // Big moment · {{name}} {{skill}}
   "flock.today.bigMomentPill": "Groot moment · {{name}} {{skill}}",
   // This is where the Flock's days come together. Posts, journeys, and today's idea will show up here.

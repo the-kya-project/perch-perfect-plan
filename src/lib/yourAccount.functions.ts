@@ -38,6 +38,9 @@ async function receiptsOf(customer: string): Promise<Receipt[]> {
 async function nextCharge(sub: AccountSub): Promise<number | null> {
   if (sub.status !== "active" && sub.status !== "trialing") return null;
   if (sub.cancel_at_period_end || sub.cancel_at) return null;
+  // A trial with no card pauses at its end, so there is no next charge and
+  // Stripe answers "not found". The page asks for a card instead.
+  if (sub.status === "trialing" && !sub.default_payment_method) return null;
   try {
     const { getBillingStripe } = await import("./stripe.server");
     return (await getBillingStripe().invoices.createPreview({ subscription: sub.id })).amount_due;

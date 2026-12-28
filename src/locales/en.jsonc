@@ -3802,6 +3802,7 @@
   "flock.store.webApple": "You pay for your membership through Apple. To change your plan or cancel, open Settings on your iPhone, tap your name, then Subscriptions.",
   "flock.store.webGoogle": "You pay for your membership through Google Play. To change your plan or cancel, open the Play Store app, tap your profile picture, then Payments and subscriptions.",
   "flock.store.webMember": "You pay for your membership on the Kya & Co. website, so you can change your plan or card there.",
+  "flock.store.webMemberEnding": "You canceled your membership, and you won't be charged again. You joined on the Kya & Co. website, so you can keep your membership there if you change your mind.",
   "flock.store.welcome": "Welcome to the Flock.",
   "flock.today.bigMomentPill": "Big moment · {{name}} {{skill}}",
   "flock.today.empty.everything": "This is where the Flock's days come together. Posts, journeys, and today's idea will show up here.",

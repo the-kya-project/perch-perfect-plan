@@ -39,7 +39,7 @@ import { TALLEST, WIDEST, jpegSize, photoFrame } from "@/lib/flockPhotos";
 import { CARD_MARK, CARD_SIZES, canMakeJourneyCard, cardFileName, layoutJourneyCard } from "@/lib/journeyCard";
 import { dateBlock, eventIcs, goersLine, longWhen, shortWhen } from "@/lib/flockEvents";
 import { AAV_FIND_A_VET_URL, POST_SPACES, findVetSigns, mergeFeed, vetNudgeTier, rateLimitKind, replyPrefix, threadComments } from "@/lib/flockPosts";
-import { defaultDisplayName, greetingName, isAutomaticDisplayName, memberCountLine, membershipSummary } from "@/lib/flockProfile";
+import { defaultDisplayName, greetingName, isAutomaticDisplayName, isWebMembershipEnding, memberCountLine, membershipSummary } from "@/lib/flockProfile";
 import { accessCells, accessDay } from "@/lib/flockAccess";
 import { blockActions, blockName } from "@/lib/flockBlocks";
 import { spotLabel } from "@/lib/flockFounders";
@@ -590,6 +590,14 @@ check("membership: gifts, comp, admin, none", () => {
   assert.equal(membershipSummary([g], false, new Date("2026-12-01T00:00:00Z")).line, "Gift membership · starts Jan 5, 2027");
   assert.equal(membershipSummary([{ ...g, starts_at: null, current_period_end: null }], false).line, "Gift membership · starts when the Flock opens");
   assert.equal(membershipSummary([{ ...g, source: "manual", plan: "comp", starts_at: "2026-10-01T00:00:00Z", current_period_end: null }], false).line, "Complimentary membership");
+  // A canceled membership says the day it ends, on the website and in the apps.
+  const canceled = { plan: "crew_annual", status: "trialing", source: "stripe", starts_at: "2027-03-01T00:00:00Z", current_period_end: "2027-03-15T02:00:00Z", free_until: null, will_renew: false };
+  const midTrial = new Date("2027-03-02T00:00:00Z");
+  for (const source of ["stripe", "apple", "google"]) assert.deepEqual(membershipSummary([{ ...canceled, source }], false, midTrial), { title: "Kya's Crew", line: "Ends on Mar 14, 2027" }, source);
+  assert.equal(membershipSummary([{ ...canceled, status: "active" }], false, midTrial).line, "Ends on Mar 14, 2027");
+  assert.equal(membershipSummary([{ ...canceled, will_renew: true }], false, midTrial).line, "Free trial until Mar 15, 2027");
+  assert.equal(isWebMembershipEnding([canceled]), true);
+  assert.equal(isWebMembershipEnding([{ ...canceled, source: "apple" }]), false);
   assert.equal(membershipSummary([], true).title, "Admin access");
   assert.equal(membershipSummary([], false).line, "No membership yet");
   const refunded = { ...g, status: "canceled", current_period_end: "2027-02-01T00:00:00Z" };

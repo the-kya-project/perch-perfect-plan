@@ -557,7 +557,10 @@ await check("each state gets its screen", () => {
   assert.equal(billingScreen(onFile("trialing", true, false), false), "trial", "trialing with no card: add a card");
   assert.equal(billingScreen(onFile("trialing"), true), "welcome", "just added a card");
   assert.equal(billingScreen(onFile("trialing"), false), "membership");
-  assert.equal(billingScreen(onFile("trialing", false), true), "membership", "a cancelled trial is never told it's all set");
+  assert.equal(billingScreen(onFile("trialing", false), true), "ending", "a canceled trial is never told it's all set");
+  assert.equal(billingScreen(onFile("trialing", false, false), false), "ending", "a canceled trial with no card is never asked for one");
+  assert.equal(billingScreen(onFile("active", false), false), "ending");
+  assert.equal(billingScreen(onFile("past_due", false), false), "past_due", "a failed payment comes first");
   assert.equal(billingScreen(onFile("active"), true), "membership");
   assert.equal(billingScreen(onFile("past_due"), true), "past_due");
   assert.equal(billingScreen(onFile("unpaid"), false), "past_due");
@@ -789,6 +792,7 @@ await check("the in-app prompt: reminder while trialing with no card, the paused
   const base = { status: "trialing" as const, trial_end: "2027-03-20T00:00:00Z", has_payment_method: false, starts_at: "2026-09-20T00:00:00Z" };
   assert.deepEqual(cardPrompt(base, NOW), { kind: "reminder", reminder: "30_day", trialEnd: base.trial_end });
   assert.deepEqual(cardPrompt({ ...base, has_payment_method: true }, NOW), { kind: "none" });
+  assert.deepEqual(cardPrompt({ ...base, will_renew: false }, NOW), { kind: "none" }, "canceled: nothing asks for a card");
   assert.deepEqual(cardPrompt({ ...base, status: "paused" }, NOW), { kind: "paused" });
   assert.deepEqual(cardPrompt(null, NOW), { kind: "none" });
 });
@@ -799,14 +803,14 @@ await check("the reminder run: once per reminder, off while billing is off, a fa
   let fail = true;
   const deps = {
     enabled: true,
-    ending: async () => [trial("a", "2027-03-05T00:00:00Z"), trial("b", "2027-03-25T00:00:00Z"), trial("c", "2027-03-25T00:00:00Z", "2027-03-01T00:00:00Z")],
+    ending: async () => [trial("a", "2027-03-05T00:00:00Z"), trial("b", "2027-03-25T00:00:00Z"), trial("c", "2027-03-25T00:00:00Z", "2027-03-01T00:00:00Z"), { ...trial("d", "2027-03-05T00:00:00Z"), canceled: true }],
     claim: async (t: EndingTrial, k: string) => { const key = `${t.subscription_id}:${k}`; if (claimed.has(key)) return false; claimed.add(key); return true; },
     send: async (t: EndingTrial, k: string) => { if (t.subscription_id === "sub_b" && fail) return "failed" as const; sent.push(`${t.subscription_id}:${k}`); return "sent" as const; },
     markEmailed: async () => {},
     release: async (t: EndingTrial, k: string) => { claimed.delete(`${t.subscription_id}:${k}`); },
   };
   const r1 = await runTrialReminders(deps, NOW);
-  assert.deepEqual(r1, { off: false, due: 2, sent: 1, skipped: 0, failed: 1, already: 0 }, "c is a 24-day trial: no 30-day reminder");
+  assert.deepEqual(r1, { off: false, due: 2, sent: 1, skipped: 0, failed: 1, already: 0 }, "c is a 24-day trial: no 30-day reminder; d canceled: none at all");
   fail = false;
   const r2 = await runTrialReminders(deps, NOW);
   assert.deepEqual(r2, { off: false, due: 2, sent: 1, skipped: 0, failed: 0, already: 1 });

@@ -147,7 +147,7 @@ export function useMyEntitlements() {
     queryKey: flockKeys.entitlements,
     staleTime: STALE,
     queryFn: async (): Promise<EntitlementRow[]> =>
-      must(await sb.from("entitlements").select("plan, status, source, starts_at, current_period_end, free_until")) as EntitlementRow[],
+      must(await sb.from("entitlements").select("plan, status, source, starts_at, current_period_end, free_until, will_renew")) as EntitlementRow[],
   });
 }
 

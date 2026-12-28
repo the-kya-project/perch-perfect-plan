@@ -46,6 +46,7 @@ async function open(browser: Browser, baseURL: string, o: Phone): Promise<Page> 
   const fx = duoFixture(baseURL, Date.now(), "base");
   // The app follows the account's saved language.
   if (o.locale === "nl-NL") for (const p of fx.tables.profiles) p.locale = "nl";
+  if (o.entitlements) (fx.tables as Record<string, unknown[]>).entitlements = o.entitlements;
   await mockDuo(context, fx);
   await context.addInitScript(([platform, country, eligible, euros, noPlugin, days, buyError]) => {
     const w = window as unknown as Record<string, any>;
@@ -328,6 +329,24 @@ test("founders, rescue adopters, members and a failed check keep their messages,
     await expect(page.getByTestId(testid), testid).toBeVisible();
     await expect(page.getByTestId("join-cards")).toHaveCount(0);
     await page.context().close();
+  }
+});
+
+test("canceled, in the iPhone and Android apps: the day it ends and where to keep it, with no link to our website", async ({ browser, baseURL }) => {
+  const id = duoFixture(baseURL!, Date.now(), "base").user.id;
+  const gone = (source: string) => [{ user_id: id, source, status: "trialing", plan: "crew_annual", current_period_end: "2099-01-11T20:59:00Z", trial_end: "2099-01-11T20:59:00Z", starts_at: "2026-01-01T00:00:00Z", created_at: "2026-01-01T00:00:00Z", will_renew: false, has_payment_method: false }];
+  for (const platform of ["ios", "android"] as const) {
+    const web = await open(browser, baseURL!, { platform, entitlements: gone("stripe") });
+    await expect(web.getByTestId("membership-line")).toHaveText("Ends on Jan 11, 2099");
+    await expect(web.getByTestId("store-web-member")).toContainText("you can keep your membership there");
+    expect(await web.locator("main").last().innerText()).not.toMatch(/add a card|free trial/i);
+    await expect(web.locator('main a[href^="http"], main a[href*="your-account"]')).toHaveCount(0);
+    await shot(web, `canceled-${platform}`);
+    await web.context().close();
+    const store = await open(browser, baseURL!, { platform, entitlements: gone(platform === "ios" ? "apple" : "google") });
+    await expect(store.getByTestId("membership-line")).toHaveText("Ends on Jan 11, 2099");
+    await expect(store.getByTestId("store-manage")).toBeVisible();
+    await store.context().close();
   }
 });
 

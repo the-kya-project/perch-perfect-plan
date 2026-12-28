@@ -462,14 +462,10 @@ export function BillingMembership({ sub, busy, failed, onManage }: { sub: Member
   const { t, i18n } = useTranslation();
   const card = useCardValue(sub.last4);
   const date = sub.periodEnd ? billingDay(sub.periodEnd, pickLocale(i18n.language)) : null;
-  const line = !sub.willRenew
-    ? t("flock.billing.ends", "Your membership won't renew.")
-    : sub.status === "trialing"
+  const line = sub.status === "trialing"
       ? t("flock.billing.trialSet", "Free trial · you're all set for after")
       : t("flock.billing.renews", "Your membership renews automatically.");
-  const dateLabel = !sub.willRenew
-    ? t("flock.billing.accessUntil", "Access until")
-    : sub.status === "trialing"
+  const dateLabel = sub.status === "trialing"
       ? t("flock.billing.firstCharge", "First charge")
       : t("flock.billing.nextCharge", "Next charge");
   return (
@@ -499,6 +495,34 @@ export function BillingMembership({ sub, busy, failed, onManage }: { sub: Member
             ? <Trans i18nKey="flock.billing.givesBackNoteCrew" defaults="<strong>Your Crew membership gives back more.</strong> {{pct}} goes to parrot rescue and conservation partners." values={{ pct: pct(sub.plan) }} components={{ strong: <strong style={{ color: K.forest }} /> }} />
             : <Trans i18nKey="flock.billing.givesBackNote" defaults="<strong>Your membership gives back.</strong> 20% goes to parrot rescue and conservation partners." components={{ strong: <strong style={{ color: K.forest }} /> }} />}
         </span>
+      </section>
+    </MembershipFrame>
+  );
+}
+
+/** BillingEnding: canceled, and theirs until the day it ends. Says the same as
+ *  Your account, with the same way back, and never asks for a card. */
+export function BillingEnding({ sub, busy, failed, onKeep }: { sub: MembershipSub; busy: boolean; failed: boolean; onKeep: () => void }) {
+  const { t, i18n } = useTranslation();
+  const card = useCardValue(sub.last4);
+  const date = sub.periodEnd ? billingDay(sub.periodEnd, pickLocale(i18n.language)) : null;
+  return (
+    <MembershipFrame>
+      <section data-testid="billing-ending" style={{ background: "#fff", borderRadius: 20, padding: 20 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <span style={{ ...grid, width: 44, height: 44, flexShrink: 0, borderRadius: 14, background: K.lime, color: K.forest }}><Leaf size={20} width={2} /></span>
+          <PlanBadge plan={sub.plan} />
+        </div>
+        <p style={{ margin: "14px 0 0", fontSize: 15, lineHeight: 1.5 }}>
+          {date ? t("flock.account.endsOn", "Your membership ends on {{date}}. You won't be charged again.", { date }) : t("flock.billing.ends", "Your membership won't renew.")}
+        </p>
+        <div style={{ marginTop: 14 }}>
+          <SumRow label={t("flock.billing.planLabel", "Plan")} value={planName(t, sub.plan)} />
+          {date && <SumRow label={t("flock.billing.accessUntil", "Access until")} value={date} />}
+          {card && <SumRow label={t("flock.billing.cardLabel", "Card")} value={card} />}
+        </div>
+        <div style={{ marginTop: 10 }}><Primary height={52} disabled={busy} onClick={onKeep}>{t("flock.account.keep", "Keep my membership")}</Primary></div>
+        {failed && <div style={{ marginTop: 10 }}><ErrorLine /></div>}
       </section>
     </MembershipFrame>
   );

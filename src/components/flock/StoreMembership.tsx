@@ -31,6 +31,8 @@ import { createCheckoutLink } from "@/lib/checkout.functions";
 import { joinCards } from "@/lib/joinCards";
 import type { Membership, Period } from "@/lib/joinSettings";
 import { FLOCK_CONTACT_EMAIL } from "@/lib/flockGuidelines";
+import { useMyEntitlements } from "@/lib/flockData";
+import { isWebMembershipEnding } from "@/lib/flockProfile";
 import { pickLocale } from "@/lib/i18n/config";
 import { buyPackage, configureStore, iapPluginAvailable, loadStorePackages, openStoreSubscriptions, readStorefront, restoreStorePurchases, type StorePackage } from "@/lib/iap";
 import { nativePlatform } from "@/lib/nativeApp";
@@ -86,6 +88,7 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
   // purchase to someone who has just claimed a founding spot or a gift, and
   // coming back to this screen is how "try again" works.
   const { data: state, isError, fetchStatus } = useQuery({ queryKey: ["flock", "store-billing"], queryFn: () => stateFn({ data: { platform } }), staleTime: 0, gcTime: 0 });
+  const { data: ents } = useMyEntitlements();
   const plugin = iapPluginAvailable();
   const screen = appMembershipScreen({
     enabled: !!state?.enabled,
@@ -236,7 +239,9 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
   if (screen.kind === "held") return held(screen.hold);
   if (screen.kind === "web_member") {
     return card(<p data-testid="store-web-member" className="m-0 text-[15px] leading-[1.5]" style={{ color: K.ink }}>
-      {t("flock.store.webMember", "You pay for your membership on the Kya & Co. website, so you can change your plan or card there.")}</p>);
+      {isWebMembershipEnding(ents ?? [])
+        ? t("flock.store.webMemberEnding", "You canceled your membership, and you won't be charged again. You joined on the Kya & Co. website, so you can keep your membership there if you change your mind.")
+        : t("flock.store.webMember", "You pay for your membership on the Kya & Co. website, so you can change your plan or card there.")}</p>);
   }
   if (screen.kind === "store_member") {
     const isApple = screen.source === "apple";

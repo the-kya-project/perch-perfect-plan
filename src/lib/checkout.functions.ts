@@ -9,7 +9,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { webBillingEnabled, type SubscriptionLike } from "./billing";
+import { planForPrice, webBillingEnabled, type SubscriptionLike } from "./billing";
 import { planFor, type CheckoutVia, type Discount } from "./checkout";
 import type { CheckoutDeps, FinishResult, FoundPromo, PrepareResult, StripeSub } from "./checkoutStart";
 import type { Membership, Period, TrialOffer } from "./joinSettings";
@@ -57,6 +57,7 @@ async function deps(userId: string): Promise<CheckoutDeps> {
       const p = await stripe.prices.retrieve(id);
       return p.active && p.unit_amount != null && p.currency === "usd" ? { id, cents: p.unit_amount, product: idOf(p.product) } : null;
     },
+    planOf: (priceId) => planForPrice(priceId, ids),
     findPromo,
     existingCustomer: () => customerOf(userId),
     customerFor: async () => {

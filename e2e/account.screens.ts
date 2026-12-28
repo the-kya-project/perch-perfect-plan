@@ -61,6 +61,26 @@ test("in a free trial: what's next, the card, and Stripe's page for each change"
   expect((await portal()).at(-1).flow_data).toBeUndefined();
 });
 
+test("canceled in a free trial with no card: Membership says the same day as Your account, asks for no card, and can be kept", async ({ browser, baseURL }) => {
+  const ends = "2027-06-28T16:00:00Z";
+  const gone = { cancel_at_period_end: false, cancel_at: at(ends), default_payment_method: null };
+  const mine = [{ ...row("stripe")[0], status: "trialing", plan: "crew_annual", current_period_end: ends, trial_end: ends, external_ref: "sub_1", will_renew: false, has_payment_method: false }];
+  const o = { signedIn: true, noPass: true, subs: [sub(gone, "price_crew_annual")], entitlements: mine };
+  const page = await visit(browser, baseURL!, "/flock/you/membership", o);
+  const box = page.getByTestId("billing-ending");
+  await expect(box).toContainText("Your membership ends on Jun 28, 2027. You won't be charged again.");
+  await expect(box).toContainText("Kya's Crew");
+  await expect(page.getByText(/add a card|no card yet|free trial/i)).toHaveCount(0);
+  await shot(page, "a10-phone-membership-canceled");
+  await box.getByRole("button", { name: "Keep my membership" }).click();
+  await page.waitForURL(/\/portal/);
+  await page.locator("#back").click();
+  await expect(page.getByTestId("account-notice")).toContainText("Your membership ends on Jun 28, 2027. You won't be charged again.");
+  expect(await calls("/v1/invoices/create_preview"), "Stripe isn't asked for a charge that won't happen").toHaveLength(0);
+  await page.goto("/flock");
+  await expect(page.getByTestId("billing-trial-banner")).toHaveCount(0);
+});
+
 test("a plan change that would end the free trial is never opened", async ({ browser, baseURL }) => {
   const page = await visit(browser, baseURL!, app, { subs: [sub()], keepsTrial: false });
   await page.getByTestId("account-change-plan").click();
@@ -97,7 +117,8 @@ test("a payment that failed, a paused membership and a trial with no card each s
     await expect(page.getByTestId("account-notice")).toContainText(words);
     await expect(page.getByTestId("account-next")).toHaveCount(0);
     await expect(page.getByTestId("account-notice-card")).toHaveText(button);
-    if (o.status === "past_due") await shot(page, "a6-phone-failed-payment", false);
+    if (!("status" in o)) expect(await calls("/v1/invoices/create_preview")).toHaveLength(0);
+    if ("status" in o && o.status === "past_due") await shot(page, "a6-phone-failed-payment", false);
     await page.context().close();
   }
 });

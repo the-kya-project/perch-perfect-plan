@@ -110,6 +110,7 @@ function world(over: Partial<World> = {}): World & { deps: CheckoutDeps } {
     barred: async () => w.barred, blocked: async () => w.blocked, stripeRows: async () => w.rows as any,
     trialContext: async () => ({ settings: { ...DEFAULT_TRIAL_SETTINGS, seasonJoinsUntil: "2099-01-01T00:00:00Z" }, rescueMonths: null, coveredUntil: null }),
     price: async (plan) => (w.prices[plan] ? { id: `price_${plan}`, cents: w.prices[plan]!, product: "prod_1" } : null),
+    planOf: (id) => (id?.startsWith("price_") ? id.slice(6) : null),
     findPromo: async (c) => (w.promo?.code === c ? w.promo : null),
     existingCustomer: async () => w.customer,
     customerFor: async () => (w.customer = "cus_1"),
@@ -124,7 +125,7 @@ function world(over: Partial<World> = {}): World & { deps: CheckoutDeps } {
       w.created.push({ params, key });
       const same = byKey.get(key);
       if (same) return { sub: same, clientSecret: "cs" };
-      const sub = { id: `sub_${w.subs.length + 1}`, customer: params.customer, status: params.payment_behavior ? "incomplete" : params.trial_end ? "trialing" : "active", metadata: params.metadata, trial_end: params.trial_end ?? null, created: NOW.getTime() / 1000 } as unknown as StripeSub;
+      const sub = { id: `sub_${w.subs.length + 1}`, customer: params.customer, status: params.payment_behavior ? "incomplete" : params.trial_end ? "trialing" : "active", metadata: params.metadata, trial_end: params.trial_end ?? null, created: NOW.getTime() / 1000, items: { data: [{ price: { id: params.items[0].price, product: "prod_1" } }] } } as unknown as StripeSub;
       byKey.set(key, sub); w.subs.push(sub);
       return { sub, clientSecret: "cs" };
     },
@@ -158,6 +159,15 @@ await check("nothing exists until the card is accepted; then one trial, with the
   assert.equal(new Date(p.trial_end * 1000).toISOString(), "2027-07-15T12:00:00.000Z");
   assert.equal(p.metadata.kind, "flock_billing", "the webhook knows it");
   assert.deepEqual(w.recorded, ["sub_1"], "the app sees it at once");
+});
+await check("someone who has since switched plan sees the plan they're on, not the one they joined on", async () => {
+  const w = world();
+  const s = await start(w); assert.ok(s.ok); accept(w, s.reference);
+  await finishCheckout(w.deps, { userId: U, reference: s.reference });
+  w.subs[0].items.data[0].price.id = "price_crew_annual"; // Stripe's page changes the price and leaves its label.
+  assert.equal(w.subs[0].metadata?.plan, "annual");
+  const f = await finishCheckout(w.deps, { userId: U, reference: s.reference });
+  assert.deepEqual(f.ok && [f.membership, f.period, f.terms.firstCents], ["crew", "yearly", 43999]);
 });
 await check("asking twice, or two tabs at once, makes one membership", async () => {
   const w = world();
@@ -303,7 +313,7 @@ await check("canceling and changing a card always open, even if Stripe turns the
 await check("the welcome page's renewal date is for people who paid today only", async () => {
   const w = world({ customer: "cus_1", subs: [canceled("sub_old")] });
   const s = await start(w, { expectCents: 30000 }); assert.ok(s.ok);
-  Object.assign(w.subs[1], { status: "active", items: { data: [{ current_period_end: END }] } });
+  Object.assign(w.subs[1], { status: "active", items: { data: [{ current_period_end: END, price: { id: "price_annual", product: "prod_1" } }] } });
   const f = await finishCheckout(w.deps, { userId: U, reference: s.reference });
   assert.ok(f.ok && f.renewsOn === "2027-07-15T12:00:00.000Z");
   const t = world(); const b = await start(t); assert.ok(b.ok); accept(t, b.reference);

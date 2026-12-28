@@ -8,12 +8,13 @@ import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import {
-  BillingConfirming, BillingStoreMember, BillingMembership, BillingPastDue, BillingPaused, BillingTrial, BillingWelcome,
+  BillingConfirming, BillingEnding, BillingStoreMember, BillingMembership, BillingPastDue, BillingPaused, BillingTrial, BillingWelcome,
   CardStepAfterSeason, CardStepTrialFounder, CardStepTrialMember, ErrorLine, TrialReminderBanner, type MembershipSub,
 } from "@/components/flock/BillingScreens";
 import { applyMembershipPromo, getBillingState, openBillingPortal, startAddCardCheckout, startMembershipTrial, startPaidCheckout } from "@/lib/billing.functions";
 import { billingDay, billingScreen, CONFIRM_WAIT_MS, cardStep, type CheckoutChoice } from "@/lib/billing";
 import { cardPrompt } from "@/lib/billingTrials";
+import { openAccountPortal } from "@/lib/yourAccount.functions";
 import { MembershipCards } from "@/components/flock/MembershipCards";
 import { webJoinCards } from "@/lib/joinCards";
 import { JOIN_PLANS } from "@/lib/joinSettings";
@@ -47,6 +48,7 @@ export function BillingCardStep({ returned, page, soon }: {
   const cardFn = useServerFn(startAddCardCheckout);
   const promoFn = useServerFn(applyMembershipPromo);
   const portalFn = useServerFn(openBillingPortal);
+  const keepFn = useServerFn(openAccountPortal);
   const qc = useQueryClient();
   const [promoState, setPromoState] = useState<"idle" | "applied" | "bad">("idle");
   const { data } = useQuery({
@@ -84,6 +86,8 @@ export function BillingCardStep({ returned, page, soon }: {
   const paid = (choice: CheckoutChoice) => go(() => paidFn({ data: { choice, locale } }));
   const addCard = () => go(() => cardFn({ data: { locale } }));
   const manage = () => go(() => portalFn({ data: { locale } }));
+  // Comes back by way of Your account, which brings our record up to date.
+  const keep = () => go(() => keepFn({ data: { via: "account", what: "manage", locale } }));
   const promo = async (code: string) => {
     setBusy(true);
     const res = await promoFn({ data: { code } }).catch(() => ({ ok: false as const }));
@@ -136,6 +140,7 @@ export function BillingCardStep({ returned, page, soon }: {
       />
     );
   }
+  if (screen === "ending") return <BillingEnding sub={sub} busy={busy} failed={failed} onKeep={keep} />;
   if (screen === "paused") return <BillingPaused sub={sub} busy={busy} failed={failed} onAddCard={addCard} />;
   if (screen === "trial") {
     return (
