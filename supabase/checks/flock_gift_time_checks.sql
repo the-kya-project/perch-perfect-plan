@@ -178,42 +178,86 @@ begin
   ok := ok and not exists (select 1 from public.billing_gift_holds_due(u));
   if ok then passed := passed + 1; else failed := array_append(failed, 'two-year limit'); end if;
 
-  -- 17) A rescue code approved after joining: the trial is topped up to the
-  --     rescue's full months from the day they joined; nothing once linked.
+  -- 17) An adoption approved while on a free trial: all of the partner's
+  --     months go on the end of it (20261229190000); nothing more once linked.
   insert into public.rescue_partners (name, code) values ('Checks Rescue', 'CHECKS' || upper(substr(md5(random()::text), 1, 8))) returning id into partner;
-  u := pg_temp.person(); s := pg_temp.sub(u, 'trialing', now() + interval '14 days', false, now() + interval '14 days');
+  u := pg_temp.person(); s := pg_temp.sub(u, 'trialing', now() + interval '6 months', false, now() + interval '6 months');
   insert into public.rescue_redemptions (user_id, partner_id, bird_name, species, adopted_on, status) values (u, partner, 'Pip', 'Conure', current_date, 'pending') returning id into red;
-  ok := not exists (select 1 from public.billing_rescue_time_due(u));
+  ok := not exists (select 1 from public.billing_rescue_time_due(u)) and private.rescue_adds_to(u) = 'trial';
   update public.rescue_redemptions set status = 'approved', reviewed_at = now(), reviewed_by = adm where id = red;
   select * into r from public.billing_rescue_time_due(u);
-  ok := ok and r.redemption_id = red and r.subscription_id = s and r.move_to = now() + interval '6 months';
-  perform pg_temp.sub(u, 'trialing', now() + interval '7 months', false, now() + interval '7 months');
-  select * into r from public.billing_rescue_time_due(u);
-  ok := ok and r.move_to = r.period_end;  -- a longer trial is never shortened
+  ok := ok and r.redemption_id = red and r.subscription_id = s and r.period_end = now() + interval '6 months'
+    and r.move_to = now() + interval '6 months' + interval '6 months' and r.added = interval '6 months';
+  update public.rescue_partners set trial_months = 3 where id = partner;
+  ok := ok and (select move_to = now() + interval '6 months' + interval '3 months' from public.billing_rescue_time_due(u));
+  update public.rescue_partners set trial_months = 6 where id = partner;
   perform public.billing_link_rescue_trial(red, s);
   ok := ok and not exists (select 1 from public.billing_rescue_time_due(u));
-  if ok then passed := passed + 1; else failed := array_append(failed, 'rescue approved later: topped up'); end if;
+  if ok then passed := passed + 1; else failed := array_append(failed, 'rescue approved on a trial: months added once'); end if;
 
-  -- 18) Someone already paying gets what's left of the months after the time
-  --     they've paid for.
+  -- 17b) Set to end, or a payment being retried: they wait, and are added once
+  --      it's kept or settled. Paused: nothing to move.
+  u := pg_temp.person(); perform pg_temp.sub(u, 'trialing', t30, true, t30);
+  insert into public.rescue_redemptions (user_id, partner_id, bird_name, species, adopted_on, status, reviewed_at, reviewed_by) values (u, partner, 'Pip', 'Conure', current_date, 'approved', now(), adm);
+  ok := not exists (select 1 from public.billing_rescue_time_due(u));
+  perform pg_temp.sub(u, 'trialing', t30, false, t30);
+  ok := ok and (select move_to = t30 + interval '6 months' from public.billing_rescue_time_due(u));
+  perform pg_temp.sub(u, 'past_due', t30, false, t30);
+  ok := ok and not exists (select 1 from public.billing_rescue_time_due(u));
+  perform pg_temp.sub(u, 'paused', t30, false, t30);
+  ok := ok and not exists (select 1 from public.billing_rescue_time_due(u)) and private.rescue_adds_to(u) = 'membership'
+    and (select rescue_months = 6 from public.billing_trial_context(u));
+  if ok then passed := passed + 1; else failed := array_append(failed, 'rescue: ending or retrying waits'); end if;
+
+  -- 17c) A founder can't use a code, even one approved before they claimed:
+  --      nothing moves, and nothing is offered.
+  perform pg_temp.sub(u, 'trialing', t30, false, t30);
+  insert into public.founding_claims (user_id, spot_number, region_slug)
+  values (u, (select min(x) from generate_series(1, 50) x where x not in (select spot_number from public.founding_claims)), 'texas');
+  ok := not exists (select 1 from public.billing_rescue_time_due(u)) and (select rescue_redemption_id is null and rescue_months is null from public.billing_trial_context(u));
+  update public.founding_claims set forfeited_at = now() where user_id = u;
+  ok := ok and (select move_to = t30 + interval '6 months' from public.billing_rescue_time_due(u));
+  if ok then passed := passed + 1; else failed := array_append(failed, 'rescue: a founder is never moved'); end if;
+
+  -- 17d) More than Stripe's two years, with no gift: waits rather than losing any.
+  update public.rescue_partners set trial_months = 24 where id = partner;
+  u := pg_temp.person(); perform pg_temp.sub(u, 'trialing', t30, false, t30);
+  insert into public.rescue_redemptions (user_id, partner_id, bird_name, species, adopted_on, status, reviewed_at, reviewed_by) values (u, partner, 'Pip', 'Conure', current_date, 'approved', now(), adm);
+  ok := not exists (select 1 from public.billing_rescue_time_due(u));
+  update public.rescue_partners set trial_months = 6 where id = partner;
+  if ok then passed := passed + 1; else failed := array_append(failed, 'rescue: two-year limit'); end if;
+
+  -- 18) Someone already paying: all of the months after the time they've paid for.
   u := pg_temp.person(); perform pg_temp.sub(u, 'active', t30, false, now() + interval '14 days');
+  ok := private.rescue_adds_to(u) = 'membership';
   insert into public.rescue_redemptions (user_id, partner_id, bird_name, species, adopted_on, status, reviewed_at, reviewed_by) values (u, partner, 'Pip', 'Conure', current_date, 'approved', now(), adm);
   select * into r from public.billing_rescue_time_due(u);
-  if r.move_to = t30 + ((now() + interval '6 months') - (now() + interval '14 days')) then passed := passed + 1; else failed := array_append(failed, 'rescue approved while paying'); end if;
+  if ok and r.move_to = t30 + interval '6 months' then passed := passed + 1; else failed := array_append(failed, 'rescue approved while paying'); end if;
 
-  -- 18b) The same answer when a gift has already moved that charge, and the
-  --      months go after the gift.
+  -- 18b) A gift has already moved that charge: the months go after the gift, the
+  --      gift keeps its dates, and nothing is owed twice.
   s := 'sub_' || u; g := pg_temp.gift(u);
   select * into e from public.entitlements where id = g;
   perform public.billing_gift_hold_save(u, s, t30, e.current_period_end);
   perform pg_temp.sub(u, 'trialing', e.current_period_end, false, e.current_period_end);
+  ok := private.rescue_adds_to(u) = 'membership';
   select * into r from public.billing_rescue_time_due(u);
-  ok := r.added = ((now() + interval '6 months') - (now() + interval '14 days')) and r.own_end = t30 and r.move_to = e.current_period_end + r.added;
+  ok := ok and r.added = interval '6 months' and r.own_end = t30 and r.move_to = e.current_period_end + interval '6 months';
   perform public.billing_gift_hold_save(u, s, r.own_end, r.move_to, r.added);
   perform pg_temp.sub(u, 'trialing', r.move_to, false, r.move_to);
-  ok := ok and not exists (select 1 from public.billing_gift_holds_due(u))
+  perform public.billing_link_rescue_trial(r.redemption_id, s);
+  ok := ok and not exists (select 1 from public.billing_gift_holds_due(u)) and not exists (select 1 from public.billing_rescue_time_due(u))
     and (select starts_at = t30 and current_period_end = e.current_period_end from public.entitlements where id = g);
   if ok then passed := passed + 1; else failed := array_append(failed, 'rescue and gift together'); end if;
+
+  -- 18b2) The same for a gift on a free trial, which is still a free trial.
+  u := pg_temp.person(); s := pg_temp.sub(u, 'trialing', t30, false, t30); g := pg_temp.gift(u);
+  select * into e from public.entitlements where id = g;
+  perform public.billing_gift_hold_save(u, s, t30, e.current_period_end);
+  perform pg_temp.sub(u, 'trialing', e.current_period_end, false, e.current_period_end);
+  insert into public.rescue_redemptions (user_id, partner_id, bird_name, species, adopted_on, status, reviewed_at, reviewed_by) values (u, partner, 'Pip', 'Conure', current_date, 'approved', now(), adm);
+  if private.rescue_adds_to(u) = 'trial' and (select move_to = e.current_period_end + interval '6 months' from public.billing_rescue_time_due(u))
+  then passed := passed + 1; else failed := array_append(failed, 'rescue, trial and gift'); end if;
 
   -- 18c) Joining during a gift: covered until the running gift ends, not the
   --      one queued after it.

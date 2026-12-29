@@ -131,7 +131,7 @@ export function BillingCardStep({ returned, page, soon, join }: {
     const endsOn = storeMembershipEndsOn(ents ?? []);
     return <BillingStoreMember source={step.source} endsOn={endsOn} note={cover && <GiftNote cover={cover} source={step.source} ending={!!endsOn} />} />;
   }
-  if (step.kind === "rescue") return <><BillingRescue state={step.state} onStart={() => void startTrial("monthly")} />{confirm}</>;
+  if (step.kind === "rescue") return <><BillingRescue state={step.state} months={data.rescueMonths} returning={data.returning} onStart={() => void startTrial("monthly")} />{confirm}</>;
   if (screen === "confirming") return <BillingConfirming slow={slow} />;
   if (step.kind === "start") {
     const cards = data.webCards ? webJoinCards(data.prices, screen !== "start_paid") : null;

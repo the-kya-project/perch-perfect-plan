@@ -7,14 +7,15 @@
  */
 import { liveSubscription, longBillingDay, type BillingSubscription, type PaidPlan, type SubscriptionLike } from "./billing";
 import { foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSubscriptionParams, type TrialSettings } from "./billingTrials";
-import { trialOfferFor, type TrialOffer } from "./joinSettings";
+import { regularTrialFor, trialOfferFor, type TrialOffer } from "./joinSettings";
 
 export type TrialResult =
   | { ok: true; status: "trialing"; trialEnd: string; plan: PaidPlan; promoApplied: boolean }
   | { ok: false; reason: "off" | "removed" | "rescue_pending" | "on_file" | "store_member" | "trial_used" | "unavailable" | "bad_promo" | "changed" | "error" };
 
-/** What someone is shown before they confirm. */
-export type JoinOffer = { plan: PaidPlan; cents: number; trialEnd: string; length: TrialOffer; rescue: boolean; promo: "applied" | "bad" | null };
+/** What someone is shown before they confirm. `rescue`: an approved adoption's
+ *  months, and the regular trial they're added to (null: they've had it). */
+export type JoinOffer = { plan: PaidPlan; cents: number; trialEnd: string; length: TrialOffer; rescue: { months: number; regular: TrialOffer | null } | null; promo: "applied" | "bad" | null };
 export type JoinOfferResult = { ok: true; offer: JoinOffer } | { ok: false; reason: Exclude<TrialResult, { ok: true }>["reason"] };
 
 export type TrialContext = {
@@ -25,6 +26,8 @@ export type TrialContext = {
   rescueMonths: number | null;
   /** They sent a rescue code that hasn't been reviewed yet. */
   rescuePending: boolean;
+  /** A membership before, through Apple or Google too. */
+  returning?: boolean;
   coveredUntil: string | null;
 };
 
@@ -63,7 +66,7 @@ export type StartTrialDeps = {
 const IDLE = new Set(["paused", "unpaid", "incomplete"]);
 
 type Refused = Exclude<TrialResult, { ok: true }>;
-type Decided = { ok: true; plan: PaidPlan; price: string; promotionCodeId: string | null; trialEnd: Date; length: TrialOffer; rescue: boolean; redemptionId: string | null };
+type Decided = { ok: true; plan: PaidPlan; price: string; promotionCodeId: string | null; trialEnd: Date; length: TrialOffer; rescue: JoinOffer["rescue"]; redemptionId: string | null };
 const no = (reason: Refused["reason"]): Refused => ({ ok: false, reason });
 
 /**
@@ -72,7 +75,8 @@ const no = (reason: Refused["reason"]): Refused => ({ ok: false, reason });
  *
  * An adopter whose code is waiting for review starts nothing yet, so all of
  * their free months are still ahead of them once it's approved. An approved one
- * gets those months even if they've had a trial or membership before.
+ * gets those months on top of the regular trial, or on their own if they've had
+ * a trial or membership before.
  */
 async function decide(deps: StartTrialDeps, input: { choice: PaidPlan; promo?: string }): Promise<Decided | Refused> {
   if (await deps.barred()) return no("removed");
@@ -100,8 +104,9 @@ async function decide(deps: StartTrialDeps, input: { choice: PaidPlan; promo?: s
   }
   // Counted from the start of the minute, so requests sent together match.
   const now = new Date(Math.floor(deps.now().getTime() / 60_000) * 60_000);
-  const terms = { plan, settings: tc.settings, now, rescueMonths: tc.rescueMonths, coveredUntil: tc.coveredUntil };
-  return { ok: true, plan, price, promotionCodeId, trialEnd: trialEndFor(terms).trialEnd, length: trialOfferFor(terms), rescue, redemptionId: tc.rescueRedemptionId };
+  const returning = rows.length > 0 || tc.returning === true;
+  const terms = { plan, settings: tc.settings, now, rescueMonths: tc.rescueMonths, returning, coveredUntil: tc.coveredUntil };
+  return { ok: true, plan, price, promotionCodeId, trialEnd: trialEndFor(terms).trialEnd, length: trialOfferFor(terms), rescue: tc.rescueMonths ? { months: tc.rescueMonths, regular: returning ? null : regularTrialFor(terms) } : null, redemptionId: tc.rescueRedemptionId };
 }
 
 /** The real plan, price, trial length and end date, for the confirmation.
@@ -148,7 +153,7 @@ export async function runMembershipTrial(
     if (existing.length > 0 && !rescue) return no("trial_used");
     for (const s of open) await deps.cancelSubscription(s.id);
 
-    const params = trialSubscriptionParams({ customerId: customer, priceId: d.price, plan, userId: input.userId, trialEnd, promotionCodeId });
+    const params = trialSubscriptionParams({ customerId: customer, priceId: d.price, plan, userId: input.userId, trialEnd, promotionCodeId, rescueRedemptionId: d.redemptionId });
     let sub: SubscriptionLike;
     try {
       // The same key whatever they chose, so Stripe refuses a second, different

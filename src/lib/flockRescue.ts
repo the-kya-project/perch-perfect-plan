@@ -19,6 +19,8 @@ const asArray = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 export type RescueReason = "founder" | "already_redeemed" | "rate_limited" | "invalid" | "removed" | "email_blocked";
 export type RescueStatus = "pending" | "approved" | "declined";
 
+export type RescueAddedTo = "trial" | "membership";
+
 export type MyRescue = {
   redemption_id: string | null;
   status: RescueStatus | null;
@@ -31,6 +33,9 @@ export type MyRescue = {
   ends_at: string | null;
   seen: boolean;
   has_founding: boolean;
+  /** The partner's months, and what they're added to: a free trial, or a membership they pay for or had before. */
+  months: number | null;
+  added_to: RescueAddedTo | null;
 };
 
 export type RescuePartner = {
@@ -41,12 +46,12 @@ export type RescuePartner = {
 export type RescueRedemption = {
   redemption_id: string; partner_id: string; partner_name: string; bird_name: string; species: string;
   adopted_on: string; account_name: string | null; status: RescueStatus; created_at: string;
-  reviewed_at: string | null; has_founding: boolean;
+  reviewed_at: string | null; has_founding: boolean; account_email: string | null; months: number; added_to: RescueAddedTo;
 };
 
 /** Field limits, the same as the tables' checks. */
 export const RESCUE_LIMITS = { birdName: 60, species: 80, partnerName: 120, codeMin: 4, codeMax: 30 } as const;
-/** How long an approved adoption lasts. The database's private.rescue_months(). */
+/** The months an approved adoption adds unless the partner's own number says otherwise (rescue_partners.trial_months). */
 export const RESCUE_MONTHS = 6;
 
 export const rescueKeys = {
@@ -89,8 +94,10 @@ export type RescueStep = "code" | "pending" | "welcome" | "declined" | "founder"
 export function rescueStep(mine: MyRescue | null | undefined): RescueStep {
   if (!mine) return "code";
   if (mine.status === "pending") return "pending";
+  // A founder can't use a code, even one approved before they claimed. Months
+  // already added to a membership stay.
+  if (mine.has_founding && !(mine.status === "approved" && mine.ends_at)) return "founder";
   if (mine.status === "approved") return "welcome";
-  if (mine.has_founding) return "founder";
   if (mine.status === "declined" && !mine.seen) return "declined";
   return "code";
 }

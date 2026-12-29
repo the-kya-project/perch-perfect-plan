@@ -63,14 +63,17 @@ export async function trialContext(userId: string): Promise<{
   rescueRedemptionId: string | null;
   rescueMonths: number | null;
   rescuePending: boolean;
+  returning: boolean;
   coveredUntil: string | null;
 }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const db = supabaseAdmin as any;
-  const [cfg, ctx, pending] = await Promise.all([
+  const { membershipRows } = await import("./storeBilling.functions");
+  const [cfg, ctx, pending, before] = await Promise.all([
     db.rpc("billing_trial_config"),
     db.rpc("billing_trial_context", { p_user_id: userId }),
     db.from("rescue_redemptions").select("id").eq("user_id", userId).eq("status", "pending").limit(1),
+    membershipRows(userId),
   ]);
   if (cfg.error || ctx.error || pending.error) throw new Error("Couldn't read billing.");
   const c = (Array.isArray(cfg.data) ? cfg.data[0] : cfg.data) ?? {};
@@ -82,6 +85,7 @@ export async function trialContext(userId: string): Promise<{
     rescueRedemptionId: x.rescue_redemption_id ?? null,
     rescueMonths: x.rescue_months ?? null,
     rescuePending: (pending.data ?? []).length > 0,
+    returning: before.length > 0,
     coveredUntil: x.covered_until ?? null,
   };
 }
@@ -150,7 +154,7 @@ export const getBillingState = createServerFn({ method: "GET" })
     const foundingOpen = foundingAvailable(tc.foundingOpen, tc.foundingTaken);
     if (foundingOpen && !live && !ids.founding) console.error("[billing] a founder can't start: STRIPE_PRICE_FLOCK_FOUNDING isn't set in this deployment");
     const trialUsed = rows.length > 0;
-    const preview = trialEndFor({ plan: foundingOpen ? "founding" : "monthly", settings: tc.settings, rescueMonths: tc.rescueMonths, coveredUntil: tc.coveredUntil });
+    const preview = trialEndFor({ plan: foundingOpen ? "founding" : "monthly", settings: tc.settings, rescueMonths: tc.rescueMonths, returning: tc.returning, coveredUntil: tc.coveredUntil });
     return {
       enabled: true,
       foundingPriceOpen: foundingOpen,
@@ -161,6 +165,8 @@ export const getBillingState = createServerFn({ method: "GET" })
       storeChannel: store,
       coveredUntil: tc.coveredUntil,
       rescue: rescueWait(tc),
+      rescueMonths: tc.rescueMonths,
+      returning: tc.returning,
       ...(webCards ? { webCards } : {}),
       subscription: live
         ? { plan: live.plan, status: live.status, current_period_end: live.current_period_end, trial_end: live.trial_end, starts_at: live.starts_at, will_renew: live.will_renew, has_payment_method: live.has_payment_method, card_last4: last4 }

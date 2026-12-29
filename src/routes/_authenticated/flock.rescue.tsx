@@ -8,7 +8,7 @@ import { useMyEntitlements } from "@/lib/flockData";
 import { FLOCK_DESK_PAGE } from "@/lib/flockNav";
 import {
   adoptionProblem, checkRescueCode, flockTodayIso, markRescueSeen, redeemRescueCode, rescueCodeLooksValid, rescueDate,
-  rescueStep, RESCUE_LIMITS, useInvalidateRescue, useMyRescue, type MyRescue, type RescueReason,
+  rescueStep, RESCUE_LIMITS, RESCUE_MONTHS, useInvalidateRescue, useMyRescue, type MyRescue, type RescueReason,
 } from "@/lib/flockRescue";
 
 // Have a rescue code? (backlog 1.16, mockup docs/flock/mockups/SpecRescueCodes.dc.html,
@@ -173,7 +173,7 @@ function RescueForm() {
             <div className="flex items-start gap-3 rounded-[18px] px-4 py-3.5" style={{ background: K.lime, color: K.forest }}>
               <Gift className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
               <p className="m-0 text-[15px] leading-[1.45]">
-                {t("flock.rescue.about", "Adopted from a partner rescue? Your code gives you six months in the Flock.")}
+                {t("flock.rescue.about", "Adopted from a partner rescue? Your code adds free months to your free trial.")}
               </p>
             </div>
             <KyaField
@@ -235,6 +235,8 @@ function RescuePending({ mine }: { mine: MyRescue }) {
   const { t } = useTranslation();
   const { data: ents } = useMyEntitlements();
   const inNow = (ents ?? []).some((e) => ["stripe", "apple", "google"].includes(e.source) && (e.status === "trialing" || e.status === "active"));
+  const count = mine.months ?? RESCUE_MONTHS;
+  const trial = mine.added_to !== "membership";
   return (
     <div className="min-h-[100dvh]" style={{ background: K.mist }} data-testid="rescue-pending">
       <RescueHeader title={t("flock.rescue.pendingTitle", "Your adoption is being confirmed")} sub={mine.partner_name} />
@@ -248,8 +250,12 @@ function RescuePending({ mine }: { mine: MyRescue }) {
           </p>
           <p className="m-0 text-[14.5px] leading-[1.45]" style={{ color: K.ink }} data-testid="rescue-pending-why">
             {inNow
-              ? t("flock.rescue.pendingMember", "Your membership carries on as it is. Once we confirm the adoption, we'll add your free months to it.")
-              : t("flock.rescue.pendingWhy", "Your free membership starts after that, so you don't lose any of your free months while you wait.")}
+              ? trial
+                ? t("flock.rescue.pendingTrial", "Your free trial carries on as it is. Once we confirm the adoption, we'll add {{count}} months to the end of it.", { count, defaultValue_one: "Your free trial carries on as it is. Once we confirm the adoption, we'll add {{count}} month to the end of it." })
+                : t("flock.rescue.pendingMember", "Your membership carries on as it is. Once we confirm the adoption, we'll add {{count}} free months to it.", { count, defaultValue_one: "Your membership carries on as it is. Once we confirm the adoption, we'll add {{count}} free month to it." })
+              : trial
+                ? t("flock.rescue.pendingJoin", "Once we confirm the adoption, you can start your free trial with {{count}} months added to it. We wait so you get all of them.", { count, defaultValue_one: "Once we confirm the adoption, you can start your free trial with {{count}} month added to it. We wait so you get all of it." })
+                : t("flock.rescue.pendingWhy", "Your free membership starts after that, so you don't lose any of your free months while you wait.")}
           </p>
         </div>
         <Link to="/dashboard" className="inline-flex min-h-[52px] w-full items-center justify-center rounded-full border-2 px-6 text-[16px] font-[700]"
@@ -269,6 +275,8 @@ function RescueWelcome({ mine }: { mine: MyRescue }) {
   // Apple or Google still charges them, and only they can stop that.
   const store = ents?.find((e) => (e.source === "apple" || e.source === "google") && e.status !== "canceled")?.source;
   const end = rescueDate(mine.ends_at, i18n.language);
+  const count = mine.months ?? RESCUE_MONTHS;
+  const trial = mine.added_to !== "membership";
   const go = async () => {
     if (mine.redemption_id) await markRescueSeen(mine.redemption_id).catch(() => undefined);
     await invalidate();
@@ -284,14 +292,18 @@ function RescueWelcome({ mine }: { mine: MyRescue }) {
         </span>
         <KyaHeading as="h1" size={32} className="mt-6 text-white">{t("flock.rescue.welcomeTitle", "Welcome to the Flock")}</KyaHeading>
         <p className="m-0 mt-4 text-[16px] leading-[1.55]" style={{ color: K.paleGreen }}>
-          {t("flock.rescue.welcomeLine", "{{rescue}} confirmed {{bird}}'s adoption. You have six months in the Flock, free.", { rescue: mine.partner_name, bird: mine.bird_name })}
+          {trial
+            ? t("flock.rescue.welcomeLine", "{{rescue}} confirmed {{bird}}'s adoption. That adds {{count}} months to your free trial.", { rescue: mine.partner_name, bird: mine.bird_name, count, defaultValue_one: "{{rescue}} confirmed {{bird}}'s adoption. That adds {{count}} month to your free trial." })
+            : t("flock.rescue.welcomeMember", "{{rescue}} confirmed {{bird}}'s adoption. That gives you {{count}} more free months in the Flock.", { rescue: mine.partner_name, bird: mine.bird_name, count, defaultValue_one: "{{rescue}} confirmed {{bird}}'s adoption. That gives you {{count}} more free month in the Flock." })}
         </p>
         <p className="m-0 mt-3 text-[15px] font-[700] leading-[1.5]" style={{ color: K.lime }} data-testid="rescue-dates">
           {end
             ? t("flock.rescue.welcomeUntil", "Your membership is free until {{end}}.", { end })
             : store
               ? t("flock.rescue.welcomeStore", "You pay for a membership through {{store}}, and only you can stop it. Your free months start once that one ends, so cancel it there and then come back here to join.", { store: store === "apple" ? "Apple" : "Google Play" })
-              : t("flock.rescue.readyLine", "Your free months start the day you join.")}
+              : trial
+                ? t("flock.rescue.readyJoin", "Your free trial and the added months start the day you join.")
+                : t("flock.rescue.readyLine", "Your free months start the day you join.")}
         </p>
         <button type="button" onClick={() => void go()} data-testid="rescue-welcome-continue"
           className="mt-9 inline-flex min-h-[52px] w-full items-center justify-center rounded-full border-2 px-6 text-[16px] font-[700]"

@@ -38,6 +38,7 @@ import {
 import { runTrialReminders, type EndingTrial } from "@/lib/billingReminders";
 import { noticeOps, resumeAndCharge } from "@/lib/billingStripeOps";
 import { lowerPrice, noticeSkip, noticeTiming, runChargeNotices, type ChargePreview, type FreshSubscription, type NoticeDeps, type UpcomingCharge } from "@/lib/billingNotices";
+import { trialOfferFor } from "@/lib/joinSettings";
 import { joinOffer, runMembershipTrial, type StartTrialDeps, type TrialContext } from "@/lib/billingStart";
 import type { RefundAlert, RefundedCharge } from "@/lib/billingRefunds";
 import { paidForPeriod } from "@/lib/billingRefunds";
@@ -763,19 +764,36 @@ await check("rescue codes: a trial on the regular Flock plan, 6 months by defaul
   assert.equal(trialPlan("crew_annual", { foundingPriceOpen: false, rescue: true }), "monthly", "rescue adopters are on the regular Flock");
   assert.equal(trialPlan("annual", { foundingPriceOpen: false, rescue: true }), "annual");
   const after = trialEndFor({ plan: "monthly", settings: ROLLING, now: new Date("2027-07-01T00:00:00Z"), rescueMonths: 6 });
-  assert.deepEqual([after.kind, after.trialEnd.toISOString()], ["rescue", "2028-01-01T00:00:00.000Z"]);
+  assert.deepEqual([after.kind, after.trialEnd.toISOString()], ["rescue", "2028-01-15T00:00:00.000Z"], "after the season: 14 days, then six months");
   const three = trialEndFor({ plan: "monthly", settings: ROLLING, now: new Date("2027-07-01T00:00:00Z"), rescueMonths: 3 });
-  assert.equal(three.trialEnd.toISOString(), "2027-10-01T00:00:00.000Z", "a partner set to 3 months");
+  assert.equal(three.trialEnd.toISOString(), "2027-10-15T00:00:00.000Z", "a partner set to 3 months");
   const inSeasonRescue = trialEndFor({ plan: "monthly", settings: { ...ROLLING, seasonTrialMonths: 9 }, now: JOIN, rescueMonths: 6 });
-  assert.equal(inSeasonRescue.kind, "season", "never shorter than the trial they'd get anyway");
+  assert.deepEqual([inSeasonRescue.kind, inSeasonRescue.trialEnd.getTime()], ["rescue", trialEndFor({ plan: "monthly", settings: { ...ROLLING, seasonTrialMonths: 15 }, now: JOIN }).trialEnd.getTime()], "nine and six is fifteen");
   const sql = readFileSync("supabase/migrations/20261130150000_billing_trial_first.sql", "utf8");
   assert.match(sql, /trial_months integer not null default 6/);
+});
+await check("rescue codes: the partner's months are added to the free trial, and the words say the same", () => {
+  const six = { ...ROLLING, seasonTrialMonths: 6 };
+  const now = new Date("2027-01-31T15:00:00Z");
+  const base = { plan: "monthly" as const, settings: six, now };
+  assert.ok(inSeason(six, now));
+  assert.equal(trialEndFor(base).trialEnd.toISOString(), "2027-07-31T15:00:00.000Z", "no code: six months");
+  assert.equal(trialEndFor({ ...base, rescueMonths: 6 }).trialEnd.toISOString(), "2028-01-31T15:00:00.000Z", "six and six is twelve, to the day");
+  assert.deepEqual(trialOfferFor({ ...base, rescueMonths: 6 }), { kind: "months", count: 12 });
+  assert.equal(trialEndFor({ ...base, rescueMonths: 6, returning: true }).trialEnd.toISOString(), "2027-07-31T15:00:00.000Z", "a member before: the partner's months only");
+  assert.deepEqual(trialOfferFor({ ...base, rescueMonths: 6, returning: true }), { kind: "months", count: 6 });
+  const fixed = { ...base, settings: { ...six, trialMode: "fixed" as const, seasonFixedEnd: "2027-09-01T04:00:00Z" }, rescueMonths: 6 };
+  assert.equal(trialEndFor(fixed).trialEnd.toISOString(), "2028-03-01T04:00:00.000Z", "a fixed season's end, then six months");
+  assert.equal(trialOfferFor(fixed).kind, "until");
+  const p = trialSubscriptionParams({ customerId: "c", priceId: "p", plan: "monthly", userId: "u", trialEnd: now, rescueRedemptionId: "r1" });
+  assert.equal((p.metadata as Record<string, string>).rescue_redemption, "r1", "the subscription says so, so the months are never added again");
 });
 await check("a gift or comp still running: the whole trial comes after it", () => {
   const at = (settings: typeof ROLLING, more = {}) => { const r = trialEndFor({ plan: "monthly", settings, now: JOIN, coveredUntil: "2028-01-01T00:00:00Z", ...more }); return [r.kind, r.trialEnd.toISOString()]; };
   assert.deepEqual(at({ ...ROLLING, seasonTrialMonths: 3 }), ["season", "2028-04-01T00:00:00.000Z"]);
   assert.deepEqual(at({ ...ROLLING, seasonJoinsUntil: null }), ["standard", "2028-01-15T00:00:00.000Z"]);
-  assert.deepEqual(at({ ...ROLLING, seasonJoinsUntil: null }, { rescueMonths: 6 }), ["rescue", "2028-07-01T00:00:00.000Z"]);
+  assert.deepEqual(at({ ...ROLLING, seasonJoinsUntil: null }, { rescueMonths: 6 }), ["rescue", "2028-07-15T00:00:00.000Z"]);
+  assert.deepEqual(at({ ...ROLLING, seasonTrialMonths: 6 }, { rescueMonths: 6 }), ["rescue", "2029-01-01T00:00:00.000Z"], "a gift, then the trial and the adoption's months");
   const over = trialEndFor({ plan: "monthly", settings: { ...ROLLING, seasonJoinsUntil: null }, now: JOIN, coveredUntil: "2020-01-01T00:00:00Z" });
   assert.equal(over.trialEnd.getTime(), JOIN.getTime() + 14 * 864e5, "a gift that's over changes nothing");
 });
@@ -1138,7 +1156,7 @@ await check("a founder with no founding price set: refused before Stripe, never 
 await check("the confirmation says what then starts: the same plan, price, length and end date", async () => {
   const w = trialDeps();
   const o = await joinOffer(w.deps, { choice: "crew_annual" });
-  assert.deepEqual(o, { ok: true, offer: { plan: "crew_annual", cents: 43999, trialEnd: "2027-09-01T15:00:00.000Z", length: { kind: "months", count: 6 }, rescue: false, promo: null } });
+  assert.deepEqual(o, { ok: true, offer: { plan: "crew_annual", cents: 43999, trialEnd: "2027-09-01T15:00:00.000Z", length: { kind: "months", count: 6 }, rescue: null, promo: null } });
   assert.equal(w.created.length + w.recorded.length, 0, "reading it starts nothing");
   if (!o.ok) return;
   // Confirmed a few minutes later, in another minute: still the date they read.
@@ -1219,7 +1237,8 @@ await check("billing on: founders, rescue codes and promo codes through the join
   assert.equal("discounts" in f.created[0].params, false);
   const r = trialDeps({ trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: "red_1", rescueMonths: 6, rescuePending: false, coveredUntil: null }) });
   const rr = await runMembershipTrial(r.deps, { userId: "u", choice: "crew_annual" });
-  assert.ok(rr.ok && rr.plan === "monthly" && rr.trialEnd === "2027-09-01T15:00:00.000Z", "rescue: 6 months on the regular plan");
+  assert.ok(rr.ok && rr.plan === "monthly" && rr.trialEnd === "2027-09-15T15:00:00.000Z", "rescue: the 14-day trial and 6 months, on the regular plan");
+  assert.equal((r.created[0].params.metadata as Record<string, string>).rescue_redemption, "red_1");
   assert.deepEqual(r.linked, [["red_1", "sub_join"]], "the approval is linked to the trial");
   const p = trialDeps();
   const pr = await runMembershipTrial(p.deps, { userId: "u", choice: "crew_monthly", promo: "BLACKFRIDAY" });
@@ -1430,7 +1449,7 @@ await check("rescue: nothing starts while the code is being checked; once approv
     const ended: string[] = [];
     const d = at(approved, { stripeRows: async () => row(status), customerSubscriptions: async () => [{ id: "sub_old", status }], cancelSubscription: async (id: string) => { ended.push(id); } });
     const r = await run(d);
-    assert.ok(r.ok, status);
+    assert.ok(r.ok && r.trialEnd === "2027-09-01T15:00:00.000Z", `${status}: the partner's months, and no second trial`);
     assert.equal(d.created.length, 1);
     assert.deepEqual(ended, status === "paused" ? ["sub_old"] : [], "one membership at a time");
   }
@@ -1440,6 +1459,15 @@ await check("rescue: nothing starts while the code is being checked; once approv
     const s = at(approved, { customerSubscriptions: async () => [{ id: "sub_1", status }] });
     assert.deepEqual(await run(s), { ok: false, reason: "on_file" });
   }
+  const store = at({ ...approved, returning: true });
+  const sr = await run(store);
+  assert.ok(sr.ok && sr.trialEnd === "2027-09-01T15:00:00.000Z", "after an Apple or Google membership too");
+  const fresh = await joinOffer(at(approved).deps, { choice: "monthly" });
+  assert.ok(fresh.ok);
+  assert.deepEqual(fresh.offer.rescue, { months: 6, regular: { kind: "days", count: 14 } }, "the confirmation says what's added to what");
+  const back = await joinOffer(at(approved, { stripeRows: async () => row("canceled") }).deps, { choice: "monthly" });
+  assert.ok(back.ok);
+  assert.deepEqual(back.offer.rescue, { months: 6, regular: null });
   const paused = at({}, { stripeRows: async () => row("paused") });
   assert.deepEqual(await run(paused), { ok: false, reason: "on_file" }, "no rescue: a paused member still adds a card");
 });

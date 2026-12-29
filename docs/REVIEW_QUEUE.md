@@ -21,6 +21,70 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### Branch `claude/pensive-sagan-ng9unz` (no PR yet) · 1.25 Rescue months are added to the free trial
+- **Still needs:** Brittany's read of the English, and a native Dutch speaker's read. Each line with a number also has a one-month version.
+- **Before:** these places said an adoption gives "six months in the Flock, free", or that the free months start once it's confirmed. The approval card said "From {{name}}".
+- **Where:** The code banner (join step, gift code page, rescue code page)
+  - "Adopted from a partner rescue? Your code adds free months to your free trial."
+    - Dutch: "Geadopteerd via een partneropvang? Met je code krijg je extra gratis maanden bij je gratis proefperiode."
+- **Where:** Join step and Membership, before joining
+  - "Once it's confirmed, usually within a day or two, we'll add {{count}} months to your free trial."
+    - Dutch: "Zodra het is bevestigd, meestal binnen een dag of twee, voegen we {{count}} maanden toe aan je gratis proefperiode."
+  - "Once it's confirmed, usually within a day or two, you'll get {{count}} more free months."
+    - Dutch: "Zodra het is bevestigd, meestal binnen een dag of twee, krijg je {{count}} extra gratis maanden."
+  - "It adds {{count}} months to your free trial."
+    - Dutch: "Je gratis proefperiode wordt {{count}} maanden langer."
+  - "It gives you {{count}} free months in the Flock."
+    - Dutch: "Je krijgt {{count}} gratis maanden in de Flock."
+  - "Once it's confirmed, usually within a day or two, you can start your free trial with {{count}} months added to it. We wait so you get all of them. Come back here then to join."
+    - Dutch: "Zodra het is bevestigd, meestal binnen een dag of twee, kun je je gratis proefperiode starten, met {{count}} maanden extra. We wachten, zodat je ze allemaal krijgt. Kom dan hier terug om lid te worden."
+  - "Once it's confirmed, usually within a day or two, you can start your free trial with your adoption's free months added to it. We wait so you get all of them. Come back here then to join."
+    - Dutch: "Zodra het is bevestigd, meestal binnen een dag of twee, kun je je gratis proefperiode starten, met de extra gratis maanden van je adoptie. We wachten, zodat je ze allemaal krijgt. Kom dan hier terug om lid te worden."
+  - "Your adoption adds {{count}} months to your free trial. It all starts the day you join."
+    - Dutch: "Door je adoptie wordt je gratis proefperiode {{count}} maanden langer. Alles begint op de dag dat je lid wordt."
+- **Where:** The confirmation before joining ("{{count}} months" and "{{count}} days" fill the gaps)
+  - "This is your free trial of {{trial}}, with {{adoption}} added for your rescue adoption."
+    - Dutch: "Dit is je gratis proefperiode van {{trial}}, met {{adoption}} extra voor je adoptie via de opvang."
+  - "This is your free trial, with {{adoption}} added for your rescue adoption."
+    - Dutch: "Dit is je gratis proefperiode, met {{adoption}} extra voor je adoptie via de opvang."
+  - "This is {{adoption}} for your rescue adoption."
+    - Dutch: "Dit is {{adoption}} voor je adoptie via de opvang."
+- **Where:** The "being confirmed" page
+  - "Once we confirm the adoption, you can start your free trial with {{count}} months added to it. We wait so you get all of them."
+    - Dutch: "Zodra we de adoptie hebben bevestigd, kun je je gratis proefperiode starten, met {{count}} maanden extra. We wachten, zodat je ze allemaal krijgt."
+  - "Your free trial carries on as it is. Once we confirm the adoption, we'll add {{count}} months to the end of it."
+    - Dutch: "Je gratis proefperiode loopt gewoon door. Zodra we de adoptie hebben bevestigd, komen er {{count}} maanden bij aan het einde."
+  - "Your membership carries on as it is. Once we confirm the adoption, we'll add {{count}} free months to it."
+    - Dutch: "Je lidmaatschap loopt gewoon door. Zodra we de adoptie hebben bevestigd, voegen we er {{count}} gratis maanden aan toe."
+- **Where:** The welcome
+  - "{{rescue}} confirmed {{bird}}'s adoption. That adds {{count}} months to your free trial."
+    - Dutch: "{{rescue}} heeft de adoptie van {{bird}} bevestigd. Je gratis proefperiode wordt daardoor {{count}} maanden langer."
+  - "{{rescue}} confirmed {{bird}}'s adoption. That gives you {{count}} more free months in the Flock."
+    - Dutch: "{{rescue}} heeft de adoptie van {{bird}} bevestigd. Je krijgt daardoor {{count}} extra gratis maanden in de Flock."
+  - "Your free trial and the added months start the day you join."
+    - Dutch: "Je gratis proefperiode en de extra maanden beginnen op de dag dat je lid wordt."
+- **Where:** Admin: the approval card and the Rescue partners page
+  - "Admin · each approved adoption adds free months to the free trial"
+    - Dutch: "Beheer · elke goedgekeurde adoptie voegt gratis maanden toe aan de gratis proefperiode"
+  - "Adopter"
+    - Dutch: "Adoptant"
+  - "Email"
+    - Dutch: "E-mail"
+  - "No name on this account"
+    - Dutch: "Geen naam bij dit account"
+  - "Sent {{when}}"
+    - Dutch: "Verstuurd: {{when}}"
+  - "Approving adds {{count}} months to their free trial."
+    - Dutch: "Goedkeuren voegt {{count}} maanden toe aan de gratis proefperiode."
+  - "Approving gives them {{count}} more free months in the Flock."
+    - Dutch: "Goedkeuren geeft diegene {{count}} extra gratis maanden in de Flock."
+- **Where:** The apps, while an adoption is being confirmed
+  - "Your adoption is being confirmed, usually within a day or two, so there's nothing to buy. Once it's confirmed, we'll add your rescue's free months to your free trial."
+    - Dutch: "Je adoptie wordt bevestigd, meestal binnen een dag of twee, dus je hoeft niets te kopen. Daarna voegen we de gratis maanden van de opvang toe aan je gratis proefperiode."
+- **Where:** The email to Brittany when a charge couldn't be moved (English only)
+  - Before: "A member has a gift or a rescue code, and moving their next charge in Stripe didn't work."
+  - After: "A member has a gift, or free months to add for a rescue adoption, and moving their next charge in Stripe didn't work."
+
 ### Branch `claude/pensive-sagan-ng9unz` (no PR yet) · 1.25 Community names never come from an email
 - **Still needs:** Brittany's read of the English, and a native Dutch speaker's read.
 - **Where:** The join step, and a screen of its own for someone already in, only for a person with no name (or one made from their email).

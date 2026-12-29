@@ -84,8 +84,19 @@ export function JoinConfirm({ choice, promo, onClose, onJoined, onStale }: {
     : isCrewPlan(offer.plan)
       ? isYearlyPlan(offer.plan) ? t("flock.confirm.planCrewYearly", "Kya's Crew, yearly") : t("flock.confirm.planCrewMonthly", "Kya's Crew, monthly")
       : isYearlyPlan(offer.plan) ? t("flock.confirm.planFlockYearly", "The Flock, yearly") : t("flock.confirm.planFlockMonthly", "The Flock, monthly");
+  // What the adoption adds, and to what. Someone who's had their trial gets the months alone.
+  const extra = offer?.rescue ?? null;
+  const adoption = !extra ? null : t("flock.confirm.adoptionMonths", "{{count}} months", { count: extra.months, defaultValue_one: "{{count}} month" });
+  const regular = extra?.regular ?? null;
+  const trial = !regular || regular.kind === "until" ? null
+    : regular.kind === "months" ? t("flock.confirm.adoptionMonths", "{{count}} months", { count: regular.count, defaultValue_one: "{{count}} month" })
+    : t("flock.confirm.trialDays", "{{count}} days", { count: regular.count, defaultValue_one: "{{count}} day" });
+  const added = !extra ? null
+    : !regular ? t("flock.confirm.rescueOnly", "This is {{adoption}} for your rescue adoption.", { adoption })
+    : regular.kind === "until" ? t("flock.confirm.rescueUntil", "This is your free trial, with {{adoption}} added for your rescue adoption.", { adoption })
+    : t("flock.confirm.rescueAdded", "This is your free trial of {{trial}}, with {{adoption}} added for your rescue adoption.", { adoption, trial });
   const title = offer?.plan === "founding" ? t("flock.confirm.titleFounding", "Start your founding membership?")
-    : offer?.rescue ? t("flock.confirm.titleRescue", "Start your free months?")
+    : extra && !regular ? t("flock.confirm.titleRescue", "Start your free months?")
     : t("flock.confirm.title", "Start your free trial?");
   const said = "m-0 text-[16px] leading-[1.5]";
 
@@ -98,6 +109,7 @@ export function JoinConfirm({ choice, promo, onClose, onJoined, onStale }: {
           <>
             {step.at === "changed" && <p role="status" data-testid="join-changed" className={said}>{t("flock.confirm.changed", "Your trial dates have changed since you opened this. Here's what you'd get now.")}</p>}
             <p data-testid="join-confirm-plan" className="m-0 text-[16px] font-[700] leading-[1.4]">{name}{length && ` · ${length}`}</p>
+            {added && <p data-testid="join-confirm-rescue" className={said}>{added}</p>}
             <p data-testid="join-confirm-line" className={said}>
               {isCrewPlan(offer.plan)
                 ? t("flock.confirm.lineCrew", "Kya's Crew is free until {{date}}, and nothing is due today. To continue after that at {{price}}, add a card before your trial ends. Without one, your membership will pause.", { date, price })
@@ -113,7 +125,7 @@ export function JoinConfirm({ choice, promo, onClose, onJoined, onStale }: {
             <div className="flex flex-col gap-1">
               <button type="button" data-testid="join-confirm-start" disabled={busy} onClick={() => void start(offer)} className={goldButton} style={goldStyle}>
                 {offer.plan === "founding" ? t("flock.billing.startFounderTrial", "Start my founding membership")
-                  : offer.rescue ? t("flock.rescue.start", "Start my free membership")
+                  : extra && !regular ? t("flock.rescue.start", "Start my free membership")
                   : t("flock.billing.startTrial", "Start my free trial")}
               </button>
               <button type="button" data-testid="join-confirm-not-now" disabled={busy} onClick={close} className="min-h-[48px] w-full text-[16px] font-[600] underline underline-offset-4 disabled:opacity-60" style={{ background: "none", border: 0, color: INK }}>{t("flock.keep.notNow", "Not now")}</button>

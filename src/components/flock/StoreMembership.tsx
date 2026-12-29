@@ -64,7 +64,7 @@ function holdLine(t: ReturnType<typeof useTranslation>["t"], hold: PurchaseHold,
   switch (hold.kind) {
     case "founder": return t("flock.store.holdFounder", "You have a founding spot, so there's nothing to buy here. Email {{email}} and we'll help you set up your founding membership.", { email: FLOCK_CONTACT_EMAIL });
     case "rescue": return t("flock.store.holdRescue", "Your rescue adoption is confirmed, so there's nothing to buy. Email {{email}} and we'll help you get started.", { email: FLOCK_CONTACT_EMAIL });
-    case "rescue_pending": return t("flock.store.holdRescuePending", "Your adoption is being confirmed, usually within a day or two, so there's nothing to buy. Your free months start once it's confirmed, so you don't lose any of them.");
+    case "rescue_pending": return t("flock.store.holdRescuePending", "Your adoption is being confirmed, usually within a day or two, so there's nothing to buy. Once it's confirmed, we'll add your rescue's free months to your free trial.");
     case "gift_running": return t("flock.store.holdGiftRunning", "Your gift membership covers you until {{date}}, so there's nothing to buy.", { date: day(hold.until) });
     case "gift_coming": return hold.startsAt
       ? t("flock.store.holdGiftComing", "You have a gift membership, so there's nothing to buy. Your gift time starts on {{date}}. Want to join before then? Email {{email}} and we'll help you get in.", { date: day(hold.startsAt), email: FLOCK_CONTACT_EMAIL })

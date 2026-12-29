@@ -1620,6 +1620,8 @@ check("rescue codes: which screen an adopter sees", () => {
   assert.equal(rescueStep({ ...base, status: "declined" }), "declined");
   assert.equal(rescueStep({ ...base, status: "declined", seen: true }), "code", "after seeing a decline, they can try again");
   assert.equal(rescueStep({ ...base, redemption_id: null, has_founding: true }), "founder");
+  assert.equal(rescueStep({ ...base, status: "approved", has_founding: true }), "founder", "approved, then claimed a founding spot: the code isn't used");
+  assert.equal(rescueStep({ ...base, status: "approved", has_founding: true, ends_at: "2028-01-01T00:00:00Z" }), "welcome", "months already added stay");
 });
 
 check("rescue codes: the form is open before joining, without the member chrome", () => {

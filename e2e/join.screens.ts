@@ -117,9 +117,10 @@ test("a founder and an approved adopter skip the cards and get what they were pr
 
   const adopter = (await join(browser, web(baseURL!), "/flock/join", { rpc: { billing_trial_context: [{ ...CLEAR[0], rescue_redemption_id: "00000000-0000-4000-8000-00000000a1b1", rescue_months: 6 }] } })).page;
   await chapter(adopter);
-  await adopter.getByRole("button", { name: "Start my free membership" }).click();
-  await expect(adopter.getByRole("dialog").getByRole("heading")).toHaveText("Start your free months?");
-  await expect(adopter.getByTestId("join-confirm-plan")).toContainText("6 months free");
+  await adopter.getByRole("button", { name: "Start my free trial" }).click();
+  await expect(adopter.getByRole("dialog").getByRole("heading")).toHaveText("Start your free trial?");
+  await expect(adopter.getByTestId("join-confirm-plan")).toContainText("12 months free");
+  await expect(adopter.getByTestId("join-confirm-rescue")).toHaveText("This is your free trial of 6 months, with 6 months added for your rescue adoption.");
   await expect(adopter.getByTestId("join-cards")).toHaveCount(0);
   expect(await made()).toHaveLength(0);
   await shot(adopter, "j7-phone-adopter", false);

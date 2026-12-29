@@ -252,7 +252,7 @@ export function buildFreeTimeAlertEmail(input: { subscriptionId: string; chargeO
   const date = trialDay(input.chargeOn);
   const subject = `A member's free time hasn't been added in Stripe`;
   const lines = [
-    `A member has a gift or a rescue code, and moving their next charge in Stripe didn't work. If it isn't moved, their card is charged on ${date}.`,
+    `A member has a gift, or free months to add for a rescue adoption, and moving their next charge in Stripe didn't work. If it isn't moved, their card is charged on ${date}.`,
     "The app tries again every 15 minutes, so this may already be fixed. You'll get this once a day until it is.",
     `Subscription: https://dashboard.stripe.com/test/subscriptions/${encodeURIComponent(input.subscriptionId)}`,
   ];

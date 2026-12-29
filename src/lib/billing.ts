@@ -274,6 +274,9 @@ export type BillingState =
       coveredUntil?: string | null;
       /** A rescue code waiting for review, or approved with its months unused. */
       rescue?: "pending" | "approved" | null;
+      /** An approved adoption's months, and whether they've been a member before (then there's no regular trial to add them to). */
+      rescueMonths?: number | null;
+      returning?: boolean;
       /** Already pays through Apple or Google (backlog 1.22): the web shows
        *  "manage in your phone's subscription settings" and sells nothing. */
       storeChannel?: "apple" | "google" | null;

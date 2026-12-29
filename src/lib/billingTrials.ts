@@ -91,17 +91,21 @@ export type TrialInput = {
   now?: Date;
   /** An approved rescue code's months (rescue adopters are on the regular plan). */
   rescueMonths?: number | null;
+  /** They've been a member before, so an adoption brings its months and no second regular trial. */
+  returning?: boolean;
   /** The end of a gift or comp still running: the trial is counted from there. */
   coveredUntil?: string | null;
 };
 
 /**
- * When a trial started now ends, and why. The longest of what applies wins,
- * so nothing a member is owed is ever shortened:
+ * When a trial started now ends, and why. The longer of these is the regular
+ * trial, so nothing a member is owed is ever shortened:
  *   - the opening free season (fixed: its end; rolling: N months from today),
  *     for every plan including founding, and Kya's Crew while crewInSeason is on;
- *   - otherwise the standard trial (14 days by default);
- *   - a rescue code's months.
+ *   - otherwise the standard trial (14 days by default).
+ * An approved rescue adoption's months are added on top of it (Brittany, Dec 29,
+ * 2026): six and six is twelve. Someone who has been a member before gets the
+ * adoption's months only.
  * During a gift or comp still running, the trial's length is counted from the
  * day that ends, so neither eats into the other (Brittany, Dec 28, 2026).
  * A fixed season ending in less than the standard trial gives the standard
@@ -120,8 +124,11 @@ export function trialEndFor(input: TrialInput): { trialEnd: Date; kind: TrialKin
     if (end.getTime() > best.trialEnd.getTime()) best = { trialEnd: end, kind: "season" };
   }
   if (input.rescueMonths && input.rescueMonths > 0) {
-    const end = addMonths(from, input.rescueMonths);
-    if (end.getTime() > best.trialEnd.getTime()) best = { trialEnd: end, kind: "rescue" };
+    // Months are counted together, so a trial from Aug 31 doesn't lose days in February.
+    const end = input.returning ? addMonths(from, input.rescueMonths)
+      : best.kind === "season" && s.trialMode === "rolling" ? addMonths(from, s.seasonTrialMonths + input.rescueMonths)
+      : addMonths(best.trialEnd, input.rescueMonths);
+    best = { trialEnd: end, kind: "rescue" };
   }
 
   const max = now.getTime() + STRIPE_MAX_TRIAL_MS;
@@ -166,6 +173,8 @@ export function trialSubscriptionParams(input: {
   userId: string;
   trialEnd: Date;
   promotionCodeId?: string | null;
+  /** The approved adoption whose months are in this trial, so they're never added again (freeTime.ts). */
+  rescueRedemptionId?: string | null;
 }) {
   const discounts = input.promotionCodeId && promoAllowedFor(input.plan) ? [{ promotion_code: input.promotionCodeId }] : undefined;
   return {
@@ -176,7 +185,7 @@ export function trialSubscriptionParams(input: {
     // A card added later is saved on the subscription, so the trial converts.
     payment_settings: { save_default_payment_method: "on_subscription" as const },
     ...(discounts ? { discounts } : {}),
-    metadata: { kind: "flock_billing", user_id: input.userId, plan: input.plan },
+    metadata: { kind: "flock_billing", user_id: input.userId, plan: input.plan, ...(input.rescueRedemptionId ? { rescue_redemption: input.rescueRedemptionId } : {}) },
   };
 }
 

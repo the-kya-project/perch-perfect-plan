@@ -4429,6 +4429,10 @@
   "flock.checkout.welcomeFlock": "Welkom bij de Flock",
   // One moment
   "flock.checkout.working": "Een moment",
+  // {{count}} month
+  "flock.confirm.adoptionMonths_one": "{{count}} maand",
+  // {{count}} months
+  "flock.confirm.adoptionMonths_other": "{{count}} maanden",
   // Your trial dates have changed since you opened this. Here's what you'd get now.
   "flock.confirm.changed": "De data van je proefperiode zijn veranderd sinds je dit opende. Dit krijg je nu.",
   // {{count}} day free
@@ -4459,12 +4463,22 @@
   "flock.confirm.promo": "Je code {{code}} gaat van die prijs af.",
   // The code {{code}} isn't working, so it won't be used.
   "flock.confirm.promoBad": "De code {{code}} werkt niet, dus die wordt niet gebruikt.",
+  // This is your free trial of {{trial}}, with {{adoption}} added for your rescue adoption.
+  "flock.confirm.rescueAdded": "Dit is je gratis proefperiode van {{trial}}, met {{adoption}} extra voor je adoptie via de opvang.",
+  // This is {{adoption}} for your rescue adoption.
+  "flock.confirm.rescueOnly": "Dit is {{adoption}} voor je adoptie via de opvang.",
+  // This is your free trial, with {{adoption}} added for your rescue adoption.
+  "flock.confirm.rescueUntil": "Dit is je gratis proefperiode, met {{adoption}} extra voor je adoptie via de opvang.",
   // Start your free trial?
   "flock.confirm.title": "Je gratis proefperiode starten?",
   // Start your founding membership?
   "flock.confirm.titleFounding": "Je lidmaatschap als oprichtend lid starten?",
   // Start your free months?
   "flock.confirm.titleRescue": "Je gratis maanden starten?",
+  // {{count}} day
+  "flock.confirm.trialDays_one": "{{count}} dag",
+  // {{count}} days
+  "flock.confirm.trialDays_other": "{{count}} dagen",
   // We couldn't load this just now. Nothing has started. Check your connection and try again.
   "flock.confirm.unread": "Het lukte nu niet om dit te laden. Er is niets gestart. Controleer je verbinding en probeer het opnieuw.",
   // About you
@@ -4933,16 +4947,28 @@
   "flock.join.readGuidelines": "Lees de communityrichtlijnen →",
   // Your rescue adoption is confirmed
   "flock.join.rescueApproved": "Je adoptie via de opvang is bevestigd",
-  // You have six months in the Flock, free.
-  "flock.join.rescueApprovedLine": "Je krijgt zes maanden in de Flock, gratis.",
+  // It adds {{count}} month to your free trial.
+  "flock.join.rescueApprovedLine_one": "Je gratis proefperiode wordt {{count}} maand langer.",
+  // It adds {{count}} months to your free trial.
+  "flock.join.rescueApprovedLine_other": "Je gratis proefperiode wordt {{count}} maanden langer.",
+  // It gives you {{count}} free month in the Flock.
+  "flock.join.rescueApprovedMemberLine_one": "Je krijgt {{count}} gratis maand in de Flock.",
+  // It gives you {{count}} free months in the Flock.
+  "flock.join.rescueApprovedMemberLine_other": "Je krijgt {{count}} gratis maanden in de Flock.",
   // We couldn't confirm your adoption
   "flock.join.rescueDeclined": "We konden je adoptie niet bevestigen",
   // See what happened and try again.
   "flock.join.rescueDeclinedLine": "Bekijk wat er is gebeurd en probeer het opnieuw.",
   // Your adoption is being confirmed
   "flock.join.rescuePending": "We bevestigen je adoptie",
-  // Your free months start once it's confirmed, usually within a day or two.
-  "flock.join.rescuePendingLine": "Je gratis maanden beginnen zodra het is bevestigd, meestal binnen een dag of twee.",
+  // Once it's confirmed, usually within a day or two, we'll add {{count}} month to your free trial.
+  "flock.join.rescuePendingLine_one": "Zodra het is bevestigd, meestal binnen een dag of twee, voegen we {{count}} maand toe aan je gratis proefperiode.",
+  // Once it's confirmed, usually within a day or two, we'll add {{count}} months to your free trial.
+  "flock.join.rescuePendingLine_other": "Zodra het is bevestigd, meestal binnen een dag of twee, voegen we {{count}} maanden toe aan je gratis proefperiode.",
+  // Once it's confirmed, usually within a day or two, you'll get {{count}} more free month.
+  "flock.join.rescuePendingMemberLine_one": "Zodra het is bevestigd, meestal binnen een dag of twee, krijg je {{count}} extra gratis maand.",
+  // Once it's confirmed, usually within a day or two, you'll get {{count}} more free months.
+  "flock.join.rescuePendingMemberLine_other": "Zodra het is bevestigd, meestal binnen een dag of twee, krijg je {{count}} extra gratis maanden.",
   // Have a rescue code?
   "flock.join.rescueTitle": "Heb je een opvangcode?",
   // Join the Flock
@@ -6513,8 +6539,8 @@
   "flock.report.unkind": "Onaardig of intimiderend",
   // Unsafe advice for birds
   "flock.report.unsafe": "Onveilig advies voor vogels",
-  // Adopted from a partner rescue? Your code gives you six months in the Flock.
-  "flock.rescue.about": "Geadopteerd via een partneropvang? Met je code krijg je zes maanden in de Flock.",
+  // Adopted from a partner rescue? Your code adds free months to your free trial.
+  "flock.rescue.about": "Geadopteerd via een partneropvang? Met je code krijg je extra gratis maanden bij je gratis proefperiode.",
   // Adoption date
   "flock.rescue.adoptedOn": "Adoptiedatum",
   // This account has already used a rescue code.
@@ -6551,18 +6577,34 @@
   "flock.rescue.needName": "Vul de naam van je vogel in.",
   // Add your bird's species.
   "flock.rescue.needSpecies": "Vul de soort van je vogel in.",
+  // Once we confirm the adoption, you can start your free trial with {{count}} month added to it. We wait so you get all of it.
+  "flock.rescue.pendingJoin_one": "Zodra we de adoptie hebben bevestigd, kun je je gratis proefperiode starten, met {{count}} maand extra. We wachten, zodat je die helemaal krijgt.",
+  // Once we confirm the adoption, you can start your free trial with {{count}} months added to it. We wait so you get all of them.
+  "flock.rescue.pendingJoin_other": "Zodra we de adoptie hebben bevestigd, kun je je gratis proefperiode starten, met {{count}} maanden extra. We wachten, zodat je ze allemaal krijgt.",
   // We're confirming {{bird}}'s adoption with {{rescue}}.
   "flock.rescue.pendingLine": "We bevestigen de adoptie van {{bird}} bij {{rescue}}.",
-  // Your membership carries on as it is. Once we confirm the adoption, we'll add your free months to it.
-  "flock.rescue.pendingMember": "Je lidmaatschap loopt gewoon door. Zodra we de adoptie hebben bevestigd, voegen we je gratis maanden eraan toe.",
+  // Your membership carries on as it is. Once we confirm the adoption, we'll add {{count}} free month to it.
+  "flock.rescue.pendingMember_one": "Je lidmaatschap loopt gewoon door. Zodra we de adoptie hebben bevestigd, voegen we er {{count}} gratis maand aan toe.",
+  // Your membership carries on as it is. Once we confirm the adoption, we'll add {{count}} free months to it.
+  "flock.rescue.pendingMember_other": "Je lidmaatschap loopt gewoon door. Zodra we de adoptie hebben bevestigd, voegen we er {{count}} gratis maanden aan toe.",
   // This usually takes a day or two, and you'll see a welcome message here once it's done.
   "flock.rescue.pendingNote": "Dit duurt meestal een dag of twee. Daarna zie je hier een welkomstbericht.",
   // Your adoption is being confirmed
   "flock.rescue.pendingTitle": "We bevestigen je adoptie",
+  // Your free trial carries on as it is. Once we confirm the adoption, we'll add {{count}} month to the end of it.
+  "flock.rescue.pendingTrial_one": "Je gratis proefperiode loopt gewoon door. Zodra we de adoptie hebben bevestigd, komt er {{count}} maand bij aan het einde.",
+  // Your free trial carries on as it is. Once we confirm the adoption, we'll add {{count}} months to the end of it.
+  "flock.rescue.pendingTrial_other": "Je gratis proefperiode loopt gewoon door. Zodra we de adoptie hebben bevestigd, komen er {{count}} maanden bij aan het einde.",
   // Your free membership starts after that, so you don't lose any of your free months while you wait.
   "flock.rescue.pendingWhy": "Je gratis lidmaatschap begint daarna, zodat je tijdens het wachten geen gratis maanden kwijtraakt.",
+  // Your free trial and the added months start the day you join.
+  "flock.rescue.readyJoin": "Je gratis proefperiode en de extra maanden beginnen op de dag dat je lid wordt.",
   // Your free months start the day you join.
   "flock.rescue.readyLine": "Je gratis maanden beginnen op de dag dat je lid wordt.",
+  // Your adoption adds {{count}} month to your free trial. It all starts the day you join.
+  "flock.rescue.readyTrial_one": "Door je adoptie wordt je gratis proefperiode {{count}} maand langer. Alles begint op de dag dat je lid wordt.",
+  // Your adoption adds {{count}} months to your free trial. It all starts the day you join.
+  "flock.rescue.readyTrial_other": "Door je adoptie wordt je gratis proefperiode {{count}} maanden langer. Alles begint op de dag dat je lid wordt.",
   // Send for confirmation
   "flock.rescue.send": "Verstuur ter bevestiging",
   // Sending…
@@ -6577,10 +6619,22 @@
   "flock.rescue.tryAgain": "Opnieuw proberen",
   // Your free membership starts once it's confirmed, usually within a day or two. We wait so you don't lose any of your free months. Come back here then to join.
   "flock.rescue.waitLine": "Je gratis lidmaatschap begint zodra het is bevestigd, meestal binnen een dag of twee. We wachten, zodat je geen gratis maanden kwijtraakt. Kom dan hier terug om lid te worden.",
+  // Once it's confirmed, usually within a day or two, you can start your free trial with {{count}} month added to it. We wait so you get all of it. Come back here then to join.
+  "flock.rescue.waitTrial_one": "Zodra het is bevestigd, meestal binnen een dag of twee, kun je je gratis proefperiode starten, met {{count}} maand extra. We wachten, zodat je die helemaal krijgt. Kom dan hier terug om lid te worden.",
+  // Once it's confirmed, usually within a day or two, you can start your free trial with {{count}} months added to it. We wait so you get all of them. Come back here then to join.
+  "flock.rescue.waitTrial_other": "Zodra het is bevestigd, meestal binnen een dag of twee, kun je je gratis proefperiode starten, met {{count}} maanden extra. We wachten, zodat je ze allemaal krijgt. Kom dan hier terug om lid te worden.",
+  // Once it's confirmed, usually within a day or two, you can start your free trial with your adoption's free months added to it. We wait so you get all of them. Come back here then to join.
+  "flock.rescue.waitTrialPlain": "Zodra het is bevestigd, meestal binnen een dag of twee, kun je je gratis proefperiode starten, met de extra gratis maanden van je adoptie. We wachten, zodat je ze allemaal krijgt. Kom dan hier terug om lid te worden.",
   // Continue
   "flock.rescue.welcomeCta": "Doorgaan",
-  // {{rescue}} confirmed {{bird}}'s adoption. You have six months in the Flock, free.
-  "flock.rescue.welcomeLine": "{{rescue}} heeft de adoptie van {{bird}} bevestigd. Je krijgt zes maanden in de Flock, gratis.",
+  // {{rescue}} confirmed {{bird}}'s adoption. That adds {{count}} month to your free trial.
+  "flock.rescue.welcomeLine_one": "{{rescue}} heeft de adoptie van {{bird}} bevestigd. Je gratis proefperiode wordt daardoor {{count}} maand langer.",
+  // {{rescue}} confirmed {{bird}}'s adoption. That adds {{count}} months to your free trial.
+  "flock.rescue.welcomeLine_other": "{{rescue}} heeft de adoptie van {{bird}} bevestigd. Je gratis proefperiode wordt daardoor {{count}} maanden langer.",
+  // {{rescue}} confirmed {{bird}}'s adoption. That gives you {{count}} more free month in the Flock.
+  "flock.rescue.welcomeMember_one": "{{rescue}} heeft de adoptie van {{bird}} bevestigd. Je krijgt daardoor {{count}} extra gratis maand in de Flock.",
+  // {{rescue}} confirmed {{bird}}'s adoption. That gives you {{count}} more free months in the Flock.
+  "flock.rescue.welcomeMember_other": "{{rescue}} heeft de adoptie van {{bird}} bevestigd. Je krijgt daardoor {{count}} extra gratis maanden in de Flock.",
   // You'll get a welcome message once it's confirmed, usually within a day or two.
   "flock.rescue.welcomeNote": "Je krijgt een welkomstbericht zodra die bevestigd is, meestal binnen een dag of twee.",
   // You pay for a membership through {{store}}, and only you can stop it. Your free months start once that one ends, so cancel it there and then come back here to join.
@@ -6591,10 +6645,20 @@
   "flock.rescue.welcomeUntil": "Je lidmaatschap is gratis tot {{end}}.",
   // Add a partner rescue
   "flock.rescueAdmin.add": "Partneropvang toevoegen",
+  // Approving gives them {{count}} more free month in the Flock.
+  "flock.rescueAdmin.addsMembership_one": "Goedkeuren geeft diegene {{count}} extra gratis maand in de Flock.",
+  // Approving gives them {{count}} more free months in the Flock.
+  "flock.rescueAdmin.addsMembership_other": "Goedkeuren geeft diegene {{count}} extra gratis maanden in de Flock.",
+  // Approving adds {{count}} month to their free trial.
+  "flock.rescueAdmin.addsTrial_one": "Goedkeuren voegt {{count}} maand toe aan de gratis proefperiode.",
+  // Approving adds {{count}} months to their free trial.
+  "flock.rescueAdmin.addsTrial_other": "Goedkeuren voegt {{count}} maanden toe aan de gratis proefperiode.",
   // Add a partner rescue
   "flock.rescueAdmin.addTitle": "Partneropvang toevoegen",
   // {{rescue}} · adopted {{date}}
   "flock.rescueAdmin.adopted": "{{rescue}} · geadopteerd op {{date}}",
+  // Adopter
+  "flock.rescueAdmin.adopter": "Adoptant",
   // {{bird}} · {{species}}
   "flock.rescueAdmin.bird": "{{bird}} · {{species}}",
   // Code
@@ -6609,20 +6673,20 @@
   "flock.rescueAdmin.edit": "Bewerken",
   // Edit partner rescue
   "flock.rescueAdmin.editTitle": "Partneropvang bewerken",
+  // Email
+  "flock.rescueAdmin.email": "E-mail",
   // No partner rescues yet. Add one to give it a code for its adopters.
   "flock.rescueAdmin.empty": "Nog geen partneropvangen. Voeg er een toe om een code voor haar adoptanten te maken.",
   // This account has a founding spot, so it can't use a rescue code. Decline it.
   "flock.rescueAdmin.founder": "Dit account heeft een oprichtersplek en kan dus geen opvangcode gebruiken. Wijs het af.",
-  // From {{name}}
-  "flock.rescueAdmin.from": "Van {{name}}",
   // Rescue adoption
   "flock.rescueAdmin.label": "Adoptie via de opvang",
   // Limit on uses (optional)
   "flock.rescueAdmin.limit": "Maximaal aantal keer gebruiken (optioneel)",
   // Leave blank for no limit. Adoptions waiting and approved both count.
   "flock.rescueAdmin.limitHint": "Laat leeg voor geen maximum. Adopties die wachten en die zijn goedgekeurd tellen allebei mee.",
-  // Admin · each adoption gives six months in the Flock, free
-  "flock.rescueAdmin.line": "Beheer · elke adoptie geeft zes maanden in de Flock, gratis",
+  // Admin · each approved adoption adds free months to the free trial
+  "flock.rescueAdmin.line": "Beheer · elke goedgekeurde adoptie voegt gratis maanden toe aan de gratis proefperiode",
   // We couldn't load the partners. Try again.
   "flock.rescueAdmin.loadError": "We konden de partners niet laden. Probeer het opnieuw.",
   // Rescue name
@@ -6633,6 +6697,8 @@
   "flock.rescueAdmin.needLimit": "Laat het maximum leeg, of vul een heel getal in.",
   // Add the rescue's name.
   "flock.rescueAdmin.needName": "Vul de naam van de opvang in.",
+  // No name on this account
+  "flock.rescueAdmin.noName": "Geen naam bij dit account",
   // Partners
   "flock.rescueAdmin.partners": "Partners",
   // Pause this code
@@ -6659,6 +6725,8 @@
   "flock.rescueAdmin.save": "Wijzigingen opslaan",
   // Saving…
   "flock.rescueAdmin.saving": "Opslaan…",
+  // Sent {{when}}
+  "flock.rescueAdmin.sent": "Verstuurd: {{when}}",
   // Rescue partners
   "flock.rescueAdmin.title": "Partneropvangen",
   // Waiting for confirmation
@@ -7323,8 +7391,8 @@
   "flock.store.holdGiftRunning": "Je cadeaulidmaatschap loopt tot {{date}}, dus je hoeft niets te kopen.",
   // Your rescue adoption is confirmed, so there's nothing to buy. Email {{email}} and we'll help you get started.
   "flock.store.holdRescue": "Je adoptie is bevestigd, dus je hoeft niets te kopen. Mail naar {{email}} en we helpen je op weg.",
-  // Your adoption is being confirmed, usually within a day or two, so there's nothing to buy. Your free months start once it's confirmed, so you don't lose any of them.
-  "flock.store.holdRescuePending": "Je adoptie wordt bevestigd, meestal binnen een dag of twee, dus je hoeft niets te kopen. Je gratis maanden beginnen daarna, zodat je er geen kwijtraakt.",
+  // Your adoption is being confirmed, usually within a day or two, so there's nothing to buy. Once it's confirmed, we'll add your rescue's free months to your free trial.
+  "flock.store.holdRescuePending": "Je adoptie wordt bevestigd, meestal binnen een dag of twee, dus je hoeft niets te kopen. Daarna voegen we de gratis maanden van de opvang toe aan je gratis proefperiode.",
   // We couldn't check your membership just now. Check your connection and try again.
   "flock.store.holdUnchecked": "We konden je lidmaatschap nu niet controleren. Controleer je verbinding en probeer het opnieuw.",
   // Privacy Policy

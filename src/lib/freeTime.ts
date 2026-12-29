@@ -1,10 +1,11 @@
 /**
  * Free time a website member is owed (Brittany, Dec 28, 2026): nobody pays for
- * days a gift covers, and an adopter approved after joining still gets the
- * rescue's full months.
+ * days a gift covers, and an adopter approved after joining gets all of the
+ * rescue's months after the time they already have (Dec 29, 2026).
  *
  * The database works out who is owed what (billing_gift_holds_due and
- * billing_rescue_time_due, 20261229120000_gift_after_own_time.sql). This moves the
+ * billing_rescue_time_due, 20261229120000_gift_after_own_time.sql and
+ * 20261229190000_rescue_months_added.sql). This moves the
  * next charge in Stripe to match, on the membership they already have: same plan,
  * price and card, and nothing charged or refunded. Stripe's way to do that is a new
  * trial_end with no proration.
@@ -98,7 +99,8 @@ export async function applyFreeTime(deps: FreeTimeDeps): Promise<FreeTimeResult>
     await attempt(r.subscription_id, r.period_end, async () => {
       let outcome: "moved" | "skipped" = "moved";
       if (!same(r.move_to, r.period_end)) {
-        // Already added, and only the note that it was is missing.
+        // The subscription already carries this adoption (joined with it, or
+        // added a moment ago): only our note is missing. Never added twice.
         const done = (await deps.read(r.subscription_id)).metadata?.rescue_redemption === r.redemption_id;
         const hold = (extendedTo: string, added: string): Hold => ({ userId: r.user_id, subscriptionId: r.subscription_id, ownEnd: r.own_end ?? r.period_end, extendedTo, added });
         if (!done) {

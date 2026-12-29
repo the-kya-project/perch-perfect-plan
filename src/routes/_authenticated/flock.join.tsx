@@ -17,7 +17,7 @@ import { BillingCardStep } from "@/components/flock/BillingCardStep";
 import { CHECKOUT_CHOICES, cardStep, type CheckoutChoice } from "@/lib/billing";
 import { joinSource } from "@/lib/flockAnalytics";
 import { RescueWait } from "@/components/flock/RescueWait";
-import { rescueStep, useMyRescue, type MyRescue } from "@/lib/flockRescue";
+import { RESCUE_MONTHS, rescueStep, useMyRescue, type MyRescue } from "@/lib/flockRescue";
 
 // Join the Flock (payments plan build C). Reached from the care app's
 // Community button, the Flock layout (anyone who hasn't joined, or hasn't
@@ -199,7 +199,7 @@ function FlockJoin() {
         </Link>
 
         {(error ?? stuck) && <p role="alert" data-testid="join-error" className="m-0 text-[15px]" style={{ color: K.red }}>{error ?? stuck}</p>}
-        {rescueWaiting ? <RescueWait state="pending" /> : <button
+        {rescueWaiting ? <RescueWait state="pending" months={rescue?.months} returning={rescue?.added_to === "membership"} /> : <button
           type="button"
           onClick={() => void join()}
           disabled={!ready}
@@ -225,14 +225,20 @@ function RescueCard({ rescue, hidden }: { rescue: MyRescue | null | undefined; h
   const { t } = useTranslation();
   const step = rescueStep(rescue);
   if (hidden || step === "founder" || rescue === undefined) return null;
+  const count = rescue?.months ?? RESCUE_MONTHS;
+  const trial = rescue?.added_to !== "membership";
   const title = step === "pending" ? t("flock.join.rescuePending", "Your adoption is being confirmed")
     : step === "welcome" ? t("flock.join.rescueApproved", "Your rescue adoption is confirmed")
     : step === "declined" ? t("flock.join.rescueDeclined", "We couldn't confirm your adoption")
     : t("flock.join.rescueTitle", "Have a rescue code?");
-  const line = step === "pending" ? t("flock.join.rescuePendingLine", "Your free months start once it's confirmed, usually within a day or two.")
-    : step === "welcome" ? t("flock.join.rescueApprovedLine", "You have six months in the Flock, free.")
+  const line = step === "pending" ? trial
+    ? t("flock.join.rescuePendingLine", "Once it's confirmed, usually within a day or two, we'll add {{count}} months to your free trial.", { count, defaultValue_one: "Once it's confirmed, usually within a day or two, we'll add {{count}} month to your free trial." })
+    : t("flock.join.rescuePendingMemberLine", "Once it's confirmed, usually within a day or two, you'll get {{count}} more free months.", { count, defaultValue_one: "Once it's confirmed, usually within a day or two, you'll get {{count}} more free month." })
+    : step === "welcome" ? trial
+      ? t("flock.join.rescueApprovedLine", "It adds {{count}} months to your free trial.", { count, defaultValue_one: "It adds {{count}} month to your free trial." })
+      : t("flock.join.rescueApprovedMemberLine", "It gives you {{count}} free months in the Flock.", { count, defaultValue_one: "It gives you {{count}} free month in the Flock." })
     : step === "declined" ? t("flock.join.rescueDeclinedLine", "See what happened and try again.")
-    : t("flock.rescue.about", "Adopted from a partner rescue? Your code gives you six months in the Flock.");
+    : t("flock.rescue.about", "Adopted from a partner rescue? Your code adds free months to your free trial.");
   return (
     <Link to="/flock/rescue" data-testid="join-rescue" data-rescue-step={step}
       className="flex min-h-[44px] items-center gap-3 rounded-[18px] px-4 py-3.5 no-underline" style={{ background: K.lime, color: K.forest }}>

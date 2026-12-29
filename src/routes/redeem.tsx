@@ -194,7 +194,7 @@ function RedeemPage() {
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="text-[15.5px] font-[700] leading-[1.25]">{t("flock.join.rescueTitle", "Have a rescue code?")}</span>
                   <span className="text-[13.5px] leading-[1.45]" style={{ color: K.ink }}>
-                    {t("flock.rescue.about", "Adopted from a partner rescue? Your code gives you six months in the Flock.")}
+                    {t("flock.rescue.about", "Adopted from a partner rescue? Your code adds free months to your free trial.")}
                   </span>
                 </span>
                 <ChevronRight className="size-5 shrink-0" aria-hidden="true" />

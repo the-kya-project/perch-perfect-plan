@@ -5511,7 +5511,7 @@ test.describe("rescue partner codes (backlog 1.16)", () => {
     await page.goto("/flock/join");
     const card = page.getByTestId("join-rescue");
     await expect(card).toContainText("Have a rescue code?");
-    await expect(card).toContainText("Adopted from a partner rescue? Your code gives you six months in the Flock.");
+    await expect(card).toContainText("Adopted from a partner rescue? Your code adds free months to your free trial.");
     await card.click();
     await expect(page).toHaveURL(/\/flock\/rescue$/);
     await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
@@ -5529,14 +5529,14 @@ test.describe("rescue partner codes (backlog 1.16)", () => {
     await page.getByTestId("rescue-species").fill("Sun conure");
     await page.getByTestId("rescue-date").fill("2026-11-15");
     await page.getByTestId("rescue-send").click();
-    await expect(page.getByTestId("rescue-pending-why")).toHaveText("Your free membership starts after that, so you don't lose any of your free months while you wait.");
+    await expect(page.getByTestId("rescue-pending-why")).toHaveText("Once we confirm the adoption, you can start your free trial with 6 months added to it. We wait so you get all of them.");
     await expect(page.getByTestId("rescue-pending")).toContainText("We're confirming Sunny's adoption with Birds and Beaks.");
     expect(state.calls.find((c) => c.fn === "flock_rescue_redeem")!.args).toMatchObject({ p_code: "BIRDSANDBEAKS", p_bird_name: "Sunny", p_species: "Sun conure", p_adopted_on: "2026-11-15" });
     // No prices anywhere.
     expect(await page.locator("body").innerText()).not.toMatch(/\$\s?\d/);
     // Back on the Join screen they wait, and are told why: nothing to join yet.
     await page.goto("/flock/join");
-    await expect(page.getByTestId("rescue-wait")).toContainText("We wait so you don't lose any of your free months.");
+    await expect(page.getByTestId("rescue-wait")).toContainText("you can start your free trial with 6 months added to it. We wait so you get all of them.");
     await expect(page.getByTestId("join-submit")).toHaveCount(0);
     await context.close();
   });
@@ -5545,12 +5545,16 @@ test.describe("rescue partner codes (backlog 1.16)", () => {
     const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: false });
     state.access = { ...NOT_JOINED, has_membership: true };
     state.rescue.mine = { redemption_id: "00000000-0000-4000-8000-00000000a1b1", status: "approved", partner_name: "Birds and Beaks", bird_name: "Sunny", species: "Sun conure",
-      adopted_on: "2026-11-15", created_at: "2026-11-16T12:00:00Z", starts_at: "2027-07-06T04:00:00Z", ends_at: "2028-01-06T05:00:00Z", seen: false, has_founding: false };
+      adopted_on: "2026-11-15", created_at: "2026-11-16T12:00:00Z", starts_at: "2027-07-06T04:00:00Z", ends_at: "2028-01-06T05:00:00Z", seen: false, has_founding: false, months: 6, added_to: "trial" };
     await page.goto("/flock/rescue");
     const w = page.getByTestId("rescue-welcome");
     await expect(w.getByRole("heading", { name: "Welcome to the Flock" })).toBeVisible();
-    await expect(w).toContainText("Birds and Beaks confirmed Sunny's adoption. You have six months in the Flock, free.");
+    await expect(w).toContainText("Birds and Beaks confirmed Sunny's adoption. That adds 6 months to your free trial.");
     await expect(page.getByTestId("rescue-dates")).toHaveText("Your membership is free until January 6, 2028.");
+    // Someone who pays, or was a member before, isn't told it's a trial.
+    state.rescue.mine = { ...state.rescue.mine!, added_to: "membership", months: 3 };
+    await page.reload();
+    await expect(w).toContainText("That gives you 3 more free months in the Flock.");
     await page.getByTestId("rescue-welcome-continue").click();
     await expect(page).toHaveURL(/\/flock\/join/);
     expect(state.calls.some((c) => c.fn === "flock_rescue_seen")).toBe(true);
@@ -5573,12 +5577,15 @@ test.describe("rescue partner codes (backlog 1.16)", () => {
     state.rescue.partners = [{ partner_id: "00000000-0000-4000-8000-00000000a1a1", name: "Birds and Beaks", code: "BIRDSANDBEAKS", use_limit: null, paused: false, approved: 4, pending: 1, created_at: "2026-11-01T12:00:00Z" }];
     state.rescue.pending = [{ redemption_id: "00000000-0000-4000-8000-00000000a1b2", partner_id: "00000000-0000-4000-8000-00000000a1a1", partner_name: "Birds and Beaks",
       bird_name: "Sunny", species: "Sun conure", adopted_on: `${new Date().getUTCFullYear()}-11-15`, account_name: "Sam Rivera", status: "pending",
-      created_at: new Date(Date.now() - 2 * 3_600_000).toISOString(), reviewed_at: null, has_founding: false }];
+      created_at: new Date(Date.now() - 2 * 3_600_000).toISOString(), reviewed_at: null, has_founding: false, account_email: "sam.rivera@example.com", months: 6, added_to: "trial" }];
     await page.goto("/admin/rescues");
     const card = page.locator('[data-queue-item="rescue"]');
     await expect(card).toContainText("Sunny · Sun conure");
     await expect(card).toContainText("Birds and Beaks · adopted Nov 15");
-    await expect(card).toContainText("From Sam Rivera");
+    await expect(card.getByTestId("rescue-adopter")).toContainText("Sam Rivera");
+    await expect(card.getByTestId("rescue-adopter")).toContainText("sam.rivera@example.com");
+    await expect(card.getByTestId("rescue-adds")).toHaveText("Approving adds 6 months to their free trial.");
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/rescue-admin.png` });
     await expect(page.getByTestId("partner-line")).toHaveText("BIRDSANDBEAKS · 4 redeemed · 1 waiting");
     await expect(page.getByText(/Sponsored seats/)).toHaveCount(0);
     await page.getByTestId("rescue-add").click();

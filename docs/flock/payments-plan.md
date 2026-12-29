@@ -24,7 +24,7 @@ History, short: written Nov 17, 2026. Rewritten Nov 18 for the free-season decis
    - after the free season, a **standard trial** (14 days by default);
    - Kya's Crew gets the season trial while `crew_in_season` is on (on; Brittany's final call at opening);
    - founders get the same trial, on the $15 founding price;
-   - a rescue code gives a trial of the partner's length (6 months by default), on the regular Flock plan;
+   - a rescue code adds the partner's months (6 by default) to the regular trial, on the regular Flock plan (Brittany, Dec 29, 2026);
    - a trial is never shorter than a gift or comp they already have.
 3. **Reminders.** 30 days before the trial ends (skipped for trials shorter than 30 days) and again 7 days before, a member with no card gets a reminder in the app (Membership and the top of the Feed) and an email, linking to the screen where they add a card.
    - **Emails before a charge** (Brittany, Dec 23, 2026; switched off with billing). Nobody who pays on the website is charged for a yearly renewal, or at the end of a free trial, without an email first. The app sends both from the same daily job:

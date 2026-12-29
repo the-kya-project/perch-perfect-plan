@@ -6639,6 +6639,12 @@
     "flock.checkout.working": {
       "stamp": "71b85967e04d36e5"
     },
+    "flock.confirm.adoptionMonths_one": {
+      "stamp": "7401ca62a060a1b4"
+    },
+    "flock.confirm.adoptionMonths_other": {
+      "stamp": "29fab6b7afca0178"
+    },
     "flock.confirm.changed": {
       "stamp": "4012eb4a1fbe8f66"
     },
@@ -6684,6 +6690,15 @@
     "flock.confirm.promoBad": {
       "stamp": "3d29b23e8f0f4c11"
     },
+    "flock.confirm.rescueAdded": {
+      "stamp": "5f442a2a053a5ede"
+    },
+    "flock.confirm.rescueOnly": {
+      "stamp": "a2bf0ab484ff1255"
+    },
+    "flock.confirm.rescueUntil": {
+      "stamp": "baad81157e832278"
+    },
     "flock.confirm.title": {
       "stamp": "37265392a739f5a2"
     },
@@ -6692,6 +6707,12 @@
     },
     "flock.confirm.titleRescue": {
       "stamp": "2cf69b4918b35641"
+    },
+    "flock.confirm.trialDays_one": {
+      "stamp": "4fd978633030957c"
+    },
+    "flock.confirm.trialDays_other": {
+      "stamp": "61aff90b101588bf"
     },
     "flock.confirm.unread": {
       "stamp": "8dc120414227276a"
@@ -7395,8 +7416,17 @@
     "flock.join.rescueApproved": {
       "stamp": "2f6a6ad5bc1185e0"
     },
-    "flock.join.rescueApprovedLine": {
-      "stamp": "62c98f4de9c05128"
+    "flock.join.rescueApprovedLine_one": {
+      "stamp": "63b80f4af3b1de00"
+    },
+    "flock.join.rescueApprovedLine_other": {
+      "stamp": "8c6b0d795edb988e"
+    },
+    "flock.join.rescueApprovedMemberLine_one": {
+      "stamp": "4c648a2e4e2fca2c"
+    },
+    "flock.join.rescueApprovedMemberLine_other": {
+      "stamp": "d7c89a3b62f3a380"
     },
     "flock.join.rescueDeclined": {
       "stamp": "33fe4bcb9e456d28"
@@ -7407,8 +7437,17 @@
     "flock.join.rescuePending": {
       "stamp": "1077fafcdab4f2ca"
     },
-    "flock.join.rescuePendingLine": {
-      "stamp": "f7dbda7e177304e8"
+    "flock.join.rescuePendingLine_one": {
+      "stamp": "8cd3b2696fc16f99"
+    },
+    "flock.join.rescuePendingLine_other": {
+      "stamp": "0fb2175c9dcc7524"
+    },
+    "flock.join.rescuePendingMemberLine_one": {
+      "stamp": "9884fe76db455f95"
+    },
+    "flock.join.rescuePendingMemberLine_other": {
+      "stamp": "082baca942b8ccef"
     },
     "flock.join.rescueTitle": {
       "stamp": "b267ab1c0a7cab8a"
@@ -9763,7 +9802,7 @@
       "stamp": "bb63ebd86a101048"
     },
     "flock.rescue.about": {
-      "stamp": "a2e7106934a9cb18"
+      "stamp": "0312cd8078d929fe"
     },
     "flock.rescue.adoptedOn": {
       "stamp": "25bd87a411b33e1c"
@@ -9819,11 +9858,20 @@
     "flock.rescue.needSpecies": {
       "stamp": "5b631b95e2b98fd4"
     },
+    "flock.rescue.pendingJoin_one": {
+      "stamp": "8ab673fc1bd25828"
+    },
+    "flock.rescue.pendingJoin_other": {
+      "stamp": "9b285c920383f464"
+    },
     "flock.rescue.pendingLine": {
       "stamp": "07aeacea8e95615b"
     },
-    "flock.rescue.pendingMember": {
-      "stamp": "6a6bbe6b92208b27"
+    "flock.rescue.pendingMember_one": {
+      "stamp": "392581eca0dc91d4"
+    },
+    "flock.rescue.pendingMember_other": {
+      "stamp": "7de8e4f6a6105497"
     },
     "flock.rescue.pendingNote": {
       "stamp": "f1d265d3e0b25e95"
@@ -9831,11 +9879,26 @@
     "flock.rescue.pendingTitle": {
       "stamp": "1077fafcdab4f2ca"
     },
+    "flock.rescue.pendingTrial_one": {
+      "stamp": "f871a3e94f870256"
+    },
+    "flock.rescue.pendingTrial_other": {
+      "stamp": "ec4487a91b175b73"
+    },
     "flock.rescue.pendingWhy": {
       "stamp": "8728c723336b2a6d"
     },
+    "flock.rescue.readyJoin": {
+      "stamp": "aeb554a33a2c106e"
+    },
     "flock.rescue.readyLine": {
       "stamp": "af43fe148b8fb7f8"
+    },
+    "flock.rescue.readyTrial_one": {
+      "stamp": "69a1aa3db824baaf"
+    },
+    "flock.rescue.readyTrial_other": {
+      "stamp": "126418d7886de509"
     },
     "flock.rescue.send": {
       "stamp": "48746a54abd3ae24"
@@ -9858,11 +9921,29 @@
     "flock.rescue.waitLine": {
       "stamp": "e1db08330844e364"
     },
+    "flock.rescue.waitTrial_one": {
+      "stamp": "24fd0e2821dfb35c"
+    },
+    "flock.rescue.waitTrial_other": {
+      "stamp": "31a8af6e13bdf9e4"
+    },
+    "flock.rescue.waitTrialPlain": {
+      "stamp": "1a242871bfa08735"
+    },
     "flock.rescue.welcomeCta": {
       "stamp": "f5d8735d0e2ff713"
     },
-    "flock.rescue.welcomeLine": {
-      "stamp": "aaa546a5e7fae324"
+    "flock.rescue.welcomeLine_one": {
+      "stamp": "60bb856fd9c55f78"
+    },
+    "flock.rescue.welcomeLine_other": {
+      "stamp": "45c8ea786a7b6743"
+    },
+    "flock.rescue.welcomeMember_one": {
+      "stamp": "db7b576f67a9884c"
+    },
+    "flock.rescue.welcomeMember_other": {
+      "stamp": "e1e08c6f61185173"
     },
     "flock.rescue.welcomeNote": {
       "stamp": "05732102cf75ce66"
@@ -9879,11 +9960,26 @@
     "flock.rescueAdmin.add": {
       "stamp": "8504af082b589d37"
     },
+    "flock.rescueAdmin.addsMembership_one": {
+      "stamp": "611cac867b2cdf1f"
+    },
+    "flock.rescueAdmin.addsMembership_other": {
+      "stamp": "315fcb06667a81a6"
+    },
+    "flock.rescueAdmin.addsTrial_one": {
+      "stamp": "5c4412cab71137b4"
+    },
+    "flock.rescueAdmin.addsTrial_other": {
+      "stamp": "798c560d4eecadac"
+    },
     "flock.rescueAdmin.addTitle": {
       "stamp": "8504af082b589d37"
     },
     "flock.rescueAdmin.adopted": {
       "stamp": "216e02f3954e6b6b"
+    },
+    "flock.rescueAdmin.adopter": {
+      "stamp": "cfcd228b20fbcf10"
     },
     "flock.rescueAdmin.bird": {
       "stamp": "62c66e08bd02df4c"
@@ -9906,14 +10002,14 @@
     "flock.rescueAdmin.editTitle": {
       "stamp": "97b2513685f7e375"
     },
+    "flock.rescueAdmin.email": {
+      "stamp": "e5b1775d3be10b14"
+    },
     "flock.rescueAdmin.empty": {
       "stamp": "bd1a457068ae924d"
     },
     "flock.rescueAdmin.founder": {
       "stamp": "4e93012e813ea26a"
-    },
-    "flock.rescueAdmin.from": {
-      "stamp": "397f441ce87d391d"
     },
     "flock.rescueAdmin.label": {
       "stamp": "c05e5ee92bc0fd29"
@@ -9925,7 +10021,7 @@
       "stamp": "f96b753132bf7344"
     },
     "flock.rescueAdmin.line": {
-      "stamp": "30a67e628f3bf6e7"
+      "stamp": "9be69e3daecd307b"
     },
     "flock.rescueAdmin.loadError": {
       "stamp": "fa63e4781dbce13e"
@@ -9941,6 +10037,9 @@
     },
     "flock.rescueAdmin.needName": {
       "stamp": "3b6f06616b1268e5"
+    },
+    "flock.rescueAdmin.noName": {
+      "stamp": "6ca5f344bdfe7669"
     },
     "flock.rescueAdmin.partners": {
       "stamp": "58bd55bd6331fde6"
@@ -9980,6 +10079,9 @@
     },
     "flock.rescueAdmin.saving": {
       "stamp": "0b998d1b1ad7ec9e"
+    },
+    "flock.rescueAdmin.sent": {
+      "stamp": "b199cd90f6f34d7a"
     },
     "flock.rescueAdmin.title": {
       "stamp": "dc6bf67494b1e777"
@@ -10978,7 +11080,7 @@
       "stamp": "245b3db4d12c795d"
     },
     "flock.store.holdRescuePending": {
-      "stamp": "915b75a3c7c2c875"
+      "stamp": "7a0ea7aacf72ee10"
     },
     "flock.store.holdUnchecked": {
       "stamp": "73811a4a3af39794"

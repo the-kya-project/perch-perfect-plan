@@ -72,9 +72,17 @@ export function trialOfferFor(input: TrialInput): TrialOffer {
   if (input.coveredUntil && new Date(input.coveredUntil) > (input.now ?? new Date())) return { kind: "until", date: trialEnd.toISOString() };
   if (kind === "standard") return { kind: "days", count: input.settings.standardTrialDays };
   if (kind === "season" && input.settings.trialMode === "rolling") return { kind: "months", count: input.settings.seasonTrialMonths };
-  if (kind === "rescue" && input.rescueMonths) return { kind: "months", count: input.rescueMonths };
+  if (kind === "rescue" && input.rescueMonths) {
+    if (input.returning) return { kind: "months", count: input.rescueMonths };
+    // Days and months don't make one number, so then only the date is said.
+    const regular = regularTrialFor(input);
+    return regular.kind === "months" ? { kind: "months", count: regular.count + input.rescueMonths } : { kind: "until", date: trialEnd.toISOString() };
+  }
   return { kind: "until", date: trialEnd.toISOString() };
 }
+
+/** The trial before an adoption's months are added to it. */
+export const regularTrialFor = (input: TrialInput): TrialOffer => trialOfferFor({ ...input, rescueMonths: null, coveredUntil: null });
 
 /** A store's own trial (counted in days, months as 30) in the same words. */
 export function storeTrialOffer(days: number | null | undefined): TrialOffer | null {
