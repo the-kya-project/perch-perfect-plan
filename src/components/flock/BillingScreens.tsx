@@ -483,6 +483,19 @@ function MembershipFrame({ children }: { children: ReactNode }) {
   );
 }
 
+/** The way to cancel, with or without a card: Your account, whose Cancel
+ *  membership opens Stripe's page. On every membership that hasn't been
+ *  canceled; "Cancel anytime" is promised before they join. */
+function AccountLink() {
+  const { t } = useTranslation();
+  return (
+    <Link to="/your-account" data-testid="billing-your-account" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, minHeight: 48, padding: "14px 20px", borderRadius: 20, background: "#fff", color: K.forest, textDecoration: "none" }}>
+      <span style={{ fontSize: 16, fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 4 }}>{t("flock.account.title", "Your account")}</span>
+      <span style={{ fontSize: 14, lineHeight: 1.45, color: K.quiet }}>{t("flock.billing.accountLine", "Cancel your membership, or see your card and receipts.")}</span>
+    </Link>
+  );
+}
+
 export type MembershipSub = { plan: PaidPlan; status: EntitlementStatus; periodEnd: string | null; willRenew: boolean; last4: string | null;
   /** A gift they have besides it. */
   gift?: GiftCover | null };
@@ -528,6 +541,7 @@ export function BillingMembership({ sub, busy, failed, onManage }: { sub: Member
         {failed && <div style={{ marginTop: 10 }}><ErrorLine /></div>}
         <p style={{ margin: "10px 0 0", textAlign: "center", fontSize: 13, lineHeight: 1.45, color: K.quiet }}>{t("flock.billing.manageLine", "Change your card or plan, or cancel, any time.")}</p>
       </section>
+      <AccountLink />
       <section style={{ display: "flex", gap: 12, alignItems: "center", padding: 16, borderRadius: 18, background: K.amberBg }}>
         <span style={{ ...grid, width: 36, height: 36, flexShrink: 0, borderRadius: 999, background: K.forest, color: K.sunflower }}><Heart /></span>
         <span style={{ fontSize: 14, lineHeight: 1.4, color: K.amberText }}>
@@ -594,6 +608,7 @@ export function BillingPastDue({ sub, busy, failed, onManage }: { sub: Membershi
         {card && <SumRow label={t("flock.billing.cardLabel", "Card")} value={card} />}
       </section>
       {sub.gift && <GiftNote cover={sub.gift} source="website" ending={false} stuck />}
+      <AccountLink />
     </MembershipFrame>
   );
 }
@@ -656,6 +671,7 @@ export function BillingTrial({ sub, prompt, busy, failed, onAddCard, onPromo, pr
             : t("flock.billing.trialNoCardLine", "Nothing is charged until your trial ends. If it ends without a card, your membership pauses and everything you've shared stays saved.")}
         </p>
       </section>
+      <AccountLink />
       {onPromo && (
         <section style={{ background: "#fff", borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 10 }}>
           <label htmlFor="billing-promo" style={{ fontSize: 15, fontWeight: 700 }}>{t("flock.billing.promoLabel", "Have a promotion code?")}</label>
@@ -706,6 +722,7 @@ export function BillingPaused({ sub, busy, failed, onAddCard }: { sub: Membershi
       <section style={{ background: "#fff", borderRadius: 20, padding: "6px 20px" }}>
         <SumRow first label={t("flock.billing.planLabel", "Plan")} value={planName(t, sub.plan)} />
       </section>
+      <AccountLink />
     </MembershipFrame>
   );
 }

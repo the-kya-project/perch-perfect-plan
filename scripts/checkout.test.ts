@@ -350,6 +350,22 @@ await check("only the scheduled end is taken off, whichever way Stripe stored it
   assert.equal(k.subs[0].trial_end, before.trial_end);
   assert.deepEqual(k.recorded, ["sub_1"]);
 });
+await check("with no card, a founder and everyone else can cancel, and keeping it gives back the same membership", async () => {
+  for (const [price, plan, cents] of [["price_f", "founding", 1500], ["price_m", "monthly", 3000], ["price_c", "crew_annual", 43999]] as const) {
+    const trial = priced({ default_payment_method: null }, price, cents);
+    assert.ok((await go(portal({ customerSubscriptions: async () => [trial] }), "cancel")).ok, plan);
+    assert.deepEqual(opened.map((o) => o.flow_data.subscription_cancel), [{ subscription: "sub_1" }], plan);
+    // Stripe stores "at the end of the trial" one of these two ways.
+    for (const canceled of [{ cancel_at_period_end: true, cancel_at: END }, { cancel_at: END }]) {
+      const k = keeper([{ ...trial, ...canceled }]);
+      assert.deepEqual(await lookToKeep(k.deps, PRICES),
+        { kind: "offer", offer: { plan, trial: true, date: "2027-07-15T12:00:00.000Z", cents, hasCard: false, discounted: false } });
+      assert.deepEqual(await keepMembership(k.deps, PRICES), { ok: true });
+      assert.equal(k.changes.length, 1);
+      assert.deepEqual(k.subs, [{ ...trial, cancel_at_period_end: false, cancel_at: null }], "same subscription, trial end and price");
+    }
+  }
+});
 await check("tapping twice changes it once", async () => {
   const k = keeper([priced({ cancel_at_period_end: true })]);
   assert.deepEqual([await keepMembership(k.deps, PRICES), await keepMembership(k.deps, PRICES)], [{ ok: true }, { ok: true }]);

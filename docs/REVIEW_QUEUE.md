@@ -21,6 +21,12 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### Branch `claude/pensive-sagan-ng9unz` (no PR yet) · 1.25 Canceling without a card
+- **Still needs:** Brittany's read of the English, and a native Dutch speaker's read.
+- **Where:** Membership and billing on the website, under every membership that hasn't been canceled, as the line under a new "Your account" link (words already in use).
+  - "Cancel your membership, or see your card and receipts."
+    - Dutch: "Zeg je lidmaatschap op, of bekijk je kaart en bonnen."
+
 ### Branch `claude/pensive-sagan-ng9unz` (no PR yet) · 1.25 A founder whose price can't load
 - **Still needs:** Brittany's read of the English, and a native Dutch speaker's read.
 - **Where:** `/flock/join` and Membership and billing on the website, for a founding member, only when the founding price can't be read. Replaces the founding screen with its price left blank.

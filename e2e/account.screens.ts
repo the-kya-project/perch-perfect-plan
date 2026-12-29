@@ -104,6 +104,58 @@ test("canceled in a free trial with no card: Membership says the same day as You
   await expect(page.getByTestId("billing-trial-banner")).toHaveCount(0);
 });
 
+// Nobody in a free trial has to add a card to be able to cancel.
+const ENDS = "2027-06-28T16:00:00Z";
+const mine = (plan: string, o: Record<string, unknown> = {}) => ({ ...row("stripe")[0], status: "trialing", plan, current_period_end: ENDS, trial_end: ENDS, external_ref: "sub_1", will_renew: true, has_payment_method: false, ...o });
+const NO_CARD: { who: string; plan: string; price: string; amount: string; also?: Record<string, unknown>[]; rescuePending?: boolean }[] = [
+  { who: "a founder", plan: "founding", price: "price_founding", amount: "$15 a month" },
+  { who: "a Flock member", plan: "monthly", price: "price_monthly", amount: "$30 a month" },
+  { who: "a Kya's Crew member", plan: "crew_annual", price: "price_crew_annual", amount: "$439.99 a year" },
+  { who: "someone with a gift", plan: "monthly", price: "price_monthly", amount: "$30 a month", also: [{ ...row("gift")[0], current_period_end: ENDS }] },
+  { who: "a rescue adopter", plan: "monthly", price: "price_monthly", amount: "$30 a month", rescuePending: true },
+];
+for (const m of NO_CARD) {
+  test(`${m.who} in a free trial with no card: cancels from Membership, sees the day it ends, and keeps the same membership`, async ({ browser, baseURL }) => {
+    const o = { signedIn: true, noPass: true, rescuePending: m.rescuePending, subs: [sub({ default_payment_method: null }, m.price)] };
+    const page = await visit(browser, baseURL!, "/flock/you/membership", { ...o, entitlements: [mine(m.plan), ...(m.also ?? [])] });
+    await expect(page.getByTestId("billing-trial")).toBeVisible();
+    await shot(page, `n1-${m.plan}${m.also ? "-gift" : ""}-membership`);
+    await page.getByRole("link", { name: "Your account" }).click();
+    await page.getByTestId("account-cancel").click();
+    await page.waitForURL(/\/portal/);
+    expect((await portal()).at(-1).flow_data).toMatchObject({ type: "subscription_cancel", subscription_cancel: { subscription: "sub_1" } });
+    await fetch(`${STRIPE}/__sub`, { method: "POST", body: JSON.stringify({ id: "sub_1", cancel_at_period_end: true, cancel_at: at(ENDS) }) });
+    await page.locator("#back").click();
+    await expect(page.getByTestId("account-notice")).toContainText("Your membership ends on Jun 28, 2027. You won't be charged again.");
+    await expect(page.getByTestId("account-cancel")).toHaveCount(0);
+
+    // Membership says the same, and that's where they keep it.
+    const after = await visit(browser, baseURL!, "/flock/you/membership", { ...o, subs: [sub({ default_payment_method: null, cancel_at_period_end: true, cancel_at: at(ENDS) }, m.price)], entitlements: [mine(m.plan, { will_renew: false }), ...(m.also ?? [])] });
+    await expect(after.getByTestId("billing-ending")).toContainText("Your membership ends on Jun 28, 2027.");
+    await shot(after, `n2-${m.plan}${m.also ? "-gift" : ""}-canceled`);
+    await after.getByRole("button", { name: "Keep my membership" }).click();
+    await expect(after.getByTestId("keep-line")).toContainText("Your free trial still ends June 28, 2027, and nothing is due today.");
+    await expect(after.getByTestId("keep-line")).toContainText(m.amount);
+    await after.getByTestId("keep-confirm").click();
+    await expect(after.getByTestId("keep-kept")).toBeVisible();
+    const { subs, calls: asked } = await (await fetch(`${STRIPE}/__state`)).json();
+    expect(subs).toHaveLength(1);
+    expect(subs[0]).toMatchObject({ id: "sub_1", status: "trialing", trial_end: at(ENDS), cancel_at: null, cancel_at_period_end: false, items: { data: [{ price: { id: m.price } }] } });
+    expect(asked.map((c: { path: string; body: unknown }) => [c.path, c.body]), "one change, and nothing charged").toEqual([["/v1/subscriptions/sub_1", { cancel_at_period_end: "false" }]]);
+  });
+}
+
+test("with a card, paused and past due: Membership leads to Your account too", async ({ browser, baseURL }) => {
+  for (const [o, seen] of [
+    [{ has_payment_method: true }, "billing-on-file"], [{ status: "paused" }, "billing-paused"], [{ status: "past_due", has_payment_method: true, trial_end: null }, "billing-past-due"],
+  ] as const) {
+    const page = await visit(browser, baseURL!, "/flock/you/membership", { signedIn: true, noPass: true, subs: [sub({ status: "status" in o ? o.status : "trialing" })], entitlements: [mine("annual", o)] });
+    await expect(page.getByTestId(seen)).toBeVisible();
+    await expect(page.getByTestId("billing-your-account")).toHaveAttribute("href", "/your-account");
+    await page.context().close();
+  }
+});
+
 test("keeping a paid membership on a computer, and one that has just ended", async ({ browser, baseURL }) => {
   const page = await visit(browser, baseURL!, "/your-account", { desktop: true, signedIn: true, noPass: true, subs: [sub({ status: "active", trial_end: null, cancel_at_period_end: true }, "price_monthly")] });
   await page.getByTestId("account-notice-keep").click();

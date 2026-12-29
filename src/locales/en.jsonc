@@ -1841,6 +1841,7 @@
   "flock.badges.toggleHint": "Members see the Flock badges you've earned on your profile. You can change this any time.",
   "flock.badges.toggleLabel": "Show my badges on my profile.",
   "flock.billing.accessUntil": "Access until",
+  "flock.billing.accountLine": "Cancel your membership, or see your card and receipts.",
   "flock.billing.addCard": "Add a card",
   "flock.billing.addCardResume": "Add a card and resume",
   "flock.billing.allSet": "You're <em>all set</em>",

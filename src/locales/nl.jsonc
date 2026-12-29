@@ -3687,6 +3687,8 @@
   "flock.badges.toggleLabel": "Toon mijn badges op mijn profiel.",
   // Access until
   "flock.billing.accessUntil": "Toegang tot",
+  // Cancel your membership, or see your card and receipts.
+  "flock.billing.accountLine": "Zeg je lidmaatschap op, of bekijk je kaart en bonnen.",
   // You're <em>all set</em>
   "flock.billing.allSet": "Je bent <em>helemaal klaar</em>",
   // Back to the Flock
