@@ -65,9 +65,12 @@ export const Route = createFileRoute("/_authenticated/flock")({
         throw redirect({ to: "/flock/agree", replace: true });
       }
     }
-    // Asked alongside, so MemberFlock has it as it opens.
-    void context.queryClient.prefetchQuery(FLOCK_NAME_QUERY);
-    const access = await context.queryClient.fetchQuery(FLOCK_ACCESS_QUERY).catch(() => null);
+    // Whether they still need a name is read alongside, so MemberFlock knows
+    // before it first draws and the community never flashes up behind it.
+    const [access] = await Promise.all([
+      context.queryClient.fetchQuery(FLOCK_ACCESS_QUERY).catch(() => null),
+      context.queryClient.prefetchQuery(FLOCK_NAME_QUERY),
+    ]);
     const to = location.pathname.startsWith("/flock/agree") ? null : joinRedirect(access, location.pathname);
     if (to === "/dashboard") rememberMode("care");
     if (to) throw redirect({ to, search: to === "/flock/join" ? (location.search as never) : undefined, replace: true });
@@ -131,11 +134,8 @@ function MemberFlock({ pathname }: { pathname: string }) {
   // Nobody goes in without a name members can see. Only the pages open before
   // joining (their membership, the guidelines) still open. If the answer can't
   // be read they carry on: joining already refused a blank name.
-  const { data: nameNeeded, isLoading: nameLoading } = useQuery(FLOCK_NAME_QUERY);
-  if (!isJoinPath(pathname)) {
-    if (nameLoading) return null;
-    if (nameNeeded) return <MemberNameStep />;
-  }
+  const { data: nameNeeded } = useQuery(FLOCK_NAME_QUERY);
+  if (nameNeeded && !isJoinPath(pathname)) return <MemberNameStep />;
   return (
     <PauseProvider>
       <FlockShell>

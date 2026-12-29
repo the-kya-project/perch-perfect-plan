@@ -39,7 +39,7 @@ export const FLOCK_ACCESS_QUERY = {
 };
 
 /** Do they still have to give a name? True for a founder or member with no name,
- *  or whose stored one was made from their email (20261229180000). */
+ *  or whose stored one was made from their email (20261229173431). */
 export const FLOCK_NAME_QUERY = {
   queryKey: ["flock", "name-needed"] as const,
   staleTime: Infinity,

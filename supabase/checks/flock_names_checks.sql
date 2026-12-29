@@ -1,4 +1,4 @@
--- Verification for 20261229180000_flock_names_never_from_email.
+-- Verification for 20261229173431_flock_names_never_from_email.
 --
 -- Self-contained and leaves nothing behind: raises at the end so everything
 -- rolls back.
