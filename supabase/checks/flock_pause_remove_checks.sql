@@ -138,6 +138,7 @@ begin
   values (gift, 'flock_year', 'buyer@checks.invalid', 'Riley', 10000, 'cs_checks_' || gift, 0.2, 'KYA-PRCH-ECK2', 'paid', now());
 
   writes := array[
+    ['flock_set_name', $q$select public.flock_set_name('Another name')$q$],
     ['flock_post_create', format($q$select * from public.flock_post_create('learn', null, 'Hi all', '{}', null, false)$q$)],
     ['flock_post_edit', format($q$select public.flock_post_edit(%L, null, 'Changed')$q$, pm)],
     ['flock_comment_create', format($q$select public.flock_comment_create('post', %L, null, 'Nice', null, false)$q$, po)],
