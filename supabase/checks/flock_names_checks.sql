@@ -132,7 +132,24 @@ begin
   ok := ok and n = 3;
   if ok then passed := passed + 1; else failed := array_append(failed, 'the founding members page never shows a name from an email'); end if;
 
-  -- 8) Nobody can ask about someone else, and signed-out visitors can't call these.
+  -- 8) The one-time cleanup, the statement in 20261229175113_founder_names_from_email_cleanup:
+  --    only an unconfirmed founder's name from their email changes, and they're
+  --    still asked. A real name, a confirmed match and a non-founder stay.
+  perform set_config('request.jwt.claims', '', true);
+  update public.flock_profiles set display_name = 'fdr' || tag, name_chosen_at = now() where user_id = fdr;
+  update public.flock_profiles set display_name = 'reg' || tag where user_id = reg;
+  update public.flock_profiles fp
+  set display_name = 'Founding member'
+  from public.founding_claims fc
+  where fc.user_id = fp.user_id
+    and fp.name_chosen_at is null
+    and private.flock_name_from_email(fp.user_id, fp.display_name);
+  ok := (select array_agg(display_name order by array_position(array[old, fdr, nam, reg], user_id)) from public.flock_profiles where user_id in (old, fdr, nam, reg))
+        = array['Founding member', 'fdr' || tag, 'Nadia', 'reg' || tag]
+    and private.flock_name_needed(old);
+  if ok then passed := passed + 1; else failed := array_append(failed, 'the cleanup changes only unconfirmed founder names from an email'); end if;
+
+  -- 9) Nobody can ask about someone else, and signed-out visitors can't call these.
   ok := not has_function_privilege('authenticated', 'private.flock_name_needed(uuid)', 'execute')
     and not has_function_privilege('authenticated', 'private.flock_name_from_email(uuid, text)', 'execute')
     and not has_function_privilege('authenticated', 'private.flock_care_name(uuid)', 'execute')
