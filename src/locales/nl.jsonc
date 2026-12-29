@@ -3517,6 +3517,8 @@
   "flock.account.finishJoining": "Lid worden afronden",
   // First payment
   "flock.account.firstPayment": "Eerste betaling",
+  // If you cancel, you can change your mind until your membership ends. After that, your founding price is gone for good, even if you join again.
+  "flock.account.founderCancel": "Als je opzegt, kun je je bedenken tot je lidmaatschap eindigt. Daarna ben je je oprichtersprijs voorgoed kwijt, ook als je opnieuw lid wordt.",
   // You joined with Google Play, so you can change or cancel your membership in the Play Store app.
   "flock.account.google": "Je bent lid geworden via Google Play, dus je kunt je lidmaatschap wijzigen of opzeggen in de Play Store-app.",
   // Join again

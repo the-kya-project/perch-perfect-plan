@@ -26,6 +26,9 @@ Format:
 - **Where:** Membership and billing on the website, under every membership that hasn't been canceled, as the line under a new "Your account" link (words already in use).
   - "Cancel your membership, or see your card and receipts."
     - Dutch: "Zeg je lidmaatschap op, of bekijk je kaart en bonnen."
+- **Where:** Your account, above "Cancel membership", for founding members only (Brittany asked for the line, Dec 29, 2026).
+  - "If you cancel, you can change your mind until your membership ends. After that, your founding price is gone for good, even if you join again."
+    - Dutch: "Als je opzegt, kun je je bedenken tot je lidmaatschap eindigt. Daarna ben je je oprichtersprijs voorgoed kwijt, ook als je opnieuw lid wordt."
 
 ### Branch `claude/pensive-sagan-ng9unz` (no PR yet) · 1.25 A founder whose price can't load
 - **Still needs:** Brittany's read of the English, and a native Dutch speaker's read.

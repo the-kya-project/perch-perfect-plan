@@ -5271,6 +5271,9 @@
     "flock.account.firstPayment": {
       "stamp": "232ac4f4a421a7f9"
     },
+    "flock.account.founderCancel": {
+      "stamp": "00e75fb1f5b6ad7e"
+    },
     "flock.account.google": {
       "stamp": "5fe2fcddd7cc8953"
     },

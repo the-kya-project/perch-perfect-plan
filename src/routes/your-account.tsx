@@ -287,8 +287,14 @@ function Paid({ paid, gift, busy, onOpen, onKeep }: { paid: PaidMembership; gift
             </ul>
           )}
       </section>}
+      {/* A canceled founding membership never gets its price back once it ends. */}
+      {!paid.ending && paid.plan === "founding" && (
+        <p id="founder-cancel" data-testid="account-founder-cancel" className="m-0 text-[15px] leading-[1.5]" style={{ color: SOFT }}>
+          {t("flock.account.founderCancel", "If you cancel, you can change your mind until your membership ends. After that, your founding price is gone for good, even if you join again.")}
+        </p>
+      )}
       {!paid.ending && (
-        <button type="button" disabled={busy} data-testid="account-cancel" onClick={() => onOpen("cancel")} className="min-h-[52px] w-full rounded-full bg-white px-5 text-[17px] font-[700] disabled:opacity-60" style={{ border: `1.5px solid ${INK}`, color: INK }}>
+        <button type="button" disabled={busy} data-testid="account-cancel" aria-describedby={paid.plan === "founding" ? "founder-cancel" : undefined} onClick={() => onOpen("cancel")} className="min-h-[52px] w-full rounded-full bg-white px-5 text-[17px] font-[700] disabled:opacity-60" style={{ border: `1.5px solid ${INK}`, color: INK }}>
           {t("flock.account.cancel", "Cancel membership")}
         </button>
       )}

@@ -121,6 +121,13 @@ for (const m of NO_CARD) {
     await expect(page.getByTestId("billing-trial")).toBeVisible();
     await shot(page, `n1-${m.plan}${m.also ? "-gift" : ""}-membership`);
     await page.getByRole("link", { name: "Your account" }).click();
+    await expect(page.getByTestId("account-cancel")).toBeVisible();
+    // Only a founder has a price to lose, and they're told before they cancel.
+    const warning = page.getByTestId("account-founder-cancel");
+    if (m.plan === "founding") {
+      await expect(warning).toHaveText("If you cancel, you can change your mind until your membership ends. After that, your founding price is gone for good, even if you join again.");
+      await shot(page, "n3-founding-account");
+    } else await expect(warning).toHaveCount(0);
     await page.getByTestId("account-cancel").click();
     await page.waitForURL(/\/portal/);
     expect((await portal()).at(-1).flow_data).toMatchObject({ type: "subscription_cancel", subscription_cancel: { subscription: "sub_1" } });
@@ -128,6 +135,7 @@ for (const m of NO_CARD) {
     await page.locator("#back").click();
     await expect(page.getByTestId("account-notice")).toContainText("Your membership ends on Jun 28, 2027. You won't be charged again.");
     await expect(page.getByTestId("account-cancel")).toHaveCount(0);
+    await expect(warning).toHaveCount(0);
 
     // Membership says the same, and that's where they keep it.
     const after = await visit(browser, baseURL!, "/flock/you/membership", { ...o, subs: [sub({ default_payment_method: null, cancel_at_period_end: true, cancel_at: at(ENDS) }, m.price)], entitlements: [mine(m.plan, { will_renew: false }), ...(m.also ?? [])] });
