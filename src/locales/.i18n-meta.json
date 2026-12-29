@@ -7017,6 +7017,42 @@
     "flock.founders.toggleTitle": {
       "stamp": "df7f09f36005bac2"
     },
+    "flock.gift.addCard": {
+      "stamp": "4e034ad1a0ee0443"
+    },
+    "flock.gift.next": {
+      "stamp": "8082c5770adf5826"
+    },
+    "flock.gift.nextEnding": {
+      "stamp": "dccb3c2472126b14"
+    },
+    "flock.gift.noCard": {
+      "stamp": "9ac2aefc65dca17e"
+    },
+    "flock.gift.noCardLine": {
+      "stamp": "9ac43e04f792d0c3"
+    },
+    "flock.gift.running": {
+      "stamp": "fda5076c9b91c3f8"
+    },
+    "flock.gift.runningPlain": {
+      "stamp": "42572e4477f4b997"
+    },
+    "flock.gift.set": {
+      "stamp": "bb77223a95a43715"
+    },
+    "flock.gift.stuck": {
+      "stamp": "291ba630853004c1"
+    },
+    "flock.gift.waiting": {
+      "stamp": "59c60a30b21c9d5c"
+    },
+    "flock.gift.waitingApple": {
+      "stamp": "0347d438674ad284"
+    },
+    "flock.gift.waitingGoogle": {
+      "stamp": "e6554de5802e201a"
+    },
     "flock.guidelines.contact": {
       "stamp": "5f3cd0f59730cd42"
     },
@@ -12475,16 +12511,10 @@
       "stamp": "998ae424f13facd2"
     },
     "gift.timingFlock": {
-      "stamp": "3ba1e4ea62ad4b18"
-    },
-    "gift.timingFlockDated": {
-      "stamp": "c16ffab457e5ddf0"
+      "stamp": "d393d14f7cabf46e"
     },
     "gift.timingFlockHalf": {
-      "stamp": "a693e4ba984eeb4c"
-    },
-    "gift.timingFlockHalfDated": {
-      "stamp": "2e12fd1ff8ab2143"
+      "stamp": "3988a889b5b856e9"
     },
     "gift.title": {
       "stamp": "3d719da5a193e6ea"
@@ -14869,19 +14899,13 @@
       "stamp": "d375990de5cae942"
     },
     "redeem.doneFlock": {
-      "stamp": "d9d97ab10ee09563"
-    },
-    "redeem.doneFlockDated": {
-      "stamp": "c05d411309be4cad"
+      "stamp": "9857c88269fa37e9"
     },
     "redeem.doneFlockHalf": {
-      "stamp": "d9c072b5fd5da1cf"
-    },
-    "redeem.doneFlockHalfDated": {
-      "stamp": "b6a4af5e8bfc4727"
+      "stamp": "a730c2cfac393241"
     },
     "redeem.doneNext": {
-      "stamp": "0c4e2363766ce8e6"
+      "stamp": "02341104d3bd5ae4"
     },
     "redeem.doneTitle": {
       "stamp": "05dbb30ef8d7b20d"
@@ -14896,7 +14920,7 @@
       "stamp": "8afbf9b7bdd60407"
     },
     "redeem.line": {
-      "stamp": "1d6d5918af22fbed"
+      "stamp": "fb373f95bf207080"
     },
     "redeem.loading": {
       "stamp": "9038593a5fbeca26"
@@ -14927,6 +14951,9 @@
     },
     "redeem.toApp": {
       "stamp": "4f27904dee72234b"
+    },
+    "redeem.whenOpen": {
+      "stamp": "76d9cbeb14307c47"
     },
     "redeem.yourDates": {
       "stamp": "504f0d2eab70be3d"

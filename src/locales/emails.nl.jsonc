@@ -1185,10 +1185,10 @@
   "email.gift.badgeFlock": "De Flock &middot; 1 jaar",
   // The Flock &middot; 6 months
   "email.gift.badgeFlockHalf": "De Flock &middot; 6 maanden",
-  // A gift membership starts the day it's redeemed and runs for a year. If it's redeemed while the Flock is still free for everyone, it starts when the free season ends, so none of it goes unused. Gifts never expire.
-  "email.gift.timingFlock": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt een jaar. Wordt het ingewisseld terwijl de Flock nog gratis is voor iedereen, dan begint het als de gratis periode afloopt, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
-  // A gift membership starts the day it's redeemed and runs for six months. If it's redeemed while the Flock is still free for everyone, it starts when the free season ends, so none of it goes unused. Gifts never expire.
-  "email.gift.timingFlockHalf": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt zes maanden. Wordt het ingewisseld terwijl de Flock nog gratis is voor iedereen, dan begint het als de gratis periode afloopt, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
+  // A gift membership starts the day it's redeemed and runs for a year. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused. Gifts never expire.
+  "email.gift.timingFlock": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt een jaar. Wordt het ingewisseld voordat de Flock opengaat, of tijdens een gratis proefperiode of betaald lidmaatschap, dan begint het daarna, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
+  // A gift membership starts the day it's redeemed and runs for six months. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused. Gifts never expire.
+  "email.gift.timingFlockHalf": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt zes maanden. Wordt het ingewisseld voordat de Flock opengaat, of tijdens een gratis proefperiode of betaald lidmaatschap, dan begint het daarna, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
   // Gift
   "email.gift.rowGift": "Cadeau",
   // Gift code

@@ -44,5 +44,11 @@ export const keepMyMembership = createServerFn({ method: "POST" })
     if (typeof p === "string") return { ok: false, reason: "error" };
     const { billingPrices } = await import("./stripe.server");
     const { keepMembership } = await import("./keepMembership");
-    return keepMembership(await depsFor(p.userId), billingPrices());
+    const kept = await keepMembership(await depsFor(p.userId), billingPrices());
+    if (kept.ok) {
+      // A gift they have goes ahead of the charge that's coming back.
+      const { settleFreeTimeQuietly } = await import("./freeTime.server");
+      await settleFreeTimeQuietly(p.userId);
+    }
+    return kept;
   });

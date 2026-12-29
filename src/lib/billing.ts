@@ -261,6 +261,8 @@ export type BillingState =
        *  with no card, or opens our own checkout for someone who has already
        *  had theirs (backlog 1.25). Off until Brittany turns it on. */
       webCards?: boolean;
+      /** A gift or comp gives them the Flock until this day. */
+      coveredUntil?: string | null;
       /** Already pays through Apple or Google (backlog 1.22): the web shows
        *  "manage in your phone's subscription settings" and sells nothing. */
       storeChannel?: "apple" | "google" | null;
@@ -273,6 +275,10 @@ export function cardStep(state: BillingState | undefined, native: boolean): Card
   if (!state || !state.enabled || native) return { kind: "hidden" };
   if (state.storeChannel) return { kind: "store", source: state.storeChannel };
   const sub = state.subscription;
+  // During a gift there's nothing to pay for: a paused membership, or one that
+  // would start with a payment today, waits until the gift ends.
+  const covered = !!state.coveredUntil && new Date(state.coveredUntil) > new Date();
+  if (covered && (sub ? sub.status === "paused" : state.trialUsed)) return { kind: "hidden" };
   if (sub) {
     const first = sub.status === "trialing" ? sub.trial_end ?? sub.current_period_end : sub.current_period_end;
     return { kind: "on_file", plan: sub.plan, status: sub.status, firstChargeOn: first, willRenew: sub.will_renew !== false, hasCard: !!sub.has_payment_method };

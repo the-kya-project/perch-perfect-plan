@@ -68,6 +68,8 @@ export type TrialOffer = { kind: "months" | "days"; count: number } | { kind: "u
  *  from what happens. */
 export function trialOfferFor(input: TrialInput): TrialOffer {
   const { trialEnd, kind } = trialEndFor(input);
+  // Counted from a gift's end, so only the date is true.
+  if (input.coveredUntil && new Date(input.coveredUntil) > (input.now ?? new Date())) return { kind: "until", date: trialEnd.toISOString() };
   if (kind === "standard") return { kind: "days", count: input.settings.standardTrialDays };
   if (kind === "season" && input.settings.trialMode === "rolling") return { kind: "months", count: input.settings.seasonTrialMonths };
   if (kind === "rescue" && input.rescueMonths) return { kind: "months", count: input.rescueMonths };

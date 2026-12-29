@@ -5,6 +5,8 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Trans, useTranslation } from "react-i18next";
 import { K, SERIF } from "@/components/kya";
+import { GiftNote } from "@/components/flock/GiftNote";
+import type { GiftCover } from "@/lib/freeTime";
 import { billingDay, givingRate, isCrewPlan, monthsFree, yearlyPerMonthCents, yearlySavingCents, type CheckoutChoice, type EntitlementStatus, type PaidPlan } from "@/lib/billing";
 import type { CardPrompt } from "@/lib/billingTrials";
 import { formatCents } from "@/lib/gifts";
@@ -454,22 +456,33 @@ function MembershipFrame({ children }: { children: ReactNode }) {
   );
 }
 
-export type MembershipSub = { plan: PaidPlan; status: EntitlementStatus; periodEnd: string | null; willRenew: boolean; last4: string | null };
+export type MembershipSub = { plan: PaidPlan; status: EntitlementStatus; periodEnd: string | null; willRenew: boolean; last4: string | null;
+  /** A gift they have besides it. */
+  gift?: GiftCover | null };
+
+/** The day of the next charge. A gift always goes first, even in the moments
+ *  before Stripe has moved it. */
+const chargeDay = (sub: MembershipSub) =>
+  sub.gift?.end && (!sub.periodEnd || new Date(sub.gift.end) > new Date(sub.periodEnd)) ? sub.gift.end : sub.periodEnd;
+const coveredByGift = (sub: MembershipSub) => !!sub.gift?.end;
 
 /** BillingMembership. The mockup shows the free season; the other states use
  *  the same layout with the row that's true for them. */
 export function BillingMembership({ sub, busy, failed, onManage }: { sub: MembershipSub; busy: boolean; failed: boolean; onManage: () => void }) {
   const { t, i18n } = useTranslation();
   const card = useCardValue(sub.last4);
-  const date = sub.periodEnd ? billingDay(sub.periodEnd, pickLocale(i18n.language)) : null;
-  const line = sub.status === "trialing"
+  const day = chargeDay(sub);
+  const date = day ? billingDay(day, pickLocale(i18n.language)) : null;
+  const line = coveredByGift(sub) ? t("flock.gift.set", "You're all set for after your gift.")
+    : sub.status === "trialing"
       ? t("flock.billing.trialSet", "Free trial · you're all set for after")
       : t("flock.billing.renews", "Your membership renews automatically.");
-  const dateLabel = sub.status === "trialing"
+  const dateLabel = sub.status === "trialing" && !coveredByGift(sub)
       ? t("flock.billing.firstCharge", "First charge")
       : t("flock.billing.nextCharge", "Next charge");
   return (
     <MembershipFrame>
+      {sub.gift && <GiftNote cover={sub.gift} source="website" ending={false} />}
       <section style={{ background: "#fff", borderRadius: 20, padding: 20 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <span style={{ ...grid, width: 44, height: 44, flexShrink: 0, borderRadius: 14, background: K.lime, color: K.forest }}><Leaf size={20} width={2} /></span>
@@ -508,6 +521,7 @@ export function BillingEnding({ sub, onKeep }: { sub: MembershipSub; onKeep: () 
   const date = sub.periodEnd ? billingDay(sub.periodEnd, pickLocale(i18n.language)) : null;
   return (
     <MembershipFrame>
+      {sub.gift && <GiftNote cover={sub.gift} source="website" ending />}
       <section data-testid="billing-ending" style={{ background: "#fff", borderRadius: 20, padding: 20 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <span style={{ ...grid, width: 44, height: 44, flexShrink: 0, borderRadius: 14, background: K.lime, color: K.forest }}><Leaf size={20} width={2} /></span>
@@ -552,6 +566,7 @@ export function BillingPastDue({ sub, busy, failed, onManage }: { sub: Membershi
         {date && <SumRow label={t("flock.billing.accessUntil", "Access until")} value={date} />}
         {card && <SumRow label={t("flock.billing.cardLabel", "Card")} value={card} />}
       </section>
+      {sub.gift && <GiftNote cover={sub.gift} source="website" ending={false} stuck />}
     </MembershipFrame>
   );
 }
@@ -583,10 +598,13 @@ export function BillingTrial({ sub, prompt, busy, failed, onAddCard, onPromo, pr
 }) {
   const { t, i18n } = useTranslation();
   const [code, setCode] = useState("");
-  const date = sub.periodEnd ? billingDay(sub.periodEnd, pickLocale(i18n.language)) : null;
+  const gifted = coveredByGift(sub);
+  const day = chargeDay(sub);
+  const date = day ? billingDay(day, pickLocale(i18n.language)) : null;
   return (
     <MembershipFrame>
-      {prompt.kind === "reminder" && date && (
+      {sub.gift && <GiftNote cover={sub.gift} source="website" ending={false} />}
+      {prompt.kind === "reminder" && date && !gifted && (
         <section role="status" data-testid="billing-trial-reminder" style={{ background: K.amberBg, borderRadius: 20, padding: 16, fontSize: 15, lineHeight: 1.5, color: K.amberText }}>
           {reminderLine(t, prompt, date)}
         </section>
@@ -596,24 +614,26 @@ export function BillingTrial({ sub, prompt, busy, failed, onAddCard, onPromo, pr
           <span style={{ ...grid, width: 44, height: 44, flexShrink: 0, borderRadius: 14, background: K.lime, color: K.forest }}><Leaf size={20} width={2} /></span>
           <span style={{ flexGrow: 1, display: "flex", flexDirection: "column", gap: 2 }}>
             <PlanBadge plan={sub.plan} />
-            <span style={{ fontSize: 14, color: K.quiet }}>{t("flock.billing.trialNoCard", "Free trial · no card yet")}</span>
+            <span style={{ fontSize: 14, color: K.quiet }}>{gifted ? t("flock.gift.noCard", "No card yet") : t("flock.billing.trialNoCard", "Free trial · no card yet")}</span>
           </span>
         </div>
         <div style={{ marginTop: 14 }}>
           <SumRow label={t("flock.billing.planLabel", "Plan")} value={planName(t, sub.plan)} />
-          {date && <SumRow label={t("flock.billing.trialEnds", "Free trial ends")} value={date} />}
+          {date && <SumRow label={gifted ? t("flock.billing.freeUntil", "Free until") : t("flock.billing.trialEnds", "Free trial ends")} value={date} />}
         </div>
         <div style={{ marginTop: 10 }}><Primary height={52} disabled={busy} onClick={onAddCard}>{t("flock.billing.addCard", "Add a card")}</Primary></div>
         {failed && <div style={{ marginTop: 10 }}><ErrorLine /></div>}
         <p style={{ margin: "10px 0 0", textAlign: "center", fontSize: 13, lineHeight: 1.45, color: K.quiet }}>
-          {t("flock.billing.trialNoCardLine", "Nothing is charged until your trial ends. If it ends without a card, your membership pauses and everything you've shared stays saved.")}
+          {gifted
+            ? t("flock.gift.noCardLine", "Nothing is charged before then. Without a card, your membership pauses that day and everything you've shared stays saved.")
+            : t("flock.billing.trialNoCardLine", "Nothing is charged until your trial ends. If it ends without a card, your membership pauses and everything you've shared stays saved.")}
         </p>
       </section>
       {onPromo && (
         <section style={{ background: "#fff", borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 10 }}>
           <label htmlFor="billing-promo" style={{ fontSize: 15, fontWeight: 700 }}>{t("flock.billing.promoLabel", "Have a promotion code?")}</label>
           <div style={{ display: "flex", gap: 8 }}>
-            <input id="billing-promo" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" autoComplete="off" style={{ flexGrow: 1, minHeight: 44, borderRadius: 12, border: `1px solid ${K.line}`, padding: "0 12px", fontSize: 16 }} />
+            <input id="billing-promo" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" autoComplete="off" style={{ flexGrow: 1, minWidth: 0, minHeight: 44, borderRadius: 12, border: `1px solid ${K.line}`, padding: "0 12px", fontSize: 16 }} />
             <button type="button" disabled={busy || !code.trim()} onClick={() => onPromo(code)} style={{ minHeight: 44, padding: "0 16px", borderRadius: 999, border: `2px solid ${K.forest}`, background: "#fff", color: K.forest, fontWeight: 700 }}>{t("flock.billing.promoApply", "Apply")}</button>
           </div>
           {promoState === "applied" && <p role="status" style={{ margin: 0, fontSize: 14, color: K.forest }}>{t("flock.billing.promoApplied", "Code added. It applies once your paid membership starts.")}</p>}
@@ -668,10 +688,11 @@ export function TrialReminderBanner({ prompt }: { prompt: CardPrompt }) {
 /** The web, for someone who pays through Apple or Google (backlog 1.22): one
  *  membership per person, so nothing here sells; it says where to manage it.
  *  Draft wording (docs/REVIEW_QUEUE.md). */
-export function BillingStoreMember({ source, endsOn }: { source: "apple" | "google"; endsOn: string | null }) {
+export function BillingStoreMember({ source, endsOn, note }: { source: "apple" | "google"; endsOn: string | null; note?: ReactNode }) {
   const { t, i18n } = useTranslation();
   return (
     <MembershipFrame>
+      {note}
       <section data-testid="billing-store-member" style={{ background: "#fff", borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 10 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <span style={{ ...grid, width: 44, height: 44, flexShrink: 0, borderRadius: 14, background: K.lime, color: K.forest }}><Leaf size={20} width={2} /></span>

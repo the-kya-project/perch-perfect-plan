@@ -22,6 +22,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import { K, KyaCard, KyaSheet } from "@/components/kya";
 import { AppleJoinSheet } from "@/components/flock/AppleJoin";
+import { GiftNote } from "@/components/flock/GiftNote";
+import { giftCover } from "@/lib/freeTime";
 import { KeepMembershipSheet } from "@/components/flock/KeepMembership";
 import { MembershipCards } from "@/components/flock/MembershipCards";
 import { getStoreBillingState, syncMyPurchases } from "@/lib/storeBilling.functions";
@@ -241,7 +243,12 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
       className="min-h-[52px] w-full rounded-full text-[16px] font-[700]" style={{ border: `2px solid ${K.forest}`, background: K.sunflower, color: K.forest, opacity: busy || disabled ? 0.6 : 1 }}>{label}</button>
   );
 
-  const card = (children: ReactNode) => page(<KyaCard className="flex flex-col gap-3 p-5">{children}</KyaCard>);
+  // A gift someone who already pays has as well; the holds have their own words.
+  const cover = giftCover(ents ?? []);
+  const giftNote = cover && (screen.kind === "web_member" || screen.kind === "store_member")
+    ? <GiftNote cover={cover} source={screen.kind === "store_member" ? screen.source : "website"} ending={webEnding || !!storeEnds} />
+    : null;
+  const card = (children: ReactNode) => page(<>{giftNote}<KyaCard className="flex flex-col gap-3 p-5">{children}</KyaCard></>);
   const held = (hold: PurchaseHold) => card(
     <p data-testid={`store-hold-${hold.kind}`} className="m-0 text-[15px] leading-[1.5]" style={{ color: K.ink }}>
       <HoldText text={holdLine(t, hold, (iso) => billingDay(iso, pickLocale(i18n.language)))} /></p>);

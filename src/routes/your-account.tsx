@@ -16,6 +16,8 @@ import { pickLocale } from "@/lib/i18n/config";
 import { applyOwnerLocale } from "@/lib/i18n/ownerLocale";
 import { noteSignOutOnPurpose } from "@/lib/sessionEnd";
 import { ACCOUNT_PATH, cardBrand, type PaidMembership, type PortalFor } from "@/lib/yourAccount";
+import { GiftNote } from "@/components/flock/GiftNote";
+import type { GiftCover } from "@/lib/freeTime";
 import { endAccountVisit, getYourAccount, openAccountPortal, type AccountState } from "@/lib/yourAccount.functions";
 
 // Your account, also "Manage your account" (backlog 1.25, screen 5): what
@@ -148,7 +150,7 @@ function YourAccount() {
     <CheckoutFrame me={state.me}>
       <Page me={state.me} busy={busy} problem={problem} onSignOut={() => void signOut()}
         onward={<OnwardButton via={via} second={state.kind === "none"} />}>
-        {state.kind === "paid" ? <Paid paid={state.paid} busy={busy} onOpen={(w) => void open(w)} onKeep={() => setKeeping(true)} /> : <Other state={state} via={via} />}
+        {state.kind === "paid" ? <Paid paid={state.paid} gift={state.gift} busy={busy} onOpen={(w) => void open(w)} onKeep={() => setKeeping(true)} /> : <Other state={state} via={via} />}
       </Page>
       {keeping && <KeepMembershipSheet via={via} onClose={(changed) => { setKeeping(false); if (changed) void load(false, true); }} />}
     </CheckoutFrame>
@@ -213,7 +215,7 @@ function Notice({ title, children, action }: { title?: string; children: ReactNo
   );
 }
 
-function Paid({ paid, busy, onOpen, onKeep }: { paid: PaidMembership; busy: boolean; onOpen: (what: PortalFor) => void; onKeep: () => void }) {
+function Paid({ paid, gift, busy, onOpen, onKeep }: { paid: PaidMembership; gift: GiftCover | null; busy: boolean; onOpen: (what: PortalFor) => void; onKeep: () => void }) {
   const { t, i18n } = useTranslation();
   const locale = pickLocale(i18n.language);
   const plan = usePlanName(paid.plan);
@@ -226,8 +228,11 @@ function Paid({ paid, busy, onOpen, onKeep }: { paid: PaidMembership; busy: bool
   );
   const brand = paid.card ? cardBrand(paid.card.brand) ?? t("flock.account.card", "Card") : "";
   const amount = paid.nextCents != null ? usd(paid.nextCents) : null;
+  const covers = gift && paid.status !== "paused" && paid.status !== "unpaid" ? gift : null;
+  const next = trial && !covers && paid.receipts.length === 0 ? t("flock.account.firstPayment", "First payment") : t("flock.account.nextPayment", "Next payment");
   return (
     <>
+      {covers && <GiftNote cover={covers} source="website" ending={paid.ending} stuck={stuck} />}
       {paid.ending && (
         <Notice action={wide("keep", t("flock.account.keep", "Keep my membership"))}>
           {date ? t("flock.account.endsOn", "Your membership ends on {{date}}. You won't be charged again.", { date }) : t("flock.billing.ends", "Your membership won't renew.")}
@@ -247,14 +252,14 @@ function Paid({ paid, busy, onOpen, onKeep }: { paid: PaidMembership; busy: bool
       )}
       {noCard && date && (
         <Notice action={wide("card", t("flock.billing.addCard", "Add a card"))}>
-          {t("flock.billing.reminder7", "Your free trial ends on {{date}}. Add a card to keep your membership going. No card, and it pauses until you add one.", { date })}
+          {covers?.end ? t("flock.gift.addCard", "Add a card any time before {{date}} to keep your membership going after your gift. No card, and it pauses until you add one.", { date }) : t("flock.billing.reminder7", "Your free trial ends on {{date}}. Add a card to keep your membership going. No card, and it pauses until you add one.", { date })}
         </Notice>
       )}
       <dl className="m-0 border-b" style={{ borderColor: LINE }}>
         <Row testid="account-plan" label={t("flock.account.membership", "Membership")} value={plan}
           action={paid.canChangePlan && <button type="button" disabled={busy} data-testid="account-change-plan" onClick={() => onOpen("plan")} className={lineButton} style={bare}>{t("flock.account.changePlan", "Change plan")}</button>} />
         {!paid.ending && !stuck && !noCard && date && (
-          <Row testid="account-next" label={trial ? t("flock.account.firstPayment", "First payment") : t("flock.account.nextPayment", "Next payment")}
+          <Row testid="account-next" label={next}
             value={amount ? t("flock.account.amountOn", "{{amount}} on {{date}}", { amount, date }) : date} />
         )}
         {paid.card && (
@@ -296,6 +301,8 @@ function Other({ state, via }: { state: Extract<AccountState, { me: CheckoutPers
   const line = "m-0 text-[16px] leading-[1.5]";
   if (state.kind === "store") {
     return (
+      <>
+      {state.gift && <GiftNote cover={state.gift} source={state.source} ending={!!state.endsOn} />}
       <p data-testid="account-store" className={line}>
         {state.endsOn && <>{t("flock.account.endsOn", "Your membership ends on {{date}}. You won't be charged again.", { date: billingDay(state.endsOn, pickLocale(i18n.language)) })}{" "}</>}
         {state.source === "apple"
@@ -304,6 +311,7 @@ function Other({ state, via }: { state: Extract<AccountState, { me: CheckoutPers
           : state.endsOn ? t("flock.keep.whereGoogle", "You joined with Google Play, so you can keep it in the Play Store app on your phone.")
           : t("flock.account.google", "You joined with Google Play, so you can change or cancel your membership in the Play Store app.")}
       </p>
+      </>
     );
   }
   if (state.kind !== "none") return <p data-testid="account-held" className={line}>{t("flock.checkout.heldLine", "Your account is set up differently. Membership and billing shows what you have.")}</p>;

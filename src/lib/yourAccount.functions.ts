@@ -7,6 +7,7 @@ import { z } from "zod";
 import { barred, recordRow, storeChannel } from "./billing.functions";
 import type { CheckoutVia } from "./checkout";
 import type { CheckoutPerson } from "./checkout.functions";
+import { giftCover, type GiftCover } from "./freeTime";
 import type { AccountSub, PaidMembership, PortalFor, PortalResult, Receipt } from "./yourAccount";
 
 const via = z.enum(["app", "account"]);
@@ -17,8 +18,8 @@ export type AccountState =
   /** Founders, gifts and adopters without a paid membership, and removed accounts. */
   | { kind: "held"; me: CheckoutPerson }
   /** `endsOn`: canceled at Apple or Google, and still running until then. */
-  | { kind: "store"; me: CheckoutPerson; source: "apple" | "google"; endsOn: string | null }
-  | { kind: "paid"; me: CheckoutPerson; paid: PaidMembership };
+  | { kind: "store"; me: CheckoutPerson; source: "apple" | "google"; endsOn: string | null; gift: GiftCover | null }
+  | { kind: "paid"; me: CheckoutPerson; paid: PaidMembership; gift: GiftCover | null };
 
 const RECEIPTS = 24;
 
@@ -33,6 +34,13 @@ async function receiptsOf(customer: string): Promise<Receipt[]> {
   return data
     .filter((i) => i.id && i.amount_paid > 0 && i.hosted_invoice_url)
     .map((i) => ({ id: i.id!, date: new Date((i.status_transitions.paid_at ?? i.created) * 1000).toISOString(), cents: i.amount_paid, url: i.hosted_invoice_url! }));
+}
+
+/** A gift besides the membership. A failure only leaves the note off. */
+async function giftOf(userId: string): Promise<GiftCover | null> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await (supabaseAdmin as any).from("entitlements").select("source, plan, status, starts_at, current_period_end").eq("user_id", userId).eq("source", "gift");
+  return giftCover(data ?? []);
 }
 
 async function storeEndsOn(userId: string, source: "apple" | "google"): Promise<string | null> {
@@ -87,10 +95,10 @@ export const getYourAccount = createServerFn({ method: "POST" })
       if (data.back) await recordRow(userId, sub).catch((err) => console.error("[your account] record failed", err instanceof Error ? err.message : err));
       const [receipts, nextCents] = await Promise.all([receiptsOf(customer), nextCharge(sub)]);
       const paid = describeSub(sub, prices, { receipts, nextCents, card: cardOf(sub) });
-      if (paid) return { kind: "paid", me, paid };
+      if (paid) return { kind: "paid", me, paid, gift: await giftOf(userId) };
     }
     const source = await storeChannel(userId);
-    if (source) return { kind: "store", me, source, endsOn: await storeEndsOn(userId, source) };
+    if (source) return { kind: "store", me, source, endsOn: await storeEndsOn(userId, source), gift: await giftOf(userId) };
     if (await held(userId)) return { kind: "held", me };
     return { kind: "none", me, endedOn: endedOn(subs) };
   });

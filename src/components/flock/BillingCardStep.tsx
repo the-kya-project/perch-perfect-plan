@@ -14,6 +14,8 @@ import {
 import { applyMembershipPromo, getBillingState, openBillingPortal, startAddCardCheckout, startMembershipTrial, startPaidCheckout } from "@/lib/billing.functions";
 import { billingDay, billingScreen, CONFIRM_WAIT_MS, cardStep, type CheckoutChoice } from "@/lib/billing";
 import { cardPrompt } from "@/lib/billingTrials";
+import { GiftNote } from "@/components/flock/GiftNote";
+import { giftCover } from "@/lib/freeTime";
 import { KeepMembershipSheet } from "@/components/flock/KeepMembership";
 import { useMyEntitlements } from "@/lib/flockData";
 import { storeMembershipEndsOn } from "@/lib/flockProfile";
@@ -97,7 +99,11 @@ export function BillingCardStep({ returned, page, soon }: {
   };
 
   const screen = billingScreen(step, returned);
-  if (step.kind === "store") return <BillingStoreMember source={step.source} endsOn={storeMembershipEndsOn(ents ?? [])} />;
+  const cover = giftCover(ents ?? []);
+  if (step.kind === "store") {
+    const endsOn = storeMembershipEndsOn(ents ?? []);
+    return <BillingStoreMember source={step.source} endsOn={endsOn} note={cover && <GiftNote cover={cover} source={step.source} ending={!!endsOn} />} />;
+  }
   if (screen === "confirming") return <BillingConfirming slow={slow} />;
   if (step.kind === "start") {
     const cards = data.webCards ? webJoinCards(data.prices) : null;
@@ -128,6 +134,7 @@ export function BillingCardStep({ returned, page, soon }: {
     periodEnd: data.subscription?.current_period_end ?? null,
     willRenew: step.willRenew,
     last4: data.subscription?.card_last4 ?? null,
+    gift: cover && step.status !== "paused" && step.status !== "unpaid" ? cover : null,
   };
   if (screen === "welcome" && step.firstChargeOn) {
     return (

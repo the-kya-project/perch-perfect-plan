@@ -64,6 +64,8 @@ export type BillingDeps = {
   cancelNow(subscriptionId: string): Promise<void>;
   /** Emails Brittany that a refund left the membership in place, once per refund. */
   alertRefund(input: RefundAlert): Promise<void>;
+  /** A gift (or comp) gives them the Flock right now, so nothing is charged. */
+  covered(userId: string): Promise<boolean>;
   /** Removed from the Flock, or using a removed person's address (backlog 2.14). */
   barred(userId: string): Promise<boolean>;
   /** Cancels what they started and emails Brittany the full amount. Never throws. */
@@ -176,11 +178,14 @@ async function handleCardAdded(event: BillingEventLike, card: CardAdded, deps: B
 
   let subs = (await deps.liveSubscriptions(card.customerId)).filter((s) => !s.metadata?.kind || s.metadata.kind === "flock_billing");
   if ("subscriptionId" in card && card.subscriptionId) subs = subs.filter((s) => s.id === card.subscriptionId);
+  // During a gift a paused membership stays paused: the card is kept, and
+  // nothing is charged.
+  const covered = subs.some((s) => s.status === "paused") && (await deps.covered(userId));
   let n = 0;
   for (const s of subs) {
     await deps.setCard(card.customerId, s.id, paymentMethodId);
     // A paused trial picks up again at once, charged today.
-    const after = s.status === "paused" ? await deps.resume(s.id) : await deps.retrieveSubscription(s.id);
+    const after = s.status === "paused" && !covered ? await deps.resume(s.id) : await deps.retrieveSubscription(s.id);
     const r = await recordFresh(after, deps, userId);
     if ("row" in r) n += 1;
   }

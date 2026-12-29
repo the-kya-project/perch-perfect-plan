@@ -29,6 +29,7 @@ import {
   yearlyPerMonthCents,
   yearlySavingCents,
 } from "@/lib/billing";
+import { applyFreeTime, giftCover, type ChargeMove, type FreeTimeDeps, type GiftMove, type Hold, type RescueMove } from "@/lib/freeTime";
 import { cardAdded, handleBillingEvent, subscriptionIdOf, type BillingDeps, type BillingEventLike } from "@/lib/billingWebhook";
 import {
   addMonths, cardPrompt, DEFAULT_TRIAL_SETTINGS, foundingAvailable, FOUNDING_CAP, grantsAccess, inSeason, promoAllowedFor, reminderDue,
@@ -296,6 +297,7 @@ function fakeDeps(subs: Record<string, SubscriptionLike>, customers: Record<stri
     latestPeriodInvoice: async () => null,
     cancelNow: async (id) => { throw new Error(`unexpected cancel ${id}`); },
     alertRefund: async () => { throw new Error("unexpected refund alert"); },
+    covered: async () => false,
     barred: async () => false,
     settleBarred: async () => { throw new Error("unexpected settle"); },
   };
@@ -762,9 +764,13 @@ await check("rescue codes: a trial on the regular Flock plan, 6 months by defaul
   const sql = readFileSync("supabase/migrations/20261130150000_billing_trial_first.sql", "utf8");
   assert.match(sql, /trial_months integer not null default 6/);
 });
-await check("a gift or comp still running: the trial never ends before it", () => {
-  const r = trialEndFor({ plan: "monthly", settings: ROLLING, now: JOIN, coveredUntil: "2028-03-01T00:00:00Z" });
-  assert.deepEqual([r.kind, r.trialEnd.toISOString()], ["covered", "2028-03-01T00:00:00.000Z"]);
+await check("a gift or comp still running: the whole trial comes after it", () => {
+  const at = (settings: typeof ROLLING, more = {}) => { const r = trialEndFor({ plan: "monthly", settings, now: JOIN, coveredUntil: "2028-01-01T00:00:00Z", ...more }); return [r.kind, r.trialEnd.toISOString()]; };
+  assert.deepEqual(at({ ...ROLLING, seasonTrialMonths: 3 }), ["season", "2028-04-01T00:00:00.000Z"]);
+  assert.deepEqual(at({ ...ROLLING, seasonJoinsUntil: null }), ["standard", "2028-01-15T00:00:00.000Z"]);
+  assert.deepEqual(at({ ...ROLLING, seasonJoinsUntil: null }, { rescueMonths: 6 }), ["rescue", "2028-07-01T00:00:00.000Z"]);
+  const over = trialEndFor({ plan: "monthly", settings: { ...ROLLING, seasonJoinsUntil: null }, now: JOIN, coveredUntil: "2020-01-01T00:00:00Z" });
+  assert.equal(over.trialEnd.getTime(), JOIN.getTime() + 14 * 864e5, "a gift that's over changes nothing");
 });
 await check("access gating by status: trialing and active yes; past_due until the period's end; paused, unpaid, canceled no", () => {
   const ahead = "2027-04-01T00:00:00Z", gone = "2027-02-01T00:00:00Z";
@@ -1329,6 +1335,100 @@ await check("the refund email: what was refunded, still active, Stripe ids and n
   assert.match(buildRefundKeptEmail({ ...base, why: "older_payment", test: true }).text, /wasn't the payment for the latest paid period/);
   const server = readFileSync("src/lib/billingWebhook.server.ts", "utf8");
   assert.doesNotMatch(server.slice(server.indexOf("alertRefund:")), /getUserById/, "the member's email is never looked up");
+});
+
+
+// ── Free time: gifts and rescue months (freeTime.ts) ────────────────────────
+const D = (n: number) => new Date(Date.UTC(2028, 0, n)).toISOString();
+const U = (iso: string) => new Date(iso).getTime() / 1000;
+function freeWorld(over: { status?: string; end?: string; ending?: boolean; metadata?: Record<string, string>; gift?: Partial<GiftMove> | null; rescue?: Partial<RescueMove> | null } = {}) {
+  const log: string[] = [];
+  const end = over.end ?? D(10);
+  const sub = {
+    id: "sub_1", status: over.status ?? "active", customer: "cus_1", trial_end: over.status === "trialing" ? U(end) : null as number | null, cancel_at_period_end: !!over.ending,
+    default_payment_method: "pm_1", metadata: { user_id: "u1", ...over.metadata } as Record<string, string>,
+    items: { data: [{ price: { id: PRICES.monthly!, product: "prod_1" }, current_period_end: U(end) }] },
+  };
+  const changes: ChargeMove[] = [];
+  const holds: Hold[] = [];
+  const gift: GiftMove = { user_id: "u1", subscription_id: "sub_1", own_end: D(10), period_end: D(10), move_to: D(190), added: "00:00:00", kind: "later", ...over.gift };
+  const rescue: RescueMove = { user_id: "u1", redemption_id: "r1", subscription_id: "sub_1", period_end: D(10), move_to: D(150), added: "140 days", own_end: null, ...over.rescue };
+  const deps: FreeTimeDeps = {
+    prices: PRICES,
+    giftMoves: async () => (over.gift === undefined ? [] : [gift]),
+    rescueMoves: async () => (over.rescue === undefined ? [] : [rescue]),
+    read: async () => structuredClone(sub) as any,
+    moveCharge: async (_id, change) => {
+      log.push("stripe"); changes.push(change);
+      sub.status = "trialing"; sub.trial_end = change.trial_end; sub.items.data[0]!.current_period_end = change.trial_end; Object.assign(sub.metadata, change.metadata);
+      return structuredClone(sub) as any;
+    },
+    saveHold: async (h) => { log.push("hold"); holds.push(h); },
+    record: async (_u, s) => { log.push(`record ${s.status}`); },
+    linkRescue: async (id) => { log.push(`link ${id}`); },
+    alert: async (id, on) => { log.push(`alert ${id} ${on}`); },
+  };
+  return { deps, log, changes, holds, sub };
+}
+await check("a gift moves the next charge to the day it ends: one date in Stripe, nothing charged, and noted first", async () => {
+  const w = freeWorld({ gift: {} });
+  assert.deepEqual(await applyFreeTime(w.deps), { moved: 1, skipped: 0, failed: 0 });
+  assert.deepEqual(w.changes, [{ trial_end: U(D(190)), proration_behavior: "none" }]);
+  assert.deepEqual(w.log, ["hold", "stripe", "record trialing"]);
+  assert.deepEqual(w.holds, [{ userId: "u1", subscriptionId: "sub_1", ownEnd: D(10), extendedTo: D(190), added: "00:00:00" }]);
+});
+await check("a gift: canceled, paused, ended or renewed since: Stripe is left alone and our record is brought up to date", async () => {
+  for (const over of [{ ending: true }, { status: "paused" }, { status: "canceled" }, { status: "past_due" }, { end: D(41) }]) {
+    const w = freeWorld({ gift: {}, ...over });
+    assert.deepEqual(await applyFreeTime(w.deps), { moved: 0, skipped: 1, failed: 0 }, JSON.stringify(over));
+    assert.equal(w.changes.length + w.holds.length, 0);
+    assert.match(w.log[0]!, /^record/);
+  }
+});
+await check("a gift: Stripe says no, so the note is put back and Brittany is told; no answer but it worked counts as done", async () => {
+  const w = freeWorld({ gift: {} });
+  w.deps.moveCharge = async () => { throw new Error("no"); };
+  assert.deepEqual(await applyFreeTime(w.deps), { moved: 0, skipped: 0, failed: 1 });
+  assert.equal(w.holds.at(-1)!.extendedTo, D(10), "back to their own day");
+  assert.equal(w.log.at(-1), `alert sub_1 ${D(10)}`);
+  const v = freeWorld({ gift: {} });
+  const real = v.deps.moveCharge;
+  v.deps.moveCharge = async (id, c) => { await real(id, c); throw new Error("timed out"); };
+  assert.deepEqual(await applyFreeTime(v.deps), { moved: 1, skipped: 0, failed: 0 });
+  assert.equal(v.holds.length, 1);
+});
+await check("a rescue approved after joining: the months are added once, even if saving that it was failed", async () => {
+  const w = freeWorld({ status: "trialing", rescue: {} });
+  assert.deepEqual(await applyFreeTime(w.deps), { moved: 1, skipped: 0, failed: 0 });
+  assert.deepEqual(w.changes, [{ trial_end: U(D(150)), proration_behavior: "none", metadata: { rescue_redemption: "r1" } }]);
+  assert.deepEqual(w.log, ["stripe", "record trialing", "link r1"]);
+  const again = freeWorld({ status: "trialing", metadata: { rescue_redemption: "r1" }, rescue: {} });
+  await applyFreeTime(again.deps);
+  assert.deepEqual([again.changes.length, again.log], [0, ["link r1"]]);
+  const none = freeWorld({ status: "trialing", rescue: { move_to: D(10), added: "00:00:00" } });
+  await applyFreeTime(none.deps);
+  assert.deepEqual(none.log, ["link r1"], "nothing owed: only linked");
+  const held = freeWorld({ status: "trialing", end: D(190), rescue: { period_end: D(190), move_to: D(330), own_end: D(10) } });
+  await applyFreeTime(held.deps);
+  assert.deepEqual(held.holds, [{ userId: "u1", subscriptionId: "sub_1", ownEnd: D(10), extendedTo: D(330), added: "140 days" }], "on top of a gift");
+});
+await check("a card added while a gift covers a paused member is kept, and nothing is charged", async () => {
+  const src = readFileSync("src/lib/billingWebhook.ts", "utf8");
+  assert.match(src, /s\.status === "paused" && !covered \? await deps\.resume/);
+  const state = { enabled: true as const, foundingPriceOpen: false, foundingSpot: null, prices: {}, trialEnd: null, trialUsed: true, coveredUntil: "2999-01-01T00:00:00Z", subscription: null };
+  assert.equal(cardStep(state, false).kind, "hidden", "nothing to pay for during a gift");
+  assert.equal(cardStep({ ...state, coveredUntil: null }, false).kind, "start");
+  const billing = readFileSync("src/lib/billing.functions.ts", "utf8");
+  assert.equal(billing.split('reason: "covered" }').length - 1, 2, "neither paid checkout nor adding a card to a paused membership opens");
+});
+await check("what a gift says: running, next, waiting; ones that follow on count as one; refunded and old ones don't", () => {
+  const now = new Date(D(5));
+  const g = (s: string | null, e: string | null, status = "active") => ({ source: "gift", plan: "annual", status, starts_at: s, current_period_end: e });
+  assert.equal(giftCover([], now), null);
+  assert.deepEqual(giftCover([g(D(1), D(9)), g(D(9), D(20)), { ...g(D(1), D(99)), source: "stripe" }], now), { state: "running", start: D(1), end: D(20) });
+  assert.deepEqual(giftCover([g(D(10), D(20))], now), { state: "next", start: D(10), end: D(20) });
+  assert.deepEqual(giftCover([g(null, null)], now), { state: "waiting", start: null, end: null });
+  assert.equal(giftCover([g(D(1), D(20), "canceled"), g(D(1), D(2))], now), null);
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

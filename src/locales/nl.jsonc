@@ -4681,6 +4681,30 @@
   "flock.founders.toggleLabel": "Toon mij op de pagina met oprichtende leden.",
   // Founding members page
   "flock.founders.toggleTitle": "Pagina met oprichtende leden",
+  // Add a card any time before {{date}} to keep your membership going after your gift. No card, and it pauses until you add one.
+  "flock.gift.addCard": "Voeg vóór {{date}} een kaart toe om je lidmaatschap na je cadeau door te laten lopen. Zonder kaart wordt het gepauzeerd tot je er een toevoegt.",
+  // Your gift starts on {{start}}, when the time you already have ends, and runs until {{end}}. You won't be charged during it.
+  "flock.gift.next": "Je cadeau begint op {{start}}, als de tijd die je al hebt afloopt, en loopt tot {{end}}. In die tijd wordt er niets afgeschreven.",
+  // Your gift starts on {{start}} and runs until {{end}}.
+  "flock.gift.nextEnding": "Je cadeau begint op {{start}} en loopt tot {{end}}.",
+  // No card yet
+  "flock.gift.noCard": "Nog geen kaart",
+  // Nothing is charged before then. Without a card, your membership pauses that day and everything you've shared stays saved.
+  "flock.gift.noCardLine": "Tot die dag wordt er niets afgeschreven. Zonder kaart wordt je lidmaatschap dan gepauzeerd en blijft alles wat je hebt gedeeld bewaard.",
+  // Your gift covers your membership until {{end}}. You won't be charged before then.
+  "flock.gift.running": "Je cadeau dekt je lidmaatschap tot {{end}}. Tot die tijd wordt er niets afgeschreven.",
+  // Your gift membership runs until {{end}}.
+  "flock.gift.runningPlain": "Je cadeaulidmaatschap loopt tot {{end}}.",
+  // You're all set for after your gift.
+  "flock.gift.set": "Voor na je cadeau is alles geregeld.",
+  // Your gift is saved, and none of it has been used. Once your payment goes through, it starts after the time you've paid for.
+  "flock.gift.stuck": "Je cadeau is opgeslagen en er is nog niets van gebruikt. Zodra je betaling is gelukt, begint het na de tijd waarvoor je hebt betaald.",
+  // Your gift is saved, and none of it has been used. It starts when the membership you have now ends.
+  "flock.gift.waiting": "Je cadeau is opgeslagen en er is nog niets van gebruikt. Het begint als je huidige lidmaatschap afloopt.",
+  // Your gift is saved, and none of it has been used. Only you can stop a membership paid through Apple, so your gift starts the day that one ends. To start it sooner, cancel that membership in Settings on your iPhone.
+  "flock.gift.waitingApple": "Je cadeau is opgeslagen en er is nog niets van gebruikt. Alleen jij kunt een lidmaatschap via Apple stoppen, dus je cadeau begint op de dag dat dat afloopt. Wil je eerder beginnen? Zeg dat lidmaatschap dan op in Instellingen op je iPhone.",
+  // Your gift is saved, and none of it has been used. Only you can stop a membership paid through Google Play, so your gift starts the day that one ends. To start it sooner, cancel that membership in the Play Store app.
+  "flock.gift.waitingGoogle": "Je cadeau is opgeslagen en er is nog niets van gebruikt. Alleen jij kunt een lidmaatschap via Google Play stoppen, dus je cadeau begint op de dag dat dat afloopt. Wil je eerder beginnen? Zeg dat lidmaatschap dan op in de Play Store-app.",
   // Email the Kya team at {{email}}.
   "flock.guidelines.contact": "Mail het Kya-team op {{email}}.",
   // Questions or a problem?
@@ -8321,14 +8345,10 @@
   "gift.sendOn": "Versturen op",
   // You can pick any day from today up to {{days}} days ahead. The email arrives that morning, Eastern time.
   "gift.sendOnHint": "Je kunt elke dag kiezen van vandaag tot {{days}} dagen vooruit. De e-mail komt die ochtend aan, Amerikaanse oostkusttijd.",
-  // A gift membership starts the day it's redeemed and runs for a year. If it's redeemed while the Flock is still free for everyone, it starts when the free season ends, so none of it goes unused. Gifts never expire.
-  "gift.timingFlock": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt een jaar. Wordt het ingewisseld terwijl de Flock nog gratis is voor iedereen, dan begint het als de gratis periode afloopt, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
-  // A gift membership starts the day it's redeemed and runs for a year. The Flock is free for everyone until {{date}}. A gift redeemed before then starts on that day, so none of it goes unused. Gifts never expire.
-  "gift.timingFlockDated": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt een jaar. De Flock is gratis voor iedereen tot {{date}}. Een cadeau dat eerder wordt ingewisseld, begint op die dag, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
-  // A gift membership starts the day it's redeemed and runs for six months. If it's redeemed while the Flock is still free for everyone, it starts when the free season ends, so none of it goes unused. Gifts never expire.
-  "gift.timingFlockHalf": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt zes maanden. Wordt het ingewisseld terwijl de Flock nog gratis is voor iedereen, dan begint het als de gratis periode afloopt, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
-  // A gift membership starts the day it's redeemed and runs for six months. The Flock is free for everyone until {{date}}. A gift redeemed before then starts on that day, so none of it goes unused. Gifts never expire.
-  "gift.timingFlockHalfDated": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt zes maanden. De Flock is gratis voor iedereen tot {{date}}. Een cadeau dat eerder wordt ingewisseld, begint op die dag, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
+  // A gift membership starts the day it's redeemed and runs for a year. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused. Gifts never expire.
+  "gift.timingFlock": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt een jaar. Wordt het ingewisseld voordat de Flock opengaat, of tijdens een gratis proefperiode of betaald lidmaatschap, dan begint het daarna, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
+  // A gift membership starts the day it's redeemed and runs for six months. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused. Gifts never expire.
+  "gift.timingFlockHalf": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt zes maanden. Wordt het ingewisseld voordat de Flock opengaat, of tijdens een gratis proefperiode of betaald lidmaatschap, dan begint het daarna, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
   // Give a gift membership
   "gift.title": "Geef een cadeaulidmaatschap",
   // Gifts are almost ready
@@ -9917,16 +9937,12 @@
   "redeem.codeLabel": "Cadeaucode",
   // Create a free account
   "redeem.createAccount": "Maak een gratis account aan",
-  // Your gift is saved. A year in the Flock starts the day it's redeemed and runs for a year. While the Flock is still free for everyone, a gift redeemed then starts when the free season ends, so none of it goes unused.
-  "redeem.doneFlock": "Je cadeau is opgeslagen. Een jaar in de Flock begint op de dag dat het wordt ingewisseld en loopt een jaar. Zolang de Flock nog gratis is voor iedereen, begint een cadeau dat dan wordt ingewisseld pas als de gratis periode afloopt, zodat er niets verloren gaat.",
-  // Your gift is saved. A year in the Flock starts the day it's redeemed and runs for a year. The Flock is free for everyone until {{date}}. A gift redeemed before then starts on that day, so none of it goes unused.
-  "redeem.doneFlockDated": "Je cadeau is opgeslagen. Een jaar in de Flock begint op de dag dat het wordt ingewisseld en loopt een jaar. De Flock is gratis voor iedereen tot {{date}}. Een cadeau dat eerder wordt ingewisseld, begint op die dag, zodat er niets verloren gaat.",
-  // Your gift is saved. Six months in the Flock start the day they're redeemed and run for six months. While the Flock is still free for everyone, a gift redeemed then starts when the free season ends, so none of it goes unused.
-  "redeem.doneFlockHalf": "Je cadeau is opgeslagen. Zes maanden in de Flock beginnen op de dag dat ze worden ingewisseld en lopen zes maanden. Zolang de Flock nog gratis is voor iedereen, begint een cadeau dat dan wordt ingewisseld pas als de gratis periode afloopt, zodat er niets verloren gaat.",
-  // Your gift is saved. Six months in the Flock start the day they're redeemed and run for six months. The Flock is free for everyone until {{date}}. A gift redeemed before then starts on that day, so none of it goes unused.
-  "redeem.doneFlockHalfDated": "Je cadeau is opgeslagen. Zes maanden in de Flock beginnen op de dag dat ze worden ingewisseld en lopen zes maanden. De Flock is gratis voor iedereen tot {{date}}. Een cadeau dat eerder wordt ingewisseld, begint op die dag, zodat er niets verloren gaat.",
-  // We'll email you before it starts. There's nothing else you need to do.
-  "redeem.doneNext": "We mailen je voordat het begint. Verder hoef je niets te doen.",
+  // A year in the Flock is yours. If you're on a free trial or already a member, your gift starts when that time ends, so none of it goes unused.
+  "redeem.doneFlock": "Een jaar in de Flock is van jou. Zit je in een gratis proefperiode of ben je al lid, dan begint je cadeau als die tijd afloopt, zodat er niets verloren gaat.",
+  // Six months in the Flock are yours. If you're on a free trial or already a member, your gift starts when that time ends, so none of it goes unused.
+  "redeem.doneFlockHalf": "Zes maanden in de Flock zijn van jou. Zit je in een gratis proefperiode of ben je al lid, dan begint je cadeau als die tijd afloopt, zodat er niets verloren gaat.",
+  // There's nothing else you need to do.
+  "redeem.doneNext": "Verder hoef je niets te doen.",
   // Your gift is saved.
   "redeem.doneTitle": "Je cadeau is opgeslagen.",
   // Enter the gift code from your card or email.
@@ -9935,8 +9951,8 @@
   "redeem.error": "We konden dat nu niet inwisselen. Probeer het opnieuw.",
   // That code didn't work. Check it against your card or email and try again.
   "redeem.invalid": "Die code werkte niet. Vergelijk hem met je kaart of e-mail en probeer het opnieuw.",
-  // Someone gave you a year with The Kya Project. Enter your code to save it to your account.
-  "redeem.line": "Iemand heeft je een jaar met The Kya Project gegeven. Vul je code in om het op je account op te slaan.",
+  // Someone gave you a membership in the Flock. Enter your code to save it to your account.
+  "redeem.line": "Iemand heeft je een lidmaatschap van de Flock gegeven. Vul je code in om het op je account op te slaan.",
   // Loading
   "redeem.loading": "Laden",
   // Redeem a gift — The Kya Project
@@ -9957,6 +9973,8 @@
   "redeem.title": "Een cadeau inwisselen",
   // Go to Kya & Co.
   "redeem.toApp": "Naar Kya & Co.",
+  // It starts when the Flock opens.
+  "redeem.whenOpen": "Het begint als de Flock opengaat.",
   // Your dates: {{start}} to {{end}}.
   "redeem.yourDates": "Je data: {{start}} tot {{end}}.",
   // always

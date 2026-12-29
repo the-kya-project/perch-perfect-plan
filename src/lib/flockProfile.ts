@@ -1,6 +1,7 @@
 // Pure helpers for Community profiles, so scripts/flock-shell.test.ts can pin
 // them. Flock code only (CLAUDE.md, Flock safety rules).
 import { billingDay } from "./billing";
+import { giftCover } from "./freeTime";
 
 /** First name + last initial ("Brittany K."), from what the care profile
  *  knows. Never an email. Falls back to "Member". */
@@ -82,7 +83,11 @@ export function membershipSummary(rows: EntitlementRow[], isAdmin: boolean, now:
     const title = stripe.plan === "founding" ? "Founding member" : stripe.plan === "crew_monthly" || stripe.plan === "crew_annual" ? "Kya's Crew" : "Flock member";
     // Canceled: the day it ends, as Your account says it (Eastern).
     if (isEnding(stripe) && stripe.current_period_end) return { title, line: `Ends on ${billingDay(stripe.current_period_end)}` };
+    // A gift comes first: it covers them, and a website member isn't charged.
+    const gift = giftCover(live, now);
+    if (gift?.state === "running" && gift.end) return { title: stripe.status === "paused" ? "Gift membership" : title, line: `Covered by your gift until ${billingDay(gift.end)}` };
     if (stripe.status === "paused") return { title, line: "Paused · add a card to pick up where you left off" };
+    if (stripe.status === "trialing" && gift?.end) return { title, line: `Free until ${billingDay(gift.end)}` };
     if (stripe.status === "trialing") return { title, line: stripe.current_period_end ? `Free trial until ${day(stripe.current_period_end)}` : "Free trial" };
     if (stripe.status === "past_due" || stripe.status === "unpaid") return { title, line: "Your last payment didn't go through" };
     return { title, line: stripe.plan === "founding" ? "Founding · $15/mo for life" : title };

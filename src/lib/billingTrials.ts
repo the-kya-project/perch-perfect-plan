@@ -83,7 +83,7 @@ export function inSeason(settings: TrialSettings, now: Date = new Date()): boole
   return until !== null && until > now.getTime();
 }
 
-export type TrialKind = "season" | "standard" | "rescue" | "covered";
+export type TrialKind = "season" | "standard" | "rescue";
 
 export type TrialInput = {
   plan: PaidPlan;
@@ -91,7 +91,7 @@ export type TrialInput = {
   now?: Date;
   /** An approved rescue code's months (rescue adopters are on the regular plan). */
   rescueMonths?: number | null;
-  /** The end of a gift or comp still running: the trial never ends before it. */
+  /** The end of a gift or comp still running: the trial is counted from there. */
   coveredUntil?: string | null;
 };
 
@@ -101,28 +101,28 @@ export type TrialInput = {
  *   - the opening free season (fixed: its end; rolling: N months from today),
  *     for every plan including founding, and Kya's Crew while crewInSeason is on;
  *   - otherwise the standard trial (14 days by default);
- *   - a rescue code's months;
- *   - a gift or comp still running.
+ *   - a rescue code's months.
+ * During a gift or comp still running, the trial's length is counted from the
+ * day that ends, so neither eats into the other (Brittany, Dec 28, 2026).
  * A fixed season ending in less than the standard trial gives the standard
  * trial instead, so a late joiner never gets a trial of a few hours.
  */
 export function trialEndFor(input: TrialInput): { trialEnd: Date; kind: TrialKind } {
   const now = input.now ?? new Date();
   const s = input.settings;
-  const standard = new Date(now.getTime() + s.standardTrialDays * DAY_MS);
+  const from = new Date(Math.max(now.getTime(), time(input.coveredUntil) ?? 0));
+  const standard = new Date(from.getTime() + s.standardTrialDays * DAY_MS);
   let best: { trialEnd: Date; kind: TrialKind } = { trialEnd: standard, kind: "standard" };
 
   const seasonFor = !isCrewPlan(input.plan) || s.crewInSeason;
   if (seasonFor && inSeason(s, now)) {
-    const end = s.trialMode === "fixed" ? new Date(time(s.seasonFixedEnd)!) : addMonths(now, s.seasonTrialMonths);
+    const end = s.trialMode === "fixed" ? new Date(time(s.seasonFixedEnd)!) : addMonths(from, s.seasonTrialMonths);
     if (end.getTime() > best.trialEnd.getTime()) best = { trialEnd: end, kind: "season" };
   }
   if (input.rescueMonths && input.rescueMonths > 0) {
-    const end = addMonths(now, input.rescueMonths);
+    const end = addMonths(from, input.rescueMonths);
     if (end.getTime() > best.trialEnd.getTime()) best = { trialEnd: end, kind: "rescue" };
   }
-  const covered = time(input.coveredUntil);
-  if (covered !== null && covered > best.trialEnd.getTime()) best = { trialEnd: new Date(covered), kind: "covered" };
 
   const max = now.getTime() + STRIPE_MAX_TRIAL_MS;
   if (best.trialEnd.getTime() > max) best = { ...best, trialEnd: new Date(max) };

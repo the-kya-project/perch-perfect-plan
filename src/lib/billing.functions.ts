@@ -80,6 +80,9 @@ export async function trialContext(userId: string): Promise<{
   };
 }
 
+/** A gift or comp gives them the Flock now, so nothing is charged today. */
+const covered = (tc: { coveredUntil: string | null }) => tc.coveredUntil !== null && new Date(tc.coveredUntil) > new Date();
+
 async function foundingSpot(userId: string): Promise<number | null> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await (supabaseAdmin as any).from("founding_claims").select("spot_number").eq("user_id", userId).maybeSingle();
@@ -138,6 +141,7 @@ export const getBillingState = createServerFn({ method: "GET" })
       trialEnd: trialUsed ? null : preview.trialEnd.toISOString(),
       trialUsed,
       storeChannel: store,
+      coveredUntil: tc.coveredUntil,
       ...(webCards ? { webCards } : {}),
       subscription: live
         ? { plan: live.plan, status: live.status, current_period_end: live.current_period_end, trial_end: live.trial_end, starts_at: live.starts_at, will_renew: live.will_renew, has_payment_method: live.has_payment_method, card_last4: last4 }
@@ -168,7 +172,7 @@ export async function customerFor(userId: string, email: string | undefined): Pr
 
 export type BillingCheckoutResult =
   | { ok: true; url: string }
-  | { ok: false; reason: "off" | "removed" | "on_file" | "not_ready" | "unavailable" | "store_member" | "error" };
+  | { ok: false; reason: "off" | "removed" | "covered" | "on_file" | "not_ready" | "unavailable" | "store_member" | "error" };
 
 /** The member's language for Stripe's page and our sentence on it. */
 async function noteTranslator(locale: BillingLocale): Promise<NoteT> {
@@ -274,6 +278,7 @@ export const startAddCardCheckout = createServerFn({ method: "POST" })
       const rows = await stripeRows(ctx.userId);
       const live = liveSubscription(rows);
       if (!live) return { ok: false, reason: "not_ready" };
+      if (live.status === "paused" && covered(await trialContext(ctx.userId))) return { ok: false, reason: "covered" };
       const customer = await customerFor(ctx.userId, ctx.claims?.email);
       const { getBillingStripe } = await import("./stripe.server");
       const stripe = getBillingStripe();
@@ -316,6 +321,7 @@ export const startPaidCheckout = createServerFn({ method: "POST" })
       if (await storeChannel(ctx.userId)) return { ok: false, reason: "store_member" };
       if (liveSubscription(await stripeRows(ctx.userId))) return { ok: false, reason: "on_file" };
       const tc = await trialContext(ctx.userId);
+      if (covered(tc)) return { ok: false, reason: "covered" };
       const plan = trialPlan(data.choice, { foundingPriceOpen: foundingAvailable(tc.foundingOpen, tc.foundingTaken), rescue: false });
       if (!plan) return { ok: false, reason: "unavailable" };
       const { getBillingStripe, billingPriceId, StripeNotConfigured } = await import("./stripe.server");

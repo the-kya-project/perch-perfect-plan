@@ -297,3 +297,61 @@ test.describe("the membership cards in a browser", () => {
     await expect(founder.getByTestId("join-cards")).toHaveCount(0);
   });
 });
+
+// ── A gift besides a membership (freeTime.ts) ───────────────────────────────
+const START = "2099-01-10T17:00:00Z", END = "2099-07-10T16:00:00Z";
+const giftRow = (starts: string | null, ends: string | null) => ({ user_id: USER, source: "gift", status: "active", plan: "annual", starts_at: starts, current_period_end: ends, will_renew: null, created_at: "2026-02-01T00:00:00Z" });
+const memberRow = (o: Record<string, unknown> = {}) => ({ ...row("stripe")[0], plan: "monthly", status: "trialing", external_ref: "sub_1", will_renew: true, has_payment_method: true, trial_end: END, current_period_end: END, ...o });
+
+test("a gift besides a website membership: when it starts, and no charge during it", async ({ browser, baseURL }) => {
+  const moved = sub({ trial_end: at(END), items: { data: [{ price: { id: "price_monthly", product: "prod_e2e" }, current_period_end: at(END) }] } });
+  const next = "Your gift starts on January 10, 2099, when the time you already have ends, and runs until July 10, 2099. You won't be charged during it.";
+  for (const [name, member, gift, words] of [
+    ["g1-phone-paying", memberRow(), giftRow(START, END), next],
+    ["g2-phone-no-card", memberRow({ has_payment_method: false }), giftRow(START, END), next],
+    ["g3-phone-running", memberRow(), giftRow("2026-01-10T17:00:00Z", END), "Your gift covers your membership until July 10, 2099. You won't be charged before then."],
+    ["g4-phone-retrying", memberRow({ status: "past_due", trial_end: null, current_period_end: START }), giftRow(null, null), "Your gift is saved, and none of it has been used. Once your payment goes through, it starts after the time you've paid for."],
+  ] as const) {
+    const page = await visit(browser, baseURL!, "/flock/you/membership", { signedIn: true, noPass: true, subs: [moved], entitlements: [member, gift] });
+    await expect(page.getByTestId("gift-note")).toHaveText(words);
+    if (name !== "g4-phone-retrying") await expect(page.getByText("Jul 10, 2099")).toBeVisible();
+    if (name === "g2-phone-no-card") await expect(page.getByText(/free trial/i)).toHaveCount(0);
+    await shot(page, name);
+    await page.context().close();
+  }
+  const page = await visit(browser, baseURL!, "/your-account", { desktop: true, signedIn: true, noPass: true, subs: [moved], entitlements: [memberRow(), giftRow(START, END)] });
+  await expect(page.getByTestId("gift-note")).toHaveText(next);
+  await expect(page.getByTestId("account-next")).toContainText("Next payment");
+  await expect(page.getByTestId("account-next")).toContainText("$30.00 on Jul 10, 2099");
+  await shot(page, "g5-computer-your-account");
+});
+
+test("a paused membership during a gift: nothing asks for a card", async ({ browser, baseURL }) => {
+  const page = await visit(browser, baseURL!, "/flock/you/membership", {
+    signedIn: true, noPass: true, entitlements: [memberRow({ status: "paused", has_payment_method: false }), giftRow("2026-01-10T17:00:00Z", END)],
+    rpc: { billing_trial_context: [{ ...CLEAR[0], covered_until: END }] },
+  });
+  await expect(page.getByTestId("membership-line")).toHaveText("Covered by your gift until Jul 10, 2099");
+  await expect(page.getByText(/add a card/i)).toHaveCount(0);
+});
+
+test("Apple still renews: the gift waits, and says why", async ({ browser, baseURL }) => {
+  const page = await visit(browser, baseURL!, "/flock/you/membership", { signedIn: true, noPass: true, entitlements: [{ ...row("apple")[0], will_renew: true }, giftRow(null, null)] });
+  await expect(page.getByTestId("gift-note")).toContainText("so your gift starts the day that one ends. To start it sooner, cancel that membership in Settings on your iPhone.");
+  await shot(page, "g6-phone-apple");
+});
+
+test("redeeming while paying on the website: the next charge moves at once, with nothing charged", async ({ browser, baseURL }) => {
+  const now = { ...sub({ status: "active", trial_end: null }), items: { data: [{ price: { id: "price_monthly", product: "prod_e2e" }, current_period_end: at(START) }] } };
+  const entitlements = [giftRow(START, END), memberRow({ status: "active", trial_end: null, current_period_end: START })];
+  const page = await visit(browser, baseURL!, "/dashboard", {
+    signedIn: true, noPass: true, subs: [now], entitlements,
+    rpc: { billing_rescue_time_due: [], billing_gift_holds_due: [{ user_id: USER, subscription_id: "sub_1", own_end: START, period_end: START, move_to: END, added: "00:00:00", kind: "later" }] },
+  });
+  await page.route("**/rest/v1/rpc/redeem_gift", (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify([{ ok: true, reason: null, plan: "flock_half_year" }]) }));
+  await page.goto("/redeem?code=KYA-TEST-CODE");
+  await page.getByRole("button", { name: "Redeem my gift" }).click();
+  await expect(page.getByTestId("redeem-when")).toHaveText("Your dates: January 10, 2099 to July 10, 2099.");
+  expect((await calls("/v1/subscriptions/sub_1")).filter((c) => c.method === "POST").map((c) => c.body)).toEqual([{ trial_end: String(at(END)), proration_behavior: "none" }]);
+  await shot(page, "g7-phone-redeemed");
+});

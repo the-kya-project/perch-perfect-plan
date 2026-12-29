@@ -100,6 +100,11 @@ http.createServer((req, res) => {
       if (req.method === "POST") {
         if (sub.refuses) return send(400, { error: { type: "invalid_request_error", message: "e2e: refused" } });
         if (body.cancel_at_period_end === "false" || body.cancel_at === "") Object.assign(sub, { cancel_at_period_end: false, cancel_at: null });
+        // The next charge moved past a gift (src/lib/freeTime.ts).
+        if (body.trial_end) {
+          Object.assign(sub, { status: "trialing", trial_end: Number(body.trial_end) });
+          sub.items.data[0].current_period_end = Number(body.trial_end);
+        }
       }
       return send(200, sub);
     }

@@ -246,6 +246,20 @@ export function buildNoticeAlertEmail(input: { item: UpcomingCharge; reason: Not
   return { subject, html, text: lines.join("\n\n") };
 }
 
+/** To Brittany only: a charge that should have moved past a gift, or a rescue
+ *  adopter's free months, and hasn't (freeTime.ts). At most once a day each. */
+export function buildFreeTimeAlertEmail(input: { subscriptionId: string; chargeOn: string }): BuiltEmail {
+  const date = trialDay(input.chargeOn);
+  const subject = `A member's free time hasn't been added in Stripe`;
+  const lines = [
+    `A member has a gift or a rescue code, and moving their next charge in Stripe didn't work. If it isn't moved, their card is charged on ${date}.`,
+    "The app tries again every 15 minutes, so this may already be fixed. You'll get this once a day until it is.",
+    `Subscription: https://dashboard.stripe.com/test/subscriptions/${encodeURIComponent(input.subscriptionId)}`,
+  ];
+  const html = `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a3d2e">${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}</div>`;
+  return { subject, html, text: lines.join("\n\n") };
+}
+
 /** To Brittany only. Plain, so it reads the same in any mail app. */
 export function buildFoundingFailureEmail(input: { invoiceId: string; subscriptionId: string; memberEmail: string | null; test?: boolean }): BuiltEmail {
   const tag = input.test ? "TEST · " : "";

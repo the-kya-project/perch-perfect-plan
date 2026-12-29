@@ -598,6 +598,12 @@ check("membership: gifts, comp, admin, none", () => {
   assert.equal(membershipSummary([{ ...canceled, will_renew: true }], false, midTrial).line, "Free trial until Mar 15, 2027");
   assert.equal(isWebMembershipEnding([canceled]), true);
   assert.equal(isWebMembershipEnding([{ ...canceled, source: "apple" }]), false);
+  // A gift besides a paid membership.
+  const paying = { ...canceled, plan: "monthly", status: "trialing", will_renew: true };
+  const besides = { plan: "annual", status: "active", source: "gift", starts_at: "2027-03-01T05:00:00Z", current_period_end: "2027-09-01T04:00:00Z", free_until: null };
+  assert.equal(membershipSummary([paying, besides], false, new Date("2027-02-01T12:00:00Z")).line, "Free until Sep 1, 2027");
+  assert.equal(membershipSummary([paying, besides], false, new Date("2027-03-10T12:00:00Z")).line, "Covered by your gift until Sep 1, 2027");
+  assert.deepEqual(membershipSummary([{ ...paying, status: "paused" }, besides], false, new Date("2027-03-10T12:00:00Z")), { title: "Gift membership", line: "Covered by your gift until Sep 1, 2027" });
   assert.equal(membershipSummary([], true).title, "Admin access");
   assert.equal(membershipSummary([], false).line, "No membership yet");
   const refunded = { ...g, status: "canceled", current_period_end: "2027-02-01T00:00:00Z" };

@@ -145,6 +145,7 @@ import { Route as AuthenticatedFlockYouNotificationsRouteImport } from './routes
 import { Route as AuthenticatedFlockYouPrivacyRouteImport } from './routes/_authenticated/flock.you.privacy'
 import { Route as AuthenticatedSitsEditSitIdRouteImport } from './routes/_authenticated/sits.edit.$sitId'
 import { Route as ApiPublicHooksBereavementNoteRouteImport } from './routes/api/public/hooks/bereavement-note'
+import { Route as ApiPublicHooksBillingFreeTimeRouteImport } from './routes/api/public/hooks/billing-free-time'
 import { Route as ApiPublicHooksCarePlanRemindersRouteImport } from './routes/api/public/hooks/care-plan-reminders'
 import { Route as ApiPublicHooksEngagementNudgesRouteImport } from './routes/api/public/hooks/engagement-nudges'
 import { Route as ApiPublicHooksFlockPurgeRouteImport } from './routes/api/public/hooks/flock-purge'
@@ -939,6 +940,12 @@ const ApiPublicHooksBereavementNoteRoute =
     path: '/api/public/hooks/bereavement-note',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksBillingFreeTimeRoute =
+  ApiPublicHooksBillingFreeTimeRouteImport.update({
+    id: '/api/public/hooks/billing-free-time',
+    path: '/api/public/hooks/billing-free-time',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksCarePlanRemindersRoute =
   ApiPublicHooksCarePlanRemindersRouteImport.update({
     id: '/api/public/hooks/care-plan-reminders',
@@ -1291,6 +1298,7 @@ export interface FileRoutesByFullPath {
   '/flock/you/privacy': typeof AuthenticatedFlockYouPrivacyRoute
   '/sits/edit/$sitId': typeof AuthenticatedSitsEditSitIdRoute
   '/api/public/hooks/bereavement-note': typeof ApiPublicHooksBereavementNoteRoute
+  '/api/public/hooks/billing-free-time': typeof ApiPublicHooksBillingFreeTimeRoute
   '/api/public/hooks/care-plan-reminders': typeof ApiPublicHooksCarePlanRemindersRoute
   '/api/public/hooks/engagement-nudges': typeof ApiPublicHooksEngagementNudgesRoute
   '/api/public/hooks/flock-purge': typeof ApiPublicHooksFlockPurgeRoute
@@ -1459,6 +1467,7 @@ export interface FileRoutesByTo {
   '/flock/you/privacy': typeof AuthenticatedFlockYouPrivacyRoute
   '/sits/edit/$sitId': typeof AuthenticatedSitsEditSitIdRoute
   '/api/public/hooks/bereavement-note': typeof ApiPublicHooksBereavementNoteRoute
+  '/api/public/hooks/billing-free-time': typeof ApiPublicHooksBillingFreeTimeRoute
   '/api/public/hooks/care-plan-reminders': typeof ApiPublicHooksCarePlanRemindersRoute
   '/api/public/hooks/engagement-nudges': typeof ApiPublicHooksEngagementNudgesRoute
   '/api/public/hooks/flock-purge': typeof ApiPublicHooksFlockPurgeRoute
@@ -1636,6 +1645,7 @@ export interface FileRoutesById {
   '/_authenticated/flock/you/privacy': typeof AuthenticatedFlockYouPrivacyRoute
   '/_authenticated/sits/edit/$sitId': typeof AuthenticatedSitsEditSitIdRoute
   '/api/public/hooks/bereavement-note': typeof ApiPublicHooksBereavementNoteRoute
+  '/api/public/hooks/billing-free-time': typeof ApiPublicHooksBillingFreeTimeRoute
   '/api/public/hooks/care-plan-reminders': typeof ApiPublicHooksCarePlanRemindersRoute
   '/api/public/hooks/engagement-nudges': typeof ApiPublicHooksEngagementNudgesRoute
   '/api/public/hooks/flock-purge': typeof ApiPublicHooksFlockPurgeRoute
@@ -1813,6 +1823,7 @@ export interface FileRouteTypes {
     | '/flock/you/privacy'
     | '/sits/edit/$sitId'
     | '/api/public/hooks/bereavement-note'
+    | '/api/public/hooks/billing-free-time'
     | '/api/public/hooks/care-plan-reminders'
     | '/api/public/hooks/engagement-nudges'
     | '/api/public/hooks/flock-purge'
@@ -1981,6 +1992,7 @@ export interface FileRouteTypes {
     | '/flock/you/privacy'
     | '/sits/edit/$sitId'
     | '/api/public/hooks/bereavement-note'
+    | '/api/public/hooks/billing-free-time'
     | '/api/public/hooks/care-plan-reminders'
     | '/api/public/hooks/engagement-nudges'
     | '/api/public/hooks/flock-purge'
@@ -2157,6 +2169,7 @@ export interface FileRouteTypes {
     | '/_authenticated/flock/you/privacy'
     | '/_authenticated/sits/edit/$sitId'
     | '/api/public/hooks/bereavement-note'
+    | '/api/public/hooks/billing-free-time'
     | '/api/public/hooks/care-plan-reminders'
     | '/api/public/hooks/engagement-nudges'
     | '/api/public/hooks/flock-purge'
@@ -2238,6 +2251,7 @@ export interface RootRouteChildren {
   ApiPublicUnpinRoute: typeof ApiPublicUnpinRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
   ApiPublicHooksBereavementNoteRoute: typeof ApiPublicHooksBereavementNoteRoute
+  ApiPublicHooksBillingFreeTimeRoute: typeof ApiPublicHooksBillingFreeTimeRoute
   ApiPublicHooksCarePlanRemindersRoute: typeof ApiPublicHooksCarePlanRemindersRoute
   ApiPublicHooksEngagementNudgesRoute: typeof ApiPublicHooksEngagementNudgesRoute
   ApiPublicHooksFlockPurgeRoute: typeof ApiPublicHooksFlockPurgeRoute
@@ -3213,6 +3227,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksBereavementNoteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/billing-free-time': {
+      id: '/api/public/hooks/billing-free-time'
+      path: '/api/public/hooks/billing-free-time'
+      fullPath: '/api/public/hooks/billing-free-time'
+      preLoaderRoute: typeof ApiPublicHooksBillingFreeTimeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/care-plan-reminders': {
       id: '/api/public/hooks/care-plan-reminders'
       path: '/api/public/hooks/care-plan-reminders'
@@ -3875,6 +3896,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicUnpinRoute: ApiPublicUnpinRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
   ApiPublicHooksBereavementNoteRoute: ApiPublicHooksBereavementNoteRoute,
+  ApiPublicHooksBillingFreeTimeRoute: ApiPublicHooksBillingFreeTimeRoute,
   ApiPublicHooksCarePlanRemindersRoute: ApiPublicHooksCarePlanRemindersRoute,
   ApiPublicHooksEngagementNudgesRoute: ApiPublicHooksEngagementNudgesRoute,
   ApiPublicHooksFlockPurgeRoute: ApiPublicHooksFlockPurgeRoute,
