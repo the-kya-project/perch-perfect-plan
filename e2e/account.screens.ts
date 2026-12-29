@@ -355,3 +355,16 @@ test("redeeming while paying on the website: the next charge moves at once, with
   expect((await calls("/v1/subscriptions/sub_1")).filter((c) => c.method === "POST").map((c) => c.body)).toEqual([{ trial_end: String(at(END)), proration_behavior: "none" }]);
   await shot(page, "g7-phone-redeemed");
 });
+
+test("a rescue adopter: Membership says to wait, then to join, and never asks for a card", async ({ browser, baseURL }) => {
+  const waiting = await visit(browser, baseURL!, "/flock/you/membership", { signedIn: true, noPass: true, rescuePending: true });
+  await expect(waiting.getByTestId("rescue-wait")).toContainText("Your free membership starts once it's confirmed, usually within a day or two. We wait so you don't lose any of your free months.");
+  await expect(waiting.getByText(/\$|add a card/i)).toHaveCount(0);
+  await shot(waiting, "r1-phone-waiting", false);
+  await waiting.goto("/checkout?membership=flock&plan=yearly");
+  await expect(waiting.getByTestId("checkout-held")).toBeVisible();
+  const ready = await visit(browser, baseURL!, "/flock/you/membership", { signedIn: true, noPass: true, rpc: { billing_trial_context: [{ ...CLEAR[0], rescue_redemption_id: "00000000-0000-4000-8000-00000000a1b1", rescue_months: 6 }] } });
+  await expect(ready.getByTestId("rescue-wait")).toContainText("Your free months start the day you join.");
+  await expect(ready.getByTestId("billing-rescue-start")).toHaveText("Start my free membership");
+  await shot(ready, "r2-phone-approved", false);
+});

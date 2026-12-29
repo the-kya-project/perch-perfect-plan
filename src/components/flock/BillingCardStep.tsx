@@ -8,7 +8,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import {
-  BillingConfirming, BillingEnding, BillingStoreMember, BillingMembership, BillingPastDue, BillingPaused, BillingTrial, BillingWelcome,
+  BillingConfirming, BillingEnding, BillingStoreMember, BillingMembership, BillingPastDue, BillingPaused, BillingRescue, BillingTrial, BillingWelcome,
   CardStepAfterSeason, CardStepTrialFounder, CardStepTrialMember, ErrorLine, TrialReminderBanner, type MembershipSub,
 } from "@/components/flock/BillingScreens";
 import { applyMembershipPromo, getBillingState, openBillingPortal, startAddCardCheckout, startMembershipTrial, startPaidCheckout } from "@/lib/billing.functions";
@@ -104,6 +104,7 @@ export function BillingCardStep({ returned, page, soon }: {
     const endsOn = storeMembershipEndsOn(ents ?? []);
     return <BillingStoreMember source={step.source} endsOn={endsOn} note={cover && <GiftNote cover={cover} source={step.source} ending={!!endsOn} />} />;
   }
+  if (step.kind === "rescue") return <BillingRescue state={step.state} />;
   if (screen === "confirming") return <BillingConfirming slow={slow} />;
   if (step.kind === "start") {
     const cards = data.webCards ? webJoinCards(data.prices) : null;

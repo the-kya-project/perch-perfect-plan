@@ -10,7 +10,7 @@ import { foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSubscr
 
 export type TrialResult =
   | { ok: true; status: "trialing"; trialEnd: string; plan: PaidPlan; promoApplied: boolean }
-  | { ok: false; reason: "off" | "removed" | "on_file" | "store_member" | "trial_used" | "unavailable" | "bad_promo" | "error" };
+  | { ok: false; reason: "off" | "removed" | "rescue_pending" | "on_file" | "store_member" | "trial_used" | "unavailable" | "bad_promo" | "error" };
 
 export type TrialContext = {
   settings: TrialSettings;
@@ -18,6 +18,8 @@ export type TrialContext = {
   foundingTaken: number;
   rescueRedemptionId: string | null;
   rescueMonths: number | null;
+  /** They sent a rescue code that hasn't been reviewed yet. */
+  rescuePending: boolean;
   coveredUntil: string | null;
 };
 
@@ -38,7 +40,9 @@ export type StartTrialDeps = {
   /** The account's Stripe customer, created once. */
   customerFor(): Promise<string>;
   /** The customer's subscriptions as Stripe holds them (the webhook may not have written a row yet). */
-  customerSubscriptions(customerId: string): Promise<{ status: string }[]>;
+  customerSubscriptions(customerId: string): Promise<{ id: string; status: string }[]>;
+  /** Ends a paused membership an adopter's free months replace. */
+  cancelSubscription(id: string): Promise<void>;
   createSubscription(params: ReturnType<typeof trialSubscriptionParams>, idempotencyKey: string): Promise<SubscriptionLike>;
   /** Writes the entitlement row from the new subscription (billing_record_stripe_subscription). */
   recordRow(sub: SubscriptionLike): Promise<void>;
@@ -46,6 +50,12 @@ export type StartTrialDeps = {
   now(): Date;
 };
 
+/** Gives no access and charges nothing, so an adopter's free months can replace it. */
+const IDLE = new Set(["paused", "unpaid", "incomplete"]);
+
+/** An adopter whose code is waiting for review starts nothing yet, so all of
+ *  their free months are still ahead of them once it's approved. An approved one
+ *  gets those months even if they've had a trial or membership before. */
 export async function runMembershipTrial(
   deps: StartTrialDeps,
   input: { userId: string; choice: PaidPlan; promo?: string },
@@ -55,10 +65,14 @@ export async function runMembershipTrial(
     if (await deps.barred()) return { ok: false, reason: "removed" };
     if (await deps.storeMember()) return { ok: false, reason: "store_member" };
     const rows = await deps.stripeRows();
-    if (liveSubscription(rows)) return { ok: false, reason: "on_file" };
-    if (rows.length > 0) return { ok: false, reason: "trial_used" };
+    const live = liveSubscription(rows);
+    if (live && !IDLE.has(live.status)) return { ok: false, reason: "on_file" };
     const tc = await deps.trialContext();
-    const plan = trialPlan(input.choice, { foundingPriceOpen: foundingAvailable(tc.foundingOpen, tc.foundingTaken), rescue: !!tc.rescueMonths });
+    if (tc.rescuePending) return { ok: false, reason: "rescue_pending" };
+    const rescue = !!tc.rescueMonths;
+    if (live && !rescue) return { ok: false, reason: "on_file" };
+    if (rows.length > 0 && !rescue) return { ok: false, reason: "trial_used" };
+    const plan = trialPlan(input.choice, { foundingPriceOpen: foundingAvailable(tc.foundingOpen, tc.foundingTaken), rescue });
     if (!plan) return { ok: false, reason: "unavailable" };
 
     let promotionCodeId: string | null = null;
@@ -72,8 +86,10 @@ export async function runMembershipTrial(
     const customer = await deps.customerFor();
     // Never a second subscription, even before the webhook has written a row.
     const existing = await deps.customerSubscriptions(customer);
-    if (existing.some((s) => s.status !== "canceled" && s.status !== "incomplete_expired")) return { ok: false, reason: "on_file" };
-    if (existing.length > 0) return { ok: false, reason: "trial_used" };
+    const open = existing.filter((s) => s.status !== "canceled" && s.status !== "incomplete_expired");
+    if (open.some((s) => !rescue || !IDLE.has(s.status))) return { ok: false, reason: "on_file" };
+    if (existing.length > 0 && !rescue) return { ok: false, reason: "trial_used" };
+    for (const s of open) await deps.cancelSubscription(s.id);
 
     // Counted from the start of the minute, so a double click sends the
     // same request and Stripe's idempotency returns the same subscription.

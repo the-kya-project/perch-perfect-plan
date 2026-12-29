@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Trans, useTranslation } from "react-i18next";
 import { K, SERIF } from "@/components/kya";
+import { RescueWait } from "@/components/flock/RescueWait";
 import { GiftNote } from "@/components/flock/GiftNote";
 import type { GiftCover } from "@/lib/freeTime";
 import { billingDay, givingRate, isCrewPlan, monthsFree, yearlyPerMonthCents, yearlySavingCents, type CheckoutChoice, type EntitlementStatus, type PaidPlan } from "@/lib/billing";
@@ -639,6 +640,21 @@ export function BillingTrial({ sub, prompt, busy, failed, onAddCard, onPromo, pr
           {promoState === "applied" && <p role="status" style={{ margin: 0, fontSize: 14, color: K.forest }}>{t("flock.billing.promoApplied", "Code added. It applies once your paid membership starts.")}</p>}
           {promoState === "bad" && <p role="alert" style={{ margin: 0, fontSize: 14, color: K.red }}>{t("flock.billing.promoBad", "That code didn't work. Check it and try again.")}</p>}
         </section>
+      )}
+    </MembershipFrame>
+  );
+}
+
+/** A rescue adopter whose code is being checked, or whose free months are ready. */
+export function BillingRescue({ state }: { state: "pending" | "approved" }) {
+  const { t } = useTranslation();
+  return (
+    <MembershipFrame>
+      <RescueWait state={state} />
+      {state === "approved" && (
+        <Link to="/flock/join" data-testid="billing-rescue-start" style={{ ...grid, minHeight: 52, borderRadius: 999, border: `2px solid ${K.forest}`, background: K.sunflower, color: K.forest, fontSize: 16, fontWeight: 700, textDecoration: "none" }}>
+          {t("flock.rescue.start", "Start my free membership")}
+        </Link>
       )}
     </MembershipFrame>
   );

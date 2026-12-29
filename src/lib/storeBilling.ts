@@ -191,6 +191,8 @@ export type PurchaseHold =
   | { kind: "founder" }
   | { kind: "gift_running"; until: string }
   | { kind: "rescue" }
+  /** A rescue code is being checked: they wait, so none of its free months are lost. */
+  | { kind: "rescue_pending" }
   /** startsAt is null until opening day is set. */
   | { kind: "gift_coming"; startsAt: string | null };
 
@@ -203,15 +205,18 @@ export type PurchaseContext = { founding_price_open?: boolean | null; founding_t
  * the account's gift rows. Any failed or empty lookup holds it: we never show
  * prices to someone we couldn't check. In order: a founder whose price is
  * open, a gift that's running (to the end of the last one, since gifts queue),
- * an approved rescue adoption not started yet, a gift still to come.
+ * an approved rescue adoption not started yet, one still being checked, a gift
+ * still to come.
  */
 export function purchaseHold(input: {
   rowsFailed: boolean;
   context: Lookup<PurchaseContext | PurchaseContext[]>;
   gifts: Lookup<GiftRow[]>;
+  /** Their rescue codes waiting for review. */
+  rescues: Lookup<unknown[]>;
 }, now: Date = new Date()): PurchaseHold | null {
   const x = Array.isArray(input.context.data) ? input.context.data[0] : input.context.data;
-  if (input.rowsFailed || input.context.error || input.gifts.error || !input.gifts.data || typeof x?.founding_price_open !== "boolean") {
+  if (input.rowsFailed || input.context.error || input.gifts.error || !input.gifts.data || input.rescues.error || !input.rescues.data || typeof x?.founding_price_open !== "boolean") {
     return { kind: "unchecked" };
   }
   if (x.founding_price_open && Number(x.founding_taken ?? 0) < 50) return { kind: "founder" };
@@ -222,6 +227,7 @@ export function purchaseHold(input: {
   const lastEnd = gifts.map((g) => g.current_period_end).filter((d): d is string => !!d).sort((a, b) => t(b) - t(a))[0];
   if (running && lastEnd) return { kind: "gift_running", until: lastEnd };
   if (x.rescue_redemption_id) return { kind: "rescue" };
+  if (input.rescues.data.length > 0) return { kind: "rescue_pending" };
   if (gifts.length > 0) {
     const first = gifts.map((g) => g.starts_at).filter((d): d is string => !!d).sort((a, b) => t(a) - t(b))[0];
     return { kind: "gift_coming", startsAt: first ?? null };

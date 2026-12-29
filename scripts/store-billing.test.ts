@@ -252,7 +252,7 @@ await check("in the app: a web member sees \"manage on the web\" and can't buy; 
 // ── Never sell to someone who already has a membership coming ───────────────
 const ctx = (over: PurchaseContext = {}) => ({ data: [{ founding_price_open: false, founding_taken: 0, rescue_redemption_id: null, ...over }], error: null });
 const gifts = (...rows: Partial<GiftRow>[]) => ({ data: rows.map((r) => ({ plan: "annual", status: "active", starts_at: null, current_period_end: null, ...r })), error: null });
-const holdFor = (over: Partial<Parameters<typeof purchaseHold>[0]> = {}) => purchaseHold({ rowsFailed: false, context: ctx(), gifts: gifts(), ...over }, NOW);
+const holdFor = (over: Partial<Parameters<typeof purchaseHold>[0]> = {}) => purchaseHold({ rowsFailed: false, context: ctx(), gifts: gifts(), rescues: { data: [], error: null }, ...over }, NOW);
 const COMING = { starts_at: "2027-07-06T04:00:00Z", current_period_end: "2028-07-06T04:00:00Z" };
 const RUNNING = { starts_at: "2027-01-06T05:00:00Z", current_period_end: "2027-07-06T04:00:00Z" };
 await check("in the app: a founder, a gift not started, a gift running, an approved rescue adopter and a failed lookup never get the plans", () => {
@@ -262,6 +262,8 @@ await check("in the app: a founder, a gift not started, a gift running, an appro
     giftNoDate: holdFor({ gifts: gifts({}) }),
     giftRunning: holdFor({ gifts: gifts(RUNNING) }),
     rescue: holdFor({ context: ctx({ rescue_redemption_id: "r1" }) }),
+    pending: holdFor({ rescues: { data: [{}], error: null } }),
+    unread: holdFor({ rescues: { data: null, error: true } }),
     contextFailed: holdFor({ context: { data: null, error: { message: "timeout" } } }),
     contextEmpty: holdFor({ context: { data: [], error: null } }),
     giftsFailed: holdFor({ gifts: { data: null, error: { message: "timeout" } } }),
@@ -273,6 +275,8 @@ await check("in the app: a founder, a gift not started, a gift running, an appro
     giftNoDate: { kind: "gift_coming", startsAt: null },
     giftRunning: { kind: "gift_running", until: RUNNING.current_period_end },
     rescue: { kind: "rescue" },
+    pending: { kind: "rescue_pending" },
+    unread: { kind: "unchecked" },
     contextFailed: { kind: "unchecked" }, contextEmpty: { kind: "unchecked" }, giftsFailed: { kind: "unchecked" }, rowsFailed: { kind: "unchecked" },
   });
   for (const platform of ["ios", "android"]) for (const pluginAvailable of [true, false]) for (const [name, hold] of Object.entries(cases)) {
@@ -306,7 +310,7 @@ await check("on the web: a store member gets \"manage in your phone's subscripti
   assert.equal(billingScreen(step as never, false), "store");
   const r = await runMembershipTrial({
     allowed: async () => true, barred: async () => false, storeMember: async () => true, stripeRows: async () => [],
-    trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: null, rescueMonths: null, coveredUntil: null }),
+    trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: null, rescueMonths: null, rescuePending: false, coveredUntil: null }),
     findPromotionCode: async () => null, priceId: () => "price", customerFor: async () => { throw new Error("must not create a customer"); },
     customerSubscriptions: async () => [], createSubscription: async () => { throw new Error("must not create a subscription"); },
     recordRow: async () => {}, linkRescue: async () => {}, now: () => NOW,

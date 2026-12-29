@@ -5517,6 +5517,7 @@ test.describe("rescue partner codes (backlog 1.16)", () => {
     await page.getByTestId("rescue-species").fill("Sun conure");
     await page.getByTestId("rescue-date").fill("2026-11-15");
     await page.getByTestId("rescue-send").click();
+    await expect(page.getByTestId("rescue-pending-why")).toHaveText("Your free membership starts after that, so you don't lose any of your free months while you wait.");
     await expect(page.getByTestId("rescue-pending")).toContainText("We're confirming Sunny's adoption with Birds and Beaks.");
     expect(state.calls.find((c) => c.fn === "flock_rescue_redeem")!.args).toMatchObject({ p_code: "BIRDSANDBEAKS", p_bird_name: "Sunny", p_species: "Sun conure", p_adopted_on: "2026-11-15" });
     // No prices anywhere.
@@ -5524,6 +5525,10 @@ test.describe("rescue partner codes (backlog 1.16)", () => {
     // Back on the Join screen, the card says where it stands.
     await page.goto("/flock/join");
     await expect(page.getByTestId("join-flock-sheet").getByTestId("join-rescue")).toHaveAttribute("data-rescue-step", "pending");
+    // They wait, and are told why: nothing to join yet.
+    await page.getByRole("button", { name: "Join the Flock free" }).click();
+    await expect(page.getByTestId("rescue-wait")).toContainText("We wait so you don't lose any of your free months.");
+    await expect(page.getByTestId("join-submit")).toHaveCount(0);
     await context.close();
   });
 
@@ -5536,7 +5541,7 @@ test.describe("rescue partner codes (backlog 1.16)", () => {
     const w = page.getByTestId("rescue-welcome");
     await expect(w.getByRole("heading", { name: "Welcome to the Flock" })).toBeVisible();
     await expect(w).toContainText("Birds and Beaks confirmed Sunny's adoption. You have six months in the Flock, free.");
-    await expect(page.getByTestId("rescue-dates")).toHaveText("Your six months: July 6, 2027 to January 6, 2028.");
+    await expect(page.getByTestId("rescue-dates")).toHaveText("Your membership is free until January 6, 2028.");
     await page.getByTestId("rescue-welcome-continue").click();
     await expect(page).toHaveURL(/\/flock\/join/);
     expect(state.calls.some((c) => c.fn === "flock_rescue_seen")).toBe(true);

@@ -14,6 +14,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { startMembershipTrial } from "@/lib/billing.functions";
 import { CHECKOUT_CHOICES, type CheckoutChoice } from "@/lib/billing";
 import { joinSource } from "@/lib/flockAnalytics";
+import { RescueWait } from "@/components/flock/RescueWait";
 import { rescueStep, useMyRescue, type MyRescue } from "@/lib/flockRescue";
 
 // Join the Flock (payments plan build C). Reached from the care app's
@@ -75,6 +76,8 @@ function FlockJoin() {
   // Someone re-agreeing to new guidelines doesn't need the intro.
   useEffect(() => { if (access?.has_membership) setIntro(false); }, [access?.has_membership]);
 
+  // Their free months start once the code is approved, so they can't join yet.
+  const rescueWaiting = rescueStep(rescue) === "pending" && !access?.has_membership;
   const r = regions?.find((x) => x.slug === region);
   const ready = !!region && adult && !saving;
 
@@ -100,6 +103,7 @@ function FlockJoin() {
         return;
       }
       const outcome = await finishJoin(result, (input) => trialFn({ data: input as { choice: CheckoutChoice; promo?: string } }), { plan, promo });
+      if (outcome === "rescue_pending") { await qc.invalidateQueries({ queryKey: ["flock", "rescue"] }); setSaving(false); return; }
       if (outcome !== "in") {
         setError(outcome === "not_open"
           ? t("flock.join.notOpen", "The Flock isn't open to new members yet.")
@@ -171,7 +175,7 @@ function FlockJoin() {
         </Link>
 
         {error && <p role="alert" data-testid="join-error" className="m-0 text-[15px]" style={{ color: K.red }}>{error}</p>}
-        <button
+        {rescueWaiting ? <RescueWait state="pending" /> : <button
           type="button"
           onClick={() => void join()}
           disabled={!ready}
@@ -180,8 +184,8 @@ function FlockJoin() {
           style={{ background: K.sunflower, borderColor: K.forest, color: K.forest }}
         >
           {saving ? t("flock.join.saving", "Joining…") : t("flock.join.cta", "Join the Flock")}
-        </button>
-        <RescueCard rescue={rescue} hidden={access.has_membership && !rescue?.status} />
+        </button>}
+        <RescueCard rescue={rescue} hidden={rescueWaiting || (access.has_membership && !rescue?.status)} />
       </main>
 
       {intro && (
@@ -223,7 +227,7 @@ function RescueCard({ rescue, hidden }: { rescue: MyRescue | null | undefined; h
     : step === "welcome" ? t("flock.join.rescueApproved", "Your rescue adoption is confirmed")
     : step === "declined" ? t("flock.join.rescueDeclined", "We couldn't confirm your adoption")
     : t("flock.join.rescueTitle", "Have a rescue code?");
-  const line = step === "pending" ? t("flock.join.rescuePendingLine", "We'll send a welcome message once it's confirmed, usually within a day or two.")
+  const line = step === "pending" ? t("flock.join.rescuePendingLine", "Your free months start once it's confirmed, usually within a day or two.")
     : step === "welcome" ? t("flock.join.rescueApprovedLine", "You have six months in the Flock, free.")
     : step === "declined" ? t("flock.join.rescueDeclinedLine", "See what happened and try again.")
     : t("flock.rescue.about", "Adopted from a partner rescue? Your code gives you six months in the Flock.");

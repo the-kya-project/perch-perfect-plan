@@ -50,7 +50,7 @@ export async function held(userId: string): Promise<boolean> {
   const { purchaseFacts } = await import("./storeBilling.functions");
   const { purchaseHold } = await import("./storeBilling");
   const f = await purchaseFacts(userId);
-  return purchaseHold({ rowsFailed: f.rows === null, context: f.trialContext, gifts: f.gifts }) !== null;
+  return purchaseHold({ rowsFailed: f.rows === null, context: f.trialContext, gifts: f.gifts, rescues: f.rescues }) !== null;
 }
 
 export async function who(userId: string): Promise<CheckoutPerson> {

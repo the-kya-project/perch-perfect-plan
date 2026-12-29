@@ -91,8 +91,8 @@ export async function handleStripeBillingEvent(event: BillingEventLike) {
     ...refundOps(stripe),
     covered: async (userId) => {
       const { trialContext } = await import("./billing.functions");
-      const until = (await trialContext(userId)).coveredUntil;
-      return until !== null && new Date(until) > new Date();
+      const { coveredUntil, rescuePending, rescueRedemptionId } = await trialContext(userId);
+      return (coveredUntil !== null && new Date(coveredUntil) > new Date()) || rescuePending || rescueRedemptionId !== null;
     },
     barred: async (userId) => {
       const { flockDoor } = await import("./removalBilling.server");

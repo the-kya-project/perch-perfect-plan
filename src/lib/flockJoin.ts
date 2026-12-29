@@ -118,7 +118,7 @@ export async function agreeAndJoin(input: {
 /** What the join step does after flock_join() (trial-first billing, #628).
  *  "in": check access and go into the Flock (or to Membership if they're still
  *  outside, e.g. a paused membership); otherwise show the matching message. */
-export type JoinOutcome = "in" | "not_open" | "trial_used" | "error";
+export type JoinOutcome = "in" | "not_open" | "trial_used" | "rescue_pending" | "error";
 type TrialAnswer = { ok: true } | { ok: false; reason: string };
 
 /** After flock_join(): a member goes straight in; "trial_needed" starts the
@@ -136,6 +136,6 @@ export async function finishJoin(
   if (!trial.ok && trial.reason === "bad_promo") trial = await startTrial({ choice });
   if (trial.ok || trial.reason === "on_file") return "in";
   if (trial.reason === "off") return "not_open";
-  if (trial.reason === "trial_used") return "trial_used";
+  if (trial.reason === "trial_used" || trial.reason === "rescue_pending") return trial.reason;
   return "error";
 }

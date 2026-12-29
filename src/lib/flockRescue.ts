@@ -193,6 +193,10 @@ export async function pauseRescuePartner(id: string, paused: boolean): Promise<v
 
 export async function reviewRescue(id: string, decision: "approve" | "decline"): Promise<void> {
   must(await sb.rpc("admin_rescue_review", { p_id: id, p_decision: decision }));
+  if (decision !== "approve") return;
+  // Already approved whatever happens here; the 15-minute job catches up.
+  const { settleApprovedRescue } = await import("@/lib/freeTime.functions");
+  await settleApprovedRescue({ data: { redemptionId: id } }).catch(() => undefined);
 }
 
 export function useInvalidateRescue() {

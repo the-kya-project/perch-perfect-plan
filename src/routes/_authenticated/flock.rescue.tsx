@@ -4,6 +4,7 @@ import { Gift, Loader2, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { K, KyaField, KyaHeading } from "@/components/kya";
 import { FLOCK_CONTACT_EMAIL } from "@/lib/flockGuidelines";
+import { useMyEntitlements } from "@/lib/flockData";
 import { FLOCK_DESK_PAGE } from "@/lib/flockNav";
 import {
   adoptionProblem, checkRescueCode, flockTodayIso, markRescueSeen, redeemRescueCode, rescueCodeLooksValid, rescueDate,
@@ -232,6 +233,8 @@ function RescueForm() {
 
 function RescuePending({ mine }: { mine: MyRescue }) {
   const { t } = useTranslation();
+  const { data: ents } = useMyEntitlements();
+  const inNow = (ents ?? []).some((e) => ["stripe", "apple", "google"].includes(e.source) && (e.status === "trialing" || e.status === "active"));
   return (
     <div className="min-h-[100dvh]" style={{ background: K.mist }} data-testid="rescue-pending">
       <RescueHeader title={t("flock.rescue.pendingTitle", "Your adoption is being confirmed")} sub={mine.partner_name} />
@@ -241,7 +244,12 @@ function RescuePending({ mine }: { mine: MyRescue }) {
             {t("flock.rescue.pendingLine", "We're confirming {{bird}}'s adoption with {{rescue}}.", { bird: mine.bird_name, rescue: mine.partner_name })}
           </p>
           <p className="m-0 text-[14.5px] leading-[1.45]" style={{ color: K.ink }}>
-            {t("flock.rescue.pendingNote", "You'll get a welcome message here once it's confirmed, usually within a day or two.")}
+            {t("flock.rescue.pendingNote", "This usually takes a day or two, and you'll see a welcome message here once it's done.")}
+          </p>
+          <p className="m-0 text-[14.5px] leading-[1.45]" style={{ color: K.ink }} data-testid="rescue-pending-why">
+            {inNow
+              ? t("flock.rescue.pendingMember", "Your membership carries on as it is. Once we confirm the adoption, we'll add your free months to it.")
+              : t("flock.rescue.pendingWhy", "Your free membership starts after that, so you don't lose any of your free months while you wait.")}
           </p>
         </div>
         <Link to="/dashboard" className="inline-flex min-h-[52px] w-full items-center justify-center rounded-full border-2 px-6 text-[16px] font-[700]"
@@ -257,7 +265,9 @@ function RescueWelcome({ mine }: { mine: MyRescue }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const invalidate = useInvalidateRescue();
-  const start = rescueDate(mine.starts_at, i18n.language);
+  const { data: ents } = useMyEntitlements();
+  // Apple or Google still charges them, and only they can stop that.
+  const store = ents?.find((e) => (e.source === "apple" || e.source === "google") && e.status !== "canceled")?.source;
   const end = rescueDate(mine.ends_at, i18n.language);
   const go = async () => {
     if (mine.redemption_id) await markRescueSeen(mine.redemption_id).catch(() => undefined);
@@ -277,9 +287,11 @@ function RescueWelcome({ mine }: { mine: MyRescue }) {
           {t("flock.rescue.welcomeLine", "{{rescue}} confirmed {{bird}}'s adoption. You have six months in the Flock, free.", { rescue: mine.partner_name, bird: mine.bird_name })}
         </p>
         <p className="m-0 mt-3 text-[15px] font-[700] leading-[1.5]" style={{ color: K.lime }} data-testid="rescue-dates">
-          {start && end
-            ? t("flock.rescue.welcomeDates", "Your six months: {{start}} to {{end}}.", { start, end })
-            : t("flock.rescue.welcomeWhen", "Your six months start when the free season ends.")}
+          {end
+            ? t("flock.rescue.welcomeUntil", "Your membership is free until {{end}}.", { end })
+            : store
+              ? t("flock.rescue.welcomeStore", "You pay for a membership through {{store}}, and only you can stop it. Your free months start once that one ends, so cancel it there and then come back here to join.", { store: store === "apple" ? "Apple" : "Google Play" })
+              : t("flock.rescue.readyLine", "Your free months start the day you join.")}
         </p>
         <button type="button" onClick={() => void go()} data-testid="rescue-welcome-continue"
           className="mt-9 inline-flex min-h-[52px] w-full items-center justify-center rounded-full border-2 px-6 text-[16px] font-[700]"

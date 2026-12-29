@@ -23,13 +23,13 @@ export type Setup = {
   desktop?: boolean; chrome?: boolean; locale?: string; signedIn?: boolean;
   wallets?: ("apple" | "google")[];
   pick?: { membership: "flock" | "crew"; period: "yearly" | "monthly" };
-  dutch?: boolean; noPass?: boolean; past?: boolean; rpc?: Record<string, unknown>; entitlements?: Record<string, unknown>[];
+  rescuePending?: boolean; dutch?: boolean; noPass?: boolean; past?: boolean; rpc?: Record<string, unknown>; entitlements?: Record<string, unknown>[];
 };
 export async function visit(browser: Browser, baseURL: string, path: string, o: Setup = {}): Promise<Page> {
   const pass = o.noPass ? [] : [{ user_id: USER, membership: o.pick?.membership ?? "flock", period: o.pick?.period ?? "monthly" }];
   await fetch(`${MOCK}/__override`, { method: "PUT", body: JSON.stringify({
     rpc: { flock_enabled: true, billing_trial_config: SEASON, billing_trial_context: CLEAR, web_signin_use: pass, web_signin_pass: pass, ...o.rpc },
-    tables: { entitlements: o.entitlements ?? [], billing_customers: [{ user_id: USER, stripe_customer_id: "cus_e2e" }], ...(o.dutch ? { profiles: [{ id: USER, locale: "nl" }] } : {}), flock_profiles: [{ user_id: USER, display_name: "Robin", photo_path: null }] },
+    tables: { entitlements: o.entitlements ?? [], billing_customers: [{ user_id: USER, stripe_customer_id: "cus_e2e" }], ...(o.rescuePending ? { rescue_redemptions: [{ id: "r1", user_id: USER, status: "pending" }] } : {}), ...(o.dutch ? { profiles: [{ id: USER, locale: "nl" }] } : {}), flock_profiles: [{ user_id: USER, display_name: "Robin", photo_path: null }] },
   }) });
   await fetch(`${STRIPE}/__reset`, { method: "PUT", body: JSON.stringify({ subscriptions: o.subs ?? (o.past ? PAST : []), invoices: o.invoices ?? [], keepsTrial: o.keepsTrial ?? true }) });
   const context = await browser.newContext(o.desktop

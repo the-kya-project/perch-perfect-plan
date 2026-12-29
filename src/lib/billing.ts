@@ -217,6 +217,8 @@ export function liveSubscription<T extends { status: string; current_period_end:
 /** What the billing part of Membership shows. */
 export type CardStep =
   | { kind: "hidden" }
+  /** An adopter whose code is being checked, or whose free months are ready to start. */
+  | { kind: "rescue"; state: "pending" | "approved" }
   /** Pays through Apple or Google (backlog 1.22): managed in the phone's settings. */
   | { kind: "store"; source: "apple" | "google" }
   /** No subscription yet: start the free trial (no card), or, for someone
@@ -263,6 +265,8 @@ export type BillingState =
       webCards?: boolean;
       /** A gift or comp gives them the Flock until this day. */
       coveredUntil?: string | null;
+      /** A rescue code waiting for review, or approved with its months unused. */
+      rescue?: "pending" | "approved" | null;
       /** Already pays through Apple or Google (backlog 1.22): the web shows
        *  "manage in your phone's subscription settings" and sells nothing. */
       storeChannel?: "apple" | "google" | null;
@@ -279,6 +283,8 @@ export function cardStep(state: BillingState | undefined, native: boolean): Card
   // would start with a payment today, waits until the gift ends.
   const covered = !!state.coveredUntil && new Date(state.coveredUntil) > new Date();
   if (covered && (sub ? sub.status === "paused" : state.trialUsed)) return { kind: "hidden" };
+  // An adopter pays nothing before they've had their free months.
+  if (state.rescue && (!sub || sub.status === "paused" || sub.status === "unpaid")) return { kind: "rescue", state: state.rescue };
   if (sub) {
     const first = sub.status === "trialing" ? sub.trial_end ?? sub.current_period_end : sub.current_period_end;
     return { kind: "on_file", plan: sub.plan, status: sub.status, firstChargeOn: first, willRenew: sub.will_renew !== false, hasCard: !!sub.has_payment_method };
@@ -326,13 +332,13 @@ export function yearlySavingCents(annualCents: number, monthlyCents: number): nu
 }
 
 export type BillingScreen =
-  | "store"
+  | "store" | "rescue"
   | "start_member" | "start_founder" | "start_paid" | "confirming"
   | "trial" | "paused" | "welcome" | "membership" | "ending" | "past_due";
 
 /** Which billing screen shows. `returned` means just back from Checkout. */
 export function billingScreen(step: Exclude<CardStep, { kind: "hidden" }>, returned: boolean): BillingScreen {
-  if (step.kind === "store") return "store";
+  if (step.kind === "store" || step.kind === "rescue") return step.kind;
   if (step.kind === "start") {
     if (returned) return "confirming";
     if (step.trialUsed || !step.trialEnd) return "start_paid";

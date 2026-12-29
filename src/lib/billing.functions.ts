@@ -62,12 +62,17 @@ export async function trialContext(userId: string): Promise<{
   foundingTaken: number;
   rescueRedemptionId: string | null;
   rescueMonths: number | null;
+  rescuePending: boolean;
   coveredUntil: string | null;
 }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const db = supabaseAdmin as any;
-  const [cfg, ctx] = await Promise.all([db.rpc("billing_trial_config"), db.rpc("billing_trial_context", { p_user_id: userId })]);
-  if (cfg.error || ctx.error) throw new Error("Couldn't read billing.");
+  const [cfg, ctx, pending] = await Promise.all([
+    db.rpc("billing_trial_config"),
+    db.rpc("billing_trial_context", { p_user_id: userId }),
+    db.from("rescue_redemptions").select("id").eq("user_id", userId).eq("status", "pending").limit(1),
+  ]);
+  if (cfg.error || ctx.error || pending.error) throw new Error("Couldn't read billing.");
   const c = (Array.isArray(cfg.data) ? cfg.data[0] : cfg.data) ?? {};
   const x = (Array.isArray(ctx.data) ? ctx.data[0] : ctx.data) ?? {};
   return {
@@ -76,12 +81,18 @@ export async function trialContext(userId: string): Promise<{
     foundingTaken: Number(x.founding_taken ?? 0),
     rescueRedemptionId: x.rescue_redemption_id ?? null,
     rescueMonths: x.rescue_months ?? null,
+    rescuePending: (pending.data ?? []).length > 0,
     coveredUntil: x.covered_until ?? null,
   };
 }
 
 /** A gift or comp gives them the Flock now, so nothing is charged today. */
 const covered = (tc: { coveredUntil: string | null }) => tc.coveredUntil !== null && new Date(tc.coveredUntil) > new Date();
+
+/** A rescue code waiting for review, or approved with its free months not
+ *  started: nothing is charged until they've had them. */
+const rescueWait = (tc: { rescuePending: boolean; rescueRedemptionId: string | null }): "pending" | "approved" | null =>
+  tc.rescuePending ? "pending" : tc.rescueRedemptionId ? "approved" : null;
 
 async function foundingSpot(userId: string): Promise<number | null> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -142,6 +153,7 @@ export const getBillingState = createServerFn({ method: "GET" })
       trialUsed,
       storeChannel: store,
       coveredUntil: tc.coveredUntil,
+      rescue: rescueWait(tc),
       ...(webCards ? { webCards } : {}),
       subscription: live
         ? { plan: live.plan, status: live.status, current_period_end: live.current_period_end, trial_end: live.trial_end, starts_at: live.starts_at, will_renew: live.will_renew, has_payment_method: live.has_payment_method, card_last4: last4 }
@@ -172,7 +184,7 @@ export async function customerFor(userId: string, email: string | undefined): Pr
 
 export type BillingCheckoutResult =
   | { ok: true; url: string }
-  | { ok: false; reason: "off" | "removed" | "covered" | "on_file" | "not_ready" | "unavailable" | "store_member" | "error" };
+  | { ok: false; reason: "off" | "removed" | "covered" | "rescue" | "on_file" | "not_ready" | "unavailable" | "store_member" | "error" };
 
 /** The member's language for Stripe's page and our sentence on it. */
 async function noteTranslator(locale: BillingLocale): Promise<NoteT> {
@@ -245,6 +257,10 @@ export const startMembershipTrial = createServerFn({ method: "POST" })
           const { getBillingStripe } = await import("./stripe.server");
           return (await getBillingStripe().subscriptions.list({ customer, status: "all", limit: 10 })).data;
         },
+        cancelSubscription: async (id) => {
+          const { getBillingStripe } = await import("./stripe.server");
+          await recordRow(ctx.userId, (await getBillingStripe().subscriptions.cancel(id)) as unknown as SubscriptionLike);
+        },
         createSubscription: async (params, idempotencyKey) => {
           const { getBillingStripe } = await import("./stripe.server");
           return (await getBillingStripe().subscriptions.create(params, { idempotencyKey })) as unknown as SubscriptionLike;
@@ -278,7 +294,11 @@ export const startAddCardCheckout = createServerFn({ method: "POST" })
       const rows = await stripeRows(ctx.userId);
       const live = liveSubscription(rows);
       if (!live) return { ok: false, reason: "not_ready" };
-      if (live.status === "paused" && covered(await trialContext(ctx.userId))) return { ok: false, reason: "covered" };
+      if (live.status === "paused") {
+        const tc = await trialContext(ctx.userId);
+        if (covered(tc)) return { ok: false, reason: "covered" };
+        if (rescueWait(tc)) return { ok: false, reason: "rescue" };
+      }
       const customer = await customerFor(ctx.userId, ctx.claims?.email);
       const { getBillingStripe } = await import("./stripe.server");
       const stripe = getBillingStripe();
@@ -322,6 +342,7 @@ export const startPaidCheckout = createServerFn({ method: "POST" })
       if (liveSubscription(await stripeRows(ctx.userId))) return { ok: false, reason: "on_file" };
       const tc = await trialContext(ctx.userId);
       if (covered(tc)) return { ok: false, reason: "covered" };
+      if (rescueWait(tc)) return { ok: false, reason: "rescue" };
       const plan = trialPlan(data.choice, { foundingPriceOpen: foundingAvailable(tc.foundingOpen, tc.foundingTaken), rescue: false });
       if (!plan) return { ok: false, reason: "unavailable" };
       const { getBillingStripe, billingPriceId, StripeNotConfigured } = await import("./stripe.server");
