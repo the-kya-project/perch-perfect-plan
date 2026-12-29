@@ -8145,14 +8145,10 @@
   "founding.counter": "{{claimed}} van {{cap}} plekken geclaimd",
   // You're one of the Founding 50.
   "founding.doneTitle": "Je hoort bij de Founding 50.",
-  // All 50 founding spots have been claimed. The Flock is free for everyone while we're getting started. Leave your email and we'll let you know when it opens.
-  "founding.fullBody": "Alle 50 oprichtersplekken zijn geclaimd. De Flock is gratis voor iedereen zolang we nog aan het opstarten zijn. Laat je e-mailadres achter, dan laten we je weten wanneer hij opengaat.",
-  // All 50 founding spots have been claimed. The Flock is free for everyone until {{date}}. Leave your email and we'll let you know when it opens.
-  "founding.fullBodyDated": "Alle 50 oprichtersplekken zijn geclaimd. De Flock is gratis voor iedereen tot {{date}}. Laat je e-mailadres achter, dan laten we je weten wanneer hij opengaat.",
-  // All 50 founding spots have been claimed. The Flock is open now, and it's free for everyone while we're getting started.
-  "founding.fullOpenBody": "Alle 50 oprichtersplekken zijn geclaimd. De Flock is nu open, en gratis voor iedereen zolang we nog aan het opstarten zijn.",
-  // All 50 founding spots have been claimed, and the Flock is open now. The Flock is free for everyone until {{date}}.
-  "founding.fullOpenBodyDated": "Alle 50 oprichtersplekken zijn geclaimd, en de Flock is nu open. De Flock is gratis voor iedereen tot {{date}}.",
+  // All 50 founding spots have been claimed. Every new membership starts with a free trial. Leave your email and we'll let you know when the Flock opens.
+  "founding.fullBody": "Alle 50 oprichtersplekken zijn vergeven. Elk nieuw lidmaatschap begint met een gratis proefperiode. Laat je e-mailadres achter en we laten je weten wanneer de Flock opengaat.",
+  // All 50 founding spots have been claimed, and the Flock is open now. Every new membership starts with a free trial.
+  "founding.fullOpenBody": "Alle 50 oprichtersplekken zijn vergeven en de Flock is nu open. Elk nieuw lidmaatschap begint met een gratis proefperiode.",
   // The Founding 50 is full
   "founding.fullTitle": "De Founding 50 is vol",
   // Founding spots have closed.
@@ -8165,18 +8161,14 @@
   "founding.line": "De Flock is de community van The Kya Project voor papegaaienmensen, en we maken hem nu klaar. De eerste 50 leden krijgen onze laagste prijs en helpen bepalen wat hij wordt.",
   // Loading
   "founding.loading": "Laden",
-  // The Flock is free for everyone while we're getting started, and we'll tell you well before billing begins. When it does, your founding price stays at $15 a month for life. If your membership ends, the founding price ends with it.
-  "founding.locked": "De Flock is gratis voor iedereen zolang we nog aan het opstarten zijn, en we laten het je ruim van tevoren weten voordat betalen begint. Daarna blijft je oprichtersprijs levenslang $15 per maand. Stopt je lidmaatschap, dan vervalt ook de oprichtersprijs.",
-  // The Flock is free for everyone until {{date}}. After that, your founding price stays at $15 a month for life. If your membership ends, the founding price ends with it.
-  "founding.lockedDated": "De Flock is gratis voor iedereen tot {{date}}. Daarna blijft je oprichtersprijs levenslang $15 per maand. Stopt je lidmaatschap, dan vervalt ook de oprichtersprijs.",
-  // Be one of the first 50 members of the Flock. It's free for everyone while we're getting started, and founding members then keep $15 a month for life.
-  "founding.metaDescription": "Word een van de eerste 50 leden van de Flock. Hij is gratis voor iedereen zolang we nog aan het opstarten zijn, en oprichtende leden houden daarna levenslang $15 per maand.",
-  // We'll email you before the Flock opens. It's free for everyone while we're getting started, and we'll tell you well before billing begins.
-  "founding.next": "We mailen je voordat de Flock opengaat. Hij is gratis voor iedereen zolang we nog aan het opstarten zijn, en we laten het je ruim van tevoren weten voordat betalen begint.",
-  // We'll email you before the Flock opens. The Flock is free for everyone until {{date}}.
-  "founding.nextDated": "We mailen je voordat de Flock opengaat. De Flock is gratis voor iedereen tot {{date}}.",
-  // When billing starts, your price is $15 a month, locked in for life. If your membership ends, the founding price ends with it.
-  "founding.nextPrice": "Zodra betalen begint, is je prijs $15 per maand, levenslang vast. Stopt je lidmaatschap, dan vervalt ook de oprichtersprijs.",
+  // Your membership starts with a free trial. After that, your founding price is $15 a month for life. If your membership pauses, your price waits for you. It ends only if your membership is canceled and runs out.
+  "founding.locked": "Je lidmaatschap begint met een gratis proefperiode. Daarna is je oprichtersprijs levenslang $15 per maand. Als je lidmaatschap gepauzeerd is, blijft je prijs voor je klaarstaan. Je raakt hem alleen kwijt als je lidmaatschap is opgezegd en afloopt.",
+  // Be one of the first 50 members of the Flock. Your membership starts with a free trial, then it's $15 a month for life.
+  "founding.metaDescription": "Word een van de eerste 50 leden van de Flock. Je lidmaatschap begint met een gratis proefperiode en kost daarna levenslang $15 per maand.",
+  // We'll email you before the Flock opens. Your membership starts with a free trial, and we'll tell you well before billing begins.
+  "founding.next": "We mailen je voordat de Flock opengaat. Je lidmaatschap begint met een gratis proefperiode, en we laten het je ruim van tevoren weten als het betalen begint.",
+  // After your free trial, your price is $15 a month, locked in for life. If your membership pauses, your price waits for you. It ends only if your membership is canceled and runs out.
+  "founding.nextPrice": "Na je gratis proefperiode is je prijs $15 per maand, levenslang. Als je lidmaatschap gepauzeerd is, blijft je prijs voor je klaarstaan. Je raakt hem alleen kwijt als je lidmaatschap is opgezegd en afloopt.",
   // What happens next
   "founding.nextTitle": "Wat er nu gebeurt",
   // You'll create a free Kya & Co. account, or sign in, to hold your spot.

@@ -53,7 +53,7 @@ import {
   CHALLENGE_LIMITS, challengeError, challengeProblems, challengeTemplateAllowed, cleanChallenge, flockTodayIso, nextPrompt, parsePrompts,
 } from "@/lib/flockChallenges";
 import { challengeDay, challengeEyebrow, challengeProgress, challengeSummary } from "@/components/flock/ChallengeParts";
-import { formatFlockDay, freeSeasonEndLabel, NO_FLOCK_DATES } from "@/lib/flockDates";
+import { formatFlockDay } from "@/lib/flockDates";
 import { FLOCK_CONTACT_EMAIL, FLOCK_GUIDELINES_VERSION, contactLine } from "@/lib/flockGuidelines";
 import { GUIDELINES_VERSION, fullGuidelines, promises, questionsLine, walkthroughScreen1, walkthroughScreen2, walkthroughScreen3 } from "@/flock/guidelines/content";
 import { isWalkthroughPath } from "@/flock/guidelines/agreement";
@@ -1060,31 +1060,24 @@ check("founding members page: a spot shows as #n", () => {
 });
 
 
-check("free-season end: shown only once it's set and still ahead, as Month Day, Year in Eastern time", () => {
-  // Sample dates only (nothing is stored until Brittany sets it).
-  const now = new Date("2027-03-01T12:00:00Z");
-  assert.equal(freeSeasonEndLabel(NO_FLOCK_DATES, now), null, "not set: the undated wording");
-  assert.equal(freeSeasonEndLabel({ opensAt: null, freeSeasonEndsAt: "2027-09-01T04:00:00Z" }, now), "September 1, 2027");
-  assert.equal(freeSeasonEndLabel({ opensAt: null, freeSeasonEndsAt: "2027-02-01T05:00:00Z" }, now), null, "already past: the undated wording");
-  assert.equal(freeSeasonEndLabel({ opensAt: null, freeSeasonEndsAt: "not a date" }, now), null);
+check("the Flock's days: Month Day, Year in Eastern time", () => {
   // Midnight Eastern is still the same day (04:00 UTC in summer, 05:00 in winter).
   assert.equal(formatFlockDay("2027-09-01T04:00:00Z"), "September 1, 2027");
   assert.equal(formatFlockDay("2028-01-10T05:00:00Z"), "January 10, 2028");
 });
 
-check("founding page: the dated lines say 'The Flock is free for everyone until {{date}}.' and match en.jsonc", () => {
+check("founding page: a free trial, never a free season, and a paused membership keeps the price", () => {
   const en = readFileSync("src/locales/en.jsonc", "utf8");
   const page = readFileSync("src/routes/founding.tsx", "utf8");
-  for (const k of ["founding.lockedDated", "founding.nextDated", "founding.fullBodyDated", "founding.fullOpenBodyDated"]) {
-    const m = en.match(new RegExp(`"${k.replace(".", "\\.")}": "([^"]*)"`));
+  const line = (k: string) => {
+    const m = en.match(new RegExp(`"founding\\.${k}": "([^"]*)"`));
     assert.ok(m, `${k} in en.jsonc`);
-    assert.ok(m![1].includes("The Flock is free for everyone until {{date}}."), `${k} has the approved sentence`);
-    assert.ok(page.includes(`t("${k}", "${m![1]}"`), `${k}: founding.tsx fallback matches en.jsonc`);
-  }
-  // The undated lines are still there for when no date is set.
-  for (const k of ["founding.locked", "founding.next", "founding.fullBody", "founding.fullOpenBody"]) {
-    assert.ok(/while we're getting started/.test(en.match(new RegExp(`"${k.replace(".", "\\.")}": "([^"]*)"`))![1]), `${k} keeps the undated wording`);
-  }
+    assert.ok(page.includes(`t("founding.${k}", "${m![1]}"`), `${k}: founding.tsx fallback matches en.jsonc`);
+    return m![1];
+  };
+  for (const k of ["locked", "next", "fullBody", "fullOpenBody", "metaDescription"]) assert.match(line(k), /starts with a free trial/, k);
+  for (const k of ["locked", "nextPrice"]) assert.ok(line(k).includes("If your membership pauses, your price waits for you. It ends only if your membership is canceled and runs out."), k);
+  assert.doesNotMatch(page, /free for everyone|getting started|price ends with it/);
   // P3: the full box follows the real opening day, not a constant.
   assert.ok(page.includes("foundingClosedCase(dates.opensAt)"), "founding page passes the stored opening day");
 });

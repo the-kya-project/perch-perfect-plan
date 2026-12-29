@@ -14,7 +14,6 @@ import { K, SERIF, KyaCard, KyaHeading, KyaPrimaryButton, KyaSecondaryButton } f
 import { CheckListCard, FrontDoorBody, FrontDoorError, FrontDoorHeader, FrontDoorPage, LegalLinks } from "@/components/frontDoor";
 import { WaitlistModal } from "@/components/WaitlistCard";
 import { foundingClosedCase } from "@/lib/foundingClosed";
-import { freeSeasonEndLabel } from "@/lib/flockDates";
 import { useFlockPublicDates } from "@/lib/useFlockPublicDates";
 import { chapterName } from "@/lib/chapterNames";
 
@@ -35,7 +34,7 @@ export const Route = createFileRoute("/founding")({
   validateSearch: search,
   head: () => ({ meta: [
     { title: i18next.t("founding.pageTitle", "Be one of the Founding 50 — The Kya Project") },
-    { name: "description", content: i18next.t("founding.metaDescription", "Be one of the first 50 members of the Flock. It's free for everyone while we're getting started, and founding members then keep $15 a month for life.") },
+    { name: "description", content: i18next.t("founding.metaDescription", "Be one of the first 50 members of the Flock. Your membership starts with a free trial, then it's $15 a month for life.") },
   ]}),
   component: FoundingPage,
 });
@@ -201,7 +200,6 @@ function FoundingPage() {
 
 function Offer() {
   const { t } = useTranslation();
-  const freeUntil = freeSeasonEndLabel(useFlockPublicDates());
   return (
     <>
       <KyaCard className="p-5">
@@ -211,9 +209,7 @@ function Offer() {
           <span className="text-[14.5px]" style={{ color: K.quiet }}>{t("founding.regular", "Regular price $25 a month billed annually, or $30 month to month.")}</span>
         </p>
         <p className="m-0 mt-3 text-[15px] leading-[1.5]" style={{ color: K.ink }}>
-          {freeUntil
-            ? t("founding.lockedDated", "The Flock is free for everyone until {{date}}. After that, your founding price stays at $15 a month for life. If your membership ends, the founding price ends with it.", { date: freeUntil })
-            : t("founding.locked", "The Flock is free for everyone while we're getting started, and we'll tell you well before billing begins. When it does, your founding price stays at $15 a month for life. If your membership ends, the founding price ends with it.")}
+          {t("founding.locked", "Your membership starts with a free trial. After that, your founding price is $15 a month for life. If your membership pauses, your price waits for you. It ends only if your membership is canceled and runs out.")}
         </p>
       </KyaCard>
       <KyaHeading size={21} className="mt-2">{t("founding.perksTitle", "What founding members get")}</KyaHeading>
@@ -255,15 +251,10 @@ function Full() {
   // set, or before it arrives, this is the "not open yet" box.
   const dates = useFlockPublicDates();
   const which = foundingClosedCase(dates.opensAt);
-  const freeUntil = freeSeasonEndLabel(dates);
   const title = t("founding.fullTitle", "The Founding 50 is full");
   const body = which === "full"
-    ? (freeUntil
-      ? t("founding.fullBodyDated", "All 50 founding spots have been claimed. The Flock is free for everyone until {{date}}. Leave your email and we'll let you know when it opens.", { date: freeUntil })
-      : t("founding.fullBody", "All 50 founding spots have been claimed. The Flock is free for everyone while we're getting started. Leave your email and we'll let you know when it opens."))
-    : (freeUntil
-      ? t("founding.fullOpenBodyDated", "All 50 founding spots have been claimed, and the Flock is open now. The Flock is free for everyone until {{date}}.", { date: freeUntil })
-      : t("founding.fullOpenBody", "All 50 founding spots have been claimed. The Flock is open now, and it's free for everyone while we're getting started."));
+    ? t("founding.fullBody", "All 50 founding spots have been claimed. Every new membership starts with a free trial. Leave your email and we'll let you know when the Flock opens.")
+    : t("founding.fullOpenBody", "All 50 founding spots have been claimed, and the Flock is open now. Every new membership starts with a free trial.");
   return (
     <section className="rounded-[20px] p-5" style={{ background: K.lime, color: K.forest }}>
       <KyaHeading size={22}>{title}</KyaHeading>
@@ -390,7 +381,6 @@ function RegionStep({ source, onBack, onClaimed, onRefused }: {
 
 function Confirmation({ spotNumber, cap }: { spotNumber: number; cap: number }) {
   const { t } = useTranslation();
-  const freeUntil = freeSeasonEndLabel(useFlockPublicDates());
   const navigate = useNavigate();
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => { ref.current?.focus(); }, []);
@@ -405,12 +395,10 @@ function Confirmation({ spotNumber, cap }: { spotNumber: number; cap: number }) 
       <KyaCard className="p-5">
         <KyaHeading size={20}>{t("founding.nextTitle", "What happens next")}</KyaHeading>
         <p className="m-0 mt-2 text-[15px] leading-[1.5]" style={{ color: K.ink }}>
-          {freeUntil
-            ? t("founding.nextDated", "We'll email you before the Flock opens. The Flock is free for everyone until {{date}}.", { date: freeUntil })
-            : t("founding.next", "We'll email you before the Flock opens. It's free for everyone while we're getting started, and we'll tell you well before billing begins.")}
+          {t("founding.next", "We'll email you before the Flock opens. Your membership starts with a free trial, and we'll tell you well before billing begins.")}
         </p>
         <p className="m-0 mt-3 text-[14.5px] leading-[1.5]" style={{ color: K.quiet }}>
-          {t("founding.nextPrice", "When billing starts, your price is $15 a month, locked in for life. If your membership ends, the founding price ends with it.")}
+          {t("founding.nextPrice", "After your free trial, your price is $15 a month, locked in for life. If your membership pauses, your price waits for you. It ends only if your membership is canceled and runs out.")}
         </p>
       </KyaCard>
       <KyaSecondaryButton onClick={() => void navigate({ to: "/dashboard" })}>{t("founding.toApp", "Go to Kya & Co.")}</KyaSecondaryButton>
