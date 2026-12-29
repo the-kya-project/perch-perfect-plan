@@ -5,7 +5,7 @@
  *
  * The database works out who is owed what (billing_gift_holds_due and
  * billing_rescue_time_due, 20261229120000_gift_after_own_time.sql and
- * 20261229190000_rescue_months_added.sql). This moves the
+ * 20261229182103_rescue_months_added.sql). This moves the
  * next charge in Stripe to match, on the membership they already have: same plan,
  * price and card, and nothing charged or refunded. Stripe's way to do that is a new
  * trial_end with no proration.

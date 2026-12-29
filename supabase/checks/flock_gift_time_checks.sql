@@ -179,7 +179,7 @@ begin
   if ok then passed := passed + 1; else failed := array_append(failed, 'two-year limit'); end if;
 
   -- 17) An adoption approved while on a free trial: all of the partner's
-  --     months go on the end of it (20261229190000); nothing more once linked.
+  --     months go on the end of it (20261229182103); nothing more once linked.
   insert into public.rescue_partners (name, code) values ('Checks Rescue', 'CHECKS' || upper(substr(md5(random()::text), 1, 8))) returning id into partner;
   u := pg_temp.person(); s := pg_temp.sub(u, 'trialing', now() + interval '6 months', false, now() + interval '6 months');
   insert into public.rescue_redemptions (user_id, partner_id, bird_name, species, adopted_on, status) values (u, partner, 'Pip', 'Conure', current_date, 'pending') returning id into red;
