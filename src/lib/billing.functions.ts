@@ -133,8 +133,14 @@ export const getBillingState = createServerFn({ method: "GET" })
     const prices: Partial<Record<PaidPlan, number>> = {};
     await Promise.all(
       (Object.entries(ids) as [PaidPlan, string][]).map(async ([plan, id]) => {
-        const p = await stripe.prices.retrieve(id);
-        if (p.unit_amount != null) prices[plan] = p.unit_amount;
+        // Only founders see the founding price, so a failure there never stops
+        // anyone else's page. A founder is told (foundingPriceMissing).
+        const p = await stripe.prices.retrieve(id).catch((err: unknown) => {
+          if (plan !== "founding") throw err;
+          console.error("[billing] founding price couldn't be read", err instanceof Error ? err.message : err);
+          return null;
+        });
+        if (p?.unit_amount != null) prices[plan] = p.unit_amount;
       }),
     );
     const live = liveSubscription(rows);
@@ -142,6 +148,7 @@ export const getBillingState = createServerFn({ method: "GET" })
     const webCards = process.env.JOIN_WEB_CARDS === "on" && !live && !store && !(await (await import("./checkoutPerson.server")).held(userId));
     const last4 = live?.has_payment_method ? await cardLast4(userId) : null;
     const foundingOpen = foundingAvailable(tc.foundingOpen, tc.foundingTaken);
+    if (foundingOpen && !live && !ids.founding) console.error("[billing] a founder can't start: STRIPE_PRICE_FLOCK_FOUNDING isn't set in this deployment");
     const trialUsed = rows.length > 0;
     const preview = trialEndFor({ plan: foundingOpen ? "founding" : "monthly", settings: tc.settings, rescueMonths: tc.rescueMonths, coveredUntil: tc.coveredUntil });
     return {

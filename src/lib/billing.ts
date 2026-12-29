@@ -299,6 +299,13 @@ export function cardStep(state: BillingState | undefined, native: boolean): Card
   return { kind: "start", founding: state.foundingPriceOpen, trialUsed: state.trialUsed, trialEnd: state.trialEnd };
 }
 
+/** A founder who could start, but whose founding price couldn't be read from
+ *  Stripe (not set in this deployment, or Stripe didn't answer). They're told
+ *  so, and never shown a screen with the price left blank. */
+export function foundingPriceMissing(step: CardStep, prices: Partial<Record<PaidPlan, number>>): boolean {
+  return step.kind === "start" && step.founding && !prices.founding;
+}
+
 // ── The card step and checkout design (backlog 1.14a) ───────────────────────
 
 /** How long the confirming screen waits for the webhook before saying so. */

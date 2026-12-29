@@ -3745,6 +3745,12 @@
   "flock.billing.foundingLabel": "Oprichtersprijs",
   // Locked in for as long as you stay a member.
   "flock.billing.foundingLocked": "Vast zolang je lid blijft.",
+  // Try again in a moment. If it keeps happening, write to {{email}} and we'll sort it out.
+  "flock.billing.foundingMissingHelp": "Probeer het zo opnieuw. Blijft het gebeuren, schrijf dan naar {{email}}. Dan lossen we het op.",
+  // Your founding spot and price are still yours. Nothing has started, and nothing was charged.
+  "flock.billing.foundingMissingLine": "Je oprichtersplek en -prijs blijven van jou. Er is niets gestart en er is niets afgeschreven.",
+  // We can't show your founding price right now
+  "flock.billing.foundingMissingTitle": "We kunnen je oprichtersprijs nu niet laten zien",
   // Everyone else pays {{price}}.
   "flock.billing.foundingOthers": "Alle anderen betalen {{price}}.",
   // Founding 50 · Spot #{{spot}}

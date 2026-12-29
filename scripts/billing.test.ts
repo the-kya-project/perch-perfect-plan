@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import Stripe from "stripe";
 import {
-  BILLING_CHOICES, billingEnabled, webBillingEnabled, WEB_BILLING_TEST_ONLY, cardStep, CHECKOUT_CHOICES, checkoutPlan, discountsToRemove, entitlementStatus, givingRate, isCrewPlan,
+  BILLING_CHOICES, billingEnabled, webBillingEnabled, WEB_BILLING_TEST_ONLY, cardStep, foundingPriceMissing, CHECKOUT_CHOICES, checkoutPlan, discountsToRemove, entitlementStatus, givingRate, isCrewPlan,
   liveSubscription, planForPrice, promotionCodesAllowed, subscriptionRow,
   type BillingPrices, type BillingState, type SubscriptionLike, type SubscriptionRow,
   billingDay,
@@ -250,6 +250,14 @@ await check("no subscription: start the free trial; someone who had one before s
   assert.ok(f.kind === "start" && f.founding);
   const used = cardStep(on({ trialUsed: true, trialEnd: null }), false);
   assert.ok(used.kind === "start" && used.trialUsed);
+});
+await check("a founder whose price is missing gets the message, not a blank price; nobody else does", () => {
+  const founder = cardStep(on({ foundingPriceOpen: true }), false);
+  assert.equal(foundingPriceMissing(founder, { monthly: 3000, annual: 30000 }), true);
+  assert.equal(foundingPriceMissing(founder, { monthly: 3000, annual: 30000, founding: 1500 }), false);
+  assert.equal(foundingPriceMissing(cardStep(on({ foundingPriceOpen: true, trialUsed: true, trialEnd: null }), false), {}), true, "paying today, too");
+  assert.equal(foundingPriceMissing(cardStep(on(), false), { monthly: 3000, annual: 30000 }), false);
+  assert.equal(foundingPriceMissing(cardStep(on({ foundingPriceOpen: true, subscription: subState({ plan: "founding" }) }), false), {}), false, "already a member");
 });
 await check("a subscription: the trial's end while trialing, card or not", () => {
   const t = cardStep(on({ subscription: subState() }), false);
@@ -1118,6 +1126,14 @@ await check("billing on: joining starts a no-card Stripe trial, writes the row, 
   assert.equal(t.recorded.length, 1, "the row is written at once, before the webhook");
   const row = subscriptionRow(t.recorded[0], PRICES, NOW);
   assert.ok(row.ok && grantsAccess(row.row.status, row.row.currentPeriodEnd, NOW), "that row gives Flock access");
+});
+await check("a founder with no founding price set: refused before Stripe, never moved to another price", async () => {
+  const w = trialDeps({ priceId: (plan) => (plan === "founding" ? null : `price_${plan}`) });
+  const context = w.deps.trialContext;
+  w.deps.trialContext = async () => ({ ...(await context()), foundingOpen: true, foundingTaken: 1 });
+  assert.deepEqual(await joinOffer(w.deps, { choice: "monthly" }), { ok: false, reason: "unavailable" });
+  assert.deepEqual(await runMembershipTrial(w.deps, { userId: "user_join", choice: "monthly" }), { ok: false, reason: "unavailable" });
+  assert.equal(w.created.length, 0);
 });
 await check("the confirmation says what then starts: the same plan, price, length and end date", async () => {
   const w = trialDeps();

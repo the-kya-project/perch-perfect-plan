@@ -2,7 +2,7 @@
 // server's own Stripe calls arrive here (e2e/stripe-redirect.mjs), so the real
 // checkout code runs from end to end with nothing real reached. It remembers
 // customers' subscriptions and saved cards until the test clears it.
-//   PUT  /__reset     { subscriptions?, invoices?, keepsTrial? }   start afresh
+//   PUT  /__reset     { subscriptions?, invoices?, keepsTrial?, missingPrices? }   start afresh
 //   GET  /__state                                  what was asked for
 //   POST /__confirm   { reference, wallet? }       the stand-in card form was accepted
 //   POST /__sub       { id, ... }                 what a member did on Stripe's page
@@ -16,7 +16,7 @@ const PROMOS = {
   YEARLY50: { id: "promo_yearly", amount_off: 5000, currency: "usd", duration: "once", minimum: 10000 },
 };
 let world;
-const reset = (o = {}) => { world = { subs: o.subscriptions ?? [], invoices: o.invoices ?? [], keepsTrial: o.keepsTrial ?? true, setups: {}, calls: [], n: 0 }; };
+const reset = (o = {}) => { world = { subs: o.subscriptions ?? [], invoices: o.invoices ?? [], keepsTrial: o.keepsTrial ?? true, missingPrices: o.missingPrices ?? [], setups: {}, calls: [], n: 0 }; };
 reset();
 
 /** a[b][0]=c → { a: { b: { 0: c } } } */
@@ -66,6 +66,7 @@ http.createServer((req, res) => {
     const list = (data) => send(200, { object: "list", data, has_more: false, url: p });
     const id = p.split("/")[3];
 
+    if (p.startsWith("/v1/prices/") && world.missingPrices.includes(id)) return send(404, { error: { type: "invalid_request_error", code: "resource_missing", message: `No such price: '${id}'` } });
     if (p.startsWith("/v1/prices/")) return send(200, { id, object: "price", active: true, currency: "usd", unit_amount: PRICES[id], product: "prod_e2e" });
     if (p === "/v1/promotion_codes") {
       const code = (url.searchParams.get("code") ?? "").toUpperCase();

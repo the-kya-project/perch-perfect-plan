@@ -7,7 +7,7 @@
 //   - someone who has a membership can never start or change one here.
 // Set SHOTS=<folder> to save pictures.
 import { test, expect, type Browser, type Page } from "@playwright/test";
-import { calls, CLEAR, shot, visit, type Setup } from "./checkout-visit";
+import { calls, CLEAR, shot, STRIPE, visit, type Setup } from "./checkout-visit";
 
 const web = (baseURL: string) => { const u = new URL(baseURL); u.port = String(Number(u.port) + 1); return u.origin; };
 const REGION = [{ slug: "texas", name: "Texas", states: ["TX"], sort_order: 1 }];
@@ -123,6 +123,33 @@ test("a founder and an approved adopter skip the cards and get what they were pr
   await expect(adopter.getByTestId("join-cards")).toHaveCount(0);
   expect(await made()).toHaveLength(0);
   await shot(adopter, "j7-phone-adopter", false);
+});
+
+test("a founder whose price can't be read: a clear message, never a blank price, and nothing starts", async ({ browser, baseURL }) => {
+  const founding = { billing_trial_context: [{ ...CLEAR[0], founding_price_open: true, founding_taken: 3 }] };
+  // A link that names a plan must not open the confirmation over it either.
+  for (const path of ["/flock/join", "/flock/join?plan=monthly", "/flock/you/membership"]) {
+    const { page } = await join(browser, web(baseURL!), path, { agreed: true, rpc: founding, missingPrices: ["price_founding"] });
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("We can't show your founding price right now");
+    await expect(page.getByTestId("billing-founding-missing")).toContainText("Try again in a moment.");
+    await expect(page.getByTestId("billing-screen")).not.toContainText(/Keep your|\/mo|first charge/);
+    await expect(page.getByRole("button", { name: "Start my founding membership" })).toHaveCount(0);
+    await expect(page.getByTestId("join-confirm")).toHaveCount(0);
+    expect(await made()).toHaveLength(0);
+    if (path === "/flock/join") {
+      await shot(page, "j8-phone-founder-no-price", false);
+      // The price is back: Try again brings up the founding screen.
+      await fetch(`${STRIPE}/__reset`, { method: "PUT", body: "{}" });
+      await page.getByRole("button", { name: "Try again" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("You helped start this. Keep your $15.");
+      await expect(page.getByTestId("billing-founding")).toContainText("$15/mo");
+      await expect(page.getByTestId("billing-screen")).toContainText("your first charge of $15, then monthly");
+    }
+    await page.context().close();
+  }
+  // Everyone else's prices are unaffected.
+  const { page } = await join(browser, web(baseURL!), "/flock/join", { agreed: true, missingPrices: ["price_founding"] });
+  await expect(page.getByTestId("join-card-flock").getByTestId("join-price")).toHaveText("$25 a month");
 });
 
 test("someone in Kya's Crew who hasn't chosen a chapter: Go to the community, and nothing about their membership changes", async ({ browser, baseURL }) => {

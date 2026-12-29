@@ -21,6 +21,16 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### Branch `claude/pensive-sagan-ng9unz` (no PR yet) · 1.25 A founder whose price can't load
+- **Still needs:** Brittany's read of the English, and a native Dutch speaker's read.
+- **Where:** `/flock/join` and Membership and billing on the website, for a founding member, only when the founding price can't be read. Replaces the founding screen with its price left blank.
+  - "We can't show your founding price right now"
+    - Dutch: "We kunnen je oprichtersprijs nu niet laten zien"
+  - "Your founding spot and price are still yours. Nothing has started, and nothing was charged."
+    - Dutch: "Je oprichtersplek en -prijs blijven van jou. Er is niets gestart en er is niets afgeschreven."
+  - "Try again in a moment. If it keeps happening, write to brittany@thekyaproject.com and we'll sort it out."
+    - Dutch: "Probeer het zo opnieuw. Blijft het gebeuren, schrijf dan naar brittany@thekyaproject.com. Dan lossen we het op."
+
 ### [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671) · Delete some of your data and keep your account · **merged on Brittany's approval (Dec 27, 2026)**
 - **Still needs:** a native Dutch speaker's read of the fifteen Dutch lines below.
 - **Where:** a new section on the Delete your account page, after "How to request deletion" (`/delete-account#delete-some-data`)

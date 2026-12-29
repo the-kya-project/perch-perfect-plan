@@ -19,7 +19,7 @@ export const USER = duoFixture("http://x", Date.now(), "base").user.id;
 const PAST = [{ id: "sub_old", object: "subscription", customer: "cus_e2e", status: "canceled", metadata: {}, trial_end: 1, items: { data: [] } }];
 
 export type Setup = {
-  subs?: Record<string, unknown>[]; invoices?: Record<string, unknown>[]; keepsTrial?: boolean;
+  subs?: Record<string, unknown>[]; invoices?: Record<string, unknown>[]; keepsTrial?: boolean; missingPrices?: string[];
   desktop?: boolean; chrome?: boolean; locale?: string; signedIn?: boolean;
   wallets?: ("apple" | "google")[];
   pick?: { membership: "flock" | "crew"; period: "yearly" | "monthly" };
@@ -31,7 +31,7 @@ export async function visit(browser: Browser, baseURL: string, path: string, o: 
     rpc: { flock_enabled: true, billing_trial_config: SEASON, billing_trial_context: CLEAR, web_signin_use: pass, web_signin_pass: pass, ...o.rpc },
     tables: { entitlements: o.entitlements ?? [], billing_customers: [{ user_id: USER, stripe_customer_id: "cus_e2e" }], ...(o.rescuePending ? { rescue_redemptions: [{ id: "r1", user_id: USER, status: "pending" }] } : {}), ...(o.dutch ? { profiles: [{ id: USER, locale: "nl" }] } : {}), flock_profiles: [{ user_id: USER, display_name: "Robin", photo_path: null }] },
   }) });
-  await fetch(`${STRIPE}/__reset`, { method: "PUT", body: JSON.stringify({ subscriptions: o.subs ?? (o.past ? PAST : []), invoices: o.invoices ?? [], keepsTrial: o.keepsTrial ?? true }) });
+  await fetch(`${STRIPE}/__reset`, { method: "PUT", body: JSON.stringify({ subscriptions: o.subs ?? (o.past ? PAST : []), invoices: o.invoices ?? [], keepsTrial: o.keepsTrial ?? true, missingPrices: o.missingPrices ?? [] }) });
   const context = await browser.newContext(o.desktop
     ? { baseURL, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: o.locale ?? "en-US" }
     : { ...IPHONE, ...(o.chrome ? { userAgent: CHROME_IPHONE } : {}), baseURL, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: o.locale ?? "en-US" });

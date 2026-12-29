@@ -9,10 +9,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import {
   BillingConfirming, BillingEnding, BillingStoreMember, BillingMembership, BillingPastDue, BillingPaused, BillingRescue, BillingTrial, BillingWelcome,
-  CardStepAfterSeason, CardStepTrialFounder, CardStepTrialMember, ErrorLine, TrialReminderBanner, type MembershipSub,
+  CardStepAfterSeason, FoundingPriceMissing, CardStepTrialFounder, CardStepTrialMember, ErrorLine, TrialReminderBanner, type MembershipSub,
 } from "@/components/flock/BillingScreens";
 import { applyMembershipPromo, getBillingState, openBillingPortal, startAddCardCheckout, startPaidCheckout } from "@/lib/billing.functions";
-import { billingDay, billingScreen, CONFIRM_WAIT_MS, cardStep, isYearlyPlan, type CheckoutChoice } from "@/lib/billing";
+import { billingDay, billingScreen, foundingPriceMissing, CONFIRM_WAIT_MS, cardStep, isYearlyPlan, type CheckoutChoice } from "@/lib/billing";
 import { cardPrompt } from "@/lib/billingTrials";
 import { GiftNote } from "@/components/flock/GiftNote";
 import { giftCover } from "@/lib/freeTime";
@@ -151,6 +151,10 @@ export function BillingCardStep({ returned, page, soon, join }: {
         {screen !== "start_paid" && confirm}
         </>
       );
+    }
+    if (foundingPriceMissing(step, data.prices)) {
+      const again = async () => { setBusy(true); await qc.refetchQueries({ queryKey: ["flock", "billing"] }); setBusy(false); };
+      return <FoundingPriceMissing spot={data.foundingSpot} busy={busy} onRetry={() => void again()} />;
     }
     const shared = { prices: data.prices, busy, failed };
     if (screen === "start_paid") return <CardStepAfterSeason {...shared} founding={step.founding} onCheckout={paid} />;

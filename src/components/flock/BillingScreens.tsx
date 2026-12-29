@@ -10,6 +10,7 @@ import { GiftNote } from "@/components/flock/GiftNote";
 import type { GiftCover } from "@/lib/freeTime";
 import { billingDay, givingRate, isCrewPlan, monthsFree, yearlyPerMonthCents, yearlySavingCents, type CheckoutChoice, type EntitlementStatus, type PaidPlan } from "@/lib/billing";
 import type { CardPrompt } from "@/lib/billingTrials";
+import { FLOCK_CONTACT_EMAIL } from "@/lib/flockGuidelines";
 import { formatCents } from "@/lib/gifts";
 import { pickLocale } from "@/lib/i18n/config";
 
@@ -314,6 +315,31 @@ export function CardStepTrialFounder({ prices, date, spot, busy, failed, onCheck
           {failed && <ErrorLine />}
           <Secure>{t("flock.billing.noCardNeeded", "No card needed · Cancel anytime")}</Secure>
         </div>
+      </Sheet>
+    </Screen>
+  );
+}
+
+/** In place of either founding screen when the founding price couldn't be read:
+ *  never a blank price, and nothing to start. */
+export function FoundingPriceMissing({ spot, busy, onRetry }: { spot: number | null; busy: boolean; onRetry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Screen>
+      <Hero
+        accent={K.sunflower}
+        eyebrow={spot != null ? t("flock.billing.foundingSpot", "Founding 50 · Spot #{{spot}}", { spot }) : t("flock.billing.founding50", "Founding 50")}
+        title={t("flock.billing.foundingMissingTitle", "We can't show your founding price right now")}
+        line={t("flock.billing.foundingMissingLine", "Your founding spot and price are still yours. Nothing has started, and nothing was charged.")}
+      />
+      <Sheet top={20}>
+        <White>
+          <p role="alert" data-testid="billing-founding-missing" style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: K.ink }}>
+            {t("flock.billing.foundingMissingHelp", "Try again in a moment. If it keeps happening, write to {{email}} and we'll sort it out.", { email: FLOCK_CONTACT_EMAIL })}
+          </p>
+        </White>
+        <Primary disabled={busy} onClick={onRetry}>{t("flock.library.retry", "Try again")}</Primary>
+        <Link to="/dashboard" style={{ ...grid, minHeight: 44, fontSize: 15, fontWeight: 700, color: K.moss }}>{t("flock.join.back", "Back to my birds")}</Link>
       </Sheet>
     </Screen>
   );

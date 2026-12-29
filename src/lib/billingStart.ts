@@ -94,7 +94,10 @@ async function decide(deps: StartTrialDeps, input: { choice: PaidPlan; promo?: s
     if (!promotionCodeId) return no("bad_promo");
   }
   const price = deps.priceId(plan);
-  if (!price) return no("unavailable");
+  if (!price) {
+    console.error(`[billing] can't start: no Stripe price is set for ${plan} in this deployment`);
+    return no("unavailable");
+  }
   // Counted from the start of the minute, so requests sent together match.
   const now = new Date(Math.floor(deps.now().getTime() / 60_000) * 60_000);
   const terms = { plan, settings: tc.settings, now, rescueMonths: tc.rescueMonths, coveredUntil: tc.coveredUntil };
