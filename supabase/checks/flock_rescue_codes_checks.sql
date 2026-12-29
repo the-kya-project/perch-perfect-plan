@@ -138,14 +138,15 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
   set local role authenticated;
   -- With the adopter's email, to check the adoption with the rescue.
-  select count(*) into n from public.admin_rescue_redemptions('pending') x
-  where x.redemption_id in (r1, r2) and x.months = 6 and x.added_to = 'trial'
-    and x.account_email = (select u.email from auth.users u join public.rescue_redemptions rr on rr.user_id = u.id where rr.id = x.redemption_id);
+  select count(*), string_agg(x.redemption_id || ' ' || x.account_email, ',' order by x.redemption_id) into n, v
+  from public.admin_rescue_redemptions('pending') x
+  where x.redemption_id in (r1, r2) and x.months = 6 and x.added_to = 'trial';
   perform public.admin_rescue_review(r1, 'approve');
   msg := null;
   begin perform public.admin_rescue_review(r1, 'decline'); exception when others then msg := sqlerrm; end;
   reset role;
   if n = 2 and msg = 'already_reviewed'
+     and v = (select string_agg(rr.id || ' ' || u.email, ',' order by rr.id) from public.rescue_redemptions rr join auth.users u on u.id = rr.user_id where rr.id in (r1, r2))
      and (select status = 'approved' and entitlement_id is null and subscription_id is null and added_to = 'trial' from public.rescue_redemptions where id = r1)
      and not exists (select 1 from public.entitlements where user_id = a1)
      and not private.is_flock_member(a1)

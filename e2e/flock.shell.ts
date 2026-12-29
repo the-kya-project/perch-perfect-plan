@@ -278,7 +278,7 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
       if (args.p_code !== "BIRDSANDBEAKS") return json(route, [{ ok: false, partner_name: null, redemption_id: null, reason: "invalid" }]);
       if (fn === "flock_rescue_redeem") {
         state.rescue.mine = { redemption_id: "00000000-0000-4000-8000-00000000a1b1", status: "pending", partner_name: "Birds and Beaks", bird_name: args.p_bird_name,
-          species: args.p_species, adopted_on: args.p_adopted_on, created_at: new Date().toISOString(), starts_at: null, ends_at: null, seen: false, has_founding: false };
+          species: args.p_species, adopted_on: args.p_adopted_on, created_at: new Date().toISOString(), starts_at: null, ends_at: null, seen: false, has_founding: false, months: 6, added_to: "trial" };
       }
       return json(route, [{ ok: true, partner_name: "Birds and Beaks", redemption_id: "00000000-0000-4000-8000-00000000a1b1", reason: null }]);
     }
