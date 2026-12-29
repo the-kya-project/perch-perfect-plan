@@ -38,8 +38,7 @@ import {
 import { runTrialReminders, type EndingTrial } from "@/lib/billingReminders";
 import { noticeOps, resumeAndCharge } from "@/lib/billingStripeOps";
 import { lowerPrice, noticeSkip, noticeTiming, runChargeNotices, type ChargePreview, type FreshSubscription, type NoticeDeps, type UpcomingCharge } from "@/lib/billingNotices";
-import { runMembershipTrial, type StartTrialDeps, type TrialContext } from "@/lib/billingStart";
-import { finishJoin } from "@/lib/flockJoin";
+import { joinOffer, runMembershipTrial, type StartTrialDeps, type TrialContext } from "@/lib/billingStart";
 import type { RefundAlert, RefundedCharge } from "@/lib/billingRefunds";
 import { paidForPeriod } from "@/lib/billingRefunds";
 import { buildFoundingFailureEmail, buildRefundKeptEmail, buildTrialReminderEmail, buildChargeNoticeEmail, buildNoticeAlertEmail, chargeNoticeCopy, foundingAlertTo, trialReminderCopy } from "@/lib/billingEmails";
@@ -1092,7 +1091,9 @@ function trialDeps(over: Partial<StartTrialDeps> = {}) {
     priceId: (plan) => ({ founding: "price_founding", monthly: "price_monthly", annual: "price_yearly", crew_monthly: "price_crew_monthly", crew_annual: "price_crew_yearly" })[plan],
     customerFor: async () => "cus_join",
     customerSubscriptions: async () => [],
+    priceCents: async (id) => ({ price_founding: 1500, price_monthly: 3000, price_yearly: 30000, price_crew_monthly: 4500, price_crew_yearly: 43999 })[id] ?? null,
     cancelSubscription: async () => {},
+    dropDuplicate: async () => {},
     createSubscription: async (params, key) => {
       created.push({ params, key });
       return sub({ id: "sub_join", status: "trialing", trial_end: params.trial_end, price: params.items[0].price, metadata: params.metadata });
@@ -1113,19 +1114,86 @@ await check("billing on: joining starts a no-card Stripe trial, writes the row, 
   assert.equal("default_payment_method" in p, false, "no card asked for");
   assert.deepEqual(p.trial_settings, { end_behavior: { missing_payment_method: "pause" } });
   assert.equal(p.customer, "cus_join");
-  assert.equal(t.created[0].key, "flock-trial-user_join-" + Date.parse("2027-03-01T15:00:00Z"), "idempotent per minute");
+  assert.equal(t.created[0].key, "flock-trial-user_join-" + Date.parse("2027-09-01T15:00:00Z"), "the same for requests sent together");
   assert.equal(t.recorded.length, 1, "the row is written at once, before the webhook");
   const row = subscriptionRow(t.recorded[0], PRICES, NOW);
   assert.ok(row.ok && grantsAccess(row.row.status, row.row.currentPeriodEnd, NOW), "that row gives Flock access");
 });
-await check("billing on: the join screen goes in after a successful trial; a bad code retries without it", async () => {
-  const calls: { choice: string; promo?: string }[] = [];
-  const start = async (i: { choice: string; promo?: string }) => { calls.push(i); return i.promo === "NOPE" ? { ok: false as const, reason: "bad_promo" } : { ok: true as const }; };
-  assert.equal(await finishJoin("trial_needed", start, {}), "in");
-  assert.deepEqual(calls.pop(), { choice: "monthly", promo: undefined });
-  assert.equal(await finishJoin("trial_needed", start, { plan: "crew_annual", promo: "NOPE" }), "in");
-  assert.deepEqual(calls, [{ choice: "crew_annual", promo: "NOPE" }, { choice: "crew_annual" }]);
-  assert.equal(await finishJoin("member", async () => { throw new Error("not called"); }, {}), "in", "already a member: no trial");
+await check("the confirmation says what then starts: the same plan, price, length and end date", async () => {
+  const w = trialDeps();
+  const o = await joinOffer(w.deps, { choice: "crew_annual" });
+  assert.deepEqual(o, { ok: true, offer: { plan: "crew_annual", cents: 43999, trialEnd: "2027-09-01T15:00:00.000Z", length: { kind: "months", count: 6 }, rescue: false, promo: null } });
+  assert.equal(w.created.length + w.recorded.length, 0, "reading it starts nothing");
+  if (!o.ok) return;
+  // Confirmed a few minutes later, in another minute: still the date they read.
+  const later = trialDeps({ now: () => new Date("2027-03-01T15:09:30Z") });
+  const r = await runMembershipTrial(later.deps, { userId: "u", choice: "crew_annual", shown: o.offer });
+  assert.ok(r.ok && r.plan === "crew_annual" && r.trialEnd === o.offer.trialEnd);
+  // After the opening season: 14 days, said as 14 days.
+  const after = trialDeps({ trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: null, rescueMonths: null, rescuePending: false, coveredUntil: null }) });
+  const short = await joinOffer(after.deps, { choice: "monthly" });
+  assert.ok(short.ok && short.offer.trialEnd === "2027-03-15T15:00:00.000Z");
+  assert.deepEqual(short.ok && short.offer.length, { kind: "days", count: 14 });
+  // The trial changed between reading and confirming: nothing starts.
+  assert.deepEqual(await runMembershipTrial(after.deps, { userId: "u", choice: "crew_annual", shown: o.offer }), { ok: false, reason: "changed" });
+  assert.equal(after.created.length, 0);
+});
+await check("the confirmation gives founders and adopters what they were promised, and says when a code doesn't work", async () => {
+  const f = trialDeps({ trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: true, foundingTaken: 3, rescueRedemptionId: null, rescueMonths: null, rescuePending: false, coveredUntil: null }) });
+  const fo = await joinOffer(f.deps, { choice: "monthly" });
+  assert.ok(fo.ok && fo.offer.plan === "founding" && fo.offer.cents === 1500);
+  const r = trialDeps({ stripeRows: async () => [{ status: "canceled", current_period_end: "2026-01-01T00:00:00Z" }], trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: "red_1", rescueMonths: 6, rescuePending: false, coveredUntil: null }) });
+  const ro = await joinOffer(r.deps, { choice: "monthly" });
+  assert.ok(ro.ok && ro.offer.rescue && ro.offer.trialEnd === "2027-09-01T15:00:00.000Z");
+  const p = trialDeps();
+  const promo = async (code: string) => { const x = await joinOffer(p.deps, { choice: "monthly", promo: code }); return x.ok ? x.offer.promo : x.reason; };
+  assert.deepEqual([await promo("BLACKFRIDAY"), await promo("NOPE")], ["applied", "bad"]);
+  for (const [over, reason] of [[{ allowed: async () => false }, "off"], [{ storeMember: async () => true }, "store_member"], [{ priceCents: async () => null }, "unavailable"],
+    [{ stripeRows: async () => [{ status: "trialing" as const, current_period_end: null }] }, "on_file"]] as [Partial<StartTrialDeps>, string][]) {
+    assert.deepEqual(await joinOffer(trialDeps(over).deps, { choice: "monthly" }), { ok: false, reason });
+  }
+});
+await check("two confirmations at the same moment make one membership, and a founder keeps their price", async () => {
+  // Stripe as it behaves: one key, one subscription; the same key with a different request is refused.
+  type S = { id: string; status: string; created: number };
+  const subs: S[] = [], keys = new Map<string, { body: string; id: string }>(), dropped: string[] = [], recorded: string[] = [];
+  const at = (iso: string) => trialDeps({
+    now: () => new Date(iso),
+    customerSubscriptions: async () => { const seen = [...subs]; await null; return seen; },
+    createSubscription: async (params, key) => {
+      const body = JSON.stringify(params), had = keys.get(key);
+      if (had && had.body !== body) throw new Error("idempotency_error");
+      const id = had?.id ?? `sub_${subs.length + 1}`;
+      if (!had) { keys.set(key, { body, id }); subs.push({ id, status: "trialing", created: subs.length }); }
+      return sub({ id, status: "trialing", trial_end: params.trial_end, price: params.items[0].price });
+    },
+    dropDuplicate: async (id) => { dropped.push(id); subs.find((s) => s.id === id)!.status = "canceled"; },
+    recordRow: async (s) => { recorded.push(s.id); },
+  }).deps;
+  const open = () => subs.filter((s) => s.status === "trialing").map((s) => s.id);
+  const shown = { plan: "monthly" as const, trialEnd: "2027-09-01T15:00:00.000Z" };
+  // A double tap either side of a minute.
+  const twice = await Promise.all(["2027-03-01T15:00:59Z", "2027-03-01T15:01:00Z"].map((n) => runMembershipTrial(at(n), { userId: "u", choice: "monthly", shown })));
+  assert.ok(twice.every((r) => r.ok));
+  assert.deepEqual([open(), dropped], [["sub_1"], []], "the same request twice is one subscription");
+  // The Flock in one tab and Kya's Crew in another.
+  subs.length = 0; keys.clear();
+  const two = await Promise.all([{ choice: "monthly" as const, shown }, { choice: "crew_annual" as const, shown: { ...shown, plan: "crew_annual" as const } }].map((x) => runMembershipTrial(at("2027-03-01T15:00:00Z"), { userId: "u", ...x })));
+  assert.deepEqual([two[0].ok, two[1], open()], [true, { ok: false, reason: "on_file" }, ["sub_1"]]);
+  // Two tabs opened minutes apart, confirmed in the same second.
+  subs.length = 0; keys.clear(); recorded.length = 0;
+  const apart = await Promise.all(["2027-09-01T15:00:00.000Z", "2027-09-01T15:04:00.000Z"].map((trialEnd) => runMembershipTrial(at("2027-03-01T15:04:00Z"), { userId: "u", choice: "monthly", shown: { ...shown, trialEnd } })));
+  assert.equal(apart.filter((r) => r.ok).length, 1);
+  assert.deepEqual([open(), dropped, recorded], [["sub_1"], ["sub_2"], ["sub_1"]], "the first one stays");
+  // Ending a duplicate founding membership doesn't give up the founding price.
+  const gone = (metadata: Record<string, string>) => { const r = subscriptionRow(sub({ id: "sub_2", status: "canceled", price: PRICES.founding!, metadata }), PRICES, NOW); return r.ok && r.row.plan; };
+  assert.deepEqual([gone({}), gone({ kind: "flock_duplicate" })], ["founding", "monthly"]);
+});
+await check("the join page starts nothing itself: only the confirmation does", () => {
+  const page = readFileSync("src/routes/_authenticated/flock.join.tsx", "utf8"), step = readFileSync("src/components/flock/BillingCardStep.tsx", "utf8"), confirm = readFileSync("src/components/flock/JoinConfirm.tsx", "utf8");
+  assert.doesNotMatch(page + step, /startMembershipTrial/);
+  assert.equal(confirm.match(/startFn\(/g)?.length, 1);
+  assert.match(confirm, /shown: \{ plan: offer\.plan, trialEnd: offer\.trialEnd \}/);
 });
 await check("billing on: founders, rescue codes and promo codes through the join path", async () => {
   const f = trialDeps({ trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: true, foundingTaken: 3, rescueRedemptionId: null, rescueMonths: null, rescuePending: false, coveredUntil: null }) });
@@ -1149,27 +1217,22 @@ await check("the join path never makes a second subscription, and does nothing w
   const off = trialDeps({ allowed: async () => false });
   assert.deepEqual(await runMembershipTrial(off.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "off" });
   assert.equal(off.created.length + off.recorded.length, 0, "billing off: nothing in Stripe, nothing written");
-  assert.equal(await finishJoin("trial_needed", async () => ({ ok: false, reason: "off" }), {}), "not_open");
   const live = trialDeps({ stripeRows: async () => [{ status: "paused", current_period_end: null }] });
   assert.deepEqual(await runMembershipTrial(live.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "on_file" });
-  assert.equal(await finishJoin("trial_needed", async () => ({ ok: false, reason: "on_file" }), {}), "in", "a paused one goes on to the access check (then Membership)");
   const stripeOnly = trialDeps({ customerSubscriptions: async () => [{ status: "trialing" }] });
   assert.deepEqual(await runMembershipTrial(stripeOnly.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "on_file" }, "the webhook hasn't written the row yet: still no second one");
   const used = trialDeps({ stripeRows: async () => [{ status: "canceled", current_period_end: "2026-01-01T00:00:00Z" }] });
   assert.deepEqual(await runMembershipTrial(used.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "trial_used" });
-  assert.equal(await finishJoin("trial_needed", async () => ({ ok: false, reason: "trial_used" }), {}), "trial_used");
   const noPrice = trialDeps({ priceId: () => null });
   assert.deepEqual(await runMembershipTrial(noPrice.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "unavailable" });
   const boom = trialDeps({ createSubscription: async () => { throw new Error("stripe down"); } });
   assert.deepEqual(await runMembershipTrial(boom.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "error" });
-  assert.equal(await finishJoin("trial_needed", async () => ({ ok: false, reason: "error" }), {}), "error");
 });
 await check("the server function and the join screen use these, not their own copies", () => {
   const fns = readFileSync("src/lib/billing.functions.ts", "utf8");
   assert.match(fns, /return runMembershipTrial\(/);
   assert.doesNotMatch(fns, /trialSubscriptionParams\(/, "the trial's settings are built only in runMembershipTrial");
-  const join = readFileSync("src/routes/_authenticated/flock.join.tsx", "utf8");
-  assert.match(join, /await finishJoin\(result,/);
+  assert.match(fns, /return joinOffer\(/);
 });
 
 // ── Refunds (Dec 23, 2026) ─────────────────────────────────────────────────
@@ -1345,7 +1408,6 @@ await check("rescue: nothing starts while the code is being checked; once approv
   const waiting = at({ rescuePending: true });
   assert.deepEqual(await run(waiting), { ok: false, reason: "rescue_pending" });
   assert.equal(waiting.created.length, 0);
-  assert.equal(await finishJoin("trial_needed", async () => ({ ok: false, reason: "rescue_pending" }), {}), "rescue_pending");
   const approved = { rescueRedemptionId: "r1", rescueMonths: 6 };
   const row = (status: string) => [{ status, current_period_end: "2027-01-01T00:00:00Z" }];
   for (const status of ["canceled", "paused"]) {

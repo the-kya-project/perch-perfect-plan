@@ -241,11 +241,11 @@ test("a Dutch account, a Dutch page", async ({ browser, baseURL }) => {
 test.describe("the membership cards in a browser", () => {
   const web = (baseURL: string) => { const u = new URL(baseURL); u.port = String(Number(u.port) + 1); return u.origin; };
 
-  test("switched on: both side by side on a computer, nothing about Apple, and Join starts the free trial with no card", async ({ browser, baseURL }) => {
+  test("switched on: both side by side on a computer, nothing about Apple, and Join confirms, then starts the free trial with no card", async ({ browser, baseURL }) => {
     const page = await visit(browser, web(baseURL!), "/flock/you/membership", { desktop: true, signedIn: true, noPass: true });
     const [flock, crew] = [page.getByTestId("join-card-flock"), page.getByTestId("join-card-crew")];
-    await expect(flock.getByTestId("join-price")).toHaveText("$30 / month");
-    await expect(crew.getByTestId("join-price")).toHaveText("$45 / month");
+    await expect(flock.getByTestId("join-price")).toHaveText("$25 a month");
+    await expect(crew.getByTestId("join-price")).toHaveText("$36.67 a month");
     const [a, b] = [(await flock.boundingBox())!, (await crew.boundingBox())!];
     expect(Math.abs(a.y - b.y)).toBeLessThan(1);
     expect(Math.abs(a.width - b.width)).toBeLessThan(1);
@@ -254,10 +254,11 @@ test.describe("the membership cards in a browser", () => {
     await expect(page.getByTestId("join-dots")).toBeHidden();
     for (const gone of ["join-apple", "store-restore"]) await expect(page.getByTestId(gone)).toHaveCount(0);
     expect(await page.locator("main").last().innerText()).not.toMatch(/apple|iphone|restore/i);
-    await crew.getByTestId("join-yearly").click();
-    await expect(crew.getByTestId("join-price")).toHaveText("$36.67 / month");
     await shot(page, "b1-computer-cards", false);
     await crew.getByTestId("join-button").click();
+    await expect(page.getByTestId("join-confirm-line")).toContainText("Kya's Crew is free until ");
+    expect((await calls("/v1/subscriptions")).filter((c) => c.method === "POST"), "nothing starts before they confirm").toHaveLength(0);
+    await page.getByTestId("join-confirm-start").click();
     await expect.poll(async () => (await calls("/v1/subscriptions")).filter((c) => c.method === "POST").length).toBe(1);
     const made = (await calls("/v1/subscriptions")).find((c) => c.method === "POST")!.body;
     expect(JSON.stringify(made)).toContain("price_crew_annual");
@@ -269,7 +270,11 @@ test.describe("the membership cards in a browser", () => {
   test("someone who has had their free trial goes to checkout, where they pay today", async ({ browser, baseURL }) => {
     const past = [{ ...row("stripe")[0], status: "canceled", external_ref: "sub_old", current_period_end: "2026-06-01T00:00:00Z", will_renew: false }];
     const page = await visit(browser, web(baseURL!), "/flock/you/membership", { desktop: true, signedIn: true, noPass: true, past: true, entitlements: past });
-    await page.getByTestId("join-card-flock").getByTestId("join-button").click();
+    const card = page.getByTestId("join-card-flock");
+    await expect(card.getByTestId("join-billed")).toHaveText("$300 billed yearly");
+    await expect(page.getByTestId("join-trial"), "never promised a trial").toHaveCount(0);
+    await card.getByTestId("join-yearly").click();
+    await card.getByTestId("join-button").click();
     await page.waitForURL(/\/checkout\?membership=flock&plan=monthly/);
     await expect(page.locator("main")).toContainText("$30.00");
     expect((await calls("/v1/subscriptions")).filter((c) => c.method === "POST")).toHaveLength(0);
@@ -365,6 +370,6 @@ test("a rescue adopter: Membership says to wait, then to join, and never asks fo
   await expect(waiting.getByTestId("checkout-held")).toBeVisible();
   const ready = await visit(browser, baseURL!, "/flock/you/membership", { signedIn: true, noPass: true, rpc: { billing_trial_context: [{ ...CLEAR[0], rescue_redemption_id: "00000000-0000-4000-8000-00000000a1b1", rescue_months: 6 }] } });
   await expect(ready.getByTestId("rescue-wait")).toContainText("Your free months start the day you join.");
-  await expect(ready.getByTestId("billing-rescue-start")).toHaveText("Start my free membership");
+  await expect(ready.getByRole("button", { name: "Start my free membership" })).toHaveText("Start my free membership");
   await shot(ready, "r2-phone-approved", false);
 });

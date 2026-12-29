@@ -5,12 +5,17 @@
  * (startMembershipTrial in billing.functions.ts) wires the real Stripe and
  * Supabase calls; the join screen's side is finishJoin in flockJoin.ts.
  */
-import { liveSubscription, type BillingSubscription, type PaidPlan, type SubscriptionLike } from "./billing";
+import { liveSubscription, longBillingDay, type BillingSubscription, type PaidPlan, type SubscriptionLike } from "./billing";
 import { foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSubscriptionParams, type TrialSettings } from "./billingTrials";
+import { trialOfferFor, type TrialOffer } from "./joinSettings";
 
 export type TrialResult =
   | { ok: true; status: "trialing"; trialEnd: string; plan: PaidPlan; promoApplied: boolean }
-  | { ok: false; reason: "off" | "removed" | "rescue_pending" | "on_file" | "store_member" | "trial_used" | "unavailable" | "bad_promo" | "error" };
+  | { ok: false; reason: "off" | "removed" | "rescue_pending" | "on_file" | "store_member" | "trial_used" | "unavailable" | "bad_promo" | "changed" | "error" };
+
+/** What someone is shown before they confirm. */
+export type JoinOffer = { plan: PaidPlan; cents: number; trialEnd: string; length: TrialOffer; rescue: boolean; promo: "applied" | "bad" | null };
+export type JoinOfferResult = { ok: true; offer: JoinOffer } | { ok: false; reason: Exclude<TrialResult, { ok: true }>["reason"] };
 
 export type TrialContext = {
   settings: TrialSettings;
@@ -39,10 +44,14 @@ export type StartTrialDeps = {
   priceId(plan: PaidPlan): string | null;
   /** The account's Stripe customer, created once. */
   customerFor(): Promise<string>;
+  /** What that price is, in cents, read from Stripe. */
+  priceCents(priceId: string): Promise<number | null>;
   /** The customer's subscriptions as Stripe holds them (the webhook may not have written a row yet). */
-  customerSubscriptions(customerId: string): Promise<{ id: string; status: string }[]>;
+  customerSubscriptions(customerId: string): Promise<{ id: string; status: string; created?: number }[]>;
   /** Ends a paused membership an adopter's free months replace. */
   cancelSubscription(id: string): Promise<void>;
+  /** Ends the second of two started at the same moment, marked as a duplicate so a founder keeps their price. */
+  dropDuplicate(id: string): Promise<void>;
   createSubscription(params: ReturnType<typeof trialSubscriptionParams>, idempotencyKey: string): Promise<SubscriptionLike>;
   /** Writes the entitlement row from the new subscription (billing_record_stripe_subscription). */
   recordRow(sub: SubscriptionLike): Promise<void>;
@@ -53,55 +62,112 @@ export type StartTrialDeps = {
 /** Gives no access and charges nothing, so an adopter's free months can replace it. */
 const IDLE = new Set(["paused", "unpaid", "incomplete"]);
 
-/** An adopter whose code is waiting for review starts nothing yet, so all of
- *  their free months are still ahead of them once it's approved. An approved one
- *  gets those months even if they've had a trial or membership before. */
+type Refused = Exclude<TrialResult, { ok: true }>;
+type Decided = { ok: true; plan: PaidPlan; price: string; promotionCodeId: string | null; trialEnd: Date; length: TrialOffer; rescue: boolean; redemptionId: string | null };
+const no = (reason: Refused["reason"]): Refused => ({ ok: false, reason });
+
+/**
+ * What joining now would start, or why it can't. The confirmation and the start
+ * both come from here, so what someone reads is what they get.
+ *
+ * An adopter whose code is waiting for review starts nothing yet, so all of
+ * their free months are still ahead of them once it's approved. An approved one
+ * gets those months even if they've had a trial or membership before.
+ */
+async function decide(deps: StartTrialDeps, input: { choice: PaidPlan; promo?: string }): Promise<Decided | Refused> {
+  if (await deps.barred()) return no("removed");
+  if (await deps.storeMember()) return no("store_member");
+  const rows = await deps.stripeRows();
+  const live = liveSubscription(rows);
+  if (live && !IDLE.has(live.status)) return no("on_file");
+  const tc = await deps.trialContext();
+  if (tc.rescuePending) return no("rescue_pending");
+  const rescue = !!tc.rescueMonths;
+  if (live && !rescue) return no("on_file");
+  if (rows.length > 0 && !rescue) return no("trial_used");
+  const plan = trialPlan(input.choice, { foundingPriceOpen: foundingAvailable(tc.foundingOpen, tc.foundingTaken), rescue });
+  if (!plan) return no("unavailable");
+
+  let promotionCodeId: string | null = null;
+  if (input.promo && promoAllowedFor(plan)) {
+    promotionCodeId = await deps.findPromotionCode(input.promo);
+    if (!promotionCodeId) return no("bad_promo");
+  }
+  const price = deps.priceId(plan);
+  if (!price) return no("unavailable");
+  // Counted from the start of the minute, so requests sent together match.
+  const now = new Date(Math.floor(deps.now().getTime() / 60_000) * 60_000);
+  const terms = { plan, settings: tc.settings, now, rescueMonths: tc.rescueMonths, coveredUntil: tc.coveredUntil };
+  return { ok: true, plan, price, promotionCodeId, trialEnd: trialEndFor(terms).trialEnd, length: trialOfferFor(terms), rescue, redemptionId: tc.rescueRedemptionId };
+}
+
+/** The real plan, price, trial length and end date, for the confirmation.
+ *  Starts nothing and writes nothing. */
+export async function joinOffer(deps: StartTrialDeps, input: { choice: PaidPlan; promo?: string }): Promise<JoinOfferResult> {
+  if (!(await deps.allowed())) return no("off");
+  try {
+    let d = await decide(deps, input);
+    const badPromo = !d.ok && d.reason === "bad_promo";
+    if (badPromo) d = await decide(deps, { choice: input.choice });
+    if (!d.ok) return d;
+    const cents = await deps.priceCents(d.price);
+    if (cents === null) return no("unavailable");
+    return { ok: true, offer: { plan: d.plan, cents, trialEnd: d.trialEnd.toISOString(), length: d.length, rescue: d.rescue, promo: badPromo ? "bad" : d.promotionCodeId ? "applied" : null } };
+  } catch (err) {
+    console.error("[billing] join offer failed", err instanceof Error ? err.message : err);
+    return no("error");
+  }
+}
+
+const isOpen = (s: { status: string }) => s.status !== "canceled" && s.status !== "incomplete_expired";
+
+/** `shown`: the plan and trial end the person confirmed. If either has changed
+ *  since, nothing starts and they're shown the new ones. */
 export async function runMembershipTrial(
   deps: StartTrialDeps,
-  input: { userId: string; choice: PaidPlan; promo?: string },
+  input: { userId: string; choice: PaidPlan; promo?: string; shown?: { plan: PaidPlan; trialEnd: string } },
 ): Promise<TrialResult> {
-  if (!(await deps.allowed())) return { ok: false, reason: "off" };
+  if (!(await deps.allowed())) return no("off");
   try {
-    if (await deps.barred()) return { ok: false, reason: "removed" };
-    if (await deps.storeMember()) return { ok: false, reason: "store_member" };
-    const rows = await deps.stripeRows();
-    const live = liveSubscription(rows);
-    if (live && !IDLE.has(live.status)) return { ok: false, reason: "on_file" };
-    const tc = await deps.trialContext();
-    if (tc.rescuePending) return { ok: false, reason: "rescue_pending" };
-    const rescue = !!tc.rescueMonths;
-    if (live && !rescue) return { ok: false, reason: "on_file" };
-    if (rows.length > 0 && !rescue) return { ok: false, reason: "trial_used" };
-    const plan = trialPlan(input.choice, { foundingPriceOpen: foundingAvailable(tc.foundingOpen, tc.foundingTaken), rescue });
-    if (!plan) return { ok: false, reason: "unavailable" };
+    const d = await decide(deps, input);
+    if (!d.ok) return d;
+    const { plan, promotionCodeId, rescue } = d;
+    if (input.shown && (input.shown.plan !== plan || longBillingDay(input.shown.trialEnd) !== longBillingDay(d.trialEnd.toISOString()))) return no("changed");
+    // To the minute they were shown, so a double tap sends the same request
+    // and Stripe answers with the same subscription.
+    const trialEnd = input.shown ? new Date(input.shown.trialEnd) : d.trialEnd;
 
-    let promotionCodeId: string | null = null;
-    if (input.promo && promoAllowedFor(plan)) {
-      promotionCodeId = await deps.findPromotionCode(input.promo);
-      if (!promotionCodeId) return { ok: false, reason: "bad_promo" };
-    }
-
-    const price = deps.priceId(plan);
-    if (!price) return { ok: false, reason: "unavailable" };
     const customer = await deps.customerFor();
     // Never a second subscription, even before the webhook has written a row.
     const existing = await deps.customerSubscriptions(customer);
-    const open = existing.filter((s) => s.status !== "canceled" && s.status !== "incomplete_expired");
-    if (open.some((s) => !rescue || !IDLE.has(s.status))) return { ok: false, reason: "on_file" };
-    if (existing.length > 0 && !rescue) return { ok: false, reason: "trial_used" };
+    const open = existing.filter(isOpen);
+    if (open.some((s) => !rescue || !IDLE.has(s.status))) return no("on_file");
+    if (existing.length > 0 && !rescue) return no("trial_used");
     for (const s of open) await deps.cancelSubscription(s.id);
 
-    // Counted from the start of the minute, so a double click sends the
-    // same request and Stripe's idempotency returns the same subscription.
-    const now = new Date(Math.floor(deps.now().getTime() / 60_000) * 60_000);
-    const { trialEnd } = trialEndFor({ plan, settings: tc.settings, now, rescueMonths: tc.rescueMonths, coveredUntil: tc.coveredUntil });
-    const params = trialSubscriptionParams({ customerId: customer, priceId: price, plan, userId: input.userId, trialEnd, promotionCodeId });
-    const sub = await deps.createSubscription(params, `flock-trial-${input.userId}-${now.getTime()}${promotionCodeId ? `-${promotionCodeId}` : ""}`);
+    const params = trialSubscriptionParams({ customerId: customer, priceId: d.price, plan, userId: input.userId, trialEnd, promotionCodeId });
+    let sub: SubscriptionLike;
+    try {
+      // The same key whatever they chose, so Stripe refuses a second, different
+      // membership sent at the same moment.
+      sub = await deps.createSubscription(params, `flock-trial-${input.userId}-${trialEnd.getTime()}`);
+    } catch (err) {
+      if ((await deps.customerSubscriptions(customer)).some((s) => isOpen(s) && !IDLE.has(s.status))) return no("on_file");
+      throw err;
+    }
+    // Two tabs opened at different times and confirmed in the same second can
+    // both be made. The first one stays.
+    const [first] = (await deps.customerSubscriptions(customer)).filter((s) => isOpen(s) && !IDLE.has(s.status))
+      .sort((a, b) => (a.created ?? 0) - (b.created ?? 0) || a.id.localeCompare(b.id));
+    if (first && first.id !== sub.id) {
+      await deps.dropDuplicate(sub.id);
+      return no("on_file");
+    }
     await deps.recordRow(sub);
-    if (tc.rescueRedemptionId) await deps.linkRescue(tc.rescueRedemptionId, sub.id);
+    if (d.redemptionId) await deps.linkRescue(d.redemptionId, sub.id);
     return { ok: true, status: "trialing", trialEnd: trialEnd.toISOString(), plan, promoApplied: !!promotionCodeId };
   } catch (err) {
     console.error("[billing] trial failed", err instanceof Error ? err.message : err);
-    return { ok: false, reason: "error" };
+    return no("error");
   }
 }

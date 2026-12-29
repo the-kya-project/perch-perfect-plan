@@ -3887,6 +3887,22 @@
   "flock.blocked.title": "Geblokkeerde leden",
   // Unblock
   "flock.blocked.unblock": "Deblokkeren",
+  // a month
+  "flock.cards.aMonth": "per maand",
+  // a year
+  "flock.cards.aYear": "per jaar",
+  // Billed monthly
+  "flock.cards.billedMonthly": "Je betaalt per maand",
+  // Billed monthly after your trial
+  "flock.cards.billedMonthlyTrial": "Na je proefperiode betaal je per maand",
+  // {{price}} billed yearly
+  "flock.cards.billedTotal": "{{price}} per jaar in één keer",
+  // {{price}} billed yearly after your trial
+  "flock.cards.billedTotalTrial": "{{price}} per jaar in één keer, na je proefperiode",
+  // Billed yearly
+  "flock.cards.billedYearly": "Je betaalt per jaar",
+  // Billed yearly after your trial
+  "flock.cards.billedYearlyTrial": "Na je proefperiode betaal je per jaar",
   // Open checkout
   "flock.cards.continue": "Betaalpagina openen",
   // Our secure checkout opens in your browser.
@@ -3915,14 +3931,18 @@
   "flock.cards.orJoinApple": "Of word lid via Apple",
   // Pay yearly
   "flock.cards.payYearly": "Betaal per jaar",
-  // Pay yearly (save {{amount}})
-  "flock.cards.payYearlySave": "Betaal per jaar (bespaar {{amount}})",
+  // Pay yearly ({{count}} month free)
+  "flock.cards.payYearlyFree_one": "Betaal per jaar ({{count}} maand gratis)",
+  // Pay yearly ({{count}} months free)
+  "flock.cards.payYearlyFree_other": "Betaal per jaar ({{count}} maanden gratis)",
   // / month
   "flock.cards.perMonth": "/ maand",
   // / year
   "flock.cards.perYear": "/ jaar",
   // Find your place in the flock
   "flock.cards.title": "Vind je plek in de flock",
+  // Starts with a free trial
+  "flock.cards.trial": "Begint met een gratis proefperiode",
   // We couldn't open checkout just now. Try again in a moment, or join with Apple.
   "flock.cards.websiteFailed": "We konden de betaalpagina niet openen. Probeer het zo nog eens, of word lid via Apple.",
   // You've opened checkout several times in the last hour. Try again a little later, or join with Apple.
@@ -4399,6 +4419,44 @@
   "flock.checkout.welcomeFlock": "Welkom bij de Flock",
   // One moment
   "flock.checkout.working": "Een moment",
+  // Your trial dates have changed since you opened this. Here's what you'd get now.
+  "flock.confirm.changed": "De data van je proefperiode zijn veranderd sinds je dit opende. Dit krijg je nu.",
+  // {{count}} day free
+  "flock.confirm.days_one": "{{count}} dag gratis",
+  // {{count}} days free
+  "flock.confirm.days_other": "{{count}} dagen gratis",
+  // We couldn't start your membership just now, and nothing was charged. Try again in a moment.
+  "flock.confirm.failed": "Het lukte nu niet om je lidmaatschap te starten, en er is niets afgeschreven. Probeer het zo nog eens.",
+  // The Flock is free until {{date}}, and nothing is due today. To continue after that at {{price}}, add a card before your trial ends. Without one, your membership will pause.
+  "flock.confirm.line": "De Flock is gratis tot {{date}}, en je betaalt vandaag niets. Wil je daarna doorgaan voor {{price}}, voeg dan een kaart toe voordat je proefperiode eindigt. Zonder kaart wordt je lidmaatschap gepauzeerd.",
+  // Kya's Crew is free until {{date}}, and nothing is due today. To continue after that at {{price}}, add a card before your trial ends. Without one, your membership will pause.
+  "flock.confirm.lineCrew": "Kya's Crew is gratis tot {{date}}, en je betaalt vandaag niets. Wil je daarna doorgaan voor {{price}}, voeg dan een kaart toe voordat je proefperiode eindigt. Zonder kaart wordt je lidmaatschap gepauzeerd.",
+  // {{count}} month free
+  "flock.confirm.months_one": "{{count}} maand gratis",
+  // {{count}} months free
+  "flock.confirm.months_other": "{{count}} maanden gratis",
+  // Kya's Crew, monthly
+  "flock.confirm.planCrewMonthly": "Kya's Crew, per maand",
+  // Kya's Crew, yearly
+  "flock.confirm.planCrewYearly": "Kya's Crew, per jaar",
+  // The Flock, monthly
+  "flock.confirm.planFlockMonthly": "De Flock, per maand",
+  // The Flock, yearly
+  "flock.confirm.planFlockYearly": "De Flock, per jaar",
+  // Founding member, monthly
+  "flock.confirm.planFounding": "Oprichtend lid, per maand",
+  // Your code {{code}} comes off that price.
+  "flock.confirm.promo": "Je code {{code}} gaat van die prijs af.",
+  // The code {{code}} isn't working, so it won't be used.
+  "flock.confirm.promoBad": "De code {{code}} werkt niet, dus die wordt niet gebruikt.",
+  // Start your free trial?
+  "flock.confirm.title": "Je gratis proefperiode starten?",
+  // Start your founding membership?
+  "flock.confirm.titleFounding": "Je lidmaatschap als oprichtend lid starten?",
+  // Start your free months?
+  "flock.confirm.titleRescue": "Je gratis maanden starten?",
+  // We couldn't load this just now. Nothing has started. Check your connection and try again.
+  "flock.confirm.unread": "Het lukte nu niet om dit te laden. Er is niets gestart. Controleer je verbinding en probeer het opnieuw.",
   // About you
   "flock.edit.bio": "Over jou",
   // {{n}} of {{max}} characters
@@ -4839,18 +4897,22 @@
   "flock.join.back": "Terug naar mijn vogels",
   // Choose
   "flock.join.choose": "Kiezen",
-  // Join the Flock
-  "flock.join.cta": "Word lid van de Flock",
   // We couldn't save that. Check your connection and try again.
   "flock.join.error": "We konden dat niet opslaan. Controleer je verbinding en probeer het opnieuw.",
+  // Go to the community
+  "flock.join.goIn": "Naar de community",
   // Choose your chapter, confirm you're 18 or older, and you're in.
   "flock.join.lineChapter": "Kies je afdeling, bevestig dat je 18 jaar of ouder bent en je bent binnen.",
+  // Choose your chapter and confirm you're 18 or older. Your membership comes next.
+  "flock.join.lineNext": "Kies je afdeling en bevestig dat je 18 jaar of ouder bent. Daarna komt je lidmaatschap.",
   // Loading
   "flock.join.loading": "Laden",
   // Please confirm you're 18 or older.
   "flock.join.needAdult": "Bevestig dat je 18 jaar of ouder bent.",
   // Choose your chapter first.
   "flock.join.needRegion": "Kies eerst je afdeling.",
+  // Continue
+  "flock.join.next": "Doorgaan",
   // Not chosen yet
   "flock.join.noRegion": "Nog niet gekozen",
   // The Flock isn't open to new members yet.
@@ -4873,14 +4935,6 @@
   "flock.join.rescuePendingLine": "Je gratis maanden beginnen zodra het is bevestigd, meestal binnen een dag of twee.",
   // Have a rescue code?
   "flock.join.rescueTitle": "Heb je een opvangcode?",
-  // Joining…
-  "flock.join.saving": "Lid worden…",
-  // Joining for the free season has closed.
-  "flock.join.seasonOver": "Lid worden tijdens de gratis periode kan niet meer.",
-  // Join the Flock free
-  "flock.join.sheetCta": "Word gratis lid van de Flock",
-  // Join the Flock
-  "flock.join.sheetTitle": "Word lid van de Flock",
   // Join the Flock
   "flock.join.title": "Word lid van de Flock",
   // Before you go in
@@ -5019,22 +5073,20 @@
   "flock.journeys.finished.tipHint": "Wordt getoond aan leden die later met {{skill}} beginnen.",
   // What would you tell someone just starting?
   "flock.journeys.finished.tipQ": "Wat zou je tegen iemand zeggen die net begint?",
-  // The Flock is The Kya Project's community, where you'll find your local chapter, a library of guides and recordings, and every training journey, including tricks, nail trims, and stationing.
-  "flock.journeys.flockOnly.about": "De Flock is de community van The Kya Project. Je vindt er je eigen afdeling bij jou in de buurt, een bibliotheek met gidsen en opnames, en elk trainingstraject, ook trucjes, nagels knippen en stationing.",
   // The Flock is The Kya Project's community, where you'll find your local chapter, a library of guides and recordings, and other members' journeys.
   "flock.journeys.flockOnly.aboutCommunity": "De Flock is de community van The Kya Project. Je vindt er je eigen afdeling, een bibliotheek met gidsen en opnames, en de trajecten van andere leden.",
   // In the Flock, you can ask other members about your journey and hear from people who've been there.
   "flock.journeys.flockOnly.askLine": "In de Flock kun je andere leden vragen stellen over je traject en horen van mensen die het al hebben meegemaakt.",
   // Part of the Flock
   "flock.journeys.flockOnly.eyebrow": "Onderdeel van de Flock",
-  // Join the Flock early, while it's free for everyone.
-  "flock.journeys.flockOnly.free": "Word nu al lid van de Flock, nu het nog gratis is voor iedereen.",
+  // Every new membership starts with a free trial, and nothing is due today.
+  "flock.journeys.flockOnly.free": "Elk nieuw lidmaatschap begint met een gratis proefperiode, en je betaalt vandaag niets.",
   // In the Flock, members share their journeys and what helped them, so you can see how other birds learned {{skill}}.
   "flock.journeys.flockOnly.howOthersLine": "In de Flock delen leden hun trajecten en wat hen hielp, zodat je kunt zien hoe andere vogels {{skill}} leerden.",
   // In the Flock, members share their journeys and what helped them, so you can see how other birds learned.
   "flock.journeys.flockOnly.howOthersLineNoSkill": "In de Flock delen leden hun trajecten en wat hen hielp, zodat je kunt zien hoe andere vogels het leerden.",
-  // Join the Flock free
-  "flock.journeys.flockOnly.join": "Word gratis lid van de Flock",
+  // Join the Flock
+  "flock.journeys.flockOnly.join": "Word lid van de Flock",
   // Ask the Flock
   "flock.journeys.flockOnly.title.ask": "Vraag het de Flock",
   // See how others did it

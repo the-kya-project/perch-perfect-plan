@@ -1,0 +1,135 @@
+// The confirmation before anyone joins on the website (backlog 1.25): the real
+// membership, trial length, end date and price, worked out by the same rules
+// that then start it (joinOffer, src/lib/billingStart.ts). Nothing exists until
+// the button here is tapped. Wording approved by Brittany, Dec 28, 2026.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useTranslation } from "react-i18next";
+import { KyaSheet } from "@/components/kya";
+import { goldButton, goldStyle, INK } from "@/components/checkout/CheckoutParts";
+import { getJoinOffer, startMembershipTrial } from "@/lib/billing.functions";
+import { isCrewPlan, isYearlyPlan, longBillingDay, type CheckoutChoice } from "@/lib/billing";
+import type { JoinOffer } from "@/lib/billingStart";
+import { pickLocale } from "@/lib/i18n/config";
+import { money } from "@/lib/joinSettings";
+
+type Step = { at: "loading" | "unread" | "closed" } | { at: "ask" | "changed" | "failed"; offer: JoinOffer };
+
+export function JoinConfirm({ choice, promo, onClose, onJoined, onStale }: {
+  choice: CheckoutChoice;
+  promo?: string;
+  onClose: () => void;
+  /** The membership has started, or one already had. */
+  onJoined: () => void;
+  /** Something about them is different now (a code waiting, a trial already used): read the page again. */
+  onStale: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const locale = pickLocale(i18n.language);
+  const offerFn = useServerFn(getJoinOffer);
+  const startFn = useServerFn(startMembershipTrial);
+  const [step, setStep] = useState<Step>({ at: "loading" });
+  const [busy, setBusy] = useState(false);
+  // Set at once, so a double tap sends one request.
+  const sending = useRef(false);
+
+  const settle = useCallback((reason: string): Step | null => {
+    if (reason === "on_file" || reason === "store_member") { onJoined(); return null; }
+    if (reason === "trial_used" || reason === "rescue_pending" || reason === "removed") { onStale(); return null; }
+    return { at: reason === "off" ? "closed" : "unread" };
+  }, [onJoined, onStale]);
+
+  const read = useCallback(async (at: "ask" | "changed") => {
+    const r = await offerFn({ data: { choice, promo } }).catch(() => ({ ok: false as const, reason: "error" as const }));
+    const next = r.ok ? { at, offer: r.offer } : settle(r.reason);
+    if (next) setStep(next);
+  }, [choice, offerFn, promo, settle]);
+
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current) return;
+    asked.current = true;
+    void read("ask");
+  }, [read]);
+
+  const start = async (offer: JoinOffer) => {
+    if (sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    const r = await startFn({ data: { choice, promo: offer.promo === "applied" ? promo : undefined, shown: { plan: offer.plan, trialEnd: offer.trialEnd } } })
+      .catch(() => ({ ok: false as const, reason: "error" as const }));
+    // Stays busy: the page underneath is moving on.
+    if (r.ok) { onJoined(); return; }
+    if (r.reason === "changed") await read("changed");
+    else if (r.reason === "error" || r.reason === "unavailable" || r.reason === "bad_promo") setStep({ at: "failed", offer });
+    else { const next = settle(r.reason); if (next) setStep(next); }
+    setBusy(false);
+    sending.current = false;
+  };
+  const close = useCallback(() => { if (!sending.current) onClose(); }, [onClose]);
+
+  const offer = "offer" in step ? step.offer : null;
+  const date = offer ? longBillingDay(offer.trialEnd, locale) : "";
+  const price = offer
+    ? isYearlyPlan(offer.plan)
+      ? t("flock.keep.aYear", "{{price}} a year", { price: money(offer.cents / 100) })
+      : t("flock.keep.aMonth", "{{price}} a month", { price: money(offer.cents / 100) })
+    : "";
+  const length = !offer || offer.length.kind === "until" ? null
+    : offer.length.kind === "months"
+      ? t("flock.confirm.months", "{{count}} months free", { count: offer.length.count, defaultValue_one: "{{count}} month free" })
+      : t("flock.confirm.days", "{{count}} days free", { count: offer.length.count, defaultValue_one: "{{count}} day free" });
+  const name = !offer ? ""
+    : offer.plan === "founding" ? t("flock.confirm.planFounding", "Founding member, monthly")
+    : isCrewPlan(offer.plan)
+      ? isYearlyPlan(offer.plan) ? t("flock.confirm.planCrewYearly", "Kya's Crew, yearly") : t("flock.confirm.planCrewMonthly", "Kya's Crew, monthly")
+      : isYearlyPlan(offer.plan) ? t("flock.confirm.planFlockYearly", "The Flock, yearly") : t("flock.confirm.planFlockMonthly", "The Flock, monthly");
+  const title = offer?.plan === "founding" ? t("flock.confirm.titleFounding", "Start your founding membership?")
+    : offer?.rescue ? t("flock.confirm.titleRescue", "Start your free months?")
+    : t("flock.confirm.title", "Start your free trial?");
+  const said = "m-0 text-[16px] leading-[1.5]";
+
+  return (
+    <KyaSheet onClose={close} closeLabel={t("flock.region.close", "Close")}
+      title={<h2 className="m-0 text-[22px] font-[700] leading-[1.2]" style={{ color: INK, fontFamily: "inherit" }}>{title}</h2>}>
+      <div data-testid="join-confirm" data-step={step.at} aria-busy={busy} className="flex flex-col gap-4" style={{ color: INK }}>
+        {step.at === "loading" && <p role="status" className={said}>{t("flock.join.loading", "Loading")}</p>}
+        {offer && (
+          <>
+            {step.at === "changed" && <p role="status" data-testid="join-changed" className={said}>{t("flock.confirm.changed", "Your trial dates have changed since you opened this. Here's what you'd get now.")}</p>}
+            <p data-testid="join-confirm-plan" className="m-0 text-[16px] font-[700] leading-[1.4]">{name}{length && ` · ${length}`}</p>
+            <p data-testid="join-confirm-line" className={said}>
+              {isCrewPlan(offer.plan)
+                ? t("flock.confirm.lineCrew", "Kya's Crew is free until {{date}}, and nothing is due today. To continue after that at {{price}}, add a card before your trial ends. Without one, your membership will pause.", { date, price })
+                : t("flock.confirm.line", "The Flock is free until {{date}}, and nothing is due today. To continue after that at {{price}}, add a card before your trial ends. Without one, your membership will pause.", { date, price })}
+            </p>
+            {offer.promo === "applied" && <p data-testid="join-confirm-promo" className={said}>{t("flock.confirm.promo", "Your code {{code}} comes off that price.", { code: promo })}</p>}
+            {offer.promo === "bad" && <p data-testid="join-confirm-promo" className={said}>{t("flock.confirm.promoBad", "The code {{code}} isn't working, so it won't be used.", { code: promo })}</p>}
+            {step.at === "failed" && (
+              <p role="alert" data-testid="join-confirm-failed" className="m-0 rounded-xl px-4 py-3 text-[15px] leading-[1.45]" style={{ background: "#fbeceb", color: "#7d1a14" }}>
+                {t("flock.confirm.failed", "We couldn't start your membership just now, and nothing was charged. Try again in a moment.")}
+              </p>
+            )}
+            <div className="flex flex-col gap-1">
+              <button type="button" data-testid="join-confirm-start" disabled={busy} onClick={() => void start(offer)} className={goldButton} style={goldStyle}>
+                {offer.plan === "founding" ? t("flock.billing.startFounderTrial", "Start my founding membership")
+                  : offer.rescue ? t("flock.rescue.start", "Start my free membership")
+                  : t("flock.billing.startTrial", "Start my free trial")}
+              </button>
+              <button type="button" data-testid="join-confirm-not-now" disabled={busy} onClick={close} className="min-h-[48px] w-full text-[16px] font-[600] underline underline-offset-4 disabled:opacity-60" style={{ background: "none", border: 0, color: INK }}>{t("flock.keep.notNow", "Not now")}</button>
+            </div>
+          </>
+        )}
+        {(step.at === "unread" || step.at === "closed") && (
+          <>
+            <p role="alert" data-testid={`join-confirm-${step.at}`} className={said}>
+              {step.at === "closed" ? t("flock.join.notOpen", "The Flock isn't open to new members yet.")
+                : t("flock.confirm.unread", "We couldn't load this just now. Nothing has started. Check your connection and try again.")}
+            </p>
+            <button type="button" onClick={close} className={goldButton} style={goldStyle}>{t("flock.region.close", "Close")}</button>
+          </>
+        )}
+      </div>
+    </KyaSheet>
+  );
+}

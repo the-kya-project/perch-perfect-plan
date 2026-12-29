@@ -213,7 +213,7 @@ await check("emails: each says which gift it is and the start rule, with no fixe
       assert.ok(!/2028|Runs:|runs through|run through|opens in January/.test(txt), `${plan}: no fixed end date`);
     }
     assert.ok(receipt.includes("full refund within 30 days"));
-    assert.ok(recipient.includes("It's free for everyone while we're getting started.") && !/January|July 6/.test(recipient), `${plan}: no fixed opening or free-season date`);
+    assert.ok(!/free for everyone|January|July 6/.test(recipient), `${plan}: no fixed opening or free-season date`);
   }
   assert.ok(buildGiftRecipientEmail({ ...base, plan: "flock_half_year" }).text.includes("six months in the Flock"));
 });

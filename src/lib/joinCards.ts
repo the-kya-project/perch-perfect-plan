@@ -7,8 +7,8 @@
  * and Android never get `website: true`, so their Join is
  * Apple's. The cards themselves never mention Safari or our website.
  */
-import { DEFAULT_JOIN_LAYOUT, JOIN_PLANS, JOIN_PRICES_USD, money, storeTrialOffer, type JoinLayout, type Membership, type TrialOffer } from "./joinSettings";
-import { yearlySavingCents, type PaidPlan } from "./billing";
+import { DEFAULT_JOIN_LAYOUT, JOIN_PLANS, JOIN_PRICES_USD, money, storeTrialOffer, type JoinLayout, type JoinTrials, type Membership, type Period, type TrialOffer } from "./joinSettings";
+import type { PaidPlan } from "./billing";
 import type { StorePlan } from "./storeBilling";
 
 /** The App Store's country for this Apple Account: "USA" from Apple, "US" in
@@ -17,17 +17,28 @@ export function websiteJoinAllowed(platform: string, storefront: string | null |
   return platform === "ios" && (storefront === "USA" || storefront === "US");
 }
 
-export type CardPackage = { plan: StorePlan; priceString: string; price: number; currencyCode: string };
+export type CardPackage = { plan: StorePlan; priceString: string; price: number; currencyCode: string; trialDays: number | null; trial: "free" | "none" | "unknown" };
+
+/** Whole months a year paid at once saves on twelve single months, never
+ *  rounded up. A price a cent under a round one (299.99) counts as the round one. */
+export function wholeMonthsFree(yearly: number, monthly: number): number | null {
+  const months = monthly > 0 ? Math.floor((monthly * 12 - yearly) / monthly + 0.01) : 0;
+  return months > 0 ? months : null;
+}
 
 export type JoinCard = {
   membership: Membership;
-  /** The normal monthly price, shown first. */
+  /** The price paid month by month ("Pay yearly" off). */
   monthly: string;
-  /** What "Pay yearly" changes it to: on US cards the yearly plan's cost per
+  /** What the card opens on, "Pay yearly" on: on US cards the yearly plan's cost per
    *  month; elsewhere (and on US cards with usLeadPrice "yearly") its total. */
   yearly: { price: string; per: "month" | "year" };
-  /** What a year paid at once saves on twelve months; null when nothing. */
-  saving: string | null;
+  /** What a year paid at once comes to ("$300"). */
+  yearlyTotal: string;
+  /** Whole months a year paid at once saves; null when none. */
+  monthsFree: number | null;
+  /** Whether joining starts with a free trial. False when we can't promise one. */
+  trial: Record<Period, boolean>;
 };
 export type JoinCardsView = {
   website: boolean;
@@ -38,15 +49,16 @@ export type JoinCardsView = {
 
 /**
  * The cards, or null when there's nothing true to show: Android, and outside
- * the US while Apple's own prices haven't loaded. They say nothing about a free
- * trial, so they're the same for someone who has had one.
+ * the US while Apple's own prices haven't loaded. A free trial is mentioned only
+ * to someone who gets one: on US cards by our own records (Join is the
+ * website's), elsewhere only when Apple says so too (appleTerms).
  */
 export function joinCards(input: {
   platform: string;
   storefront: string | null;
   packages: CardPackage[] | null;
   layout: JoinLayout;
-  locale?: string;
+  trials: JoinTrials;
 }): JoinCardsView | null {
   if (input.platform !== "ios") return null;
   const both: Membership[] = ["flock", "crew"];
@@ -57,12 +69,14 @@ export function joinCards(input: {
       appleOption: input.layout.appleOption,
       cards: both.map((membership) => {
         const { yearly, monthly } = JOIN_PRICES_USD[membership];
-        const saving = yearlySavingCents(yearly, monthly);
+        const ours = input.trials[membership] !== null;
         return {
           membership,
           monthly: money(monthly / 100),
           yearly: input.layout.usLeadPrice === "yearly" ? { price: money(yearly / 100), per: "year" } : { price: money(yearly / 1200), per: "month" },
-          saving: saving ? money(saving / 100) : null,
+          yearlyTotal: money(yearly / 100),
+          monthsFree: wholeMonthsFree(yearly, monthly),
+          trial: { yearly: ours, monthly: ours },
         };
       }),
     };
@@ -73,12 +87,14 @@ export function joinCards(input: {
     const find = (plan: StorePlan) => input.packages?.find((x) => x.plan === plan);
     const [year, month] = [find(JOIN_PLANS[membership].yearly), find(JOIN_PLANS[membership].monthly)];
     if (!year || !month) continue;
-    const saving = yearlySavingCents(Math.round(year.price * 100), Math.round(month.price * 100));
+    const trial = (p: CardPackage) => appleTerms(p, input.trials[membership]).kind === "trial";
     cards.push({
       membership,
       monthly: storePrice(month),
       yearly: { price: storePrice(year), per: "year" },
-      saving: saving ? money(saving / 100, year.currencyCode, input.locale) : null,
+      yearlyTotal: storePrice(year),
+      monthsFree: wholeMonthsFree(year.price * 100, month.price * 100),
+      trial: { yearly: trial(year), monthly: trial(month) },
     });
   }
   return cards.length > 0 ? { website: false, appleOption: null, cards } : null;
@@ -89,13 +105,12 @@ export function joinCards(input: {
  * prices Stripe has. Nothing about Apple: an app can't be asked anything here.
  * Null when a price is missing, and Membership shows what it did before.
  */
-export function webJoinCards(prices: Partial<Record<PaidPlan, number>>, layout: Pick<JoinLayout, "usLeadPrice"> = DEFAULT_JOIN_LAYOUT): JoinCardsView | null {
+export function webJoinCards(prices: Partial<Record<PaidPlan, number>>, trial: boolean, layout: Pick<JoinLayout, "usLeadPrice"> = DEFAULT_JOIN_LAYOUT): JoinCardsView | null {
   const cards = (["flock", "crew"] as const).flatMap((membership): JoinCard[] => {
     const [year, month] = [prices[JOIN_PLANS[membership].yearly], prices[JOIN_PLANS[membership].monthly]];
     if (!year || !month) return [];
-    const saving = yearlySavingCents(year, month);
     return [{
-      membership, monthly: money(month / 100), saving: saving ? money(saving / 100) : null,
+      membership, monthly: money(month / 100), yearlyTotal: money(year / 100), monthsFree: wholeMonthsFree(year, month), trial: { yearly: trial, monthly: trial },
       yearly: layout.usLeadPrice === "yearly" ? { price: money(year / 100), per: "year" } : { price: money(year / 1200), per: "month" },
     }];
   });

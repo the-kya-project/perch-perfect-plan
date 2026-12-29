@@ -787,7 +787,7 @@
   "email.gift.recipient.pill": "A gift for you",
   "email.gift.recipient.intro": "{{from}} gave you {{plan}} from The Kya Project.",
   "email.gift.recipient.fromNobody": "Someone who cares about you and your bird",
-  "email.gift.recipient.aboutFlock": "The Flock is The Kya Project's community for parrot people, with expert Q&amp;As, local chapters, and 20% of every membership going to parrot rescue and conservation. It's free for everyone while we're getting started.",
+  "email.gift.recipient.aboutFlock": "The Flock is The Kya Project's community for parrot people, with expert Q&amp;As, local chapters, and 20% of every membership going to parrot rescue and conservation.",
   "email.gift.recipient.noteTitle": "A note from {{from}}",
   "email.gift.recipient.noteTitleNobody": "A note for you",
   "email.gift.recipient.cardTitle": "Your gift",

@@ -320,7 +320,7 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
   // `join` can be missing when a page newer than the server asks during a release.
   const join = state?.enabled ? state.join : undefined;
   if (apple && join) {
-    const cards = storefront === undefined ? null : joinCards({ platform, storefront, packages, layout: join.layout, locale: i18n.language });
+    const cards = storefront === undefined ? null : joinCards({ platform, storefront, packages, layout: join.layout, trials: join.trials });
     if (cards) {
       const withApple = (membership: Membership, period: Period) => { setNotice(null); setPicked({ membership, period }); };
       return (

@@ -111,8 +111,8 @@ export function FlowFooter({ children }: { children: ReactNode }) {
 
 /** A free account reaching for a community feature: "How others did it" on a
  *  skill page, or "Ask the Flock" on a private journey. Every skill can be
- *  started without it. No price: the Flock is free for everyone while it's
- *  getting started. The button goes to the founding page until the join step
+ *  started without it. No price, only that a new membership starts with a free
+ *  trial. The button goes to the founding page until the join step
  *  exists. */
 export function FlockOnlySheet({ reason, skill, onClose }: { reason: FlockSheetReason; skill?: string; onClose: () => void }) {
   const { t } = useTranslation();
@@ -140,10 +140,10 @@ export function FlockOnlySheet({ reason, skill, onClose }: { reason: FlockSheetR
           {t("flock.journeys.flockOnly.aboutCommunity", "The Flock is The Kya Project's community, where you'll find your local chapter, a library of guides and recordings, and other members' journeys.")}
         </p>
         <p className="m-0 rounded-[14px] px-3.5 py-3 text-[15px] font-[700] leading-[1.45]" style={{ background: "#e8f3dc", color: K.forest }}>
-          {t("flock.journeys.flockOnly.free", "Join the Flock early, while it's free for everyone.")}
+          {t("flock.journeys.flockOnly.free", "Every new membership starts with a free trial, and nothing is due today.")}
         </p>
         <KyaPrimaryButton onClick={() => void navigate({ to: "/founding", search: { src: "journey-sheet" } })}>
-          {t("flock.journeys.flockOnly.join", "Join the Flock free")}
+          {t("flock.journeys.flockOnly.join", "Join the Flock")}
         </KyaPrimaryButton>
       </div>
     </KyaSheet>

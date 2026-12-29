@@ -38,7 +38,7 @@ test("1. switch on: the gate says yes, and Home has a Community button", async (
   await expect(page.locator('[data-coach="owner-tab-flock"]').first()).toBeVisible();
 });
 
-test("2. Community opens the guidelines walk-through, then the join step with the Part of the Flock sheet, and no prices", async () => {
+test("2. Community opens the guidelines walk-through, then the join step, with no pop-up and no prices", async () => {
   await page.locator('[data-coach="owner-tab-flock"]').first().click();
   await page.waitForURL(/\/flock\/(agree|join)/, { timeout: 45_000 });
   // The walk-through (20261128180000) comes first once staging has the
@@ -53,15 +53,13 @@ test("2. Community opens the guidelines walk-through, then the join step with th
     await page.getByTestId("walkthrough-agree").click();
     await page.waitForURL(/\/flock\/join/, { timeout: 45_000 });
   }
-  const sheet = page.getByTestId("join-flock-sheet");
-  await expect(sheet).toBeVisible();
-  await expect(page.getByText("Part of the Flock", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("flock-join")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Join the Flock" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await page.locator("body").innerText()).not.toMatch(/\$\s?\d/);
-  await sheet.getByRole("button", { name: "Join the Flock free" }).click();
-  await expect(sheet).toHaveCount(0);
 });
 
-test("3. the join step: a link to the guidelines (agreed in the walk-through); Join waits for a chapter and 18+", async () => {
+test("3. the join step: a link to the guidelines (agreed in the walk-through); Continue waits for a chapter and 18+", async () => {
   await expect(page.getByTestId("join-guidelines-link")).toBeVisible();
   await expect(page.getByTestId("join-agree")).toHaveCount(0);
   await expect(page.getByTestId("join-adult")).toBeVisible();
@@ -74,8 +72,8 @@ test("3. the join step: a link to the guidelines (agreed in the walk-through); J
   await expect(submit).toBeEnabled();
 });
 
-// Since trial-first billing (#628) joining starts the member's Stripe trial,
-// and Flock access comes only from it. Previews and staging run with billing
+// Flock access comes only from a membership, which starts from its own
+// confirmation on the step after this one. Previews and staging run with billing
 // switched off (BILLING_ENABLED unset), so there the join step records the
 // agreement and then says the Flock isn't open to new members yet, and the
 // account stays outside. With billing on, the member lands in the Flock.

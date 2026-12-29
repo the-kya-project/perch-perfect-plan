@@ -103,17 +103,21 @@ const close = (page: Page) => sheet(page).getByRole("button", { name: "Close" })
 const terms = (page: Page) => page.getByTestId("apple-terms");
 const crew = (page: Page) => page.getByTestId("join-card-crew");
 
-test("US App Store: both cards, the monthly price with a Pay yearly switch, Apple as a small link", async ({ browser, baseURL }) => {
+test("US App Store: both cards, opening on the yearly plan, Apple as a small link", async ({ browser, baseURL }) => {
   const page = await open(browser, baseURL!, {});
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Find your place in the flock");
-  await expect(price(flock(page))).toHaveText("$30 / month");
-  await expect(price(crew(page))).toHaveText("$45 / month");
-  await expect(yearly(flock(page))).toHaveText("Pay yearly (save $60)");
-  await expect(yearly(crew(page))).toHaveText("Pay yearly (save $100)");
-  await expect(yearly(flock(page))).toHaveAttribute("aria-checked", "false");
+  await expect(price(flock(page))).toHaveText("$25 a month");
+  await expect(price(crew(page))).toHaveText("$36.67 a month");
+  await expect(flock(page).getByTestId("join-billed")).toHaveText("$300 billed yearly after your trial");
+  await expect(crew(page).getByTestId("join-billed")).toHaveText("$439.99 billed yearly after your trial");
+  for (const card of [flock(page), crew(page)]) {
+    await expect(card.getByTestId("join-trial")).toHaveText("Starts with a free trial");
+    await expect(yearly(card)).toHaveText("Pay yearly (2 months free)");
+    await expect(yearly(card)).toHaveAttribute("aria-checked", "true");
+  }
   await expect(flock(page).getByTestId("join-apple")).toHaveText("Or join with Apple");
-  // The rest is on the next page: no yearly price, trial or small print here.
-  expect(await page.locator("main").innerText()).not.toMatch(/\$300|439\.99|free|nothing today|renew|cancel|safari|checkout/i);
+  // The rest is on the next page.
+  expect(await page.locator("main").innerText()).not.toMatch(/nothing today|renew|cancel|safari|checkout/i);
   await expect(page.getByTestId("join-dots").locator("span")).toHaveCount(2);
   // Both ways to join show before any scrolling, clear of the "+" button.
   const plus = (await page.locator("nav:visible").last().boundingBox())!;
@@ -129,23 +133,24 @@ test("US App Store: both cards, the monthly price with a Pay yearly switch, Appl
   }
   await shot(page, "us-1-flock");
   await yearly(flock(page)).click();
-  await expect(price(flock(page))).toHaveText("$25 / month");
-  await expect(price(crew(page)), "each card has its own switch").toHaveText("$45 / month");
-  await shot(page, "us-1-flock-yearly");
+  await expect(price(flock(page))).toHaveText("$30 a month");
+  await expect(flock(page).getByTestId("join-billed")).toHaveText("Billed monthly after your trial");
+  await expect(price(crew(page)), "each card has its own switch").toHaveText("$36.67 a month");
+  await shot(page, "us-1-flock-monthly");
   await page.getByTestId("join-cards").evaluate((el) => { el.scrollLeft = el.scrollWidth; });
   await shot(page, "us-2-crew");
   // Apple's option opens a pop-up for the choice made here, over the cards.
   await crew(page).getByTestId("join-apple").click();
+  await expect(applePrice(page)).toHaveText("$439.99 / year");
+  await close(page);
+  await yearly(crew(page)).click();
+  await expect(price(crew(page))).toHaveText("$45 a month");
+  await crew(page).getByTestId("join-apple").click();
   await expect(applePlan(page)).toHaveText("Monthly");
   await expect(applePrice(page)).toHaveText("$45 / month");
   await close(page);
-  await yearly(crew(page)).click();
-  await expect(price(crew(page))).toHaveText("$36.67 / month");
-  await crew(page).getByTestId("join-apple").click();
-  await expect(applePrice(page)).toHaveText("$439.99 / year");
-  await close(page);
   await expect(sheet(page)).toHaveCount(0);
-  await expect(yearly(crew(page)), "the card keeps its choice").toHaveAttribute("aria-checked", "true");
+  await expect(yearly(crew(page)), "the card keeps its choice").toHaveAttribute("aria-checked", "false");
   await page.getByTestId("store-restore").click();
   await expect(page.getByTestId("store-notice-nothing")).toBeVisible();
 });
@@ -155,7 +160,6 @@ test("US App Store: Join opens checkout outside the app, for the choice on the c
   // The app's window.open is what hands a page to the phone's own browser.
   await page.evaluate(() => { const w = window as any; w.opened = []; w.open = (...a: unknown[]) => { w.opened.push(a); return null; }; });
   const opened = () => page.evaluate(() => (window as any).opened as string[][]);
-  await yearly(flock(page)).click();
   await flock(page).getByTestId("join-button").click();
   await expect.poll(async () => (await opened()).length).toBe(1);
   const [[href, target]] = await opened();
@@ -177,9 +181,7 @@ test("US App Store: Join opens checkout outside the app, for the choice on the c
 
 test("US App Store, both settings flipped: Pay yearly shows the total, Apple's button the size of Join", async ({ browser, baseURL }) => {
   const page = await open(browser, baseURL!, { base: SWITCHED });
-  await expect(price(flock(page))).toHaveText("$30 / month");
-  await yearly(flock(page)).click();
-  await expect(price(flock(page))).toHaveText("$300 / year");
+  await expect(price(flock(page))).toHaveText("$300 a year");
   const [join, apple] = [(await flock(page).getByTestId("join-button").boundingBox())!, (await flock(page).getByTestId("join-apple").boundingBox())!];
   expect([Math.round(apple.width), Math.round(apple.height)]).toEqual([Math.round(join.width), Math.round(join.height)]);
   await shot(page, "us-switched-1-flock");
@@ -192,11 +194,14 @@ for (const [name, country] of [["the Netherlands", "NLD"], ["Canada", "CAN"], ["
     for (const base of [baseURL!, SWITCHED]) {
       const page = await open(browser, baseURL!, { country, euros: country === "NLD", base });
       const nl = country === "NLD";
-      await expect(price(flock(page))).toHaveText(nl ? "€ 29,99 / month" : "$30 / month");
-      await yearly(crew(page)).click();
-      await expect(price(crew(page))).toHaveText(nl ? "€ 449,99 / year" : "$439.99 / year");
+      await expect(crew(page).getByTestId("join-trial")).toHaveText("Starts with a free trial");
+      await expect(crew(page).getByTestId("join-billed")).toHaveText("Billed yearly after your trial");
+      await expect(price(crew(page))).toHaveText(nl ? "€ 449,99 a year" : "$439.99 a year");
       await expect(page.getByTestId("join-apple")).toHaveCount(0);
       expect(await page.locator("body").innerText()).not.toMatch(WEBSITE_WORDS);
+      await yearly(flock(page)).click();
+      await expect(price(flock(page))).toHaveText(nl ? "€ 29,99 a month" : "$30 a month");
+      await yearly(flock(page)).click();
       if (country === "NLD" && base === baseURL) {
         await shot(page, "nl-store-1-flock");
         await page.getByTestId("join-cards").evaluate((el) => { el.scrollLeft = el.scrollWidth; });
@@ -213,11 +218,10 @@ for (const [name, country] of [["the Netherlands", "NLD"], ["Canada", "CAN"], ["
 test("Dutch phone, Dutch App Store", async ({ browser, baseURL }) => {
   const page = await open(browser, baseURL!, { country: "NLD", euros: true, locale: "nl-NL" });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Vind je plek in de flock");
-  await expect(price(flock(page))).toHaveText("€ 29,99 / maand");
-  await expect(yearly(flock(page))).toHaveText(/^Betaal per jaar \(bespaar €\s?59\)$/);
+  await expect(price(flock(page))).toHaveText("€ 299,99 per jaar");
+  await expect(yearly(flock(page))).toHaveText("Betaal per jaar (2 maanden gratis)");
   expect(await page.locator("body").innerText()).not.toMatch(WEBSITE_WORDS);
   await shot(page, "nl-dutch-1-flock");
-  await yearly(flock(page)).click();
   await flock(page).getByTestId("join-button").click();
   await expect(sheet(page).getByRole("heading")).toHaveText("Besteloverzicht");
   await expect(terms(page)).toContainText("Je betaalt vandaag niets. Na 6 maanden is het € 299,99 per jaar");
@@ -234,6 +238,7 @@ test("Android: no cards, the same purchase screen as before, nothing about our w
 
 test("Join with Apple: a pop-up over the cards, the charged amount largest, and Apple is asked for the plan chosen", async ({ browser, baseURL }) => {
   const page = await open(browser, baseURL!, { buy: "2" });
+  await yearly(flock(page)).click();
   await flock(page).getByTestId("join-apple").click();
   await expect(sheet(page).getByRole("heading")).toHaveText("Order summary");
   await expect(flock(page), "the cards stay behind it").toBeVisible();
@@ -272,7 +277,6 @@ test("Join with Apple: a pop-up over the cards, the charged amount largest, and 
   await page.keyboard.press("Escape");
   await expect(sheet(page)).toHaveCount(0);
   await page.getByTestId("join-cards").evaluate((el) => { el.scrollLeft = el.scrollWidth; });
-  await yearly(crew(page)).click();
   await crew(page).getByTestId("join-apple").click();
   await expect(sheet(page)).toContainText("Kya's Crew");
   await expect(applePlan(page)).toHaveText("Yearly ($36.67 a month)");
@@ -302,7 +306,9 @@ test("the free trial's words follow Apple's answer: 14 days, already used, and c
     [{ eligible: 2, entitlements: ended }, UNSURE, null, RENEWS, null],
   ] as [Phone, string, string | null, string, string | null][]) {
     const page = await open(browser, baseURL!, o);
-    await yearly(flock(page)).click();
+    // The card says "free trial" only when the page after it will too. On a US
+    // card that's by our own records: Join is the website's.
+    await expect(flock(page).getByTestId("join-trial")).toHaveCount(o.entitlements ? 0 : 1);
     await flock(page).getByTestId("join-apple").click();
     await expect(terms(page)).toHaveText(words);
     await expect(renewal(page)).toContainText(small);

@@ -5,10 +5,11 @@
 // decided by joinCards (src/lib/joinCards.ts). Nothing here mentions Safari,
 // paying by card or our website, in any country.
 //
-// Like the Patreon cards Brittany is modeling (Dec 27, 2026), a card has the
-// normal monthly price and a "Pay yearly" switch, off to start; the trial,
-// renewal and how to cancel come next (AppleJoin.tsx), for the choice
-// made here. The giving shares are drafts (JOIN_GIVING_PCT).
+// A card opens on the yearly plan, with a "Pay yearly" switch to turn off
+// (Brittany, Dec 29, 2026). It mentions a free trial only to someone who gets
+// one. When it ends, renewal and how to cancel come next (JoinConfirm.tsx,
+// AppleJoin.tsx), for the choice made here. The giving shares are drafts
+// (JOIN_GIVING_PCT).
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -21,36 +22,46 @@ const INK = "#1a1a1a";
 const SOFT = "#55555a";
 const LINE = "#e4e4e4";
 
-function CardFace({ card, view, busy, wide, onJoin, onApple }: { wide: string; card: JoinCard; view: JoinCardsView; busy: boolean; onJoin: (period: Period) => void; onApple: (period: Period) => void }) {
+function CardFace({ card, view, busy, wide, start, onJoin, onApple }: { wide: string; start?: Period; card: JoinCard; view: JoinCardsView; busy: boolean; onJoin: (period: Period) => void; onApple: (period: Period) => void }) {
   const { t } = useTranslation();
   const crew = card.membership === "crew";
   const photo = CARD_PHOTOS[card.membership];
-  const [yearly, setYearly] = useState(false);
+  const [yearly, setYearly] = useState(start !== "monthly");
   const period: Period = yearly ? "yearly" : "monthly";
   const shown = yearly ? card.yearly : { price: card.monthly, per: "month" as const };
+  // The yearly total goes here only when the big price is per month.
+  const total = yearly && shown.per === "month" ? card.yearlyTotal : null;
+  const billed = card.trial[period]
+    ? total ? t("flock.cards.billedTotalTrial", "{{price}} billed yearly after your trial", { price: total })
+      : yearly ? t("flock.cards.billedYearlyTrial", "Billed yearly after your trial") : t("flock.cards.billedMonthlyTrial", "Billed monthly after your trial")
+    : total ? t("flock.cards.billedTotal", "{{price}} billed yearly", { price: total })
+      : yearly ? t("flock.cards.billedYearly", "Billed yearly") : t("flock.cards.billedMonthly", "Billed monthly");
   const giving = JOIN_GIVING_PCT[card.membership];
   const pill = "min-h-[52px] w-full rounded-full px-4 text-[17px] font-[700]";
   return (
     <article data-testid={`join-card-${card.membership}`} aria-labelledby={`join-card-${card.membership}-name`}
       className={`flex w-[84%] max-w-[340px] shrink-0 snap-center flex-col overflow-hidden rounded-[22px] bg-white ${wide}`} style={{ color: INK, border: `1px solid ${LINE}` }}>
+      {/* Shorter in the app, so both ways to join show before any scrolling. */}
       <img src={photo.src} width={photo.width} height={photo.height} decoding="async"
         alt={crew ? t("flock.cards.crewPhoto", "Kya, a blue-and-gold macaw, at home") : t("flock.cards.flockPhoto", "A scarlet macaw and a blue-and-gold macaw nestled together")}
-        className="block aspect-[3/2] w-full object-cover object-top" />
+        className={`block w-full object-cover ${wide ? "aspect-[3/2] object-top" : "aspect-[21/10] object-[50%_25%]"}`} />
       <div className="flex grow flex-col px-5 pb-4 pt-4">
         <h2 id={`join-card-${card.membership}-name`} className="m-0 text-[20px] font-[700] leading-[1.2]">
           {crew ? t("flock.billing.crewTitle", "Kya's Crew") : t("flock.cards.flock", "The Flock")}
         </h2>
+        {card.trial[period] && <p data-testid="join-trial" className="m-0 mt-1.5 text-[15px] font-[600]" style={{ color: K.moss }}>{t("flock.cards.trial", "Starts with a free trial")}</p>}
         <p data-testid="join-price" aria-live="polite" className="m-0 mt-2 text-[30px] font-[700] leading-[1.1] tracking-[-0.01em]">
           {shown.price}{" "}
-          <span className="text-[16px] font-[500] tracking-normal">{shown.per === "month" ? t("flock.cards.perMonth", "/ month") : t("flock.cards.perYear", "/ year")}</span>
+          <span className="text-[16px] font-[500] tracking-normal">{shown.per === "month" ? t("flock.cards.aMonth", "a month") : t("flock.cards.aYear", "a year")}</span>
         </p>
+        <p data-testid="join-billed" className="m-0 mt-1 text-[14px] leading-[1.4]" style={{ color: SOFT }}>{billed}</p>
         <button type="button" role="switch" aria-checked={yearly} data-testid="join-yearly" onClick={() => setYearly(!yearly)}
           className="mt-1 flex min-h-[44px] items-center gap-2.5 text-left text-[15px]" style={{ background: "none", border: 0, padding: 0, color: SOFT }}>
           <span aria-hidden="true" className="relative h-[28px] w-[48px] shrink-0 rounded-full transition-colors" style={{ background: yearly ? INK : "#8a8f8a" }}>
             <span className="absolute left-[3px] top-[3px] size-[22px] rounded-full bg-white transition-transform" style={{ transform: yearly ? "translateX(20px)" : "none" }} />
           </span>
-          {card.saving
-            ? t("flock.cards.payYearlySave", "Pay yearly (save {{amount}})", { amount: card.saving })
+          {card.monthsFree
+            ? t("flock.cards.payYearlyFree", "Pay yearly ({{count}} months free)", { count: card.monthsFree, defaultValue_one: "Pay yearly ({{count}} month free)" })
             : t("flock.cards.payYearly", "Pay yearly")}
         </button>
         <p className="m-0 mb-4 mt-1.5 text-[15px] leading-[1.5]" style={{ color: SOFT }}>
@@ -78,10 +89,13 @@ function CardFace({ card, view, busy, wide, onJoin, onApple }: { wide: string; c
   );
 }
 
-export function MembershipCards({ view, busy, notice, onJoin, onApple, onRestore }: {
+export function MembershipCards({ view, busy, notice, start, onBack, onJoin, onApple, onRestore }: {
   view: JoinCardsView;
   busy: boolean;
   notice?: ReactNode;
+  /** The plan a link asked for; the cards open on yearly otherwise. */
+  start?: Period;
+  onBack?: () => void;
   onJoin: (membership: Membership, period: Period) => void;
   onApple?: (membership: Membership, period: Period) => void;
   onRestore?: () => void;
@@ -99,11 +113,11 @@ export function MembershipCards({ view, busy, notice, onJoin, onApple, onRestore
   };
   const link = "inline-flex min-h-[44px] items-center text-[14px] underline underline-offset-4";
   return (
-    <FlockSubPage title={<span className="block text-balance">{t("flock.cards.title", "Find your place in the flock")}</span>} fallback="/flock/you">
+    <FlockSubPage title={<span className="block text-balance">{t("flock.cards.title", "Find your place in the flock")}</span>} fallback="/flock/you" onBack={onBack}>
       <div ref={scroller} onScroll={onScroll} data-testid="join-cards" role="group" aria-label={t("flock.cards.memberships", "Memberships")}
         className={`-mx-4 flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${web ? "md:mx-0 md:justify-center md:gap-5 md:overflow-visible md:px-0" : ""}`}>
         {view.cards.map((card) => (
-          <CardFace key={card.membership} card={card} view={view} busy={busy} wide={web ? "md:w-0 md:max-w-[400px] md:shrink md:grow" : ""} onJoin={(p) => onJoin(card.membership, p)} onApple={(p) => onApple?.(card.membership, p)} />
+          <CardFace key={card.membership} card={card} view={view} busy={busy} start={start} wide={web ? "md:w-0 md:max-w-[400px] md:shrink md:grow" : ""} onJoin={(p) => onJoin(card.membership, p)} onApple={(p) => onApple?.(card.membership, p)} />
         ))}
       </div>
       {view.cards.length > 1 && (

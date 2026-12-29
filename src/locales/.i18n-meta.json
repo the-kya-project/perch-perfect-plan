@@ -5826,6 +5826,30 @@
     "flock.blocked.unblock": {
       "stamp": "f01a34d00eb84f83"
     },
+    "flock.cards.aMonth": {
+      "stamp": "fa04d4dda9d03ef6"
+    },
+    "flock.cards.aYear": {
+      "stamp": "444615eaa9ee38a2"
+    },
+    "flock.cards.billedMonthly": {
+      "stamp": "ee4dc901c03bdd8b"
+    },
+    "flock.cards.billedMonthlyTrial": {
+      "stamp": "b9bc88dfd75145af"
+    },
+    "flock.cards.billedTotal": {
+      "stamp": "a87c3d9e42b17592"
+    },
+    "flock.cards.billedTotalTrial": {
+      "stamp": "f3c96aaa88d330cc"
+    },
+    "flock.cards.billedYearly": {
+      "stamp": "d227aeabce4e4089"
+    },
+    "flock.cards.billedYearlyTrial": {
+      "stamp": "a79880d5939d14b9"
+    },
     "flock.cards.continue": {
       "stamp": "210ab6207d4cc047"
     },
@@ -5868,8 +5892,11 @@
     "flock.cards.payYearly": {
       "stamp": "b0c203e04f54c8e7"
     },
-    "flock.cards.payYearlySave": {
-      "stamp": "31af8066425b817b"
+    "flock.cards.payYearlyFree_one": {
+      "stamp": "1a3e73f1660e34a1"
+    },
+    "flock.cards.payYearlyFree_other": {
+      "stamp": "e2b7c1963ea7a32f"
     },
     "flock.cards.perMonth": {
       "stamp": "4f70be912aa77ca1"
@@ -5879,6 +5906,9 @@
     },
     "flock.cards.title": {
       "stamp": "db473438fbe26cf4"
+    },
+    "flock.cards.trial": {
+      "stamp": "f1edd60963f30037"
     },
     "flock.cards.websiteFailed": {
       "stamp": "3ea560f1cc2c7067"
@@ -6594,6 +6624,63 @@
     "flock.checkout.working": {
       "stamp": "71b85967e04d36e5"
     },
+    "flock.confirm.changed": {
+      "stamp": "4012eb4a1fbe8f66"
+    },
+    "flock.confirm.days_one": {
+      "stamp": "6c70098c62c85187"
+    },
+    "flock.confirm.days_other": {
+      "stamp": "b91632a3924b546b"
+    },
+    "flock.confirm.failed": {
+      "stamp": "73cf1072a43c5589"
+    },
+    "flock.confirm.line": {
+      "stamp": "dbe9825b2943f3a9"
+    },
+    "flock.confirm.lineCrew": {
+      "stamp": "078fa7816ed586cf"
+    },
+    "flock.confirm.months_one": {
+      "stamp": "27ee0ccb7f5ae553"
+    },
+    "flock.confirm.months_other": {
+      "stamp": "64e7725bba442cab"
+    },
+    "flock.confirm.planCrewMonthly": {
+      "stamp": "f14aa068561f1205"
+    },
+    "flock.confirm.planCrewYearly": {
+      "stamp": "8a0da62a37b3ed37"
+    },
+    "flock.confirm.planFlockMonthly": {
+      "stamp": "737d3217e1930216"
+    },
+    "flock.confirm.planFlockYearly": {
+      "stamp": "c4d7fa93ff0a441e"
+    },
+    "flock.confirm.planFounding": {
+      "stamp": "28dc871769c4f371"
+    },
+    "flock.confirm.promo": {
+      "stamp": "c915c2a1653f0a34"
+    },
+    "flock.confirm.promoBad": {
+      "stamp": "3d29b23e8f0f4c11"
+    },
+    "flock.confirm.title": {
+      "stamp": "37265392a739f5a2"
+    },
+    "flock.confirm.titleFounding": {
+      "stamp": "2c846fd01c00d26e"
+    },
+    "flock.confirm.titleRescue": {
+      "stamp": "2cf69b4918b35641"
+    },
+    "flock.confirm.unread": {
+      "stamp": "8dc120414227276a"
+    },
     "flock.edit.bio": {
       "stamp": "08c7cd261febc012"
     },
@@ -7254,14 +7341,17 @@
     "flock.join.choose": {
       "stamp": "747a5bc359745ded"
     },
-    "flock.join.cta": {
-      "stamp": "874f61e3ee58e788"
-    },
     "flock.join.error": {
       "stamp": "9f13d034dd701c4b"
     },
+    "flock.join.goIn": {
+      "stamp": "bd8d9bbdcb53cb41"
+    },
     "flock.join.lineChapter": {
       "stamp": "709ad83618ee8c00"
+    },
+    "flock.join.lineNext": {
+      "stamp": "dafa3c53798df936"
     },
     "flock.join.loading": {
       "stamp": "9038593a5fbeca26"
@@ -7271,6 +7361,9 @@
     },
     "flock.join.needRegion": {
       "stamp": "3edff57cfe3fcca7"
+    },
+    "flock.join.next": {
+      "stamp": "f5d8735d0e2ff713"
     },
     "flock.join.noRegion": {
       "stamp": "ee9b799e3dfba542"
@@ -7304,18 +7397,6 @@
     },
     "flock.join.rescueTitle": {
       "stamp": "b267ab1c0a7cab8a"
-    },
-    "flock.join.saving": {
-      "stamp": "46519b6c7afff570"
-    },
-    "flock.join.seasonOver": {
-      "stamp": "5313a58a5117f438"
-    },
-    "flock.join.sheetCta": {
-      "stamp": "ffd006c9926cec7e"
-    },
-    "flock.join.sheetTitle": {
-      "stamp": "874f61e3ee58e788"
     },
     "flock.join.title": {
       "stamp": "874f61e3ee58e788"
@@ -7524,9 +7605,6 @@
     "flock.journeys.finished.tipQ": {
       "stamp": "741743c61f8f0146"
     },
-    "flock.journeys.flockOnly.about": {
-      "stamp": "72522599d1d84b61"
-    },
     "flock.journeys.flockOnly.aboutCommunity": {
       "stamp": "67a26296c63da24a"
     },
@@ -7537,7 +7615,7 @@
       "stamp": "24075790246cf679"
     },
     "flock.journeys.flockOnly.free": {
-      "stamp": "f37b440e1535dadb"
+      "stamp": "2499142921105ce4"
     },
     "flock.journeys.flockOnly.howOthersLine": {
       "stamp": "c4baf7a531097f0c"
@@ -7546,7 +7624,7 @@
       "stamp": "7cf613561846d90a"
     },
     "flock.journeys.flockOnly.join": {
-      "stamp": "ffd006c9926cec7e"
+      "stamp": "874f61e3ee58e788"
     },
     "flock.journeys.flockOnly.title.ask": {
       "stamp": "f35016520ea5dd87"

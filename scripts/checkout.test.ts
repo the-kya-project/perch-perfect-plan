@@ -398,10 +398,11 @@ await check("the welcome page's renewal date is for people who paid today only",
   assert.ok(g.ok && g.renewsOn === null);
 });
 await check("the cards in a browser use Stripe's prices, and need all four", () => {
-  const v = webJoinCards({ annual: 30000, monthly: 3000, crew_annual: 43999, crew_monthly: 4500 })!;
-  assert.deepEqual(v.cards.map((c) => [c.monthly, c.yearly.price, c.saving]), [["$30", "$25", "$60"], ["$45", "$36.67", "$100"]]);
+  const v = webJoinCards({ annual: 30000, monthly: 3000, crew_annual: 43999, crew_monthly: 4500 }, true)!;
+  assert.deepEqual(v.cards.map((c) => [c.monthly, c.yearly.price, c.yearlyTotal, c.monthsFree, c.trial.yearly]), [["$30", "$25", "$300", 2, true], ["$45", "$36.67", "$439.99", 2, true]]);
+  assert.ok(webJoinCards({ annual: 30000, monthly: 3000, crew_annual: 43999, crew_monthly: 4500 }, false)!.cards.every((c) => !c.trial.yearly && !c.trial.monthly), "no trial line for a returning member");
   assert.equal(v.appleOption, null);
-  assert.equal(webJoinCards({ annual: 30000, monthly: 3000 }), null);
+  assert.equal(webJoinCards({ annual: 30000, monthly: 3000 }, true), null);
 });
 await check("the confirmation email says what Brittany approved, and nothing sends it", () => {
   const trial = buildJoinedEmail({ plan: "annual", firstCents: 30000, laterCents: 30000, firstOn: "2027-07-15T12:00:00Z", renewsOn: null, card: "Visa ending in 4242", firstName: "Robin <b>" });

@@ -646,15 +646,13 @@ export function BillingTrial({ sub, prompt, busy, failed, onAddCard, onPromo, pr
 }
 
 /** A rescue adopter whose code is being checked, or whose free months are ready. */
-export function BillingRescue({ state }: { state: "pending" | "approved" }) {
+export function BillingRescue({ state, onStart }: { state: "pending" | "approved"; onStart: () => void }) {
   const { t } = useTranslation();
   return (
     <MembershipFrame>
       <RescueWait state={state} />
       {state === "approved" && (
-        <Link to="/flock/join" data-testid="billing-rescue-start" style={{ ...grid, minHeight: 52, borderRadius: 999, border: `2px solid ${K.forest}`, background: K.sunflower, color: K.forest, fontSize: 16, fontWeight: 700, textDecoration: "none" }}>
-          {t("flock.rescue.start", "Start my free membership")}
-        </Link>
+        <Primary height={52} onClick={onStart}>{t("flock.rescue.start", "Start my free membership")}</Primary>
       )}
     </MembershipFrame>
   );

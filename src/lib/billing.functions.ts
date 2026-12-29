@@ -13,9 +13,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { CHECKOUT_CHOICES, billingDay, checkoutDesign, checkoutNote, liveSubscription, promotionCodesAllowed, subscriptionRow, webBillingEnabled, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
+import { CHECKOUT_CHOICES, DUPLICATE_KIND, billingDay, checkoutDesign, checkoutNote, liveSubscription, promotionCodesAllowed, subscriptionRow, webBillingEnabled, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
 import { foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSettingsFrom, type TrialSettings } from "./billingTrials";
-import type { TrialResult } from "./billingStart";
+import type { JoinOfferResult, StartTrialDeps, TrialResult } from "./billingStart";
 
 type Ctx = { supabase: any; userId: string; claims: { email?: string } };
 
@@ -232,48 +232,58 @@ export type { TrialResult } from "./billingStart";
  * (startPaidCheckout). A promotion code applies to regular Flock and Kya's
  * Crew plans only, and starts with paid billing. The logic is
  * runMembershipTrial (billingStart.ts), pinned by npm run test:billing; this
- * wires the real Stripe and database calls.
+ * wires the real Stripe and database calls. Nothing starts until the member
+ * has read the confirmation (getJoinOffer) and said yes.
  */
+async function startDeps(ctx: Ctx): Promise<StartTrialDeps> {
+  const { billingPrices, getBillingStripe } = await import("./stripe.server");
+  const priceIds = billingPrices();
+  return {
+    allowed: () => allowed(ctx),
+    barred: () => barred(ctx.userId, "trial"),
+    storeMember: async () => (await storeChannel(ctx.userId)) !== null,
+    stripeRows: () => stripeRows(ctx.userId),
+    trialContext: () => trialContext(ctx.userId),
+    findPromotionCode,
+    priceId: (plan) => priceIds[plan] ?? null,
+    priceCents: async (id) => (await getBillingStripe().prices.retrieve(id)).unit_amount,
+    customerFor: () => customerFor(ctx.userId, ctx.claims?.email),
+    customerSubscriptions: async (customer) => (await getBillingStripe().subscriptions.list({ customer, status: "all", limit: 10 })).data,
+    cancelSubscription: async (id) => { await recordRow(ctx.userId, (await getBillingStripe().subscriptions.cancel(id)) as unknown as SubscriptionLike); },
+    dropDuplicate: async (id) => {
+      const stripe = getBillingStripe();
+      await stripe.subscriptions.update(id, { metadata: { kind: DUPLICATE_KIND } });
+      await recordRow(ctx.userId, (await stripe.subscriptions.cancel(id)) as unknown as SubscriptionLike);
+    },
+    createSubscription: async (params, idempotencyKey) => (await getBillingStripe().subscriptions.create(params, { idempotencyKey })) as unknown as SubscriptionLike,
+    recordRow: (sub) => recordRow(ctx.userId, sub),
+    linkRescue: async (redemptionId, subscriptionId) => {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      await (supabaseAdmin as any).rpc("billing_link_rescue_trial", { p_redemption_id: redemptionId, p_subscription_id: subscriptionId });
+    },
+    now: () => new Date(),
+  };
+}
+
+const joinChoice = { choice: z.enum(CHECKOUT_CHOICES).default("monthly"), promo: z.string().max(60).optional() };
+
+/** What the confirmation says before anyone joins. Starts nothing. */
+export const getJoinOffer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { choice?: string; promo?: string }) => z.object(joinChoice).parse(d))
+  .handler(async ({ data, context }): Promise<JoinOfferResult> => {
+    const { joinOffer } = await import("./billingStart");
+    return joinOffer(await startDeps(context as Ctx), data);
+  });
+
 export const startMembershipTrial = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { choice?: string; promo?: string }) =>
-    z.object({ choice: z.enum(CHECKOUT_CHOICES).default("monthly"), promo: z.string().max(60).optional() }).parse(d))
+  .inputValidator((d: { choice?: string; promo?: string; shown?: { plan: string; trialEnd: string } }) =>
+    z.object({ ...joinChoice, shown: z.object({ plan: z.enum(["founding", ...CHECKOUT_CHOICES]), trialEnd: z.string().max(40) }).optional() }).parse(d))
   .handler(async ({ data, context }): Promise<TrialResult> => {
     const ctx = context as Ctx;
     const { runMembershipTrial } = await import("./billingStart");
-    const { billingPrices } = await import("./stripe.server");
-    const priceIds = billingPrices();
-    return runMembershipTrial(
-      {
-        allowed: () => allowed(ctx),
-        barred: () => barred(ctx.userId, "trial"),
-        storeMember: async () => (await storeChannel(ctx.userId)) !== null,
-        stripeRows: () => stripeRows(ctx.userId),
-        trialContext: () => trialContext(ctx.userId),
-        findPromotionCode,
-        priceId: (plan) => priceIds[plan] ?? null,
-        customerFor: () => customerFor(ctx.userId, ctx.claims?.email),
-        customerSubscriptions: async (customer) => {
-          const { getBillingStripe } = await import("./stripe.server");
-          return (await getBillingStripe().subscriptions.list({ customer, status: "all", limit: 10 })).data;
-        },
-        cancelSubscription: async (id) => {
-          const { getBillingStripe } = await import("./stripe.server");
-          await recordRow(ctx.userId, (await getBillingStripe().subscriptions.cancel(id)) as unknown as SubscriptionLike);
-        },
-        createSubscription: async (params, idempotencyKey) => {
-          const { getBillingStripe } = await import("./stripe.server");
-          return (await getBillingStripe().subscriptions.create(params, { idempotencyKey })) as unknown as SubscriptionLike;
-        },
-        recordRow: (sub) => recordRow(ctx.userId, sub),
-        linkRescue: async (redemptionId, subscriptionId) => {
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          await (supabaseAdmin as any).rpc("billing_link_rescue_trial", { p_redemption_id: redemptionId, p_subscription_id: subscriptionId });
-        },
-        now: () => new Date(),
-      },
-      { userId: ctx.userId, choice: data.choice, promo: data.promo },
-    );
+    return runMembershipTrial(await startDeps(ctx), { userId: ctx.userId, ...data });
   });
 
 /**

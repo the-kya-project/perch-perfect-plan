@@ -96,7 +96,7 @@ export function membershipSummary(rows: EntitlementRow[], isAdmin: boolean, now:
   if (founding) {
     // Before opening day is set the grant has no dates yet, and there's no
     // fixed free-season end to name (it's set when the Flock opens).
-    if (!founding.starts_at) return { title: "Founding member", line: "Founding · free while we're getting started, then $15/mo for life" };
+    if (!founding.starts_at) return { title: "Founding member", line: "Founding · starts with a free trial, then $15/mo for life" };
     const free = founding.free_until ?? founding.current_period_end;
     return { title: "Founding member", line: free ? `Founding · free until ${day(free)}, then $15/mo for life` : "Founding · $15/mo for life" };
   }

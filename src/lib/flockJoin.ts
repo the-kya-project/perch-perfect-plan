@@ -6,9 +6,9 @@
 // flock_enabled() says whether the door is open to you, flock_my_access()
 // where you stand, flock_agree() records your chapter and "I'm 18 or older"
 // (the guidelines themselves are agreed in the walk-through, src/flock/guidelines/), and flock_join() answers 'member' (you can use the
-// Flock now) or 'trial_needed'. Trial-first billing (Nov 30, 2026): the join
-// step then starts your Stripe trial (startMembershipTrial, no card). There
-// are no free-season rows any more.
+// Flock now) or 'trial_needed'. Then the join step shows the memberships,
+// and the Stripe trial (no card) starts only from its confirmation
+// (JoinConfirm.tsx). There are no free-season rows any more.
 import { supabase } from "@/integrations/supabase/client";
 import { FLOCK_GUIDELINES_VERSION } from "./flockGuidelines";
 import { joinSource, trackFlockJoined, type JoinSource } from "./flockAnalytics";
@@ -80,18 +80,19 @@ export function afterJoin(access: FlockAccess | null | undefined, now: Date = ne
 
 export type JoinResult = "member" | "trial_needed";
 
-export type JoinError = "adult_required" | "guidelines_outdated" | "unknown_region" | "not_open" | "season_over" | "closed" | "other";
+export type JoinError = "adult_required" | "guidelines_outdated" | "unknown_region" | "not_open" | "closed" | "other";
 
 export function joinErrorKind(e: unknown): JoinError {
   const msg = String((e as { message?: string })?.message ?? "");
-  for (const k of ["adult_required", "guidelines_outdated", "unknown_region", "not_open", "season_over"] as const) {
+  for (const k of ["adult_required", "guidelines_outdated", "unknown_region", "not_open"] as const) {
     if (msg.includes(k)) return k;
   }
   if ((e as { code?: string })?.code === "42501") return "closed";
   return "other";
 }
 
-/** Agree, then join, then record where they came from. */
+/** Agree, then join. Starts no membership: "trial_needed" means they choose one
+ *  next. Where they came from is recorded once they're a member (trackJoined). */
 export async function agreeAndJoin(input: {
   region: string;
   displayName: string;
@@ -111,31 +112,17 @@ export async function agreeAndJoin(input: {
   const j = await sb.rpc("flock_join");
   if (j.error) throw j.error;
   const row = (Array.isArray(j.data) ? j.data[0] : j.data) as { result: JoinResult } | undefined;
-  void trackFlockJoined(source);
+  if (row?.result === "member") trackJoined(source);
   return row?.result ?? "trial_needed";
 }
 
-/** What the join step does after flock_join() (trial-first billing, #628).
- *  "in": check access and go into the Flock (or to Membership if they're still
- *  outside, e.g. a paused membership); otherwise show the matching message. */
-export type JoinOutcome = "in" | "not_open" | "trial_used" | "rescue_pending" | "error";
-type TrialAnswer = { ok: true } | { ok: false; reason: string };
+/** `flock_joined`, once they have a membership. */
+export function trackJoined(source: string | undefined): void {
+  void trackFlockJoined(joinSource(source));
+}
 
-/** After flock_join(): a member goes straight in; "trial_needed" starts the
- *  Stripe trial (a code that doesn't work starts it without the code). An
- *  existing subscription ("on_file") goes in too: the access check sends a
- *  paused one to Membership. Pinned by npm run test:billing. */
-export async function finishJoin(
-  result: JoinResult,
-  startTrial: (input: { choice: string; promo?: string }) => Promise<TrialAnswer>,
-  link: { plan?: string; promo?: string },
-): Promise<JoinOutcome> {
-  if (result !== "trial_needed") return "in";
-  const choice = link.plan ?? "monthly";
-  let trial = await startTrial({ choice, promo: link.promo });
-  if (!trial.ok && trial.reason === "bad_promo") trial = await startTrial({ choice });
-  if (trial.ok || trial.reason === "on_file") return "in";
-  if (trial.reason === "off") return "not_open";
-  if (trial.reason === "trial_used" || trial.reason === "rescue_pending") return trial.reason;
-  return "error";
+/** Their chapter is saved and they've no membership yet, so the join step shows
+ *  the memberships. Leaving and coming back brings them here again. */
+export function isChoosing(access: FlockAccess | null | undefined): boolean {
+  return !!access && access.agreed && !access.has_membership && !(access.member_now && !access.is_admin);
 }

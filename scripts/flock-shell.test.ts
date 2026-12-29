@@ -521,7 +521,7 @@ check("member count line", () => {
 check("membership: founding before and after opening", () => {
   const f = { plan: "founding", status: "trialing", source: "founding", starts_at: null, current_period_end: null, free_until: null };
   // No dates yet: there's no fixed free-season end to name.
-  assert.equal(membershipSummary([f], false).line, "Founding · free while we're getting started, then $15/mo for life");
+  assert.equal(membershipSummary([f], false).line, "Founding · starts with a free trial, then $15/mo for life");
   // Sample dates only (there's no real opening date yet): once the settings
   // are filled in, the line reads the stored date.
   const open = { ...f, starts_at: "2027-03-01T05:00:00Z", free_until: "2027-09-01T04:00:00Z", current_period_end: "2027-09-01T04:00:00Z" };
@@ -1201,7 +1201,6 @@ check("join: who the /flock layout lets in", () => {
 
 check("join: database refusals map to what the screen says", () => {
   assert.equal(joinErrorKind({ code: "22023", message: "adult_required" }), "adult_required");
-  assert.equal(joinErrorKind({ code: "55000", message: "season_over" }), "season_over");
   assert.equal(joinErrorKind({ code: "42501", message: "the Flock isn't open to you yet" }), "closed");
   assert.equal(joinErrorKind(new Error("offline")), "other");
 });

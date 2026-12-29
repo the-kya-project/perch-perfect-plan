@@ -137,6 +137,10 @@ const iso = (unix: number | null | undefined) => (unix ? new Date(unix * 1000).t
  *   canceled → when it ended (so access stops now);
  *   otherwise → the end of the paid period.
  */
+/** Metadata on the second of two subscriptions started at the same moment,
+ *  canceled right away (billingStart.ts). */
+export const DUPLICATE_KIND = "flock_duplicate";
+
 export function subscriptionRow(
   sub: SubscriptionLike,
   prices: BillingPrices,
@@ -145,8 +149,11 @@ export function subscriptionRow(
   const item = sub.items?.data?.[0];
   if (!item) return { ok: false, why: "subscription has no items" };
   if ((sub.items.data ?? []).length > 1) return { ok: false, why: "subscription has more than one item" };
-  const plan = planForPrice(item.price?.id, prices);
-  if (!plan) return { ok: false, why: "price isn't a Flock plan" };
+  const priced = planForPrice(item.price?.id, prices);
+  if (!priced) return { ok: false, why: "price isn't a Flock plan" };
+  // Ending a founding membership gives up the founding price; ending a
+  // duplicate of one must not.
+  const plan = priced === "founding" && sub.metadata?.kind === DUPLICATE_KIND ? "monthly" : priced;
   const status = entitlementStatus(sub.status);
   if (!status) return { ok: false, why: `status ${sub.status}` };
   const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer?.id;
