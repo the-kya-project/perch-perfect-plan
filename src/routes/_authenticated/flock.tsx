@@ -8,7 +8,8 @@ import { useMySetup } from "@/lib/flockData";
 import { isFlockOnboardingPath } from "@/lib/flockNav";
 import { FlockShell } from "@/components/FlockShell";
 import { FLOCK_ENABLED_QUERY, rememberMode } from "@/lib/flock";
-import { FLOCK_ACCESS_QUERY, isJoinPath, isRescuePath, joinRedirect } from "@/lib/flockJoin";
+import { MemberNameStep } from "@/components/flock/MemberName";
+import { FLOCK_ACCESS_QUERY, FLOCK_NAME_QUERY, isJoinPath, isRescuePath, joinRedirect } from "@/lib/flockJoin";
 import { GUIDELINES_AGREED_QUERY, isWalkthroughOpen, isWalkthroughPath, watchGuidelinesOnResume } from "@/flock/guidelines/agreement";
 
 // The Flock: a separate mode of the app, admins only until launch.
@@ -64,6 +65,8 @@ export const Route = createFileRoute("/_authenticated/flock")({
         throw redirect({ to: "/flock/agree", replace: true });
       }
     }
+    // Asked alongside, so MemberFlock has it as it opens.
+    void context.queryClient.prefetchQuery(FLOCK_NAME_QUERY);
     const access = await context.queryClient.fetchQuery(FLOCK_ACCESS_QUERY).catch(() => null);
     const to = location.pathname.startsWith("/flock/agree") ? null : joinRedirect(access, location.pathname);
     if (to === "/dashboard") rememberMode("care");
@@ -125,6 +128,14 @@ function MemberFlock({ pathname }: { pathname: string }) {
   useEffect(() => {
     if (needsSetup && !isFlockOnboardingPath(pathname)) void navigate({ to: "/flock/welcome", replace: true });
   }, [needsSetup, pathname, navigate]);
+  // Nobody goes in without a name members can see. Only the pages open before
+  // joining (their membership, the guidelines) still open. If the answer can't
+  // be read they carry on: joining already refused a blank name.
+  const { data: nameNeeded, isLoading: nameLoading } = useQuery(FLOCK_NAME_QUERY);
+  if (!isJoinPath(pathname)) {
+    if (nameLoading) return null;
+    if (nameNeeded) return <MemberNameStep />;
+  }
   return (
     <PauseProvider>
       <FlockShell>

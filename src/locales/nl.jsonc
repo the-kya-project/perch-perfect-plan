@@ -5923,6 +5923,16 @@
   "flock.momentShare.lineWithPhoto": "Plaatst het in de feed van de community, met {{bird}} foto",
   // Shared with the community.
   "flock.momentShare.shared": "Gedeeld met de community.",
+  // Your name in the community
+  "flock.name.label": "Je naam in de community",
+  // Choose your name before you go in. You can change it any time.
+  "flock.name.line": "Kies je naam voordat je naar binnen gaat. Je kunt hem altijd wijzigen.",
+  // Enter the name you'd like members to see.
+  "flock.name.needed": "Vul de naam in die leden te zien krijgen.",
+  // Use a name, not an email address.
+  "flock.name.notEmail": "Gebruik een naam, geen e-mailadres.",
+  // What should members call you?
+  "flock.name.title": "Hoe mogen leden je noemen?",
   // Add something
   "flock.nav.add": "Iets toevoegen",
   // Community

@@ -9,6 +9,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { resolveToday } from "./localDay";
+import { realFullName } from "./personName";
+import { realPersonName } from "./personName.server";
 
 async function getAdmin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -49,7 +51,7 @@ export const getActiveCaregiverSits = createServerFn({ method: "GET" })
 
     const [sitBirdsRes, ownerProfsRes] = await Promise.all([
       sb.from("sit_birds").select("sit_id, bird_id, reminders_paused_at").in("sit_id", sitIds),
-      sb.from("profiles").select("id, display_name").in("id", ownerIds),
+      sb.from("profiles").select("id, display_name, email").in("id", ownerIds),
     ]);
     const birdIds = Array.from(new Set(((sitBirdsRes.data ?? []) as any[]).map((r) => r.bird_id)));
     const [birdsRes, plansRes] = await Promise.all([
@@ -83,7 +85,7 @@ export const getActiveCaregiverSits = createServerFn({ method: "GET" })
 
     const birdById = new Map(((birdsRes.data ?? []) as any[]).map((b: any) => [b.id, b]));
     // Raw names only — the client supplies the localized "the owner" fallback.
-    const ownerNameById = new Map(((ownerProfsRes.data ?? []) as any[]).map((p: any) => [p.id, (p.display_name ?? "").toString().trim() || null]));
+    const ownerNameById = new Map(((ownerProfsRes.data ?? []) as any[]).map((p: any) => [p.id, realFullName([p.display_name], p.email)]));
     const sitBirdsBySit = new Map<string, string[]>();
     // Paused prompts: the caregiver's own "something's wrong" pause, or the
     // owner having marked the bird as passed. Either way, no daily tasks.
@@ -266,15 +268,7 @@ async function findCoveringSit(sb: any, userId: string, birdId: string) {
 }
 
 async function resolveDisplayName(sb: any, userId: string, fallback: string): Promise<string> {
-  const { data: prof } = await sb.from("profiles").select("display_name").eq("id", userId).maybeSingle();
-  const n = (prof?.display_name ?? "").toString().trim();
-  if (n) return n;
-  try {
-    const { data: u } = await sb.auth.admin.getUserById(userId);
-    const m = (u?.user?.user_metadata?.display_name ?? "").toString().trim();
-    if (m) return m;
-  } catch { /* keep fallback */ }
-  return fallback;
+  return (await realPersonName(sb, userId)) ?? fallback;
 }
 
 /** Everything the covering member's concern screen needs, gated on covering. */

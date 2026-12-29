@@ -6,9 +6,10 @@ import { useTranslation } from "react-i18next";
 import { K, KyaHeading, KyaLink } from "@/components/kya";
 import { FlockSection, RegionSheet } from "@/components/flock/FlockPeople";
 import { chapterLine, FLOCK_DESK_PAGE } from "@/lib/flockNav";
-import { defaultDisplayName } from "@/lib/flockProfile";
+import { defaultDisplayName, memberNameProblem } from "@/lib/flockProfile";
+import { MemberNameField } from "@/components/flock/MemberName";
 import { useCareName, useRegions } from "@/lib/flockData";
-import { FLOCK_ACCESS_QUERY, afterJoin, agreeAndJoin, isChoosing, isWaitingForOpening, joinErrorKind, trackJoined } from "@/lib/flockJoin";
+import { FLOCK_ACCESS_QUERY, FLOCK_NAME_QUERY, afterJoin, agreeAndJoin, isChoosing, isWaitingForOpening, joinErrorKind, trackJoined } from "@/lib/flockJoin";
 import { isNativeApp } from "@/lib/nativeApp";
 import { useServerFn } from "@tanstack/react-start";
 import { getBillingState } from "@/lib/billing.functions";
@@ -26,7 +27,9 @@ import { rescueStep, useMyRescue, type MyRescue } from "@/lib/flockRescue";
 // Two steps at one address (Brittany, Dec 28, 2026). First your chapter and
 // "I'm 18 or older". The community guidelines are agreed in the walk-through
 // (/flock/agree), which the layout shows before this; there's no second
-// checkbox here. That records both and calls flock_join(). Then, for someone
+// checkbox here. Someone with no name on their care profile, or whose stored
+// community name was made from their email, also gives the name members will
+// see. That records both and calls flock_join(). Then, for someone
 // with no membership, the memberships (BillingCardStep): nothing starts until
 // they confirm one, and leaving partway brings them back to that step.
 //
@@ -59,7 +62,13 @@ function FlockJoin() {
   const { source, plan, promo } = Route.useSearch();
   const { data: access, isLoading } = useQuery(FLOCK_ACCESS_QUERY);
   const { data: regions } = useRegions();
-  const { data: care } = useCareName();
+  const { data: care, isLoading: careLoading } = useCareName();
+  // No name yet, or one made from their email: ask here (Dec 29, 2026).
+  const { data: nameNeeded, isLoading: nameLoading } = useQuery(FLOCK_NAME_QUERY);
+  const suggested = defaultDisplayName(care?.first_name, care?.full_name);
+  const askName = nameNeeded ?? !suggested;
+  const [typed, setTyped] = useState<string | null>(null);
+  const name = askName ? typed ?? suggested : suggested;
   const { data: rescue } = useMyRescue();
 
   const [region, setRegion] = useState<string | null>(null);
@@ -91,7 +100,7 @@ function FlockJoin() {
   // Their free months start once the code is approved, so they can't join yet.
   const rescueWaiting = rescueStep(rescue) === "pending" && !access?.has_membership;
   const r = regions?.find((x) => x.slug === region);
-  const ready = !!region && adult && !saving;
+  const ready = !!region && adult && !saving && (!askName || !memberNameProblem(name));
 
   // Read access again, then go where it says. A membership that starts on
   // opening day stays here, on the waiting screen.
@@ -109,7 +118,7 @@ function FlockJoin() {
     setSaving(true);
     setError(null);
     try {
-      const result = await agreeAndJoin({ region, displayName: defaultDisplayName(care?.first_name, care?.full_name), adult, source });
+      const result = await agreeAndJoin({ region, displayName: name, adult, source });
       if (result === "member") { await goOn(); return; }
       // No membership yet: reading access again brings up the second step.
       await qc.invalidateQueries({ queryKey: ["flock"] });
@@ -119,13 +128,14 @@ function FlockJoin() {
       setError(
         kind === "not_open" || kind === "closed" ? t("flock.join.notOpen", "The Flock isn't open to new members yet.")
           : kind === "guidelines_outdated" ? t("flock.join.outdated", "The guidelines have just changed. Reload the page to read the new version.")
+          : kind === "name_required" ? t("flock.name.needed", "Enter the name you'd like members to see.")
           : t("flock.join.error", "We couldn't save that. Check your connection and try again."),
       );
       setSaving(false);
     }
   };
 
-  if (isLoading || !access || done || leaving || toMembership || (choosing && (native === null || billing.isLoading))) {
+  if (isLoading || nameLoading || careLoading || !access || done || leaving || toMembership || (choosing && (native === null || billing.isLoading))) {
     return (
       <div className="grid min-h-[100dvh] place-items-center" style={{ background: K.forest }} role="status" aria-label={t("flock.join.loading", "Loading")}>
         <Loader2 className="size-8 animate-spin text-white" />
@@ -173,6 +183,8 @@ function FlockJoin() {
             <KyaLink onClick={() => setPicking(true)}>{r ? t("flock.setup.change", "Change") : t("flock.join.choose", "Choose")}</KyaLink>
           </div>
         </FlockSection>
+
+        {askName && <MemberNameField value={name} onChange={setTyped} touched={typed !== null} />}
 
         <div className="flex flex-col gap-2 rounded-[20px] bg-white px-4 py-3">
           <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-[15.5px] font-[700]" style={{ color: K.forest }}>

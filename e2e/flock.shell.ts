@@ -92,6 +92,8 @@ type FlockState = {
   /** Backlog 1.10: challenges as flock_challenge(s) return them, and their entries (post rows plus `prompt`). */
   challenges: Record<string, any>[];
   challengeEntries: Record<string, any>[];
+  /** No name yet, or one made from their email (flock_name_needed). */
+  nameNeeded?: boolean;
   /** Build C: where this account stands (flock_my_access), and its join calls. */
   access: { member_now: boolean; has_membership: boolean; agreed: boolean; is_admin: boolean; guidelines_version: string; opens_at: string | null; season_ends_at: string | null };
   joinResult: string;
@@ -281,8 +283,18 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
       return json(route, [{ ok: true, partner_name: "Birds and Beaks", redemption_id: "00000000-0000-4000-8000-00000000a1b1", reason: null }]);
     }
     if (fn === "flock_rescue_seen") { state.calls.push({ fn, args }); if (state.rescue.mine) state.rescue.mine.seen = true; return json(route, null); }
+    if (fn === "flock_name_needed") return json(route, !!state.nameNeeded);
+    if (fn === "flock_set_name") {
+      state.calls.push({ fn, args });
+      if (!args.p_name?.trim()) return json(route, { code: "22023", message: "name_required" }, 400);
+      state.nameNeeded = false;
+      state.profile = { ...(state.profile as any), display_name: args.p_name };
+      return json(route, null);
+    }
     if (fn === "flock_agree") {
       state.calls.push({ fn, args });
+      if (state.nameNeeded && !args.p_display_name?.trim()) return json(route, { code: "22023", message: "name_required" }, 400);
+      state.nameNeeded = false;
       if (args.p_adult !== true) return json(route, { code: "22023", message: "adult_required" }, 400);
       if (args.p_guidelines_version !== state.access.guidelines_version) return json(route, { code: "22023", message: "guidelines_outdated" }, 400);
       state.access = { ...state.access, agreed: true };
@@ -5672,6 +5684,73 @@ test.describe("joining the Flock (members switch on, phone)", () => {
     await page.getByTestId("join-submit").click();
     await expect(page).toHaveURL(/\/flock$/);
     expect(state.calls.find((c) => c.fn === "flock_agree")!.args.p_source).toBe("founding");
+    await context.close();
+  });
+
+  /** The care profile of someone who never gave a name. */
+  const nameless = (context: BrowserContext, over: Record<string, unknown> = {}) => context.route(`${MOCK}/rest/v1/profiles**`, (route) => {
+    if (route.request().method() !== "GET" || !(new URL(route.request().url()).searchParams.get("select") ?? "").includes("first_name")) return route.fallback();
+    const row = { first_name: null, full_name: null, display_name: null, email: "staging-founder@example.com", ...over };
+    const one = (route.request().headers().accept ?? "").includes("vnd.pgrst.object");
+    return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(one ? row : [row]) });
+  });
+
+  for (const founder of [false, true]) {
+    test(`${founder ? "a founder" : "a regular member"} with no name gives one before joining, and it can't be blank`, async ({ browser, baseURL }) => {
+      const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: false });
+      // Even a care name that is really the email's first part is never offered.
+      await nameless(context, founder ? { first_name: "staging-founder", display_name: "staging-founder" } : {});
+      state.access = { ...NOT_JOINED, ...(founder ? { member_now: true, has_membership: true } : {}) };
+      state.nameNeeded = true;
+      if (founder) state.profile = { user_id: "x", display_name: "staging-founder", region_slug: "great-lakes", bio: null, photo_path: null, setup_completed_at: null };
+      await page.goto("/flock");
+      await expect(page).toHaveURL(/\/flock\/join/);
+      const name = page.getByTestId("member-name"), submit = page.getByTestId("join-submit");
+      await expect(name).toHaveValue("");
+      expect(await page.locator("body").innerText()).not.toContain("staging-founder");
+      await page.getByRole("button", { name: "Choose" }).click();
+      await page.getByRole("dialog").getByText("Great Lakes").click();
+      await page.getByTestId("join-adult").check();
+      await expect(submit, "blank").toBeDisabled();
+      await name.fill("   ");
+      await expect(submit, "spaces").toBeDisabled();
+      await expect(page.getByTestId("member-name-problem")).toHaveText("Enter the name you'd like members to see.");
+      await name.fill("robin@example.com");
+      await expect(submit, "an email address").toBeDisabled();
+      await expect(page.getByTestId("member-name-problem")).toHaveText("Use a name, not an email address.");
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/name-join-${founder ? "founder" : "member"}.png`, fullPage: true });
+      await name.fill("Robin T.");
+      await submit.click();
+      await expect(page).toHaveURL(/\/flock\/welcome/);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to the Flock, Robin");
+      expect(state.calls.find((c) => c.fn === "flock_agree")!.args.p_display_name).toBe("Robin T.");
+      await context.close();
+    });
+  }
+
+  test("someone already in with a name made from their email is asked before anything else opens", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: true });
+    await nameless(context);
+    state.access = { ...NOT_JOINED, member_now: true, has_membership: true, agreed: true };
+    state.nameNeeded = true;
+    state.profile = { ...(state.profile as any), display_name: "staging-founder" };
+    await page.goto("/flock/library");
+    await expect(page.getByTestId("flock-name-step")).toBeVisible();
+    await expect(page.getByTestId("member-name")).toHaveValue("");
+    await expect(page.getByTestId("member-name-save")).toBeDisabled();
+    expect(await page.locator("body").innerText()).not.toContain("staging-founder");
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/name-step.png`, fullPage: true });
+    // Another page asks too; their membership still opens.
+    await page.goto("/flock/you");
+    await expect(page.getByTestId("flock-name-step")).toBeVisible();
+    await page.goto("/flock/you/membership");
+    await expect(page.getByTestId("flock-name-step")).toHaveCount(0);
+    await page.goto("/flock/you");
+    await page.getByTestId("member-name").fill("Robin T.");
+    await page.getByTestId("member-name-save").click();
+    await expect(page.getByTestId("flock-name-step")).toHaveCount(0);
+    await expect(page.getByText("Robin T.").first()).toBeVisible();
+    expect(state.calls.filter((c) => c.fn === "flock_set_name").map((c) => c.args.p_name)).toEqual(["Robin T."]);
     await context.close();
   });
 

@@ -8,6 +8,7 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { realFullName } from "./personName";
 
 async function getAdmin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -50,16 +51,17 @@ export const getMemberOnboardingContext = createServerFn({ method: "GET" })
     }
     const ownerIds = Array.from(namesByOwner.keys());
 
-    // Resolve owner display names (profiles, then auth metadata/email fallback).
+    // Resolve owner display names (profiles, then auth metadata). Real names
+    // only, never the part of the address before the @.
     const nameByOwner = new Map<string, string>();
-    const { data: profs } = await sb.from("profiles").select("id, display_name").in("id", ownerIds);
-    for (const p of (profs ?? []) as any[]) nameByOwner.set(p.id, (p.display_name ?? "").toString().trim());
+    const { data: profs } = await sb.from("profiles").select("id, display_name, email").in("id", ownerIds);
+    for (const p of (profs ?? []) as any[]) nameByOwner.set(p.id, realFullName([p.display_name], p.email) ?? "");
     await Promise.all(
       ownerIds.map(async (id) => {
         if (nameByOwner.get(id)) return;
         try {
           const { data: u } = await sb.auth.admin.getUserById(id);
-          nameByOwner.set(id, u?.user?.user_metadata?.display_name?.toString().trim() || u?.user?.email?.split("@")[0] || "");
+          nameByOwner.set(id, realFullName([u?.user?.user_metadata?.display_name], u?.user?.email) ?? "");
         } catch { /* ignore */ }
       }),
     );

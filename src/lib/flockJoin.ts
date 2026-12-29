@@ -38,6 +38,25 @@ export const FLOCK_ACCESS_QUERY = {
   },
 };
 
+/** Do they still have to give a name? True for a founder or member with no name,
+ *  or whose stored one was made from their email (20261229180000). */
+export const FLOCK_NAME_QUERY = {
+  queryKey: ["flock", "name-needed"] as const,
+  staleTime: Infinity,
+  retry: false,
+  queryFn: async (): Promise<boolean> => {
+    const { data, error } = await sb.rpc("flock_name_needed");
+    if (error) throw error;
+    return data === true;
+  },
+};
+
+/** The name members see, picked by the person. */
+export async function saveMemberName(name: string): Promise<void> {
+  const { error } = await sb.rpc("flock_set_name", { p_name: name.trim() });
+  if (error) throw error;
+}
+
 /** Paths a person who hasn't finished joining may open inside /flock: the
  *  join step, the guidelines, the rescue code form (backlog 1.16) and
  *  Membership and billing. */
@@ -80,11 +99,11 @@ export function afterJoin(access: FlockAccess | null | undefined, now: Date = ne
 
 export type JoinResult = "member" | "trial_needed";
 
-export type JoinError = "adult_required" | "guidelines_outdated" | "unknown_region" | "not_open" | "closed" | "other";
+export type JoinError = "adult_required" | "guidelines_outdated" | "unknown_region" | "not_open" | "name_required" | "closed" | "other";
 
 export function joinErrorKind(e: unknown): JoinError {
   const msg = String((e as { message?: string })?.message ?? "");
-  for (const k of ["adult_required", "guidelines_outdated", "unknown_region", "not_open"] as const) {
+  for (const k of ["adult_required", "guidelines_outdated", "unknown_region", "not_open", "name_required"] as const) {
     if (msg.includes(k)) return k;
   }
   if ((e as { code?: string })?.code === "42501") return "closed";

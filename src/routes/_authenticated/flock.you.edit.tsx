@@ -11,6 +11,8 @@ import {
   saveFlockProfile, useAvatarUrls, useInvalidateFlock, useMyId, useMyProfile, useOwnBirdPhotoUrls, useOwnBirds,
   useMySetup, useRegions, useShownChoices,
 } from "@/lib/flockData";
+import { memberNameProblem } from "@/lib/flockProfile";
+import { MemberNameHint } from "@/components/flock/MemberName";
 import { setFoundersChoice, useInvalidateFounders, useMyFoundersChoice } from "@/lib/flockFounders";
 import { setBadgesShown, useBadgesShown, useInvalidateBadges } from "@/lib/flockBadges";
 
@@ -71,7 +73,8 @@ function FlockEditProfile() {
 
   const r = regions?.find((x) => x.slug === region);
   const currentPhoto = removePhoto ? null : photo?.preview ?? (me?.photo_path ? avatarUrls?.get(me.photo_path) : null);
-  const nameOk = name.trim().length >= 1 && name.trim().length <= 50;
+  const nameProblem = memberNameProblem(name);
+  const nameOk = !nameProblem && name.trim().length <= 50;
 
   const pickFile = async (file: File | undefined) => {
     if (!file) return;
@@ -128,6 +131,7 @@ function FlockEditProfile() {
         <label htmlFor={nameId} className="sr-only">{t("flock.edit.name", "Display name")}</label>
         <input id={nameId} value={name} maxLength={50} onChange={(e) => setName(e.target.value)} data-testid="edit-name"
           className="h-12 w-full rounded-full border-2 bg-white px-[18px] text-[16px] outline-none focus:border-[#1a3d2e]" style={{ borderColor: K.line, color: K.forest }} />
+        {me && <MemberNameHint problem={nameProblem} />}
       </FlockSection>
 
       <FlockSection title={t("flock.edit.bio", "About you")} hint={t("flock.edit.bioCount", "{{n}} of {{max}} characters", { n: bio.length, max: BIO_MAX })}>

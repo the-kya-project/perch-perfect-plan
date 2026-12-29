@@ -9,6 +9,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { activeOwnerBirdsMin } from "@/lib/activeBirds";
+import { realFullName } from "./personName";
 
 async function getAdmin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -76,14 +77,14 @@ export const getHouseholdHome = createServerFn({ method: "GET" })
 
     // Resolve member display names.
     const nameByUser = new Map<string, string>();
-    const { data: profs } = await sb.from("profiles").select("id, display_name").in("id", memberIds);
-    for (const p of (profs ?? []) as any[]) nameByUser.set(p.id, (p.display_name ?? "").toString().trim());
+    const { data: profs } = await sb.from("profiles").select("id, display_name, email").in("id", memberIds);
+    for (const p of (profs ?? []) as any[]) nameByUser.set(p.id, realFullName([p.display_name], p.email) ?? "");
     await Promise.all(
       memberIds.map(async (id) => {
         if (nameByUser.get(id)) return;
         try {
           const { data: u } = await sb.auth.admin.getUserById(id);
-          nameByUser.set(id, u?.user?.user_metadata?.display_name?.toString().trim() || u?.user?.email?.split("@")[0] || "");
+          nameByUser.set(id, realFullName([u?.user?.user_metadata?.display_name], u?.user?.email) ?? "");
         } catch { /* ignore */ }
       }),
     );
@@ -192,7 +193,7 @@ export const resolveHouseholdNames = createServerFn({ method: "GET" })
     const out: Record<string, ResolvedName> = {};
     for (const p of (profs ?? []) as any[]) {
       out[p.id] = {
-        name: (p.display_name ?? "").toString().trim() || null,
+        name: realFullName([p.display_name], p.email),
         email: withEmail.has(p.id) ? (p.email ?? "").toString().trim() || null : null,
       };
     }
@@ -229,9 +230,8 @@ export const resolveOwnerNames = createServerFn({ method: "GET" })
     const { data: profs } = await sb.from("profiles").select("id, display_name, email").in("id", [...allowed]);
     const out: Record<string, string | null> = {};
     for (const p of (profs ?? []) as any[]) {
-      const name = (p.display_name ?? "").toString().trim();
-      const email = (p.email ?? "").toString().trim();
-      out[p.id] = name || (email ? email.split("@")[0] : null);
+      // Real names only, never the part of the address before the @.
+      out[p.id] = realFullName([p.display_name], p.email);
     }
     return out;
   });

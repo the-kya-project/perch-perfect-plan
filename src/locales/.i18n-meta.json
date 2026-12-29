@@ -8877,6 +8877,21 @@
     "flock.momentShare.shared": {
       "stamp": "4913ff269bc6a6d9"
     },
+    "flock.name.label": {
+      "stamp": "edcd811d6afa4d87"
+    },
+    "flock.name.line": {
+      "stamp": "d79e37b0669dad39"
+    },
+    "flock.name.needed": {
+      "stamp": "fba5e5d1c7b6a126"
+    },
+    "flock.name.notEmail": {
+      "stamp": "d32ca7f3bd68c5ee"
+    },
+    "flock.name.title": {
+      "stamp": "9567e68bacb880da"
+    },
     "flock.nav.add": {
       "stamp": "d94ac00c7348cd7a"
     },

@@ -21,6 +21,22 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### Branch `claude/pensive-sagan-ng9unz` (no PR yet) · 1.25 Community names never come from an email
+- **Still needs:** Brittany's read of the English, and a native Dutch speaker's read.
+- **Where:** The join step, and a screen of its own for someone already in, only for a person with no name (or one made from their email).
+  - "What should members call you?"
+    - Dutch: "Hoe mogen leden je noemen?"
+  - "Choose your name before you go in. You can change it any time."
+    - Dutch: "Kies je naam voordat je naar binnen gaat. Je kunt hem altijd wijzigen."
+  - "Your name in the community"
+    - Dutch: "Je naam in de community"
+  - "Enter the name you'd like members to see." (also on Edit profile)
+    - Dutch: "Vul de naam in die leden te zien krijgen."
+  - "Use a name, not an email address." (also on Edit profile)
+    - Dutch: "Gebruik een naam, geen e-mailadres."
+- **Where:** The care app, for a household member who never gave a name. **Current users would see this once it merges.** Home, Account, the bird page and the new-helper welcome used the first part of their email.
+  - Before: "You and robin.t84" · After: "You and someone" (or "Someone", "An owner", words already in use)
+
 ### Branch `claude/pensive-sagan-ng9unz` (no PR yet) · 1.25 Canceling without a card
 - **Still needs:** Brittany's read of the English, and a native Dutch speaker's read.
 - **Where:** Membership and billing on the website, under every membership that hasn't been canceled, as the line under a new "Your account" link (words already in use).
@@ -481,6 +497,8 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 ---
 
 ## Decisions agents made
+
+- **Branch `claude/pensive-sagan-ng9unz`, community names (Dec 29, 2026).** Someone whose stored community name is exactly the first part of their email is asked for a name once, on their next visit; typing the same name keeps it. "Exactly" includes capitals, so "Ana" for ana@… isn't asked. Nothing stored was changed. "Member" and "Founding member" can't be chosen as names. A paused member isn't asked until the pause ends. Household lists that show a person's whole email address (Household, Who can see) are unchanged: the owner invited them by that address.
 
 ### 1.25 step 4 · Welcome and Your account (branch `claude/pensive-sagan-ng9unz`, no PR yet)
 - **Words Brittany hasn't approved yet, on Your account:** "This page has timed out / To keep your account safe, this page closes after an hour. Nothing has changed. Sign in to open it again."; "Your membership ends on {date}. You won't be charged again." with "Keep my membership"; "Your receipts will be here after your first payment."; "Plans can't be changed on this page right now. Nothing has changed. Email brittany@thekyaproject.com and we'll change it for you."; "That didn't work, and nothing has changed. Please try again."; "You're signed out / You're still signed in to the app on your phone."; the Google Play version of the Apple line.

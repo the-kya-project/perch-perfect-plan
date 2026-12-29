@@ -55,7 +55,7 @@ function FlockSetup() {
     setError(null);
     try {
       const name = isAutomaticDisplayName(me?.display_name, care?.full_name)
-        ? defaultDisplayName(care?.first_name, care?.full_name)
+        ? defaultDisplayName(care?.first_name, care?.full_name) || (me?.display_name ?? "")
         : (me?.display_name as string);
       await saveFlockProfile({ display_name: name, region_slug: region, completeSetup: true, shown });
       await invalidate();

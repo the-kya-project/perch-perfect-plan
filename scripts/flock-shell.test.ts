@@ -39,7 +39,7 @@ import { TALLEST, WIDEST, jpegSize, photoFrame } from "@/lib/flockPhotos";
 import { CARD_MARK, CARD_SIZES, canMakeJourneyCard, cardFileName, layoutJourneyCard } from "@/lib/journeyCard";
 import { dateBlock, eventIcs, goersLine, longWhen, shortWhen } from "@/lib/flockEvents";
 import { AAV_FIND_A_VET_URL, POST_SPACES, findVetSigns, mergeFeed, vetNudgeTier, rateLimitKind, replyPrefix, threadComments } from "@/lib/flockPosts";
-import { defaultDisplayName, greetingName, isAutomaticDisplayName, isWebMembershipEnding, memberCountLine, membershipSummary } from "@/lib/flockProfile";
+import { defaultDisplayName, greetingName, isAutomaticDisplayName, isWebMembershipEnding, memberCountLine, memberNameProblem, membershipSummary } from "@/lib/flockProfile";
 import { accessCells, accessDay } from "@/lib/flockAccess";
 import { blockActions, blockName } from "@/lib/flockBlocks";
 import { spotLabel } from "@/lib/flockFounders";
@@ -499,13 +499,26 @@ check("display name: first name and last initial, never an email", () => {
   assert.equal(defaultDisplayName("Kiwi", null), "Kiwi");
   assert.equal(defaultDisplayName("Ana", "Ana"), "Ana");
   assert.equal(defaultDisplayName("Mary", "Mary Jo Smith"), "Mary S.");
-  assert.equal(defaultDisplayName(null, null), "Member");
-  assert.equal(defaultDisplayName("", "  "), "Member");
+  // No name: nothing, so the person is asked. Never a stand-in like "Member".
+  assert.equal(defaultDisplayName(null, null), "");
+  assert.equal(defaultDisplayName("", "  "), "");
+});
+check("a name members see: never blank, a placeholder or an email address", () => {
+  for (const n of [null, "", "   ", "Member", " founding member "]) assert.equal(memberNameProblem(n), "blank", String(n));
+  assert.equal(memberNameProblem("robin@example.com"), "email");
+  for (const n of ["Robin", "Robin T.", "@birdlady", "Memberly", "Ana"]) assert.equal(memberNameProblem(n), null, n);
+});
+check("no screen or server code names a person from their email", () => {
+  const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !f.endsWith("personName.ts"));
+  const bad = files.filter((f) => /split\("@"\)\[0\]/.test(readFileSync(`src/${f}`, "utf8")));
+  assert.deepEqual(bad, []);
 });
 check("greeting: first name, else the display name's first word", () => {
   assert.equal(greetingName("Brittany", "Brittany K."), "Brittany");
   assert.equal(greetingName(null, "Ben M."), "Ben");
   assert.equal(greetingName(null, null), "");
+  assert.equal(greetingName(null, "Founding member"), "");
+  assert.equal(greetingName(null, "Member"), "");
 });
 check("setup replaces only an automatic display name", () => {
   assert.ok(isAutomaticDisplayName("Brittany King", "Brittany King"));
