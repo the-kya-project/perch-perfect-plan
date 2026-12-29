@@ -136,7 +136,7 @@ begin
   --    only an unconfirmed founder's name from their email changes, and they're
   --    still asked. A real name, a confirmed match and a non-founder stay.
   perform set_config('request.jwt.claims', '', true);
-  update public.flock_profiles set display_name = 'fdr' || tag, name_chosen_at = now() where user_id = fdr;
+  update public.flock_profiles set display_name = 'fdr' || tag, name_chosen_at = clock_timestamp() where user_id = fdr;
   update public.flock_profiles set display_name = 'reg' || tag where user_id = reg;
   update public.flock_profiles fp
   set display_name = 'Founding member'
