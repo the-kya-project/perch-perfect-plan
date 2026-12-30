@@ -21,6 +21,48 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### Branch `claude/pensive-sagan-ng9unz` (no PR yet) · 1.25 Small fixes after staging testing
+- **Still needs:** Brittany's read of the English, and a native Dutch speaker's read.
+- **Where:** Founding page (price box)
+  - Before: "After that, your founding price is $15 a month for life."
+  - After: "After that, your founding price is $15 a month for as long as you stay a member."
+    - Dutch: "Daarna is je oprichtersprijs $15 per maand zolang je lid blijft."
+- **Where:** Founding page (link preview)
+  - Before: "…then it's $15 a month for life."
+  - After: "…then it's $15 a month for as long as you stay a member."
+    - Dutch: "…en kost daarna $15 per maand zolang je lid blijft."
+- **Where:** Founding confirmation, the price
+  - Before: "After your free trial, your price is $15 a month, locked in for life."
+  - After: "After your free trial, your price is $15 a month for as long as you stay a member."
+    - Dutch: "Na je gratis proefperiode is je prijs $15 per maand zolang je lid blijft."
+- **Where:** Membership, a founder's line (English only)
+  - Before: "Founding · $15/mo for life"
+  - After: "Founding · $15 a month for as long as you stay a member"
+- **Where:** Founding confirmation, once the Flock is open to them (with a Join the Flock button)
+  - Before: "We'll email you before the Flock opens. Your membership starts with a free trial, and we'll tell you well before billing begins."
+  - After: "The Flock is open, so you can join now. Your membership starts with a free trial, and we'll tell you well before billing begins."
+    - Dutch: "De Flock is open, dus je kunt nu lid worden. Je lidmaatschap begint met een gratis proefperiode, en we laten het je ruim van tevoren weten als het betalen begint."
+- **Where:** Last guidelines page, for someone who hasn't joined yet
+  - Before: "I agree, take me to the Flock"
+  - After: "I agree, continue"
+    - Dutch: "Ik ga akkoord, ga verder"
+- **Where:** Membership, when we can't check their chapter (the text and Try again are existing lines)
+  - Before: new
+  - After: "We couldn't check your chapter"
+    - Dutch: "We konden je afdeling niet controleren"
+- **Where:** After redeeming a gift
+  - Before: "Six months in the Flock are yours. If you're on a free trial or already a member, your gift starts when that time ends, so none of it goes unused." (and the year version)
+  - After: "Six months in the Flock are yours." / "A year in the Flock is yours."
+    - Dutch: "Zes maanden in de Flock zijn van jou." / "Een jaar in de Flock is van jou."
+- **Where:** Under the gift's dates, one of these
+  - Before: new
+  - After: "It starts today."
+    - Dutch: "Het begint vandaag."
+- **Where:** Under the gift's dates, one of these
+  - Before: new
+  - After: "It starts when the time you already have ends, so none of it goes unused."
+    - Dutch: "Het begint als de tijd die je al hebt afloopt, zodat er niets verloren gaat."
+
 ### Branch `claude/pensive-sagan-ng9unz` (no PR yet) · 1.25 Rescue months are added to the free trial
 - **Still needs:** Brittany's read of the English, and a native Dutch speaker's read. Each line with a number also has a one-month version.
 - **Before:** these places said an adoption gives "six months in the Flock, free", or that the free months start once it's confirmed. The approval card said "From {{name}}".

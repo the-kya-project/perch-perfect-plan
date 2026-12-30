@@ -57,7 +57,7 @@ import { formatFlockDay } from "@/lib/flockDates";
 import { FLOCK_CONTACT_EMAIL, FLOCK_GUIDELINES_VERSION, contactLine } from "@/lib/flockGuidelines";
 import { GUIDELINES_VERSION, fullGuidelines, promises, questionsLine, walkthroughScreen1, walkthroughScreen2, walkthroughScreen3 } from "@/flock/guidelines/content";
 import { isWalkthroughPath } from "@/flock/guidelines/agreement";
-import { afterJoin, isJoinPath, isRescuePath, isWaitingForOpening, joinErrorKind, joinRedirect, type FlockAccess } from "@/lib/flockJoin";
+import { afterJoin, cleanWalkthroughNext, foundingDoor, walkthroughNext, isJoinPath, isRescuePath, isWaitingForOpening, joinErrorKind, joinRedirect, type FlockAccess } from "@/lib/flockJoin";
 import {
   RESCUE_LIMITS, RESCUE_MONTHS, adoptedLabel, adoptionProblem, cleanRescueCode, flockTodayIso as rescueToday, parseUseLimit, rescueCodeLooksValid,
   rescueErrorKind, rescueStep, type MyRescue,
@@ -534,11 +534,11 @@ check("member count line", () => {
 check("membership: founding before and after opening", () => {
   const f = { plan: "founding", status: "trialing", source: "founding", starts_at: null, current_period_end: null, free_until: null };
   // No dates yet: there's no fixed free-season end to name.
-  assert.equal(membershipSummary([f], false).line, "Founding · starts with a free trial, then $15/mo for life");
+  assert.equal(membershipSummary([f], false).line, "Founding · starts with a free trial, then $15 a month for as long as you stay a member");
   // Sample dates only (there's no real opening date yet): once the settings
   // are filled in, the line reads the stored date.
   const open = { ...f, starts_at: "2027-03-01T05:00:00Z", free_until: "2027-09-01T04:00:00Z", current_period_end: "2027-09-01T04:00:00Z" };
-  assert.equal(membershipSummary([open], false, new Date("2027-04-01T00:00:00Z")).line, "Founding · free until Sep 1, 2027, then $15/mo for life");
+  assert.equal(membershipSummary([open], false, new Date("2027-04-01T00:00:00Z")).line, "Founding · free until Sep 1, 2027, then $15 a month for as long as you stay a member");
 });
 check("founding: the regular price leads with $25 a month billed annually, then $30 month to month", () => {
   const want = "Regular price $25 a month billed annually, or $30 month to month.";
@@ -1177,6 +1177,29 @@ check("guidelines: one agreement, the walk-through's; the join step has no check
   const fn = sql.slice(sql.indexOf("create or replace function private.flock_agreed"));
   assert.ok(/public\.flock_agreements/.test(fn) && /public\.flock_guideline_agreements/.test(fn) && /current_guidelines_version\(\)/.test(fn), "joining needs the join record and the walk-through");
   assert.equal(FLOCK_GUIDELINES_VERSION, "2026-12", "the join record's version is frozen");
+});
+
+check("the walk-through remembers the rescue form and a join link, and nothing else", () => {
+  assert.equal(walkthroughNext("/flock/rescue", ""), "/flock/rescue");
+  assert.equal(walkthroughNext("/flock/rescue", "?code=BIRDS"), "/flock/rescue?code=BIRDS");
+  assert.equal(walkthroughNext("/flock/join", "?source=founding&plan=monthly"), "/flock/join?source=founding&plan=monthly");
+  for (const p of ["/flock/join", "/flock", "/flock/library", "/flock/agree"]) assert.equal(walkthroughNext(p, ""), undefined, p);
+  // It's in the address, so anyone can write one: only these two pages, never another site.
+  for (const bad of ["https://example.com", "//example.com/flock/rescue", "/flock/rescue/../../admin", "/flock/rescued", "/flock/rescue\n//x", "/flock/rescue?a=" + "x".repeat(300), 3, null, undefined]) {
+    assert.equal(cleanWalkthroughNext(bad), undefined, String(bad));
+  }
+});
+
+check("a founder's confirmation: a button only when the Flock is open to them", () => {
+  const a: FlockAccess = { member_now: false, has_membership: false, agreed: false, is_admin: false, guidelines_version: FLOCK_GUIDELINES_VERSION, opens_at: "2099-01-05T06:00:00Z", season_ends_at: null };
+  const before = new Date("2099-01-01T00:00:00Z"), after = new Date("2099-02-01T00:00:00Z");
+  assert.equal(foundingDoor(null, after), "closed", "couldn't tell: today's words");
+  assert.equal(foundingDoor(a, before), "closed");
+  assert.equal(foundingDoor({ ...a, opens_at: null }, after), "closed", "no opening day");
+  assert.equal(foundingDoor(a, after), "open");
+  assert.equal(foundingDoor({ ...a, is_admin: true, opens_at: null }, before), "open", "admins use it before opening");
+  assert.equal(foundingDoor({ ...a, member_now: true, agreed: true }, after), "member");
+  assert.equal(foundingDoor({ ...a, member_now: true }, after), "open", "a member who hasn't joined yet");
 });
 
 check("join: who the /flock layout lets in", () => {

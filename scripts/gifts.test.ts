@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
 import Stripe from "stripe";
 import { giftToday, giftLastSendDate, GIFT_SEND_WINDOW_DAYS, isAllowedSendDate, formatGiftDate, formatCents, GIFT_CODE_PATTERN, GIFT_PLANS, isGiftPlan, applyGiftRefund, giftKeptCents, giftGivingCents, giftGrantsMembership } from "@/lib/gifts";
 import { buildGiftReceiptEmail, buildGiftRecipientEmail, type GiftRow } from "@/lib/giftEmails.server";
-import { giftGivingNote, giftPlanName, giftPriceParts, giftRedeemed, giftRefundNote, giftTiming, giftWaiting } from "@/lib/giftCopy";
+import { giftGivingNote, giftPlanName, giftPriceParts, giftRedeemed, giftStartLine, giftStartsWhen, giftRefundNote, giftTiming, giftWaiting } from "@/lib/giftCopy";
 import { readFileSync } from "node:fs";
 import type { TFunction } from "i18next";
 
@@ -305,6 +305,19 @@ await check("launch rule: a refunded gift with a redeemer recorded does NOT gran
 });
 
 
+await check("after redeeming: the one reason their gift starts when it does", () => {
+  const now = new Date("2099-01-11T02:00:00Z"); // still January 10 in New York
+  const opens = "2099-03-01T05:00:00Z";
+  assert.equal(giftStartsWhen("2099-01-10T17:00:00Z", null, now), "today");
+  assert.equal(giftStartsWhen("2099-01-10T17:00:00Z", "2098-12-01T05:00:00Z", now), "today", "the Flock opened long ago");
+  assert.equal(giftStartsWhen("2099-01-11T17:00:00Z", null, now), "after", "tomorrow, though already the 11th in UTC");
+  assert.equal(giftStartsWhen(opens, opens, now), "opening");
+  assert.equal(giftStartsWhen("2099-07-10T17:00:00Z", opens, now), "after");
+  assert.equal(giftStartLine(fakeT, "today"), "It starts today.");
+  assert.equal(giftStartLine(fakeT, "opening"), "It starts when the Flock opens.");
+  assert.equal(giftStartLine(fakeT, "after"), "It starts when the time you already have ends, so none of it goes unused.");
+});
+
 await check("gift copy: starts after a free trial or paid membership, never expires, and no free season anywhere", () => {
   const rule = "If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused.";
   const emails = readFileSync("src/locales/emails.en.jsonc", "utf8");
@@ -312,7 +325,7 @@ await check("gift copy: starts after a free trial or paid membership, never expi
     const timing = giftTiming(fakeT, plan);
     assert.equal(timing, `A gift membership starts the day it's redeemed and ${length}. ${rule} Gifts never expire.`);
     assert.ok(emails.includes(`"email.gift.${key}": "${timing}"`), `the email says the same (${plan})`);
-    assert.match(giftRedeemed(fakeT, plan), /your gift starts when that time ends, so none of it goes unused\.$/);
+    assert.doesNotMatch(giftRedeemed(fakeT, plan), /if you|trial|already/i, "nothing that may not apply to them");
   }
   for (const f of ["src/lib/giftCopy.ts", "src/routes/gift.index.tsx", "src/routes/gift.thanks.tsx", "src/routes/redeem.tsx", "src/routes/_authenticated/admin.gifts.tsx"]) {
     assert.doesNotMatch(readFileSync(f, "utf8"), /free season|free for everyone|freeSeason/i, f);

@@ -417,6 +417,8 @@ test("redeeming while paying on the website: the next charge moves at once, with
   await page.goto("/redeem?code=KYA-TEST-CODE");
   await page.getByRole("button", { name: "Redeem my gift" }).click();
   await expect(page.getByTestId("redeem-when")).toHaveText("Your dates: January 10, 2099 to July 10, 2099.");
+  await expect(page.getByTestId("redeem-start")).toHaveText("It starts when the time you already have ends, so none of it goes unused.");
+  await expect(page.getByText(/if you're on a free trial/i)).toHaveCount(0);
   expect((await calls("/v1/subscriptions/sub_1")).filter((c) => c.method === "POST").map((c) => c.body)).toEqual([{ trial_end: String(at(END)), proration_behavior: "none" }]);
   await shot(page, "g7-phone-redeemed");
 });

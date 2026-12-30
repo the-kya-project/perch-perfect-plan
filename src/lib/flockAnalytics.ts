@@ -37,7 +37,7 @@ export const FLOCK_EVENT_PROPS = {
   flock_joined: ["source"],
   /** A screen of the community guidelines walk-through was shown (step 1–3). */
   flock_walkthrough_viewed: ["step"],
-  /** "I agree, take me to the Flock" saved the agreement. `version`: the guidelines version. */
+  /** The walk-through's last button saved the agreement. `version`: the guidelines version. */
   flock_guidelines_agreed: ["version"],
   flock_post_created: ["space", "status", "has_photo", "photo_count", "has_bird"],
   flock_comment_created: ["subject_type", "is_reply", "has_photo"],

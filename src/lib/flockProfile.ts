@@ -101,15 +101,15 @@ export function membershipSummary(rows: EntitlementRow[], isAdmin: boolean, now:
     if (stripe.status === "trialing" && gift?.end) return { title, line: `Free until ${billingDay(gift.end)}` };
     if (stripe.status === "trialing") return { title, line: stripe.current_period_end ? `Free trial until ${day(stripe.current_period_end)}` : "Free trial" };
     if (stripe.status === "past_due" || stripe.status === "unpaid") return { title, line: "Your last payment didn't go through" };
-    return { title, line: stripe.plan === "founding" ? "Founding · $15/mo for life" : title };
+    return { title, line: stripe.plan === "founding" ? "Founding · $15 a month for as long as you stay a member" : title };
   }
   const founding = live.find((e) => e.plan === "founding");
   if (founding) {
     // Before opening day is set the grant has no dates yet, and there's no
     // fixed free-season end to name (it's set when the Flock opens).
-    if (!founding.starts_at) return { title: "Founding member", line: "Founding · starts with a free trial, then $15/mo for life" };
+    if (!founding.starts_at) return { title: "Founding member", line: "Founding · starts with a free trial, then $15 a month for as long as you stay a member" };
     const free = founding.free_until ?? founding.current_period_end;
-    return { title: "Founding member", line: free ? `Founding · free until ${day(free)}, then $15/mo for life` : "Founding · $15/mo for life" };
+    return { title: "Founding member", line: free ? `Founding · free until ${day(free)}, then $15 a month for as long as you stay a member` : "Founding · $15 a month for as long as you stay a member" };
   }
   // A running membership first, then one waiting to start; within each, the
   // free season comes after any other kind (a gift year, a comp), and once

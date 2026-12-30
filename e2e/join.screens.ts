@@ -174,6 +174,35 @@ test("the cards on Membership send someone with no chapter to choose one first, 
   await expect(page.getByTestId("join-confirm-line")).toContainText("at $439.99 a year");
 });
 
+test("the chapter check won't load: a message with Try again, and no trial can start", async ({ browser, baseURL }) => {
+  for (const [origin, cards] of [[web(baseURL!), true], [baseURL!, false]] as const) {
+    const { page } = await join(browser, origin, "/dashboard");
+    let down = false;
+    await page.route("**/rest/v1/rpc/flock_my_access", (r) => (down && r.request().method() !== "OPTIONS"
+      ? r.fulfill({ status: 500, contentType: "application/json", headers: cors, body: "{}" }) : r.fallback()));
+    await page.goto("/flock/you/membership");
+    const start = cards ? page.getByTestId("join-card-flock").getByTestId("join-button") : page.getByRole("button", { name: "Start my free trial" });
+    await expect(start).toBeVisible();
+    down = true;
+    await start.click();
+    await expect(page.getByRole("dialog").getByRole("heading")).toHaveText("We couldn't check your chapter");
+    await expect(page.getByTestId("chapter-unread")).toContainText("Nothing has started.");
+    if (cards) await shot(page, "j9-phone-chapter-unread", false);
+    // Still down: it says so again, and never goes on to the confirmation.
+    await page.getByTestId("chapter-retry").click();
+    await expect(page.getByTestId("chapter-retry")).toBeEnabled();
+    await expect(page.getByTestId("join-confirm")).toHaveCount(0);
+    expect(await made()).toHaveLength(0);
+    // Back: they're asked for a chapter first.
+    down = false;
+    await page.getByTestId("chapter-retry").click();
+    await expect(page).toHaveURL(/\/flock\/join\?plan=/);
+    await expect(page.getByTestId("join-submit")).toBeVisible();
+    expect(await made()).toHaveLength(0);
+    await page.context().close();
+  }
+});
+
 test("a link with a code: said when it works, and when it doesn't", async ({ browser, baseURL }) => {
   const { page } = await join(browser, web(baseURL!), "/flock/join?plan=monthly&promo=KIWI", { agreed: true });
   await expect(page.getByTestId("join-confirm-promo")).toHaveText("Your code KIWI comes off that price.");

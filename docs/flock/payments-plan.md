@@ -70,7 +70,7 @@ Built switched off (`IAP_ENABLED` and `BILLING_ENABLED`) and sandbox only in cod
 
 1. **Opening day** is chosen by Brittany when the waitlist is full and the build list is done. It's stored in `flock_settings.flock_opens_at`, set with one SQL call.
 2. **The free season.** Everyone who joins the Flock during the free season is free until it ends. The end is **one stored date for everyone** (`flock_settings.free_season_ends_at`), set when Brittany opens. Someone who joins late in the free season is free until that same date, not for a fixed length from joining. Nobody is charged before it.
-3. **Prices.** The founding members (the first 50) keep **$15 a month, locked for life once billing starts**, and lose it if they cancel. The **regular price after the free season is $30 month to month, or $25 a month billed annually ($300 a year)**, both offered from opening day, and nobody is charged before the free season ends.
+3. **Prices.** The founding members (the first 50) keep **$15 a month, for as long as they stay a member**, and lose it if they cancel. The **regular price after the free season is $30 month to month, or $25 a month billed annually ($300 a year)**, both offered from opening day, and nobody is charged before the free season ends.
 4. **Founding claims have no closing date.** They stay open until all 50 spots are claimed (`private.founding_deadline()` returns infinity, `20261119160000_founding_no_deadline.sql`). Pages don't mention a date or say "until all 50 are claimed".
 5. **No card before or at opening.**
    - About 30 days before the free season ends, Brittany emails everyone asking them to add a card on the web ($0 due, first charge when the free season ends). She sends it herself from Brevo; the app doesn't send it.
@@ -94,7 +94,7 @@ Built switched off (`IAP_ENABLED` and `BILLING_ENABLED`) and sandbox only in cod
 
 | Plan | Decided | Where it's defined |
 |---|---|---|
-| **Founding** (Flock) | **$15 a month, locked for life once billing starts; lost on cancel** | `founding.price`; `founding_claims.locked_price_cents default 1500` (`20261022172114_founding_claims.sql`) |
+| **Founding** (Flock) | **$15 a month, for as long as they stay a member; lost on cancel** | `founding.price`; `founding_claims.locked_price_cents default 1500` (`20261022172114_founding_claims.sql`) |
 | Founding: free time | **the free season, until `free_season_ends_at`** | `place_grant` |
 | Founding: cap | 50 | `private.founding_cap()`; `spot_number between 1 and 50` |
 | Founding: close | **no date: open until all 50 are claimed** | `private.founding_deadline()` returns infinity |

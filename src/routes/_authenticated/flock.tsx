@@ -9,7 +9,7 @@ import { isFlockOnboardingPath } from "@/lib/flockNav";
 import { FlockShell } from "@/components/FlockShell";
 import { FLOCK_ENABLED_QUERY, rememberMode } from "@/lib/flock";
 import { MemberNameStep } from "@/components/flock/MemberName";
-import { FLOCK_ACCESS_QUERY, FLOCK_NAME_QUERY, isJoinPath, isRescuePath, joinRedirect } from "@/lib/flockJoin";
+import { FLOCK_ACCESS_QUERY, FLOCK_NAME_QUERY, cleanWalkthroughNext, isJoinPath, isRescuePath, joinRedirect, walkthroughNext } from "@/lib/flockJoin";
 import { GUIDELINES_AGREED_QUERY, isWalkthroughOpen, isWalkthroughPath, watchGuidelinesOnResume } from "@/flock/guidelines/agreement";
 
 // The Flock: a separate mode of the app, admins only until launch.
@@ -49,10 +49,10 @@ export const Route = createFileRoute("/_authenticated/flock")({
     const standing = await context.queryClient.fetchQuery(FLOCK_STANDING_QUERY).catch(() => null);
     if (barredNow(standing)) return;
     // Already agreed and opening the walk-through (a stale link, another tab):
-    // straight to the feed.
+    // straight to where it was going, or the feed.
     if (location.pathname.startsWith("/flock/agree")) {
       const agreed = await context.queryClient.fetchQuery(GUIDELINES_AGREED_QUERY).catch(() => false);
-      if (agreed) throw redirect({ to: "/flock", replace: true });
+      if (agreed) throw redirect({ href: cleanWalkthroughNext((location.search as { next?: unknown }).next) ?? "/flock", replace: true });
     }
     if (!isWalkthroughPath(location.pathname)) {
       const agreed = await context.queryClient.fetchQuery(GUIDELINES_AGREED_QUERY).catch(() => false);
@@ -62,7 +62,7 @@ export const Route = createFileRoute("/_authenticated/flock")({
           rememberMode("care");
           throw redirect({ to: "/dashboard", replace: true });
         }
-        throw redirect({ to: "/flock/agree", replace: true });
+        throw redirect({ to: "/flock/agree", search: { next: walkthroughNext(location.pathname, location.searchStr) }, replace: true });
       }
     }
     // Whether they still need a name is read alongside, so MemberFlock knows
@@ -80,6 +80,7 @@ export const Route = createFileRoute("/_authenticated/flock")({
 
 function FlockLayout() {
   const pathname = useLocation({ select: (l) => l.pathname });
+  const searchStr = useLocation({ select: (l) => l.searchStr });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: standing } = useQuery(FLOCK_STANDING_QUERY);
@@ -93,8 +94,10 @@ function FlockLayout() {
     // Only on Flock screens: on the way out (Back to Home) this layout renders
     // once more with the new path, and must let it go.
     const inFlock = pathname === "/flock" || pathname.startsWith("/flock/");
-    if (!barred && agreed === false && inFlock && !isWalkthroughPath(pathname)) void navigate({ to: "/flock/agree", replace: true });
-  }, [barred, agreed, pathname, navigate]);
+    if (!barred && agreed === false && inFlock && !isWalkthroughPath(pathname)) {
+      void navigate({ to: "/flock/agree", search: { next: walkthroughNext(pathname, searchStr) }, replace: true });
+    }
+  }, [barred, agreed, pathname, searchStr, navigate]);
   // Backstop: someone who hasn't joined never gets the member Flock, even if a
   // navigation slipped past beforeLoad's redirect (two at once can). Same rule
   // as beforeLoad (joinRedirect); only on Flock screens, like the check above.

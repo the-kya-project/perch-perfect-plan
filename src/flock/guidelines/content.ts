@@ -77,6 +77,8 @@ export function walkthroughScreen3(t: TFunction) {
     promises: promises(t),
     readFull: t("flock.walkthrough.three.readFull", "Read the full guidelines →"),
     agree: t("flock.walkthrough.three.agree", "I agree, take me to the Flock"),
+    /** For someone who hasn't joined yet: the join step comes next. */
+    agreeContinue: t("flock.walkthrough.three.agreeContinue", "I agree, continue"),
     saving: t("flock.walkthrough.three.saving", "Saving…"),
     failed: t("flock.walkthrough.three.failed", "We couldn't save that just now. Check your connection and tap the button again."),
   };

@@ -18,8 +18,24 @@ export function giftTiming(t: TFunction, plan: GiftPlan): string {
 /** What /redeem says once the code is saved. */
 export function giftRedeemed(t: TFunction, plan: GiftPlan): string {
   return plan === "flock_half_year"
-    ? t("redeem.doneFlockHalf", "Six months in the Flock are yours. If you're on a free trial or already a member, your gift starts when that time ends, so none of it goes unused.")
-    : t("redeem.doneFlock", "A year in the Flock is yours. If you're on a free trial or already a member, your gift starts when that time ends, so none of it goes unused.");
+    ? t("redeem.doneFlockHalf", "Six months in the Flock are yours.")
+    : t("redeem.doneFlock", "A year in the Flock is yours.");
+}
+
+/** Why a gift with dates starts when it does, for the person who redeemed it:
+ *  today, on opening day, or after time they already have (a trial, a
+ *  membership or an earlier gift). Days are the Flock's (Eastern). */
+export function giftStartsWhen(startsAt: string, opensAt: string | null, now: Date = new Date()): "today" | "opening" | "after" {
+  const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
+  const start = new Date(startsAt);
+  if (day(start) <= day(now)) return "today";
+  return opensAt && Math.abs(start.getTime() - new Date(opensAt).getTime()) < 60_000 ? "opening" : "after";
+}
+
+export function giftStartLine(t: TFunction, when: ReturnType<typeof giftStartsWhen>): string {
+  return when === "today" ? t("redeem.startsToday", "It starts today.")
+    : when === "opening" ? t("redeem.whenOpen", "It starts when the Flock opens.")
+    : t("redeem.startsAfter", "It starts when the time you already have ends, so none of it goes unused.");
 }
 
 /** A gift with no dates yet, because something we can't pause still renews. */

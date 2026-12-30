@@ -141,6 +141,24 @@ begin
   select count(*), string_agg(x.redemption_id || ' ' || x.account_email, ',' order by x.redemption_id) into n, v
   from public.admin_rescue_redemptions('pending') x
   where x.redemption_id in (r1, r2) and x.months = 6 and x.added_to = 'trial';
+  -- The name on the card: the account's, else the community name, never a placeholder.
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  update public.profiles set full_name = null, first_name = null where id in (a1, a2);
+  update public.profiles set full_name = 'Ada Account' where id = a2;
+  insert into public.flock_profiles (user_id, display_name, region_slug) values (a1, 'Joan T.', 'texas'), (a2, 'Community A.', 'texas')
+  on conflict (user_id) do update set display_name = excluded.display_name;
+  perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  ok := (select x.account_name from public.admin_rescue_redemptions('pending') x where x.redemption_id = r1) = 'Joan T.'
+    and (select x.account_name from public.admin_rescue_redemptions('pending') x where x.redemption_id = r2) = 'Ada Account';
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  update public.flock_profiles set display_name = 'Member' where user_id = a1;
+  perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  ok := ok and (select x.account_name is null from public.admin_rescue_redemptions('pending') x where x.redemption_id = r1);
+  if ok then passed := passed + 1; else failed := array_append(failed, 'the community name when the account has none'); end if;
   perform public.admin_rescue_review(r1, 'approve');
   msg := null;
   begin perform public.admin_rescue_review(r1, 'decline'); exception when others then msg := sqlerrm; end;

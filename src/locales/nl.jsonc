@@ -4435,6 +4435,8 @@
   "flock.confirm.adoptionMonths_other": "{{count}} maanden",
   // Your trial dates have changed since you opened this. Here's what you'd get now.
   "flock.confirm.changed": "De data van je proefperiode zijn veranderd sinds je dit opende. Dit krijg je nu.",
+  // We couldn't check your chapter
+  "flock.confirm.chapterTitle": "We konden je afdeling niet controleren",
   // {{count}} day free
   "flock.confirm.days_one": "{{count}} dag gratis",
   // {{count}} days free
@@ -7729,6 +7731,8 @@
   "flock.walkthrough.promise6": "Ik begrijp dat intimidatie en schadelijke inhoud leiden tot verwijdering uit de Flock.",
   // I agree, take me to the Flock
   "flock.walkthrough.three.agree": "Ik ga akkoord, breng me naar de Flock",
+  // I agree, continue
+  "flock.walkthrough.three.agreeContinue": "Ik ga akkoord, ga verder",
   // We couldn't save that just now. Check your connection and tap the button again.
   "flock.walkthrough.three.failed": "We konden dat nu niet opslaan. Controleer je verbinding en tik nog een keer op de knop.",
   // This is what every member agrees to before coming in.
@@ -8249,14 +8253,16 @@
   "founding.line": "De Flock is de community van The Kya Project voor papegaaienmensen, en we maken hem nu klaar. De eerste 50 leden krijgen onze laagste prijs en helpen bepalen wat hij wordt.",
   // Loading
   "founding.loading": "Laden",
-  // Your membership starts with a free trial. After that, your founding price is $15 a month for life. If your membership pauses, your price waits for you. It ends only if your membership is canceled and runs out.
-  "founding.locked": "Je lidmaatschap begint met een gratis proefperiode. Daarna is je oprichtersprijs levenslang $15 per maand. Als je lidmaatschap gepauzeerd is, blijft je prijs voor je klaarstaan. Je raakt hem alleen kwijt als je lidmaatschap is opgezegd en afloopt.",
-  // Be one of the first 50 members of the Flock. Your membership starts with a free trial, then it's $15 a month for life.
-  "founding.metaDescription": "Word een van de eerste 50 leden van de Flock. Je lidmaatschap begint met een gratis proefperiode en kost daarna levenslang $15 per maand.",
+  // Your membership starts with a free trial. After that, your founding price is $15 a month for as long as you stay a member. If your membership pauses, your price waits for you. It ends only if your membership is canceled and runs out.
+  "founding.locked": "Je lidmaatschap begint met een gratis proefperiode. Daarna is je oprichtersprijs $15 per maand zolang je lid blijft. Als je lidmaatschap gepauzeerd is, blijft je prijs voor je klaarstaan. Je raakt hem alleen kwijt als je lidmaatschap is opgezegd en afloopt.",
+  // Be one of the first 50 members of the Flock. Your membership starts with a free trial, then it's $15 a month for as long as you stay a member.
+  "founding.metaDescription": "Word een van de eerste 50 leden van de Flock. Je lidmaatschap begint met een gratis proefperiode en kost daarna $15 per maand zolang je lid blijft.",
   // We'll email you before the Flock opens. Your membership starts with a free trial, and we'll tell you well before billing begins.
   "founding.next": "We mailen je voordat de Flock opengaat. Je lidmaatschap begint met een gratis proefperiode, en we laten het je ruim van tevoren weten als het betalen begint.",
-  // After your free trial, your price is $15 a month, locked in for life. If your membership pauses, your price waits for you. It ends only if your membership is canceled and runs out.
-  "founding.nextPrice": "Na je gratis proefperiode is je prijs $15 per maand, levenslang. Als je lidmaatschap gepauzeerd is, blijft je prijs voor je klaarstaan. Je raakt hem alleen kwijt als je lidmaatschap is opgezegd en afloopt.",
+  // The Flock is open, so you can join now. Your membership starts with a free trial, and we'll tell you well before billing begins.
+  "founding.nextOpen": "De Flock is open, dus je kunt nu lid worden. Je lidmaatschap begint met een gratis proefperiode, en we laten het je ruim van tevoren weten als het betalen begint.",
+  // After your free trial, your price is $15 a month for as long as you stay a member. If your membership pauses, your price waits for you. It ends only if your membership is canceled and runs out.
+  "founding.nextPrice": "Na je gratis proefperiode is je prijs $15 per maand zolang je lid blijft. Als je lidmaatschap gepauzeerd is, blijft je prijs voor je klaarstaan. Je raakt hem alleen kwijt als je lidmaatschap is opgezegd en afloopt.",
   // What happens next
   "founding.nextTitle": "Wat er nu gebeurt",
   // You'll create a free Kya & Co. account, or sign in, to hold your spot.
@@ -10081,10 +10087,10 @@
   "redeem.codeLabel": "Cadeaucode",
   // Create a free account
   "redeem.createAccount": "Maak een gratis account aan",
-  // A year in the Flock is yours. If you're on a free trial or already a member, your gift starts when that time ends, so none of it goes unused.
-  "redeem.doneFlock": "Een jaar in de Flock is van jou. Zit je in een gratis proefperiode of ben je al lid, dan begint je cadeau als die tijd afloopt, zodat er niets verloren gaat.",
-  // Six months in the Flock are yours. If you're on a free trial or already a member, your gift starts when that time ends, so none of it goes unused.
-  "redeem.doneFlockHalf": "Zes maanden in de Flock zijn van jou. Zit je in een gratis proefperiode of ben je al lid, dan begint je cadeau als die tijd afloopt, zodat er niets verloren gaat.",
+  // A year in the Flock is yours.
+  "redeem.doneFlock": "Een jaar in de Flock is van jou.",
+  // Six months in the Flock are yours.
+  "redeem.doneFlockHalf": "Zes maanden in de Flock zijn van jou.",
   // There's nothing else you need to do.
   "redeem.doneNext": "Verder hoef je niets te doen.",
   // Your gift is saved.
@@ -10111,6 +10117,10 @@
   "redeem.signInBody": "Je cadeau wordt opgeslagen op je Kya & Co.-account. Een account aanmaken is gratis en duurt een minuut, en daarna kom je meteen hier terug.",
   // Sign in to redeem
   "redeem.signInTitle": "Log in om in te wisselen",
+  // It starts when the time you already have ends, so none of it goes unused.
+  "redeem.startsAfter": "Het begint als de tijd die je al hebt afloopt, zodat er niets verloren gaat.",
+  // It starts today.
+  "redeem.startsToday": "Het begint vandaag.",
   // Redeem my gift
   "redeem.submit": "Mijn cadeau inwisselen",
   // Redeem a gift

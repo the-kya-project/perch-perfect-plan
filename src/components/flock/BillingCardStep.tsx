@@ -18,7 +18,8 @@ import { GiftNote } from "@/components/flock/GiftNote";
 import { giftCover } from "@/lib/freeTime";
 import { KeepMembershipSheet } from "@/components/flock/KeepMembership";
 import { JoinConfirm } from "@/components/flock/JoinConfirm";
-import { FLOCK_ACCESS_QUERY } from "@/lib/flockJoin";
+import { ChapterUnread } from "@/components/flock/ChapterUnread";
+import { checkChapter } from "@/lib/flockJoin";
 import { useMyEntitlements } from "@/lib/flockData";
 import { storeMembershipEndsOn } from "@/lib/flockProfile";
 import { MembershipCards } from "@/components/flock/MembershipCards";
@@ -78,6 +79,8 @@ export function BillingCardStep({ returned, page, soon, join }: {
   const [keeping, setKeeping] = useState(false);
   // The membership being confirmed. A link that names a plan opens on it.
   const [confirming, setConfirming] = useState<CheckoutChoice | null>(join?.plan ?? null);
+  // Picked, but we couldn't check that they've chosen a chapter.
+  const [unchecked, setUnchecked] = useState<CheckoutChoice | null>(null);
   const { data: ents } = useMyEntitlements();
   const [failed, setFailed] = useState(false);
 
@@ -96,17 +99,22 @@ export function BillingCardStep({ returned, page, soon, join }: {
     else { setFailed(true); setBusy(false); }
   };
   // Someone who hasn't chosen a chapter yet does that first, then comes back to
-  // this choice. Everyone else reads the confirmation; nothing starts here.
+  // this choice. If we can't tell, they're told and can try again: a trial never
+  // starts without a chapter. Everyone else reads the confirmation; nothing starts here.
   const startTrial = async (choice: CheckoutChoice) => {
     if (!join) {
       setBusy(true);
-      const access = await qc.fetchQuery(FLOCK_ACCESS_QUERY).catch(() => null);
+      const chapter = await checkChapter(qc);
       setBusy(false);
-      if (access && !access.agreed && !access.is_admin) { void navigate({ to: "/flock/join", search: { plan: choice } }); return; }
+      setUnchecked(chapter === "failed" ? choice : null);
+      if (chapter === "failed") return;
+      if (chapter === "needed") { void navigate({ to: "/flock/join", search: { plan: choice } }); return; }
     }
     setConfirming(choice);
   };
-  const confirm = confirming && (
+  const confirm = unchecked ? (
+    <ChapterUnread busy={busy} onRetry={() => void startTrial(unchecked)} onClose={() => setUnchecked(null)} />
+  ) : confirming && (
     <JoinConfirm choice={confirming} promo={join?.promo}
       onClose={() => setConfirming(null)}
       onStale={() => { setConfirming(null); void qc.invalidateQueries({ queryKey: ["flock"] }); }}

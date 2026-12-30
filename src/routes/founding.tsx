@@ -9,6 +9,7 @@ import i18next from "i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { getReadySession } from "@/lib/authReady";
 import { track } from "@/lib/analytics";
+import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
 import { claimFoundingSpot, getFoundingStatus, type ClaimRefusal } from "@/lib/founding.functions";
 import { K, SERIF, KyaCard, KyaHeading, KyaPrimaryButton, KyaSecondaryButton } from "@/components/kya";
 import { CheckListCard, FrontDoorBody, FrontDoorError, FrontDoorHeader, FrontDoorPage, LegalLinks } from "@/components/frontDoor";
@@ -19,7 +20,8 @@ import { chapterName } from "@/lib/chapterNames";
 
 // The Founding 50: public offer page for the first Flock members. Anyone can
 // view it; claiming needs an account. The Flock itself stays hidden behind
-// flock_enabled() — nothing here links into it.
+// flock_enabled(): only a founder it's open to gets a button into it, on their
+// confirmation, and no Flock code loads for anyone else.
 //
 //   ?src=tiktok      where the visitor came from; saved on the claim
 //   ?claim=1         set on the way out to sign-up / sign-in, so the region
@@ -34,7 +36,7 @@ export const Route = createFileRoute("/founding")({
   validateSearch: search,
   head: () => ({ meta: [
     { title: i18next.t("founding.pageTitle", "Be one of the Founding 50 — The Kya Project") },
-    { name: "description", content: i18next.t("founding.metaDescription", "Be one of the first 50 members of the Flock. Your membership starts with a free trial, then it's $15 a month for life.") },
+    { name: "description", content: i18next.t("founding.metaDescription", "Be one of the first 50 members of the Flock. Your membership starts with a free trial, then it's $15 a month for as long as you stay a member.") },
   ]}),
   component: FoundingPage,
 });
@@ -185,7 +187,7 @@ function FoundingPage() {
             ) : (
               <Full />
             )}
-            {isOpen && (
+            {isOpen && !userId && (
               <p className="m-0 text-center text-[13.5px] leading-[1.45]" style={{ color: K.quiet }}>
                 {t("founding.noCard", "You'll create a free Kya & Co. account, or sign in, to hold your spot.")}
               </p>
@@ -209,7 +211,7 @@ function Offer() {
           <span className="text-[14.5px]" style={{ color: K.quiet }}>{t("founding.regular", "Regular price $25 a month billed annually, or $30 month to month.")}</span>
         </p>
         <p className="m-0 mt-3 text-[15px] leading-[1.5]" style={{ color: K.ink }}>
-          {t("founding.locked", "Your membership starts with a free trial. After that, your founding price is $15 a month for life. If your membership pauses, your price waits for you. It ends only if your membership is canceled and runs out.")}
+          {t("founding.locked", "Your membership starts with a free trial. After that, your founding price is $15 a month for as long as you stay a member. If your membership pauses, your price waits for you. It ends only if your membership is canceled and runs out.")}
         </p>
       </KyaCard>
       <KyaHeading size={21} className="mt-2">{t("founding.perksTitle", "What founding members get")}</KyaHeading>
@@ -382,7 +384,18 @@ function RegionStep({ source, onBack, onClaimed, onRefused }: {
 function Confirmation({ spotNumber, cap }: { spotNumber: number; cap: number }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const ref = useRef<HTMLParagraphElement>(null);
+  // Is the Flock open to this person, and are they already in?
+  const { data: enabled } = useQuery(FLOCK_ENABLED_QUERY);
+  const { data: door = "closed" } = useQuery({
+    queryKey: ["founding-door"],
+    enabled: enabled === true,
+    queryFn: async () => {
+      const { FLOCK_ACCESS_QUERY, foundingDoor } = await import("@/lib/flockJoin");
+      return foundingDoor(await queryClient.fetchQuery(FLOCK_ACCESS_QUERY));
+    },
+  });
   useEffect(() => { ref.current?.focus(); }, []);
   return (
     <>
@@ -394,13 +407,23 @@ function Confirmation({ spotNumber, cap }: { spotNumber: number; cap: number }) 
       </section>
       <KyaCard className="p-5">
         <KyaHeading size={20}>{t("founding.nextTitle", "What happens next")}</KyaHeading>
-        <p className="m-0 mt-2 text-[15px] leading-[1.5]" style={{ color: K.ink }}>
-          {t("founding.next", "We'll email you before the Flock opens. Your membership starts with a free trial, and we'll tell you well before billing begins.")}
-        </p>
+        {door !== "member" && (
+          <p data-testid="founding-next" className="m-0 mt-2 text-[15px] leading-[1.5]" style={{ color: K.ink }}>
+            {door === "open"
+              ? t("founding.nextOpen", "The Flock is open, so you can join now. Your membership starts with a free trial, and we'll tell you well before billing begins.")
+              : t("founding.next", "We'll email you before the Flock opens. Your membership starts with a free trial, and we'll tell you well before billing begins.")}
+          </p>
+        )}
         <p className="m-0 mt-3 text-[14.5px] leading-[1.5]" style={{ color: K.quiet }}>
-          {t("founding.nextPrice", "After your free trial, your price is $15 a month, locked in for life. If your membership pauses, your price waits for you. It ends only if your membership is canceled and runs out.")}
+          {t("founding.nextPrice", "After your free trial, your price is $15 a month for as long as you stay a member. If your membership pauses, your price waits for you. It ends only if your membership is canceled and runs out.")}
         </p>
       </KyaCard>
+      {door === "open" && (
+        <KyaPrimaryButton onClick={() => void navigate({ to: "/flock/join", search: { source: "founding" } })}>{t("flock.join.title", "Join the Flock")}</KyaPrimaryButton>
+      )}
+      {door === "member" && (
+        <KyaPrimaryButton onClick={() => void navigate({ to: "/flock" })}>{t("flock.join.goIn", "Go to the community")}</KyaPrimaryButton>
+      )}
       <KyaSecondaryButton onClick={() => void navigate({ to: "/dashboard" })}>{t("founding.toApp", "Go to Kya & Co.")}</KyaSecondaryButton>
     </>
   );

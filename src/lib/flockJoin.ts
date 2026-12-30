@@ -9,7 +9,9 @@
 // Flock now) or 'trial_needed'. Then the join step shows the memberships,
 // and the Stripe trial (no card) starts only from its confirmation
 // (JoinConfirm.tsx). There are no free-season rows any more.
+import type { QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { getLocalUser } from "@/integrations/supabase/currentUser";
 import { FLOCK_GUIDELINES_VERSION } from "./flockGuidelines";
 import { joinSource, trackFlockJoined, type JoinSource } from "./flockAnalytics";
 
@@ -30,13 +32,76 @@ export type FlockAccess = {
 export const FLOCK_ACCESS_QUERY = {
   queryKey: ["flock", "access"] as const,
   staleTime: 60_000,
-  queryFn: async (): Promise<FlockAccess | null> => {
-    const { data, error } = await sb.rpc("flock_my_access");
-    if (error) return null;
-    const row = (Array.isArray(data) ? data[0] : data) as FlockAccess | undefined;
-    return row ?? null;
+  queryFn: readAccess,
+};
+
+async function readAccess(): Promise<FlockAccess | null> {
+  const { data, error } = await sb.rpc("flock_my_access");
+  if (error) return null;
+  const row = (Array.isArray(data) ? data[0] : data) as FlockAccess | undefined;
+  return row ?? null;
+}
+
+/** Have they chosen a chapter, asked right before a membership is offered? A
+ *  read that fails is "failed", never a yes, and isn't kept: trying again asks
+ *  again. */
+export async function checkChapter(qc: QueryClient): Promise<"chosen" | "needed" | "failed"> {
+  const settled = (a: FlockAccess | null | undefined) => !!a && (a.agreed || a.is_admin);
+  if (settled(qc.getQueryData<FlockAccess | null>(FLOCK_ACCESS_QUERY.queryKey))) return "chosen";
+  const access = await readAccess().catch(() => null);
+  if (!access) return "failed";
+  qc.setQueryData(FLOCK_ACCESS_QUERY.queryKey, access);
+  return settled(access) ? "chosen" : "needed";
+}
+
+/** Has this person been through the join step (chapter and 18+)? Not the same as
+ *  access.agreed, which is also false for a member who has new guidelines to
+ *  agree to. */
+export const JOIN_RECORD_QUERY = {
+  queryKey: ["flock", "join-record"] as const,
+  staleTime: 60_000,
+  queryFn: async (): Promise<boolean> => {
+    const { data: u } = await getLocalUser();
+    if (!u.user) return false;
+    const { data, error } = await sb.from("flock_agreements").select("guidelines_version")
+      .eq("user_id", u.user.id).eq("guidelines_version", FLOCK_GUIDELINES_VERSION).limit(1);
+    if (error) throw error;
+    return (data ?? []).length > 0;
   },
 };
+
+/** The region chosen with a founding spot, so the join step doesn't ask again. */
+export const FOUNDING_REGION_QUERY = {
+  queryKey: ["flock", "founding-region"] as const,
+  staleTime: 60_000,
+  queryFn: async (): Promise<string | null> => {
+    const { data: u } = await getLocalUser();
+    if (!u.user) return null;
+    const { data, error } = await sb.from("founding_claims").select("region_slug").eq("user_id", u.user.id).maybeSingle();
+    if (error) throw error;
+    return (data?.region_slug as string | undefined) ?? null;
+  },
+};
+
+/** What a founder's confirmation page offers: "member" goes in, "open" joins,
+ *  "closed" waits for opening day. Admins use the Flock before it opens. */
+export function foundingDoor(access: FlockAccess | null | undefined, now: Date = new Date()): "member" | "open" | "closed" {
+  if (!access) return "closed";
+  if (access.agreed && access.member_now) return "member";
+  if (access.is_admin || (!!access.opens_at && new Date(access.opens_at) <= now)) return "open";
+  return "closed";
+}
+
+/** Where the guidelines walk-through goes back to: the rescue code form, or a
+ *  join link that carries something (?source=, ?plan=, ?promo=). Anything else
+ *  goes where joinRedirect says. Kept in the walk-through's address (?next=), so
+ *  only these two paths are ever accepted. */
+export function walkthroughNext(pathname: string, searchStr: string): string | undefined {
+  return cleanWalkthroughNext(pathname === "/flock/join" && !searchStr ? undefined : `${pathname}${searchStr}`);
+}
+export function cleanWalkthroughNext(v: unknown): string | undefined {
+  return typeof v === "string" && v.length <= 300 && /^\/flock\/(rescue|join)(\?[^#\s]*)?$/.test(v) ? v : undefined;
+}
 
 /** Do they still have to give a name? True for a founder or member with no name,
  *  or whose stored one was made from their email (20261229173431). */

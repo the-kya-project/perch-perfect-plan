@@ -9,7 +9,7 @@ import { chapterLine, FLOCK_DESK_PAGE } from "@/lib/flockNav";
 import { defaultDisplayName, memberNameProblem } from "@/lib/flockProfile";
 import { MemberNameField } from "@/components/flock/MemberName";
 import { useCareName, useRegions } from "@/lib/flockData";
-import { FLOCK_ACCESS_QUERY, FLOCK_NAME_QUERY, afterJoin, agreeAndJoin, isChoosing, isWaitingForOpening, joinErrorKind, trackJoined } from "@/lib/flockJoin";
+import { FLOCK_ACCESS_QUERY, FLOCK_NAME_QUERY, FOUNDING_REGION_QUERY, afterJoin, agreeAndJoin, isChoosing, isWaitingForOpening, joinErrorKind, trackJoined } from "@/lib/flockJoin";
 import { isNativeApp } from "@/lib/nativeApp";
 import { useServerFn } from "@tanstack/react-start";
 import { getBillingState } from "@/lib/billing.functions";
@@ -71,7 +71,10 @@ function FlockJoin() {
   const name = askName ? typed ?? suggested : suggested;
   const { data: rescue } = useMyRescue();
 
-  const [region, setRegion] = useState<string | null>(null);
+  // A founder chose their region with their spot: it's filled in, and they can change it.
+  const { data: claimed } = useQuery(FOUNDING_REGION_QUERY);
+  const [picked, setRegion] = useState<string | null>(null);
+  const region = picked ?? (regions?.some((x) => x.slug === claimed) ? claimed! : null);
   const [picking, setPicking] = useState(false);
   const [adult, setAdult] = useState(false);
   const [saving, setSaving] = useState(false);

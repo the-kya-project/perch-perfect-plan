@@ -12,7 +12,7 @@ import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
 import { isGiftPlan, type GiftPlan } from "@/lib/gifts";
 import { useFlockPublicDates } from "@/lib/useFlockPublicDates";
 import { useServerFn } from "@tanstack/react-start";
-import { giftPlanName, giftRedeemed, giftWaiting } from "@/lib/giftCopy";
+import { giftPlanName, giftRedeemed, giftStartLine, giftStartsWhen, giftWaiting } from "@/lib/giftCopy";
 import { settleMyFreeTime } from "@/lib/freeTime.functions";
 import { K, SERIF, KyaCard, KyaHeading, KyaPrimaryButton, KyaSecondaryButton } from "@/components/kya";
 import { FrontDoorBody, FrontDoorHeader, FrontDoorPage, LegalLinks } from "@/components/frontDoor";
@@ -127,11 +127,14 @@ function RedeemPage() {
               </h2>
               {when && (
                 <p data-testid="redeem-when" className="m-0 mt-2 text-[15px] font-[700] leading-[1.5]">
-                  {"start" in when ? t("redeem.yourDates", "Your dates: {{start}} to {{end}}.", when)
+                  {"start" in when ? t("redeem.yourDates", "Your dates: {{start}} to {{end}}.", { start: when.start, end: when.end })
                     : when.waiting ? giftWaiting(t, when.waiting)
-                    : !opensAt || new Date(opensAt) > new Date() ? t("redeem.whenOpen", "It starts when the Flock opens.")
+                    : !opensAt || new Date(opensAt) > new Date() ? giftStartLine(t, "opening")
                     : giftWaiting(t, null)}
                 </p>
+              )}
+              {when && "start" in when && (
+                <p data-testid="redeem-start" className="m-0 mt-1 text-[15px] leading-[1.5]">{giftStartLine(t, giftStartsWhen(when.startsAt, opensAt))}</p>
               )}
             </section>
             <p className="m-0 text-[15px] leading-[1.5]" style={{ color: K.ink }}>
@@ -208,7 +211,7 @@ function RedeemPage() {
   );
 }
 
-type GiftWhen = { start: string; end: string } | { waiting: "apple" | "google" | null } | null;
+type GiftWhen = { startsAt: string; start: string; end: string } | { waiting: "apple" | "google" | null } | null;
 
 /** The dates of the gift just redeemed (the newest on the signed-in account),
  *  in Eastern time, or what it's waiting for. Null when we couldn't look. */
@@ -225,7 +228,7 @@ async function loadGiftWhen(): Promise<GiftWhen> {
       return { waiting: store === "apple" || store === "google" ? store : null };
     }
     const f = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
-    return { start: f(gift.starts_at), end: f(gift.current_period_end) };
+    return { startsAt: gift.starts_at, start: f(gift.starts_at), end: f(gift.current_period_end) };
   } catch {
     return null;
   }

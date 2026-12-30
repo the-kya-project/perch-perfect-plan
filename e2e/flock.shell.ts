@@ -94,6 +94,10 @@ type FlockState = {
   challengeEntries: Record<string, any>[];
   /** No name yet, or one made from their email (flock_name_needed). */
   nameNeeded?: boolean;
+  /** Been through the join step before (their flock_agreements row); follows access.agreed when unset. */
+  joinedBefore?: boolean;
+  /** The region saved with their founding claim. */
+  foundingRegion?: string;
   /** Build C: where this account stands (flock_my_access), and its join calls. */
   access: { member_now: boolean; has_membership: boolean; agreed: boolean; is_admin: boolean; guidelines_version: string; opens_at: string | null; season_ends_at: string | null };
   joinResult: string;
@@ -201,8 +205,11 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
     return json(route, [], 201);
   });
   await context.route(`${MOCK}/rest/v1/regions**`, (route) => json(route, REGIONS));
+  // Whether they've been through the join step before (their own row).
+  await context.route(`${MOCK}/rest/v1/flock_agreements**`, (route) =>
+    json(route, state.joinedBefore ?? state.access.agreed ? [{ guidelines_version: "2026-12" }] : []));
   await context.route(`${MOCK}/rest/v1/founding_claims**`, (route) => {
-    const row = state.foundersShow == null ? null : { show_on_founders_page: state.foundersShow };
+    const row = state.foundersShow == null ? null : { show_on_founders_page: state.foundersShow, spot_number: 7, region_slug: state.foundingRegion ?? null };
     return wantsObject(route) ? (row ? json(route, row) : json(route, { code: "PGRST116" }, 406)) : json(route, row ? [row] : []);
   });
   await context.route(`${MOCK}/rest/v1/rpc/founding_set_show`, async (route) => {
@@ -4039,6 +4046,8 @@ test.describe("the founding members page (admin, phone)", () => {
     const box = page.getByTestId("founding-show-on-page");
     await expect(box).toBeVisible();
     await expect(box).not.toBeChecked();
+    // Signed in already, so nothing about creating an account.
+    await expect(page.getByText("You'll create a free Kya & Co. account")).toHaveCount(0);
     await page.locator("#founding-region").selectOption("great-lakes");
     await page.getByRole("button", { name: "Confirm my founding spot" }).click();
     await expect.poll(() => posts.length).toBe(1);
@@ -4183,7 +4192,7 @@ test.describe("welcome, setup, profiles and chapters (admin, phone)", () => {
     await expect(page).toHaveURL(/\/flock\/you$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Brittany K.");
     await expect(page.getByText("Community is separate from care reminders")).toBeVisible();
-    await expect(page.getByText("Founding · starts with a free trial, then $15/mo for life")).toBeVisible();
+    await expect(page.getByText("Founding · starts with a free trial, then $15 a month for as long as you stay a member")).toBeVisible();
     await page.getByRole("button", { name: /Privacy/ }).click();
     await expect(page).toHaveURL(/\/flock\/you\/privacy$/);
     const see = page.getByTestId("privacy-see");
@@ -5694,6 +5703,57 @@ test.describe("joining the Flock (members switch on, phone)", () => {
     await context.close();
   });
 
+  test("a founder's region is already filled in on the join step, and they can still change it", async ({ browser, baseURL }) => {
+    for (const change of [false, true]) {
+      const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: true });
+      state.access = { ...NOT_JOINED };
+      state.foundingRegion = "texas";
+      await page.goto("/flock/join?source=founding");
+      await expect(page.getByTestId("join-region")).toContainText("Texas");
+      if (change) {
+        await page.getByRole("button", { name: "Change" }).click();
+        await page.getByRole("dialog").getByText("Great Lakes").click();
+        await expect(page.getByTestId("join-region")).toContainText("Great Lakes");
+      }
+      await page.getByTestId("join-adult").check();
+      await page.getByTestId("join-submit").click();
+      await expect.poll(() => state.calls.find((c) => c.fn === "flock_agree")?.args.p_region).toBe(change ? "great-lakes" : "texas");
+      await context.close();
+    }
+  });
+
+  test("the founding confirmation: a join button when the Flock is open to them, today's words when it isn't", async ({ browser, baseURL }) => {
+    for (const [name, access, enabled] of [
+      ["open", { ...NOT_JOINED, opens_at: "2026-01-05T06:00:00Z" }, true],
+      ["before opening day", { ...NOT_JOINED, opens_at: "2099-01-05T06:00:00Z" }, true],
+      ["switched off", { ...NOT_JOINED }, false],
+      ["member", { ...NOT_JOINED, member_now: true, has_membership: true, agreed: true, opens_at: "2026-01-05T06:00:00Z" }, true],
+    ] as const) {
+      const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: enabled, setupDone: true });
+      state.access = { ...access };
+      state.foundingRegion = "texas";
+      await page.goto("/founding");
+      const join = page.getByRole("button", { name: "Join the Flock" });
+      if (name === "open") {
+        await expect(join).toBeVisible();
+        await expect(page.getByTestId("founding-next")).toContainText("The Flock is open, so you can join now.");
+        await expect(page.getByText("We'll email you before the Flock opens")).toHaveCount(0);
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/founding-open.png`, fullPage: true });
+        await join.click();
+        await expect(page).toHaveURL(/\/flock\/join\?source=founding$/);
+        await expect(page.getByTestId("join-region")).toContainText("Texas");
+      } else if (name === "member") {
+        await expect(page.getByRole("button", { name: "Go to the community" })).toBeVisible();
+        await expect(join).toHaveCount(0);
+      } else {
+        await expect(page.getByTestId("founding-next"), name).toContainText("We'll email you before the Flock opens.");
+        await page.waitForTimeout(800);
+        await expect(join, name).toHaveCount(0);
+      }
+      await context.close();
+    }
+  });
+
   /** The care profile of someone who never gave a name. */
   const nameless = (context: BrowserContext, over: Record<string, unknown> = {}) => context.route(`${MOCK}/rest/v1/profiles**`, (route) => {
     if (route.request().method() !== "GET" || !(new URL(route.request().url()).searchParams.get("select") ?? "").includes("first_name")) return route.fallback();
@@ -5904,6 +5964,46 @@ test.describe("the community guidelines walk-through (phone)", () => {
     await expect(page).toHaveURL(/\/flock\/join/);
     expect(profileReads).toBeLessThan(10);
     await context.close();
+  });
+
+  test("opened from the rescue code page: \"I agree, continue\" goes back there, with the code, and so does reading the full guidelines", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: false });
+    state.access = { member_now: false, has_membership: false, agreed: false, is_admin: false, guidelines_version: "2026-12", opens_at: null, season_ends_at: null };
+    state.guidelinesAgreed = false;
+    await page.goto("/flock/rescue?code=BIRDSANDBEAKS");
+    await expect(page.getByTestId("walkthrough-step-1")).toBeVisible();
+    await page.getByTestId("walkthrough-next").click();
+    await page.getByTestId("walkthrough-next").click();
+    await page.getByTestId("walkthrough-read-full").click();
+    await expect(page).toHaveURL(/\/flock\/guidelines$/);
+    await page.getByRole("button", { name: "Back" }).click();
+    await expect(page.getByTestId("walkthrough-agree")).toHaveText("I agree, continue");
+    await page.getByTestId("walkthrough-agree").click();
+    await expect(page).toHaveURL(/\/flock\/rescue\?code=BIRDSANDBEAKS$/);
+    await page.waitForTimeout(1000);
+    await expect(page).toHaveURL(/\/flock\/rescue\?code=BIRDSANDBEAKS$/);
+    await context.close();
+  });
+
+  test("the last button says what happens: a member goes to the Flock, someone who hasn't joined continues", async ({ browser, baseURL }) => {
+    const base = { is_admin: false, guidelines_version: "2026-12", opens_at: null, season_ends_at: null };
+    for (const [label, access, joinedBefore] of [
+      ["I agree, take me to the Flock", { ...base, member_now: true, has_membership: true, agreed: false }, true],
+      ["I agree, continue", { ...base, member_now: true, has_membership: true, agreed: false }, false],
+      ["I agree, continue", { ...base, member_now: false, has_membership: false, agreed: false }, false],
+    ] as const) {
+      const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: true });
+      state.access = { ...access };
+      state.joinedBefore = joinedBefore;
+      state.guidelinesAgreed = false;
+      await page.goto("/flock/agree?step=3");
+      await expect(page.getByTestId("walkthrough-agree")).toHaveText(label);
+      // The database counts them as agreed again once they've said yes.
+      if (joinedBefore) state.access = { ...access, agreed: true };
+      await page.getByTestId("walkthrough-agree").click();
+      await expect(page).toHaveURL(joinedBefore ? /\/flock$/ : /\/flock\/join$/);
+      await context.close();
+    }
   });
 
   test("screen 1's close button, Back and Escape all return to the care side", async ({ browser, baseURL }) => {

@@ -6648,6 +6648,9 @@
     "flock.confirm.changed": {
       "stamp": "4012eb4a1fbe8f66"
     },
+    "flock.confirm.chapterTitle": {
+      "stamp": "38a6e7bb5d432989"
+    },
     "flock.confirm.days_one": {
       "stamp": "6c70098c62c85187"
     },
@@ -11586,6 +11589,9 @@
     "flock.walkthrough.three.agree": {
       "stamp": "fc7d70b1f99960b0"
     },
+    "flock.walkthrough.three.agreeContinue": {
+      "stamp": "d627873a74954c3b"
+    },
     "flock.walkthrough.three.failed": {
       "stamp": "bdb3991fed11bd6d"
     },
@@ -12367,16 +12373,19 @@
       "stamp": "9038593a5fbeca26"
     },
     "founding.locked": {
-      "stamp": "5ef12fa59d4f3402"
+      "stamp": "25dd94c6649cad95"
     },
     "founding.metaDescription": {
-      "stamp": "ce8b9d9e7512aea8"
+      "stamp": "a9894b71b01d1f1b"
     },
     "founding.next": {
       "stamp": "64c9c251a9902b7c"
     },
+    "founding.nextOpen": {
+      "stamp": "142654ad35d65a60"
+    },
     "founding.nextPrice": {
-      "stamp": "c195f688a9e24bc3"
+      "stamp": "bf7ec1efbf8bc2c9"
     },
     "founding.nextTitle": {
       "stamp": "ce54afdd2144b059"
@@ -15115,10 +15124,10 @@
       "stamp": "d375990de5cae942"
     },
     "redeem.doneFlock": {
-      "stamp": "9857c88269fa37e9"
+      "stamp": "2876697c027bee4c"
     },
     "redeem.doneFlockHalf": {
-      "stamp": "a730c2cfac393241"
+      "stamp": "e7e2ac117cf95cf6"
     },
     "redeem.doneNext": {
       "stamp": "02341104d3bd5ae4"
@@ -15158,6 +15167,12 @@
     },
     "redeem.signInTitle": {
       "stamp": "9638c529bd5ebef0"
+    },
+    "redeem.startsAfter": {
+      "stamp": "c5e8c9a59001ca6e"
+    },
+    "redeem.startsToday": {
+      "stamp": "14f9f1f92ced2422"
     },
     "redeem.submit": {
       "stamp": "734b193c80db1243"
