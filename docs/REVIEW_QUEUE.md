@@ -21,6 +21,147 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### Branch `claude/pensive-sagan-ng9unz` (no PR yet) · 1.25 Small fixes after staging testing
+- **Still needs:** Brittany's read of the English, and a native Dutch speaker's read.
+- **Where:** Founding page (price box)
+  - Before: "After that, your founding price is $15 a month for life."
+  - After: "After that, your founding price is $15 a month for as long as you stay a member."
+    - Dutch: "Daarna is je oprichtersprijs $15 per maand zolang je lid blijft."
+- **Where:** Founding page (link preview)
+  - Before: "…then it's $15 a month for life."
+  - After: "…then it's $15 a month for as long as you stay a member."
+    - Dutch: "…en kost daarna $15 per maand zolang je lid blijft."
+- **Where:** Founding confirmation, the price
+  - Before: "After your free trial, your price is $15 a month, locked in for life."
+  - After: "After your free trial, your price is $15 a month for as long as you stay a member."
+    - Dutch: "Na je gratis proefperiode is je prijs $15 per maand zolang je lid blijft."
+- **Where:** Membership, a founder's line (English only)
+  - Before: "Founding · $15/mo for life"
+  - After: "Founding · $15 a month for as long as you stay a member"
+- **Where:** Founding confirmation, once the Flock is open to them (with a Join the Flock button)
+  - Before: "We'll email you before the Flock opens. Your membership starts with a free trial, and we'll tell you well before billing begins."
+  - After: "The Flock is open, so you can join now. Your membership starts with a free trial, and we'll tell you well before billing begins."
+    - Dutch: "De Flock is open, dus je kunt nu lid worden. Je lidmaatschap begint met een gratis proefperiode, en we laten het je ruim van tevoren weten als het betalen begint."
+- **Where:** Last guidelines page, for someone who hasn't joined yet
+  - Before: "I agree, take me to the Flock"
+  - After: "I agree, continue"
+    - Dutch: "Ik ga akkoord, ga verder"
+- **Where:** Membership, when we can't check their chapter (the text and Try again are existing lines)
+  - Before: new
+  - After: "We couldn't check your chapter"
+    - Dutch: "We konden je afdeling niet controleren"
+- **Where:** After redeeming a gift
+  - Before: "Six months in the Flock are yours. If you're on a free trial or already a member, your gift starts when that time ends, so none of it goes unused." (and the year version)
+  - After: "Six months in the Flock are yours." / "A year in the Flock is yours."
+    - Dutch: "Zes maanden in de Flock zijn van jou." / "Een jaar in de Flock is van jou."
+- **Where:** Under the gift's dates, one of these
+  - Before: new
+  - After: "It starts today."
+    - Dutch: "Het begint vandaag."
+- **Where:** Under the gift's dates, one of these
+  - Before: new
+  - After: "It starts when the time you already have ends, so none of it goes unused."
+    - Dutch: "Het begint als de tijd die je al hebt afloopt, zodat er niets verloren gaat."
+
+### Branch `claude/pensive-sagan-ng9unz` (no PR yet) · 1.25 Rescue months are added to the free trial
+- **Still needs:** Brittany's read of the English, and a native Dutch speaker's read. Each line with a number also has a one-month version.
+- **Before:** these places said an adoption gives "six months in the Flock, free", or that the free months start once it's confirmed. The approval card said "From {{name}}".
+- **Where:** The code banner (join step, gift code page, rescue code page)
+  - "Adopted from a partner rescue? Your code adds free months to your free trial."
+    - Dutch: "Geadopteerd via een partneropvang? Met je code krijg je extra gratis maanden bij je gratis proefperiode."
+- **Where:** Join step and Membership, before joining
+  - "Once it's confirmed, usually within a day or two, we'll add {{count}} months to your free trial."
+    - Dutch: "Zodra het is bevestigd, meestal binnen een dag of twee, voegen we {{count}} maanden toe aan je gratis proefperiode."
+  - "Once it's confirmed, usually within a day or two, you'll get {{count}} more free months."
+    - Dutch: "Zodra het is bevestigd, meestal binnen een dag of twee, krijg je {{count}} extra gratis maanden."
+  - "It adds {{count}} months to your free trial."
+    - Dutch: "Je gratis proefperiode wordt {{count}} maanden langer."
+  - "It gives you {{count}} free months in the Flock."
+    - Dutch: "Je krijgt {{count}} gratis maanden in de Flock."
+  - "Once it's confirmed, usually within a day or two, you can start your free trial with {{count}} months added to it. We wait so you get all of them. Come back here then to join."
+    - Dutch: "Zodra het is bevestigd, meestal binnen een dag of twee, kun je je gratis proefperiode starten, met {{count}} maanden extra. We wachten, zodat je ze allemaal krijgt. Kom dan hier terug om lid te worden."
+  - "Once it's confirmed, usually within a day or two, you can start your free trial with your adoption's free months added to it. We wait so you get all of them. Come back here then to join."
+    - Dutch: "Zodra het is bevestigd, meestal binnen een dag of twee, kun je je gratis proefperiode starten, met de extra gratis maanden van je adoptie. We wachten, zodat je ze allemaal krijgt. Kom dan hier terug om lid te worden."
+  - "Your adoption adds {{count}} months to your free trial. It all starts the day you join."
+    - Dutch: "Door je adoptie wordt je gratis proefperiode {{count}} maanden langer. Alles begint op de dag dat je lid wordt."
+- **Where:** The confirmation before joining ("{{count}} months" and "{{count}} days" fill the gaps)
+  - "This is your free trial of {{trial}}, with {{adoption}} added for your rescue adoption."
+    - Dutch: "Dit is je gratis proefperiode van {{trial}}, met {{adoption}} extra voor je adoptie via de opvang."
+  - "This is your free trial, with {{adoption}} added for your rescue adoption."
+    - Dutch: "Dit is je gratis proefperiode, met {{adoption}} extra voor je adoptie via de opvang."
+  - "This is {{adoption}} for your rescue adoption."
+    - Dutch: "Dit is {{adoption}} voor je adoptie via de opvang."
+- **Where:** The "being confirmed" page
+  - "Once we confirm the adoption, you can start your free trial with {{count}} months added to it. We wait so you get all of them."
+    - Dutch: "Zodra we de adoptie hebben bevestigd, kun je je gratis proefperiode starten, met {{count}} maanden extra. We wachten, zodat je ze allemaal krijgt."
+  - "Your free trial carries on as it is. Once we confirm the adoption, we'll add {{count}} months to the end of it."
+    - Dutch: "Je gratis proefperiode loopt gewoon door. Zodra we de adoptie hebben bevestigd, komen er {{count}} maanden bij aan het einde."
+  - "Your membership carries on as it is. Once we confirm the adoption, we'll add {{count}} free months to it."
+    - Dutch: "Je lidmaatschap loopt gewoon door. Zodra we de adoptie hebben bevestigd, voegen we er {{count}} gratis maanden aan toe."
+- **Where:** The welcome
+  - "{{rescue}} confirmed {{bird}}'s adoption. That adds {{count}} months to your free trial."
+    - Dutch: "{{rescue}} heeft de adoptie van {{bird}} bevestigd. Je gratis proefperiode wordt daardoor {{count}} maanden langer."
+  - "{{rescue}} confirmed {{bird}}'s adoption. That gives you {{count}} more free months in the Flock."
+    - Dutch: "{{rescue}} heeft de adoptie van {{bird}} bevestigd. Je krijgt daardoor {{count}} extra gratis maanden in de Flock."
+  - "Your free trial and the added months start the day you join."
+    - Dutch: "Je gratis proefperiode en de extra maanden beginnen op de dag dat je lid wordt."
+- **Where:** Admin: the approval card and the Rescue partners page
+  - "Admin · each approved adoption adds free months to the free trial"
+    - Dutch: "Beheer · elke goedgekeurde adoptie voegt gratis maanden toe aan de gratis proefperiode"
+  - "Adopter"
+    - Dutch: "Adoptant"
+  - "Email"
+    - Dutch: "E-mail"
+  - "No name on this account"
+    - Dutch: "Geen naam bij dit account"
+  - "Sent {{when}}"
+    - Dutch: "Verstuurd: {{when}}"
+  - "Approving adds {{count}} months to their free trial."
+    - Dutch: "Goedkeuren voegt {{count}} maanden toe aan de gratis proefperiode."
+  - "Approving gives them {{count}} more free months in the Flock."
+    - Dutch: "Goedkeuren geeft diegene {{count}} extra gratis maanden in de Flock."
+- **Where:** The apps, while an adoption is being confirmed
+  - "Your adoption is being confirmed, usually within a day or two, so there's nothing to buy. Once it's confirmed, we'll add your rescue's free months to your free trial."
+    - Dutch: "Je adoptie wordt bevestigd, meestal binnen een dag of twee, dus je hoeft niets te kopen. Daarna voegen we de gratis maanden van de opvang toe aan je gratis proefperiode."
+- **Where:** The email to Brittany when a charge couldn't be moved (English only)
+  - Before: "A member has a gift or a rescue code, and moving their next charge in Stripe didn't work."
+  - After: "A member has a gift, or free months to add for a rescue adoption, and moving their next charge in Stripe didn't work."
+
+### Branch `claude/pensive-sagan-ng9unz` (no PR yet) · 1.25 Community names never come from an email
+- **Still needs:** Brittany's read of the English, and a native Dutch speaker's read.
+- **Where:** The join step, and a screen of its own for someone already in, only for a person with no name (or one made from their email).
+  - "What should members call you?"
+    - Dutch: "Hoe mogen leden je noemen?"
+  - "Choose your name before you go in. You can change it any time."
+    - Dutch: "Kies je naam voordat je naar binnen gaat. Je kunt hem altijd wijzigen."
+  - "Your name in the community"
+    - Dutch: "Je naam in de community"
+  - "Enter the name you'd like members to see." (also on Edit profile)
+    - Dutch: "Vul de naam in die leden te zien krijgen."
+  - "Use a name, not an email address." (also on Edit profile)
+    - Dutch: "Gebruik een naam, geen e-mailadres."
+- **Where:** The care app, for a household member who never gave a name. **Current users would see this once it merges.** Home, Account, the bird page and the new-helper welcome used the first part of their email.
+  - Before: "You and robin.t84" · After: "You and someone" (or "Someone", "An owner", words already in use)
+
+### Branch `claude/pensive-sagan-ng9unz` (no PR yet) · 1.25 Canceling without a card
+- **Still needs:** Brittany's read of the English, and a native Dutch speaker's read.
+- **Where:** Membership and billing on the website, under every membership that hasn't been canceled, as the line under a new "Your account" link (words already in use).
+  - "Cancel your membership, or see your card and receipts."
+    - Dutch: "Zeg je lidmaatschap op, of bekijk je kaart en bonnen."
+- **Where:** Your account, above "Cancel membership", for founding members only (Brittany asked for the line, Dec 29, 2026).
+  - "If you cancel, you can change your mind until your membership ends. After that, your founding price is gone for good, even if you join again."
+    - Dutch: "Als je opzegt, kun je je bedenken tot je lidmaatschap eindigt. Daarna ben je je oprichtersprijs voorgoed kwijt, ook als je opnieuw lid wordt."
+
+### Branch `claude/pensive-sagan-ng9unz` (no PR yet) · 1.25 A founder whose price can't load
+- **Still needs:** Brittany's read of the English, and a native Dutch speaker's read.
+- **Where:** `/flock/join` and Membership and billing on the website, for a founding member, only when the founding price can't be read. Replaces the founding screen with its price left blank.
+  - "We can't show your founding price right now"
+    - Dutch: "We kunnen je oprichtersprijs nu niet laten zien"
+  - "Your founding spot and price are still yours. Nothing has started, and nothing was charged."
+    - Dutch: "Je oprichtersplek en -prijs blijven van jou. Er is niets gestart en er is niets afgeschreven."
+  - "Try again in a moment. If it keeps happening, write to brittany@thekyaproject.com and we'll sort it out."
+    - Dutch: "Probeer het zo opnieuw. Blijft het gebeuren, schrijf dan naar brittany@thekyaproject.com. Dan lossen we het op."
+
 ### [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671) · Delete some of your data and keep your account · **merged on Brittany's approval (Dec 27, 2026)**
 - **Still needs:** a native Dutch speaker's read of the fifteen Dutch lines below.
 - **Where:** a new section on the Delete your account page, after "How to request deletion" (`/delete-account#delete-some-data`)
@@ -463,6 +604,31 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
+- **Branch `claude/pensive-sagan-ng9unz`, community names (Dec 29, 2026).** Someone whose stored community name is exactly the first part of their email is asked for a name once, on their next visit; typing the same name keeps it. "Exactly" includes capitals, so "Ana" for ana@… isn't asked. Merging also runs a one-time cleanup Brittany approved (`20261229175113_founder_names_from_email_cleanup.sql`): a founder whose unconfirmed name is exactly the first part of their email becomes "Founding member", and is still asked. "Member" and "Founding member" can't be chosen as names. A paused member isn't asked until the pause ends. Household lists that show a person's whole email address (Household, Who can see) are unchanged: the owner invited them by that address.
+
+### 1.25 step 4 · Welcome and Your account (branch `claude/pensive-sagan-ng9unz`, no PR yet)
+- **Words Brittany hasn't approved yet, on Your account:** "This page has timed out / To keep your account safe, this page closes after an hour. Nothing has changed. Sign in to open it again."; "Your membership ends on {date}. You won't be charged again." with "Keep my membership"; "Your receipts will be here after your first payment."; "Plans can't be changed on this page right now. Nothing has changed. Email brittany@thekyaproject.com and we'll change it for you."; "That didn't work, and nothing has changed. Please try again."; "You're signed out / You're still signed in to the app on your phone."; the Google Play version of the Apple line.
+- **Dutch:** all 36 lines on these pages are drafts and need a native speaker's read (keys `flock.account.*`, `flock.checkout.changeAnytime`, `manage`, `openAccount`, `paidRenews` in `src/locales/nl.jsonc`).
+- **Choices made:** there's no "Open iPhone Settings" button, because a web page can't open iPhone Settings; the line says where to go. "Sign out" from the app's page ends that page's visit only, never the app. After a visit times out, "Sign in" opens the account with their ordinary sign-in. Founders see no "Change plan", so nobody gives up their price by accident. A plan change is refused, not opened, until Stripe's settings keep the free trial.
+
+### 1.25 step 3 · Sign-in link and checkout (branch `claude/pensive-sagan-ng9unz`, no PR yet)
+- **Nobody's free trial starts until their card is accepted.** Leaving the page halfway starts nothing and doesn't use up the trial.
+- **A lost, stolen or suspicious card reads as an ordinary decline,** as Stripe asks. Other declines say what to do.
+- **A discount code that would run out during the free months is turned down,** because it would never take anything off.
+- **If the phone holds the browser back,** the app shows "Continue in your browser" with an "Open checkout" button.
+- **After ten tries in an hour,** Join says to try later or join with Apple.
+- **New words to read** (English, and Dutch drafts that need a native speaker): every `flock.checkout.*` line and `flock.cards.continue*` / `website*` in `src/locales/en.jsonc` and `nl.jsonc`.
+
+### 1.25 steps 1 and 2 · Membership cards and Join with Apple (branch `claude/pensive-sagan-ng9unz`, no PR yet)
+- **Nothing here is merged.** All words, sources and the giving list are in [`docs/flock/specs/join-pages-copy.md`](flock/specs/join-pages-copy.md).
+- **Someone with no free trial left sees the same cards,** then their own approved words on Join with Apple.
+- **When our records and Apple disagree about the free trial, nothing is promised.** Someone who had a trial on the website may still be offered one by Apple; the screen says they'll see what's due before they confirm.
+- **Join with Apple is a pop-up over the cards,** like Brittany's Patreon example, for the plan chosen on the card. The price is larger than in the example because Apple wants the amount it charges to be the clearest one.
+- **US prices drop empty cents** ("$300", not "$300.00") on the Apple screens. Other currencies show as Apple writes them.
+- **Saving badges use whole dollars,** rounded down. Twelve months of Crew at $45 less $439.99 is $100.01, shown as "Save $100".
+- **Apple is asked whether someone can still have the free trial.** Before this, the purchase screen could have promised one to someone who had used it.
+- **Dutch:** 36 draft lines (`flock.cards.*`, `flock.apple.*`, and `flock.store.restore`, `.terms`, `.privacy` in `src/locales/nl.jsonc`) need a native speaker's read.
+
 ### [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680) · 2.14 Pausing and removing Flock members · **not merged yet**
 - **Everyone agrees to the guidelines again.** The wording changed, so the walk-through shows once more. While the Flock is closed that's only admins.
 - **A returning member's journeys** are offered in one card at the top of Journeys, each with its own Share button, until they've shared them or 180 days pass.
@@ -552,9 +718,9 @@ Format:
 - **No outside legal review is planned.** This question is closed, with nothing left open.
 
 ### [#638](https://github.com/the-kya-project/perch-perfect-plan/pull/638) · 1.22 Apple's price points (picked Dec 12, 2026)
-- **Your pick:** $300.00, $30.00 and $45.00 as planned, and **$439.99 for Kya's Crew yearly**, because Apple has no $444 price point. The website and Google Play stay at $444.
+- **Your pick:** $300.00, $30.00 and $45.00 as planned, and **$439.99 for Kya's Crew yearly**, because Apple has no $444 price point. **Updated Dec 27, 2026 (Brittany): $439.99 everywhere,** the website and Google Play included.
 - **Nothing in the app assumes the prices match.** The purchase screen shows the store's own price.
-- **Needs:** one line in the legal update (1.5) before it's published. The draft gives Crew as "$37 a month billed annually ($444 a year)" without saying the App Store price is different.
+- **No longer needed (Dec 27, 2026):** a line in the legal update about the App Store price being different. The draft now gives $439.99 a year everywhere.
 
 ### 1.22 The purchase screen may promise a free trial to someone who has used theirs (not confirmed)
 - **What:** the screen takes "6 months free" from the product itself (`introTrialDays` in `src/lib/storeBilling.ts`). On iPhone, RevenueCat may return that offer even when this Apple ID has already used it, and Apple would then charge that day. Apple's own payment sheet would still show the right terms.

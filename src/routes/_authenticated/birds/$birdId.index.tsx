@@ -683,7 +683,7 @@ function WhoCanSeeCard({ birdId, name }: { birdId: string; name: string }) {
     staleTime: 60_000,
   });
   const members = (household?.members ?? []) as Array<{ userId: string; name: string | null; email: string | null }>;
-  const labels = members.map((m) => m.name || m.email?.split("@")[0] || t("birdRecord.someone", "someone"));
+  const labels = members.map((m) => m.name || t("birdRecord.someone", "someone"));
   const names = labels.length === 0
     ? t("birdRecord.justYou", "Just you")
     : labels.length > 3

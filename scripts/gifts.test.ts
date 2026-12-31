@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
 import Stripe from "stripe";
 import { giftToday, giftLastSendDate, GIFT_SEND_WINDOW_DAYS, isAllowedSendDate, formatGiftDate, formatCents, GIFT_CODE_PATTERN, GIFT_PLANS, isGiftPlan, applyGiftRefund, giftKeptCents, giftGivingCents, giftGrantsMembership } from "@/lib/gifts";
 import { buildGiftReceiptEmail, buildGiftRecipientEmail, type GiftRow } from "@/lib/giftEmails.server";
-import { giftGivingNote, giftPlanName, giftPriceParts, giftRedeemed, giftRefundNote, giftTiming } from "@/lib/giftCopy";
+import { giftGivingNote, giftPlanName, giftPriceParts, giftRedeemed, giftStartLine, giftStartsWhen, giftRefundNote, giftTiming, giftWaiting } from "@/lib/giftCopy";
 import { readFileSync } from "node:fs";
 import type { TFunction } from "i18next";
 
@@ -172,13 +172,6 @@ const fakeT = ((_k: string, def: string, o?: Record<string, string>) =>
 
 await check("gift copy: the start rule in words, no fixed end dates, never expires", () => {
   const year = giftTiming(fakeT, "flock_year"), half = giftTiming(fakeT, "flock_half_year");
-  const rule = "While the Flock is still free for everyone, a gift redeemed then starts when the free season ends, so none of it goes unused.";
-  // The gift page and gift emails (approved Nov 22): one sentence for the length, one for the start rule.
-  const pageRule = "If it's redeemed while the Flock is still free for everyone, it starts when the free season ends, so none of it goes unused.";
-  assert.ok(year.includes("A gift membership starts the day it's redeemed and runs for a year.") && year.includes(pageRule) && year.includes("Gifts never expire"));
-  assert.ok(half.includes("A gift membership starts the day it's redeemed and runs for six months.") && half.includes(pageRule) && half.includes("Gifts never expire"));
-  assert.ok(giftRedeemed(fakeT, "flock_year").includes("runs for a year") && giftRedeemed(fakeT, "flock_year").includes(rule));
-  assert.ok(giftRedeemed(fakeT, "flock_half_year").includes("run for six months") && giftRedeemed(fakeT, "flock_half_year").includes(rule));
   for (const txt of [year, half, giftRedeemed(fakeT, "flock_year"), giftRedeemed(fakeT, "flock_half_year")]) {
     assert.ok(!/2028|runs through|run through/.test(txt), txt);
   }
@@ -216,11 +209,11 @@ await check("emails: each says which gift it is and the start rule, with no fixe
     const receipt = buildGiftReceiptEmail({ ...base, plan }).text, recipient = buildGiftRecipientEmail({ ...base, plan }).text;
     for (const txt of [receipt, recipient]) {
       assert.ok(txt.includes(gift), `${plan}: ${gift}`);
-      assert.ok(txt.includes(length) && txt.includes("starts when the free season ends, so none of it goes unused"), `${plan}: rule`);
+      assert.ok(txt.includes(length) && txt.includes("or during a free trial or a paid membership, it starts after that, so none of it goes unused"), `${plan}: rule`);
       assert.ok(!/2028|Runs:|runs through|run through|opens in January/.test(txt), `${plan}: no fixed end date`);
     }
     assert.ok(receipt.includes("full refund within 30 days"));
-    assert.ok(recipient.includes("It's free for everyone while we're getting started.") && !/January|July 6/.test(recipient), `${plan}: no fixed opening or free-season date`);
+    assert.ok(!/free for everyone|January|July 6/.test(recipient), `${plan}: no fixed opening or free-season date`);
   }
   assert.ok(buildGiftRecipientEmail({ ...base, plan: "flock_half_year" }).text.includes("six months in the Flock"));
 });
@@ -312,27 +305,32 @@ await check("launch rule: a refunded gift with a redeemer recorded does NOT gran
 });
 
 
-await check("gift copy with a free-season end set: 'The Flock is free for everyone until <date>.', the start rule, never expires", () => {
-  const date = "September 1, 2027"; // a sample, not a real date
-  const sentence = `The Flock is free for everyone until ${date}.`;
-  for (const [plan, length] of [["flock_year", "runs for a year"], ["flock_half_year", "runs for six months"]] as const) {
-    const timing = giftTiming(fakeT, plan, date);
-    assert.ok(timing.includes("A gift membership starts the day it's redeemed and " + length + ".") && timing.includes(sentence)
-      && timing.includes("A gift redeemed before then starts on that day, so none of it goes unused.") && timing.includes("Gifts never expire."), `${plan} timing`);
-    const done = giftRedeemed(fakeT, plan, date);
-    assert.ok(done.startsWith("Your gift is saved.") && done.includes(sentence) && done.includes("so none of it goes unused."), `${plan} redeemed`);
-    // No date: the approved undated wording.
-    assert.ok(giftTiming(fakeT, plan, null).includes("If it's redeemed while the Flock is still free for everyone, it starts when the free season ends"), `${plan} undated`);
-    assert.equal(giftTiming(fakeT, plan), giftTiming(fakeT, plan, null));
+await check("after redeeming: the one reason their gift starts when it does", () => {
+  const now = new Date("2099-01-11T02:00:00Z"); // still January 10 in New York
+  const opens = "2099-03-01T05:00:00Z";
+  assert.equal(giftStartsWhen("2099-01-10T17:00:00Z", null, now), "today");
+  assert.equal(giftStartsWhen("2099-01-10T17:00:00Z", "2098-12-01T05:00:00Z", now), "today", "the Flock opened long ago");
+  assert.equal(giftStartsWhen("2099-01-11T17:00:00Z", null, now), "after", "tomorrow, though already the 11th in UTC");
+  assert.equal(giftStartsWhen(opens, opens, now), "opening");
+  assert.equal(giftStartsWhen("2099-07-10T17:00:00Z", opens, now), "after");
+  assert.equal(giftStartLine(fakeT, "today"), "It starts today.");
+  assert.equal(giftStartLine(fakeT, "opening"), "It starts when the Flock opens.");
+  assert.equal(giftStartLine(fakeT, "after"), "It starts when the time you already have ends, so none of it goes unused.");
+});
+
+await check("gift copy: starts after a free trial or paid membership, never expires, and no free season anywhere", () => {
+  const rule = "If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused.";
+  const emails = readFileSync("src/locales/emails.en.jsonc", "utf8");
+  for (const [plan, length, key] of [["flock_year", "runs for a year", "timingFlock"], ["flock_half_year", "runs for six months", "timingFlockHalf"]] as const) {
+    const timing = giftTiming(fakeT, plan);
+    assert.equal(timing, `A gift membership starts the day it's redeemed and ${length}. ${rule} Gifts never expire.`);
+    assert.ok(emails.includes(`"email.gift.${key}": "${timing}"`), `the email says the same (${plan})`);
+    assert.doesNotMatch(giftRedeemed(fakeT, plan), /if you|trial|already/i, "nothing that may not apply to them");
   }
-  const en = readFileSync("src/locales/en.jsonc", "utf8");
-  for (const [k, plan, f] of [["gift.timingFlockDated", "flock_year", giftTiming], ["gift.timingFlockHalfDated", "flock_half_year", giftTiming],
-    ["redeem.doneFlockDated", "flock_year", giftRedeemed], ["redeem.doneFlockHalfDated", "flock_half_year", giftRedeemed]] as const) {
-    assert.ok(en.includes(`"${k}": "${f(fakeT, plan, "{{date}}")}"`), `en.jsonc ${k} matches the fallback`);
+  for (const f of ["src/lib/giftCopy.ts", "src/routes/gift.index.tsx", "src/routes/gift.thanks.tsx", "src/routes/redeem.tsx", "src/routes/_authenticated/admin.gifts.tsx"]) {
+    assert.doesNotMatch(readFileSync(f, "utf8"), /free season|free for everyone|freeSeason/i, f);
   }
-  for (const page of ["src/routes/gift.index.tsx", "src/routes/gift.thanks.tsx", "src/routes/redeem.tsx"]) {
-    assert.ok(readFileSync(page, "utf8").includes("freeSeasonEndLabel(useFlockPublicDates())"), `${page} reads the free-season end`);
-  }
+  for (const store of ["apple", "google", null] as const) assert.match(giftWaiting(fakeT, store), /none of it has been used/);
 });
 
 console.log(`\n${passed} passed`);

@@ -1,12 +1,24 @@
 // Pure helpers for Community profiles, so scripts/flock-shell.test.ts can pin
 // them. Flock code only (CLAUDE.md, Flock safety rules).
+import { billingDay } from "./billing";
+import { giftCover } from "./freeTime";
+
+const PLACEHOLDERS = ["member", "founding member"];
+
+/** Why a name can't be used in the community, or null when it can. The
+ *  database has the same rule (private.flock_name_blank). */
+export function memberNameProblem(name: string | null | undefined): "blank" | "email" | null {
+  const n = (name ?? "").trim();
+  if (!n || PLACEHOLDERS.includes(n.toLowerCase())) return "blank";
+  return /[^\s@]+@[^\s@]+/.test(n) ? "email" : null;
+}
 
 /** First name + last initial ("Brittany K."), from what the care profile
- *  knows. Never an email. Falls back to "Member". */
+ *  knows. Never an email; "" when there's no name, and then we ask. */
 export function defaultDisplayName(firstName: string | null | undefined, fullName: string | null | undefined): string {
   const full = (fullName ?? "").trim().split(/\s+/).filter(Boolean);
   const first = (firstName ?? "").trim() || full[0] || "";
-  if (!first) return "Member";
+  if (!first) return "";
   const last = full.length > 1 ? full[full.length - 1] : "";
   const initial = last && last.toLowerCase() !== first.toLowerCase() ? ` ${last[0]!.toUpperCase()}.` : "";
   return `${first}${initial}`.slice(0, 50);
@@ -15,14 +27,15 @@ export function defaultDisplayName(firstName: string | null | undefined, fullNam
 /** A first name to greet with: the care profile's first name, else the first
  *  word of the display name. */
 export function greetingName(firstName: string | null | undefined, displayName: string | null | undefined): string {
-  return (firstName ?? "").trim() || (displayName ?? "").trim().split(/\s+/)[0] || "";
+  const shown = memberNameProblem(displayName) ? "" : (displayName ?? "").trim();
+  return (firstName ?? "").trim() || shown.split(/\s+/)[0] || "";
 }
 
 /** True when a stored display name was set automatically (a founding claim
  *  copies the full name), so setup may replace it with the default. */
 export function isAutomaticDisplayName(current: string | null | undefined, fullName: string | null | undefined): boolean {
   const c = (current ?? "").trim();
-  return !c || c === "Founding member" || c === (fullName ?? "").trim();
+  return memberNameProblem(c) !== null || c === (fullName ?? "").trim();
 }
 
 /** "8 members · meetups unlock at 15"; past 15, just the count. */
@@ -39,7 +52,19 @@ export type EntitlementRow = {
   starts_at: string | null;
   current_period_end: string | null;
   free_until: string | null;
+  /** False once a paid membership (website, Apple or Google) is canceled. */
+  will_renew?: boolean | null;
 };
+
+/** The website membership someone has canceled that is still running. */
+export function isWebMembershipEnding(rows: EntitlementRow[]): boolean {
+  return rows.some((e) => e.source === "stripe" && isEnding(e));
+}
+/** The day an Apple or Google membership runs out, once it's canceled there. */
+export function storeMembershipEndsOn(rows: EntitlementRow[]): string | null {
+  return rows.find((e) => (e.source === "apple" || e.source === "google") && isEnding(e))?.current_period_end ?? null;
+}
+const isEnding = (e: EntitlementRow) => e.will_renew === false && (e.status === "trialing" || e.status === "active");
 
 /** "Mar 9, 2026" in UTC. */
 export function day(iso: string): string {
@@ -67,18 +92,24 @@ export function membershipSummary(rows: EntitlementRow[], isAdmin: boolean, now:
   const stripe = live.find((e) => (e.source === "stripe" || e.source === "apple" || e.source === "google") && e.status !== "canceled");
   if (stripe) {
     const title = stripe.plan === "founding" ? "Founding member" : stripe.plan === "crew_monthly" || stripe.plan === "crew_annual" ? "Kya's Crew" : "Flock member";
+    // Canceled: the day it ends, as Your account says it (Eastern).
+    if (isEnding(stripe) && stripe.current_period_end) return { title, line: `Ends on ${billingDay(stripe.current_period_end)}` };
+    // A gift comes first: it covers them, and a website member isn't charged.
+    const gift = giftCover(live, now);
+    if (gift?.state === "running" && gift.end) return { title: stripe.status === "paused" ? "Gift membership" : title, line: `Covered by your gift until ${billingDay(gift.end)}` };
     if (stripe.status === "paused") return { title, line: "Paused · add a card to pick up where you left off" };
+    if (stripe.status === "trialing" && gift?.end) return { title, line: `Free until ${billingDay(gift.end)}` };
     if (stripe.status === "trialing") return { title, line: stripe.current_period_end ? `Free trial until ${day(stripe.current_period_end)}` : "Free trial" };
     if (stripe.status === "past_due" || stripe.status === "unpaid") return { title, line: "Your last payment didn't go through" };
-    return { title, line: stripe.plan === "founding" ? "Founding · $15/mo for life" : title };
+    return { title, line: stripe.plan === "founding" ? "Founding · $15 a month for as long as you stay a member" : title };
   }
   const founding = live.find((e) => e.plan === "founding");
   if (founding) {
     // Before opening day is set the grant has no dates yet, and there's no
     // fixed free-season end to name (it's set when the Flock opens).
-    if (!founding.starts_at) return { title: "Founding member", line: "Founding · free while we're getting started, then $15/mo for life" };
+    if (!founding.starts_at) return { title: "Founding member", line: "Founding · starts with a free trial, then $15 a month for as long as you stay a member" };
     const free = founding.free_until ?? founding.current_period_end;
-    return { title: "Founding member", line: free ? `Founding · free until ${day(free)}, then $15/mo for life` : "Founding · $15/mo for life" };
+    return { title: "Founding member", line: free ? `Founding · free until ${day(free)}, then $15 a month for as long as you stay a member` : "Founding · $15 a month for as long as you stay a member" };
   }
   // A running membership first, then one waiting to start; within each, the
   // free season comes after any other kind (a gift year, a comp), and once

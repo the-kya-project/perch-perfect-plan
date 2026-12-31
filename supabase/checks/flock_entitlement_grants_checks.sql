@@ -1,6 +1,6 @@
 -- Verification for 20261107120000_flock_entitlement_grants,
--- 20261120180000_flock_gift_year_after_free_season (gift years start when the
--- free season ends) and
+-- 20261229120000_gift_after_own_time (a gift starts on redemption, or on opening
+-- day if that's later) and
 -- 20261119170000_remove_app_premium (no app premium can be sold or granted).
 --
 -- Self-contained and leaves nothing behind: it makes its own people, claims and
@@ -92,10 +92,10 @@ begin
      and not private.is_flock_member(fdr)
   then passed := passed + 1; else failed := array_append(failed, 'no founding row before opening'); end if;
 
-  -- 7) A Flock gift redeemed before opening starts when the free season ends
-  --    (20261120180000), not at opening.
+  -- 7) A Flock gift redeemed before opening starts on opening day
+  --    (20261229120000); the free season's end doesn't matter.
   select * into e from public.entitlements where gift_purchase_id = g1;
-  if e.starts_at = private.free_season_ends_at() and e.current_period_end = private.free_season_ends_at() + interval '1 year'
+  if e.starts_at = opens and e.current_period_end = ((opens at time zone 'America/New_York') + interval '1 year') at time zone 'America/New_York'
      and not private.is_flock_member(r1)
   then passed := passed + 1; else failed := array_append(failed, 'gift not yet started'); end if;
 
@@ -121,11 +121,11 @@ begin
   if n = 2 and not exists (select 1 from public.entitlements where plan = 'app_premium' and user_id in (r2, r1))
   then passed := passed + 1; else failed := array_append(failed, 'app premium cannot be granted'); end if;
 
-  -- 10) Flock gift after opening: still waiting for the free season's end
-  --     (everyone is free until then through Join the Flock, not the gift).
+  -- 10) Once the Flock is open that gift runs, from its redemption (now), and
+  --     gives the Flock by itself.
   select * into e from public.entitlements where gift_purchase_id = g1;
-  if not private.is_flock_member(r1) and e.starts_at = private.free_season_ends_at()
-     and e.current_period_end = e.starts_at + interval '1 year'
+  if private.is_flock_member(r1) and e.starts_at = now()
+     and e.current_period_end = ((e.starts_at at time zone 'America/New_York') + interval '1 year') at time zone 'America/New_York'
   then passed := passed + 1; else failed := array_append(failed, 'flock gift active'); end if;
 
   -- 11) App premium can't be sold: a new app premium gift is refused, and the
@@ -146,15 +146,13 @@ begin
   if not private.is_flock_member(r3) and e.status = 'canceled'
   then passed := passed + 1; else failed := array_append(failed, 'refund ends access'); end if;
 
-  -- 13) A founder's Flock gift starts when the free season ends, like anyone's
-  --     (the founder isn't a member until their Stripe trial starts).
+  -- 13) A founder who hasn't joined yet: their gift starts now, like anyone's.
   insert into public.gift_purchases (plan, buyer_email, recipient_name, amount_paid_cents, stripe_checkout_session_id, gift_code)
   values ('flock_year', 'b@checks.invalid', 'F', 24900, 'cs_fgf_' || tag, private.new_gift_code()) returning id into gf;
   update public.gift_purchases set status = 'redeemed', redeemed_by = fdr, redeemed_at = now() where id = gf;
   select * into e from public.entitlements where gift_purchase_id = gf;
-  if e.starts_at = private.free_season_ends_at() and e.current_period_end = private.free_season_ends_at() + interval '1 year'
-     and not private.is_flock_member(fdr)
-  then passed := passed + 1; else failed := array_append(failed, 'founder gift waits for the season end'); end if;
+  if e.starts_at = now() and private.is_flock_member(fdr)
+  then passed := passed + 1; else failed := array_append(failed, 'founder gift starts on redemption'); end if;
 
   -- 14) An existing gift can't be switched to the retired app premium plan.
   n := 0;

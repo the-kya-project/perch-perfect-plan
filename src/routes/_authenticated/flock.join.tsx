@@ -3,42 +3,47 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Gift, Loader2, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { K, KyaHeading, KyaLink, KyaPrimaryButton, KyaSheet } from "@/components/kya";
+import { K, KyaHeading, KyaLink } from "@/components/kya";
 import { FlockSection, RegionSheet } from "@/components/flock/FlockPeople";
 import { chapterLine, FLOCK_DESK_PAGE } from "@/lib/flockNav";
-import { defaultDisplayName } from "@/lib/flockProfile";
+import { defaultDisplayName, memberNameProblem } from "@/lib/flockProfile";
+import { MemberNameField } from "@/components/flock/MemberName";
 import { useCareName, useRegions } from "@/lib/flockData";
-import { FLOCK_ACCESS_QUERY, afterJoin, agreeAndJoin, finishJoin, isWaitingForOpening, joinErrorKind } from "@/lib/flockJoin";
+import { FLOCK_ACCESS_QUERY, FLOCK_NAME_QUERY, FOUNDING_REGION_QUERY, afterJoin, agreeAndJoin, isChoosing, isWaitingForOpening, joinErrorKind, trackJoined } from "@/lib/flockJoin";
 import { isNativeApp } from "@/lib/nativeApp";
 import { useServerFn } from "@tanstack/react-start";
-import { startMembershipTrial } from "@/lib/billing.functions";
-import { CHECKOUT_CHOICES, type CheckoutChoice } from "@/lib/billing";
+import { getBillingState } from "@/lib/billing.functions";
+import { BillingCardStep } from "@/components/flock/BillingCardStep";
+import { CHECKOUT_CHOICES, cardStep, type CheckoutChoice } from "@/lib/billing";
 import { joinSource } from "@/lib/flockAnalytics";
-import { rescueStep, useMyRescue, type MyRescue } from "@/lib/flockRescue";
+import { RescueWait } from "@/components/flock/RescueWait";
+import { RESCUE_MONTHS, rescueStep, useMyRescue, type MyRescue } from "@/lib/flockRescue";
 
 // Join the Flock (payments plan build C). Reached from the care app's
 // Community button, the Flock layout (anyone who hasn't joined, or hasn't
 // agreed to the current guidelines), and links in email, on the website, on
 // the founding page and after redeeming a gift (?source=…).
 //
-// It opens with the "Part of the Flock" sheet (the locked-journey pattern, no
-// prices), then one screen: your chapter and "I'm 18 or older". The community
-// guidelines are agreed in the walk-through (/flock/agree), which the layout
-// shows before this step; there's no second checkbox here (Brittany, Nov 28,
-// 2026; 20261128210000). Join records the chapter and 18+ and calls
-// flock_join(), which needs both that record and the walk-through agreement. Founders, chapter leads and
-// members who already have a membership go through the same step and get
-// nothing new. Someone who joins before opening day sees when it opens.
+// Two steps at one address (Brittany, Dec 28, 2026). First your chapter and
+// "I'm 18 or older". The community guidelines are agreed in the walk-through
+// (/flock/agree), which the layout shows before this; there's no second
+// checkbox here. Someone with no name on their care profile, or whose stored
+// community name was made from their email, also gives the name members will
+// see. That records both and calls flock_join(). Then, for someone
+// with no membership, the memberships (BillingCardStep): nothing starts until
+// they confirm one, and leaving partway brings them back to that step.
 //
-// "Have a rescue code?" (backlog 1.16) sits under the sheet's button and at
-// the bottom of the step, and opens /flock/rescue. Once a code is sent, the
-// card says where it stands instead. Founders don't see it.
-// Trial-first billing (Nov 30, 2026): after the agreement, joining starts the
-// member's Stripe trial with no card (startMembershipTrial). A link may carry
-// ?plan= (monthly, annual, crew_monthly, crew_annual) and ?promo= (a Stripe
-// promotion code, e.g. from a Black Friday email). Founders get the founding
-// price whatever the link says; a code that doesn't work starts the trial
-// without it.
+// Founders see their founding price and approved adopters their free months in
+// place of the cards; a gift already running lets them straight in. Someone who
+// has a membership only finishes the first step, and "Go to the community" can
+// never start or change one. Someone who joins before opening day sees when it
+// opens. In the apps, the second step is Membership (Apple or Google).
+//
+// "Have a rescue code?" (backlog 1.16) is on both steps, and opens
+// /flock/rescue. Once a code is sent, the card says where it stands instead.
+// Founders don't see it. A link may carry ?plan= (monthly, annual,
+// crew_monthly, crew_annual), which opens that confirmation, and ?promo= (a
+// Stripe promotion code); a code that doesn't work is left off, and they're told.
 type Search = { source?: string; plan?: CheckoutChoice; promo?: string };
 
 export const Route = createFileRoute("/_authenticated/flock/join")({
@@ -55,35 +60,59 @@ function FlockJoin() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { source, plan, promo } = Route.useSearch();
-  const trialFn = useServerFn(startMembershipTrial);
   const { data: access, isLoading } = useQuery(FLOCK_ACCESS_QUERY);
   const { data: regions } = useRegions();
-  const { data: care } = useCareName();
+  const { data: care, isLoading: careLoading } = useCareName();
+  // No name yet, or one made from their email: ask here (Dec 29, 2026).
+  const { data: nameNeeded, isLoading: nameLoading } = useQuery(FLOCK_NAME_QUERY);
+  const suggested = defaultDisplayName(care?.first_name, care?.full_name);
+  const askName = nameNeeded ?? !suggested;
+  const [typed, setTyped] = useState<string | null>(null);
+  const name = askName ? typed ?? suggested : suggested;
   const { data: rescue } = useMyRescue();
 
-  const [intro, setIntro] = useState(true);
-  const [region, setRegion] = useState<string | null>(null);
+  // A founder chose their region with their spot: it's filled in, and they can change it.
+  const { data: claimed } = useQuery(FOUNDING_REGION_QUERY);
+  const [picked, setRegion] = useState<string | null>(null);
+  const region = picked ?? (regions?.some((x) => x.slug === claimed) ? claimed! : null);
   const [picking, setPicking] = useState(false);
   const [adult, setAdult] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // On the way out, so nothing half-updated shows for a moment.
+  const [leaving, setLeaving] = useState(false);
 
   const done = !!access && access.agreed && access.member_now && !access.is_admin;
   const waiting = isWaitingForOpening(access);
   // Already in (a member who has agreed): straight to the Flock.
   useEffect(() => { if (done) void navigate({ to: "/flock", replace: true }); }, [done, navigate]);
-  // Someone re-agreeing to new guidelines doesn't need the intro.
-  useEffect(() => { if (access?.has_membership) setIntro(false); }, [access?.has_membership]);
 
+  // The second step.
+  const choosing = isChoosing(access);
+  // Read after mount, so the server render and the first browser render match.
+  const [native, setNative] = useState<boolean | null>(null);
+  useEffect(() => setNative(isNativeApp()), []);
+  const stateFn = useServerFn(getBillingState);
+  const billing = useQuery({ queryKey: ["flock", "billing"], enabled: choosing && native === false, queryFn: () => stateFn() });
+  const card = billing.data?.enabled ? cardStep(billing.data, false).kind : null;
+  const onCards = card === "start" || card === "rescue";
+  // The apps' second step, a paused membership or one with Apple or Google.
+  const toMembership = choosing && !leaving && (native === true || (card !== null && !onCards));
+  useEffect(() => { if (toMembership) void navigate({ to: "/flock/you/membership", replace: true }); }, [toMembership, navigate]);
+
+  // Their free months start once the code is approved, so they can't join yet.
+  const rescueWaiting = rescueStep(rescue) === "pending" && !access?.has_membership;
   const r = regions?.find((x) => x.slug === region);
-  const ready = !!region && adult && !saving;
+  const ready = !!region && adult && !saving && (!askName || !memberNameProblem(name));
 
   // Read access again, then go where it says. A membership that starts on
   // opening day stays here, on the waiting screen.
   const goOn = async () => {
+    setLeaving(true);
     await qc.invalidateQueries({ queryKey: ["flock"] });
     const to = afterJoin(await qc.fetchQuery({ ...FLOCK_ACCESS_QUERY, staleTime: 0 }));
     if (to) void navigate({ to, replace: true });
+    else setLeaving(false);
   };
 
   const join = async () => {
@@ -92,38 +121,24 @@ function FlockJoin() {
     setSaving(true);
     setError(null);
     try {
-      const result = await agreeAndJoin({ region, displayName: defaultDisplayName(care?.first_name, care?.full_name), adult, source });
-      // In the apps, membership is bought through Apple or Google on
-      // Membership and billing (backlog 1.22), never a Stripe trial.
-      if (result === "trial_needed" && isNativeApp()) {
-        await goOn();
-        return;
-      }
-      const outcome = await finishJoin(result, (input) => trialFn({ data: input as { choice: CheckoutChoice; promo?: string } }), { plan, promo });
-      if (outcome !== "in") {
-        setError(outcome === "not_open"
-          ? t("flock.join.notOpen", "The Flock isn't open to new members yet.")
-          : outcome === "trial_used"
-            ? t("flock.join.trialUsed", "You've had a free trial before. Add a card on Membership and billing to join again.")
-            : t("flock.join.error", "We couldn't save that. Check your connection and try again."));
-        setSaving(false);
-        if (outcome === "trial_used") void navigate({ to: "/flock/you/membership" });
-        return;
-      }
-      await goOn();
+      const result = await agreeAndJoin({ region, displayName: name, adult, source });
+      if (result === "member") { await goOn(); return; }
+      // No membership yet: reading access again brings up the second step.
+      await qc.invalidateQueries({ queryKey: ["flock"] });
+      setSaving(false);
     } catch (e) {
       const kind = joinErrorKind(e);
       setError(
-        kind === "season_over" ? t("flock.join.seasonOver", "Joining for the free season has closed.")
-          : kind === "not_open" || kind === "closed" ? t("flock.join.notOpen", "The Flock isn't open to new members yet.")
+        kind === "not_open" || kind === "closed" ? t("flock.join.notOpen", "The Flock isn't open to new members yet.")
           : kind === "guidelines_outdated" ? t("flock.join.outdated", "The guidelines have just changed. Reload the page to read the new version.")
+          : kind === "name_required" ? t("flock.name.needed", "Enter the name you'd like members to see.")
           : t("flock.join.error", "We couldn't save that. Check your connection and try again."),
       );
       setSaving(false);
     }
   };
 
-  if (isLoading || !access || done) {
+  if (isLoading || nameLoading || careLoading || !access || done || leaving || toMembership || (choosing && (native === null || billing.isLoading))) {
     return (
       <div className="grid min-h-[100dvh] place-items-center" style={{ background: K.forest }} role="status" aria-label={t("flock.join.loading", "Loading")}>
         <Loader2 className="size-8 animate-spin text-white" />
@@ -132,6 +147,18 @@ function FlockJoin() {
   }
 
   if (waiting) return <JoinWaiting opensAt={access.opens_at} />;
+
+  if (choosing && onCards) {
+    const joined = () => { trackJoined(source); void goOn(); };
+    return (
+      <BillingCardStep returned={false} page={() => null} soon={null}
+        join={{ plan, promo, below: <RescueCard rescue={rescue} />, onBack: () => void navigate({ to: "/dashboard" }), onJoined: joined }} />
+    );
+  }
+  // Saved, but there's nothing to join: billing is off, or couldn't be read.
+  const stuck = !choosing ? null
+    : billing.data && !billing.data.enabled ? t("flock.join.notOpen", "The Flock isn't open to new members yet.")
+    : billing.isError ? t("flock.confirm.unread", "We couldn't load this just now. Nothing has started. Check your connection and try again.") : null;
 
   return (
     <div className="min-h-[100dvh]" style={{ background: K.mist }} data-testid="flock-join">
@@ -144,7 +171,9 @@ function FlockJoin() {
             {access.has_membership ? t("flock.join.titleMember", "Before you go in") : t("flock.join.title", "Join the Flock")}
           </KyaHeading>
           <p className="m-0 mt-2 text-[15px] leading-[1.5]" style={{ color: K.paleGreen }}>
-            {t("flock.join.lineChapter", "Choose your chapter, confirm you're 18 or older, and you're in.")}
+            {access.has_membership
+              ? t("flock.join.lineChapter", "Choose your chapter, confirm you're 18 or older, and you're in.")
+              : t("flock.join.lineNext", "Choose your chapter and confirm you're 18 or older. Your membership comes next.")}
           </p>
         </div>
       </header>
@@ -158,6 +187,8 @@ function FlockJoin() {
           </div>
         </FlockSection>
 
+        {askName && <MemberNameField value={name} onChange={setTyped} touched={typed !== null} />}
+
         <div className="flex flex-col gap-2 rounded-[20px] bg-white px-4 py-3">
           <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-[15.5px] font-[700]" style={{ color: K.forest }}>
             <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} data-testid="join-adult"
@@ -170,8 +201,8 @@ function FlockJoin() {
           {t("flock.join.readGuidelines", "Read the community guidelines →")}
         </Link>
 
-        {error && <p role="alert" data-testid="join-error" className="m-0 text-[15px]" style={{ color: K.red }}>{error}</p>}
-        <button
+        {(error ?? stuck) && <p role="alert" data-testid="join-error" className="m-0 text-[15px]" style={{ color: K.red }}>{error ?? stuck}</p>}
+        {rescueWaiting ? <RescueWait state="pending" months={rescue?.months} returning={rescue?.added_to === "membership"} /> : <button
           type="button"
           onClick={() => void join()}
           disabled={!ready}
@@ -179,34 +210,12 @@ function FlockJoin() {
           className="inline-flex min-h-[52px] w-full items-center justify-center rounded-full border-2 px-6 text-[16px] font-[700] active:scale-[0.99] disabled:opacity-50"
           style={{ background: K.sunflower, borderColor: K.forest, color: K.forest }}
         >
-          {saving ? t("flock.join.saving", "Joining…") : t("flock.join.cta", "Join the Flock")}
-        </button>
-        <RescueCard rescue={rescue} hidden={access.has_membership && !rescue?.status} />
+          {saving ? t("flock.setup.saving", "Saving…")
+            : access.has_membership ? t("flock.join.goIn", "Go to the community") : t("flock.join.next", "Continue")}
+        </button>}
+        <RescueCard rescue={rescue} hidden={rescueWaiting || (access.has_membership && !rescue?.status)} />
       </main>
 
-      {intro && (
-        <KyaSheet
-          onClose={() => void navigate({ to: "/dashboard" })}
-          closeLabel={t("flock.region.close", "Close")}
-          title={(
-            <div className="flex flex-col gap-1">
-              <span className="text-[11.5px] font-[700] uppercase tracking-[0.06em]" style={{ color: K.moss }}>{t("flock.journeys.flockOnly.eyebrow", "Part of the Flock")}</span>
-              <KyaHeading size={23}>{t("flock.join.sheetTitle", "Join the Flock")}</KyaHeading>
-            </div>
-          )}
-        >
-          <div data-testid="join-flock-sheet" className="flex flex-col gap-3">
-            <p className="m-0 text-[15px] leading-[1.5]" style={{ color: K.ink }}>
-              {t("flock.journeys.flockOnly.about", "The Flock is The Kya Project's community, where you'll find your local chapter, a library of guides and recordings, and every training journey, including tricks, nail trims, and stationing.")}
-            </p>
-            <p className="m-0 rounded-[14px] px-3.5 py-3 text-[15px] font-[700] leading-[1.45]" style={{ background: "#e8f3dc", color: K.forest }}>
-              {t("flock.journeys.flockOnly.free", "Join the Flock early, while it's free for everyone.")}
-            </p>
-            <KyaPrimaryButton onClick={() => setIntro(false)}>{t("flock.join.sheetCta", "Join the Flock free")}</KyaPrimaryButton>
-            <RescueCard rescue={rescue} />
-          </div>
-        </KyaSheet>
-      )}
       {picking && regions && (
         <RegionSheet regions={regions} value={region} onClose={() => setPicking(false)} onPick={(s) => { setRegion(s); setPicking(false); }} />
       )}
@@ -219,14 +228,20 @@ function RescueCard({ rescue, hidden }: { rescue: MyRescue | null | undefined; h
   const { t } = useTranslation();
   const step = rescueStep(rescue);
   if (hidden || step === "founder" || rescue === undefined) return null;
+  const count = rescue?.months ?? RESCUE_MONTHS;
+  const trial = rescue?.added_to !== "membership";
   const title = step === "pending" ? t("flock.join.rescuePending", "Your adoption is being confirmed")
     : step === "welcome" ? t("flock.join.rescueApproved", "Your rescue adoption is confirmed")
     : step === "declined" ? t("flock.join.rescueDeclined", "We couldn't confirm your adoption")
     : t("flock.join.rescueTitle", "Have a rescue code?");
-  const line = step === "pending" ? t("flock.join.rescuePendingLine", "We'll send a welcome message once it's confirmed, usually within a day or two.")
-    : step === "welcome" ? t("flock.join.rescueApprovedLine", "You have six months in the Flock, free.")
+  const line = step === "pending" ? trial
+    ? t("flock.join.rescuePendingLine", "Once it's confirmed, usually within a day or two, we'll add {{count}} months to your free trial.", { count, defaultValue_one: "Once it's confirmed, usually within a day or two, we'll add {{count}} month to your free trial." })
+    : t("flock.join.rescuePendingMemberLine", "Once it's confirmed, usually within a day or two, you'll get {{count}} more free months.", { count, defaultValue_one: "Once it's confirmed, usually within a day or two, you'll get {{count}} more free month." })
+    : step === "welcome" ? trial
+      ? t("flock.join.rescueApprovedLine", "It adds {{count}} months to your free trial.", { count, defaultValue_one: "It adds {{count}} month to your free trial." })
+      : t("flock.join.rescueApprovedMemberLine", "It gives you {{count}} free months in the Flock.", { count, defaultValue_one: "It gives you {{count}} free month in the Flock." })
     : step === "declined" ? t("flock.join.rescueDeclinedLine", "See what happened and try again.")
-    : t("flock.rescue.about", "Adopted from a partner rescue? Your code gives you six months in the Flock.");
+    : t("flock.rescue.about", "Adopted from a partner rescue? Your code adds free months to your free trial.");
   return (
     <Link to="/flock/rescue" data-testid="join-rescue" data-rescue-step={step}
       className="flex min-h-[44px] items-center gap-3 rounded-[18px] px-4 py-3.5 no-underline" style={{ background: K.lime, color: K.forest }}>

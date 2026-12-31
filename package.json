@@ -89,6 +89,7 @@
     "test:push-foreground": "npx --yes vite-node scripts/push-foreground.test.ts",
     "test:session-end": "npx --yes vite-node scripts/session-end.test.ts",
     "test:billing": "npx --yes vite-node scripts/billing.test.ts",
+    "test:checkout": "npx --yes vite-node scripts/checkout.test.ts",
     "test:store-billing": "npx --yes vite-node scripts/store-billing.test.ts",
     "test:flock-standing": "npx --yes vite-node scripts/flock-standing.test.ts",
     "test:flock-purge": "npx --yes vite-node scripts/flock-purge.test.ts",

@@ -8,6 +8,7 @@
 // client bundle.
 
 import { realFirstName } from "./personName";
+import { realPersonName } from "./personName.server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { computeTriage, SCAN_FIELDS, type ScanAnswer, type ScanFieldKey } from "./triage";
@@ -236,15 +237,7 @@ export const getSitterContext = createServerFn({ method: "GET" })
     // Owner's display name for the sitter-facing "something's wrong" flow.
     // Real name only — never an email prefix.
     const resolveOwnerName = async () => {
-      const { data: prof } = await sb.from("profiles").select("display_name").eq("id", activeBird.owner_id).maybeSingle();
-      const n = (prof?.display_name ?? "").toString().trim();
-      if (n) return n;
-      try {
-        const { data: u } = await sb.auth.admin.getUserById(activeBird.owner_id as string);
-        const m = (u?.user?.user_metadata?.display_name ?? "").toString().trim();
-        if (m) return m;
-      } catch { /* keep fallback */ }
-      return "the owner";
+      return (await realPersonName(sb, activeBird.owner_id as string)) ?? "the owner";
     };
 
     const [defaultsRow, homeRow, tasksRes, clips, ownerName] = await Promise.all([

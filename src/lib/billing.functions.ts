@@ -13,9 +13,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { CHECKOUT_CHOICES, billingDay, checkoutDesign, checkoutNote, liveSubscription, promotionCodesAllowed, subscriptionRow, webBillingEnabled, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
-import { DEFAULT_TRIAL_SETTINGS, foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, type TrialSettings } from "./billingTrials";
-import type { TrialResult } from "./billingStart";
+import { CHECKOUT_CHOICES, DUPLICATE_KIND, billingDay, checkoutDesign, checkoutNote, liveSubscription, promotionCodesAllowed, subscriptionRow, webBillingEnabled, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
+import { foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSettingsFrom, type TrialSettings } from "./billingTrials";
+import type { JoinOfferResult, StartTrialDeps, TrialResult } from "./billingStart";
 
 type Ctx = { supabase: any; userId: string; claims: { email?: string } };
 
@@ -30,12 +30,12 @@ async function allowed(context: Ctx): Promise<boolean> {
 /** Removed from the Flock, or using a removed person's address (backlog 2.14):
  *  stopped before anything in Stripe is created or opened, and noted in the
  *  private history. */
-async function barred(userId: string, attempt: string): Promise<boolean> {
+export async function barred(userId: string, attempt: string): Promise<boolean> {
   const { flockDoor } = await import("./removalBilling.server");
   return (await flockDoor(userId, attempt)) !== null;
 }
 
-async function stripeRows(userId: string) {
+export async function stripeRows(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await (supabaseAdmin as any)
     .from("entitlements")
@@ -49,43 +49,54 @@ async function stripeRows(userId: string) {
 
 /** Apple or Google, when the account already pays through a store (backlog
  *  1.22): one membership per person, so the web never starts a second one. */
-async function storeChannel(userId: string): Promise<"apple" | "google" | null> {
+export async function storeChannel(userId: string): Promise<"apple" | "google" | null> {
   const { membershipRows } = await import("./storeBilling.functions");
   const { membershipChannel, webBlockedByStore } = await import("./storeBilling");
   return webBlockedByStore(membershipChannel(await membershipRows(userId)));
 }
 
 /** The trial settings and what applies to this account (rescue code, gift or comp still running, founding price). */
-async function trialContext(userId: string): Promise<{
+export async function trialContext(userId: string): Promise<{
   settings: TrialSettings;
   foundingOpen: boolean;
   foundingTaken: number;
   rescueRedemptionId: string | null;
   rescueMonths: number | null;
+  rescuePending: boolean;
+  returning: boolean;
   coveredUntil: string | null;
 }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const db = supabaseAdmin as any;
-  const [cfg, ctx] = await Promise.all([db.rpc("billing_trial_config"), db.rpc("billing_trial_context", { p_user_id: userId })]);
-  if (cfg.error || ctx.error) throw new Error("Couldn't read billing.");
+  const { membershipRows } = await import("./storeBilling.functions");
+  const [cfg, ctx, pending, before] = await Promise.all([
+    db.rpc("billing_trial_config"),
+    db.rpc("billing_trial_context", { p_user_id: userId }),
+    db.from("rescue_redemptions").select("id").eq("user_id", userId).eq("status", "pending").limit(1),
+    membershipRows(userId),
+  ]);
+  if (cfg.error || ctx.error || pending.error) throw new Error("Couldn't read billing.");
   const c = (Array.isArray(cfg.data) ? cfg.data[0] : cfg.data) ?? {};
   const x = (Array.isArray(ctx.data) ? ctx.data[0] : ctx.data) ?? {};
   return {
-    settings: {
-      trialMode: c.trial_mode === "fixed" ? "fixed" : DEFAULT_TRIAL_SETTINGS.trialMode,
-      seasonTrialMonths: c.season_trial_months ?? DEFAULT_TRIAL_SETTINGS.seasonTrialMonths,
-      seasonFixedEnd: c.season_fixed_end ?? null,
-      seasonJoinsUntil: c.season_joins_until ?? null,
-      standardTrialDays: c.standard_trial_days ?? DEFAULT_TRIAL_SETTINGS.standardTrialDays,
-      crewInSeason: c.crew_in_season ?? DEFAULT_TRIAL_SETTINGS.crewInSeason,
-    },
+    settings: trialSettingsFrom(c),
     foundingOpen: x.founding_price_open === true,
     foundingTaken: Number(x.founding_taken ?? 0),
     rescueRedemptionId: x.rescue_redemption_id ?? null,
     rescueMonths: x.rescue_months ?? null,
+    rescuePending: (pending.data ?? []).length > 0,
+    returning: before.length > 0,
     coveredUntil: x.covered_until ?? null,
   };
 }
+
+/** A gift or comp gives them the Flock now, so nothing is charged today. */
+const covered = (tc: { coveredUntil: string | null }) => tc.coveredUntil !== null && new Date(tc.coveredUntil) > new Date();
+
+/** A rescue code waiting for review, or approved with its free months not
+ *  started: nothing is charged until they've had them. */
+const rescueWait = (tc: { rescuePending: boolean; rescueRedemptionId: string | null }): "pending" | "approved" | null =>
+  tc.rescuePending ? "pending" : tc.rescueRedemptionId ? "approved" : null;
 
 async function foundingSpot(userId: string): Promise<number | null> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -126,15 +137,24 @@ export const getBillingState = createServerFn({ method: "GET" })
     const prices: Partial<Record<PaidPlan, number>> = {};
     await Promise.all(
       (Object.entries(ids) as [PaidPlan, string][]).map(async ([plan, id]) => {
-        const p = await stripe.prices.retrieve(id);
-        if (p.unit_amount != null) prices[plan] = p.unit_amount;
+        // Only founders see the founding price, so a failure there never stops
+        // anyone else's page. A founder is told (foundingPriceMissing).
+        const p = await stripe.prices.retrieve(id).catch((err: unknown) => {
+          if (plan !== "founding") throw err;
+          console.error("[billing] founding price couldn't be read", err instanceof Error ? err.message : err);
+          return null;
+        });
+        if (p?.unit_amount != null) prices[plan] = p.unit_amount;
       }),
     );
     const live = liveSubscription(rows);
+    // Founders, gift holders and adopters keep the screens they have.
+    const webCards = process.env.JOIN_WEB_CARDS === "on" && !live && !store && !(await (await import("./checkoutPerson.server")).held(userId));
     const last4 = live?.has_payment_method ? await cardLast4(userId) : null;
     const foundingOpen = foundingAvailable(tc.foundingOpen, tc.foundingTaken);
+    if (foundingOpen && !live && !ids.founding) console.error("[billing] a founder can't start: STRIPE_PRICE_FLOCK_FOUNDING isn't set in this deployment");
     const trialUsed = rows.length > 0;
-    const preview = trialEndFor({ plan: foundingOpen ? "founding" : "monthly", settings: tc.settings, rescueMonths: tc.rescueMonths, coveredUntil: tc.coveredUntil });
+    const preview = trialEndFor({ plan: foundingOpen ? "founding" : "monthly", settings: tc.settings, rescueMonths: tc.rescueMonths, returning: tc.returning, coveredUntil: tc.coveredUntil });
     return {
       enabled: true,
       foundingPriceOpen: foundingOpen,
@@ -143,6 +163,11 @@ export const getBillingState = createServerFn({ method: "GET" })
       trialEnd: trialUsed ? null : preview.trialEnd.toISOString(),
       trialUsed,
       storeChannel: store,
+      coveredUntil: tc.coveredUntil,
+      rescue: rescueWait(tc),
+      rescueMonths: tc.rescueMonths,
+      returning: tc.returning,
+      ...(webCards ? { webCards } : {}),
       subscription: live
         ? { plan: live.plan, status: live.status, current_period_end: live.current_period_end, trial_end: live.trial_end, starts_at: live.starts_at, will_renew: live.will_renew, has_payment_method: live.has_payment_method, card_last4: last4 }
         : null,
@@ -150,7 +175,7 @@ export const getBillingState = createServerFn({ method: "GET" })
   });
 
 /** The member's Stripe customer, created once and kept in billing_customers. */
-async function customerFor(userId: string, email: string | undefined): Promise<string> {
+export async function customerFor(userId: string, email: string | undefined): Promise<string> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const db = supabaseAdmin as any;
   const read = async () => {
@@ -172,7 +197,7 @@ async function customerFor(userId: string, email: string | undefined): Promise<s
 
 export type BillingCheckoutResult =
   | { ok: true; url: string }
-  | { ok: false; reason: "off" | "removed" | "on_file" | "not_ready" | "unavailable" | "store_member" | "error" };
+  | { ok: false; reason: "off" | "removed" | "covered" | "rescue" | "on_file" | "not_ready" | "unavailable" | "store_member" | "error" };
 
 /** The member's language for Stripe's page and our sentence on it. */
 async function noteTranslator(locale: BillingLocale): Promise<NoteT> {
@@ -196,7 +221,7 @@ async function findPromotionCode(code: string): Promise<string | null> {
   return found.data[0]?.id ?? null;
 }
 
-async function recordRow(userId: string, sub: SubscriptionLike) {
+export async function recordRow(userId: string, sub: SubscriptionLike) {
   const { billingPrices } = await import("./stripe.server");
   const parsed = subscriptionRow(sub, billingPrices());
   if (!parsed.ok) return;
@@ -220,44 +245,58 @@ export type { TrialResult } from "./billingStart";
  * (startPaidCheckout). A promotion code applies to regular Flock and Kya's
  * Crew plans only, and starts with paid billing. The logic is
  * runMembershipTrial (billingStart.ts), pinned by npm run test:billing; this
- * wires the real Stripe and database calls.
+ * wires the real Stripe and database calls. Nothing starts until the member
+ * has read the confirmation (getJoinOffer) and said yes.
  */
+async function startDeps(ctx: Ctx): Promise<StartTrialDeps> {
+  const { billingPrices, getBillingStripe } = await import("./stripe.server");
+  const priceIds = billingPrices();
+  return {
+    allowed: () => allowed(ctx),
+    barred: () => barred(ctx.userId, "trial"),
+    storeMember: async () => (await storeChannel(ctx.userId)) !== null,
+    stripeRows: () => stripeRows(ctx.userId),
+    trialContext: () => trialContext(ctx.userId),
+    findPromotionCode,
+    priceId: (plan) => priceIds[plan] ?? null,
+    priceCents: async (id) => (await getBillingStripe().prices.retrieve(id)).unit_amount,
+    customerFor: () => customerFor(ctx.userId, ctx.claims?.email),
+    customerSubscriptions: async (customer) => (await getBillingStripe().subscriptions.list({ customer, status: "all", limit: 10 })).data,
+    cancelSubscription: async (id) => { await recordRow(ctx.userId, (await getBillingStripe().subscriptions.cancel(id)) as unknown as SubscriptionLike); },
+    dropDuplicate: async (id) => {
+      const stripe = getBillingStripe();
+      await stripe.subscriptions.update(id, { metadata: { kind: DUPLICATE_KIND } });
+      await recordRow(ctx.userId, (await stripe.subscriptions.cancel(id)) as unknown as SubscriptionLike);
+    },
+    createSubscription: async (params, idempotencyKey) => (await getBillingStripe().subscriptions.create(params, { idempotencyKey })) as unknown as SubscriptionLike,
+    recordRow: (sub) => recordRow(ctx.userId, sub),
+    linkRescue: async (redemptionId, subscriptionId) => {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      await (supabaseAdmin as any).rpc("billing_link_rescue_trial", { p_redemption_id: redemptionId, p_subscription_id: subscriptionId });
+    },
+    now: () => new Date(),
+  };
+}
+
+const joinChoice = { choice: z.enum(CHECKOUT_CHOICES).default("monthly"), promo: z.string().max(60).optional() };
+
+/** What the confirmation says before anyone joins. Starts nothing. */
+export const getJoinOffer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { choice?: string; promo?: string }) => z.object(joinChoice).parse(d))
+  .handler(async ({ data, context }): Promise<JoinOfferResult> => {
+    const { joinOffer } = await import("./billingStart");
+    return joinOffer(await startDeps(context as Ctx), data);
+  });
+
 export const startMembershipTrial = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { choice?: string; promo?: string }) =>
-    z.object({ choice: z.enum(CHECKOUT_CHOICES).default("monthly"), promo: z.string().max(60).optional() }).parse(d))
+  .inputValidator((d: { choice?: string; promo?: string; shown?: { plan: string; trialEnd: string } }) =>
+    z.object({ ...joinChoice, shown: z.object({ plan: z.enum(["founding", ...CHECKOUT_CHOICES]), trialEnd: z.string().max(40) }).optional() }).parse(d))
   .handler(async ({ data, context }): Promise<TrialResult> => {
     const ctx = context as Ctx;
     const { runMembershipTrial } = await import("./billingStart");
-    const { billingPrices } = await import("./stripe.server");
-    const priceIds = billingPrices();
-    return runMembershipTrial(
-      {
-        allowed: () => allowed(ctx),
-        barred: () => barred(ctx.userId, "trial"),
-        storeMember: async () => (await storeChannel(ctx.userId)) !== null,
-        stripeRows: () => stripeRows(ctx.userId),
-        trialContext: () => trialContext(ctx.userId),
-        findPromotionCode,
-        priceId: (plan) => priceIds[plan] ?? null,
-        customerFor: () => customerFor(ctx.userId, ctx.claims?.email),
-        customerSubscriptions: async (customer) => {
-          const { getBillingStripe } = await import("./stripe.server");
-          return (await getBillingStripe().subscriptions.list({ customer, status: "all", limit: 10 })).data;
-        },
-        createSubscription: async (params, idempotencyKey) => {
-          const { getBillingStripe } = await import("./stripe.server");
-          return (await getBillingStripe().subscriptions.create(params, { idempotencyKey })) as unknown as SubscriptionLike;
-        },
-        recordRow: (sub) => recordRow(ctx.userId, sub),
-        linkRescue: async (redemptionId, subscriptionId) => {
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          await (supabaseAdmin as any).rpc("billing_link_rescue_trial", { p_redemption_id: redemptionId, p_subscription_id: subscriptionId });
-        },
-        now: () => new Date(),
-      },
-      { userId: ctx.userId, choice: data.choice, promo: data.promo },
-    );
+    return runMembershipTrial(await startDeps(ctx), { userId: ctx.userId, ...data });
   });
 
 /**
@@ -278,6 +317,11 @@ export const startAddCardCheckout = createServerFn({ method: "POST" })
       const rows = await stripeRows(ctx.userId);
       const live = liveSubscription(rows);
       if (!live) return { ok: false, reason: "not_ready" };
+      if (live.status === "paused") {
+        const tc = await trialContext(ctx.userId);
+        if (covered(tc)) return { ok: false, reason: "covered" };
+        if (rescueWait(tc)) return { ok: false, reason: "rescue" };
+      }
       const customer = await customerFor(ctx.userId, ctx.claims?.email);
       const { getBillingStripe } = await import("./stripe.server");
       const stripe = getBillingStripe();
@@ -320,6 +364,8 @@ export const startPaidCheckout = createServerFn({ method: "POST" })
       if (await storeChannel(ctx.userId)) return { ok: false, reason: "store_member" };
       if (liveSubscription(await stripeRows(ctx.userId))) return { ok: false, reason: "on_file" };
       const tc = await trialContext(ctx.userId);
+      if (covered(tc)) return { ok: false, reason: "covered" };
+      if (rescueWait(tc)) return { ok: false, reason: "rescue" };
       const plan = trialPlan(data.choice, { foundingPriceOpen: foundingAvailable(tc.foundingOpen, tc.foundingTaken), rescue: false });
       if (!plan) return { ok: false, reason: "unavailable" };
       const { getBillingStripe, billingPriceId, StripeNotConfigured } = await import("./stripe.server");

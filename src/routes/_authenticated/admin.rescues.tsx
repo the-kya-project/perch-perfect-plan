@@ -14,7 +14,7 @@ import {
 
 // Rescue partners, for admins (backlog 1.16, mockup docs/flock/mockups/SpecRescueCodes.dc.html,
 // screen 3, without its "Sponsored seats" card: seats aren't counted). Adoptions
-// waiting for confirmation (Approve gives six months in the Flock, Decline
+// waiting for confirmation (Approve adds the partner's months to the free trial, Decline
 // gives nothing), then every partner rescue with its code and how many
 // adoptions it has had, Edit, and Add a partner rescue. Editing changes the
 // name, code and optional limit, and pauses or restarts the code. There's no
@@ -58,7 +58,7 @@ function AdminRescues() {
     <KyaPage>
       <KyaHeader>
         <KyaBackRow label={t("headers.back", "Back")} onBack={() => void navigate({ to: "/flock/you" })} />
-        <KyaTitle title={t("flock.rescueAdmin.title", "Rescue partners")} line={t("flock.rescueAdmin.line", "Admin · each adoption gives six months in the Flock, free")} />
+        <KyaTitle title={t("flock.rescueAdmin.title", "Rescue partners")} line={t("flock.rescueAdmin.line", "Admin · each approved adoption adds free months to the free trial")} />
       </KyaHeader>
       <KyaBody>
         <div className="flex flex-col gap-3">

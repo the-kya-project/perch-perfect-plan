@@ -5232,6 +5232,105 @@
     "farewell.yourBird": {
       "stamp": "fb5d7aead9178f25"
     },
+    "flock.account.amountOn": {
+      "stamp": "2e09d2c2114ec390"
+    },
+    "flock.account.apple": {
+      "stamp": "93b959865409b5c3"
+    },
+    "flock.account.cancel": {
+      "stamp": "9b5c94ea522c74c2"
+    },
+    "flock.account.card": {
+      "stamp": "d733b74bb09bf781"
+    },
+    "flock.account.cardEnding": {
+      "stamp": "fc4c09fb9eefe02c"
+    },
+    "flock.account.changePlan": {
+      "stamp": "edf52949dde57dc2"
+    },
+    "flock.account.endedLine": {
+      "stamp": "f36270e9d5d8839e"
+    },
+    "flock.account.endedOn": {
+      "stamp": "72dfb82ed25c4560"
+    },
+    "flock.account.endsOn": {
+      "stamp": "70c572e1116c02c2"
+    },
+    "flock.account.failedLine": {
+      "stamp": "0b65bc9e87749d74"
+    },
+    "flock.account.failedTitle": {
+      "stamp": "3d8bc3d94f6d405e"
+    },
+    "flock.account.finishJoining": {
+      "stamp": "3ddd2cffd547faa3"
+    },
+    "flock.account.firstPayment": {
+      "stamp": "232ac4f4a421a7f9"
+    },
+    "flock.account.founderCancel": {
+      "stamp": "00e75fb1f5b6ad7e"
+    },
+    "flock.account.google": {
+      "stamp": "5fe2fcddd7cc8953"
+    },
+    "flock.account.joinAgain": {
+      "stamp": "5f0174280878323e"
+    },
+    "flock.account.keep": {
+      "stamp": "3b0d897be296f1f4"
+    },
+    "flock.account.leftApp": {
+      "stamp": "f151222438b3c3e7"
+    },
+    "flock.account.leftTitle": {
+      "stamp": "d24ead1051ca1e54"
+    },
+    "flock.account.membership": {
+      "stamp": "89626b93323a1187"
+    },
+    "flock.account.nextPayment": {
+      "stamp": "2b049bbda34aa92a"
+    },
+    "flock.account.none": {
+      "stamp": "7cef12b11aeeb212"
+    },
+    "flock.account.noReceipts": {
+      "stamp": "15a96c6d78a691e1"
+    },
+    "flock.account.pageTitle": {
+      "stamp": "1531795a48c586c5"
+    },
+    "flock.account.planOff": {
+      "stamp": "bb81d6b6afde98f0"
+    },
+    "flock.account.problem": {
+      "stamp": "335233be0e5c0477"
+    },
+    "flock.account.receipts": {
+      "stamp": "97fa6a7f7f6c05e8"
+    },
+    "flock.account.signIn": {
+      "stamp": "dc9922893e139658"
+    },
+    "flock.account.signOut": {
+      "stamp": "6221008880067164"
+    },
+    "flock.account.title": {
+      "stamp": "30a6131b937401bd"
+    },
+    "flock.account.update": {
+      "stamp": "cbac30d75d0cf5ac"
+    },
+    "flock.account.view": {
+      "stamp": "5c82e762c70a893a"
+    },
+    "flock.account.viewReceipt": {
+      "stamp": "3ea0c60045b007f5"
+    },
     "flock.add.check": {
       "stamp": "1ef05daeda7e5e11"
     },
@@ -5255,6 +5354,57 @@
     },
     "flock.add.title": {
       "stamp": "d94ac00c7348cd7a"
+    },
+    "flock.apple.agree": {
+      "stamp": "0d8d6ce59f5acef3"
+    },
+    "flock.apple.aMonth": {
+      "stamp": "5e628b9d40605aa5"
+    },
+    "flock.apple.aYear": {
+      "stamp": "d69bedb47aee7547"
+    },
+    "flock.apple.dueToday": {
+      "stamp": "c2e1e0a30d0b1ded"
+    },
+    "flock.apple.monthlyPayment": {
+      "stamp": "a10b467994827b92"
+    },
+    "flock.apple.payAmount": {
+      "stamp": "3ccaaa7707330549"
+    },
+    "flock.apple.payUnknown": {
+      "stamp": "60ddb1e21f1536b7"
+    },
+    "flock.apple.renewsToday": {
+      "stamp": "6cd1e4d0795f1187"
+    },
+    "flock.apple.renewsTrial": {
+      "stamp": "1ddb3400a44eaffc"
+    },
+    "flock.apple.subscribe": {
+      "stamp": "f945ba5ccd2d05e8"
+    },
+    "flock.apple.summary": {
+      "stamp": "0d105cedf565a0eb"
+    },
+    "flock.apple.thenDays_one": {
+      "stamp": "f9b157dc46b79b08"
+    },
+    "flock.apple.thenDays_other": {
+      "stamp": "d9cbeb001d8c4e43"
+    },
+    "flock.apple.thenMonths_one": {
+      "stamp": "03df5870afe3a98a"
+    },
+    "flock.apple.thenMonths_other": {
+      "stamp": "7a2b8c0bebf7a652"
+    },
+    "flock.apple.yearlyPayment": {
+      "stamp": "edce27969e4912fb"
+    },
+    "flock.apple.yearlyPlan": {
+      "stamp": "66591635f98eb676"
     },
     "flock.badges.count": {
       "stamp": "03b118be5246719b"
@@ -5379,6 +5529,9 @@
     "flock.billing.accessUntil": {
       "stamp": "cf93d5a798f0c777"
     },
+    "flock.billing.accountLine": {
+      "stamp": "fb838851bcd95365"
+    },
     "flock.billing.allSet": {
       "stamp": "707e1d994cca57b2"
     },
@@ -5465,6 +5618,15 @@
     },
     "flock.billing.foundingLocked": {
       "stamp": "f77069f868a9e88c"
+    },
+    "flock.billing.foundingMissingHelp": {
+      "stamp": "830cc788f28ada72"
+    },
+    "flock.billing.foundingMissingLine": {
+      "stamp": "0e3b4f4d6efb07b8"
+    },
+    "flock.billing.foundingMissingTitle": {
+      "stamp": "1c10fe62714e6263"
     },
     "flock.billing.foundingOthers": {
       "stamp": "a946e813549d80fb"
@@ -5678,6 +5840,96 @@
     },
     "flock.blocked.unblock": {
       "stamp": "f01a34d00eb84f83"
+    },
+    "flock.cards.aMonth": {
+      "stamp": "fa04d4dda9d03ef6"
+    },
+    "flock.cards.aYear": {
+      "stamp": "444615eaa9ee38a2"
+    },
+    "flock.cards.billedMonthly": {
+      "stamp": "ee4dc901c03bdd8b"
+    },
+    "flock.cards.billedMonthlyTrial": {
+      "stamp": "b9bc88dfd75145af"
+    },
+    "flock.cards.billedTotal": {
+      "stamp": "a87c3d9e42b17592"
+    },
+    "flock.cards.billedTotalTrial": {
+      "stamp": "f3c96aaa88d330cc"
+    },
+    "flock.cards.billedYearly": {
+      "stamp": "d227aeabce4e4089"
+    },
+    "flock.cards.billedYearlyTrial": {
+      "stamp": "a79880d5939d14b9"
+    },
+    "flock.cards.continue": {
+      "stamp": "210ab6207d4cc047"
+    },
+    "flock.cards.continueLine": {
+      "stamp": "2da09d06516a8d77"
+    },
+    "flock.cards.continueTitle": {
+      "stamp": "9fa6076970ae4f65"
+    },
+    "flock.cards.crewBody": {
+      "stamp": "20a21d4a7ea74059"
+    },
+    "flock.cards.crewPhoto": {
+      "stamp": "b93ebb7ea40ce200"
+    },
+    "flock.cards.flock": {
+      "stamp": "ec2cc2964c329c15"
+    },
+    "flock.cards.flockBody": {
+      "stamp": "da27ef6c8e1afab6"
+    },
+    "flock.cards.flockPhoto": {
+      "stamp": "f89883f1714f269f"
+    },
+    "flock.cards.joinApple": {
+      "stamp": "c07cf72944d18c1d"
+    },
+    "flock.cards.joinCrew": {
+      "stamp": "86d9435a6e46389b"
+    },
+    "flock.cards.joinFlock": {
+      "stamp": "874f61e3ee58e788"
+    },
+    "flock.cards.memberships": {
+      "stamp": "cacbf9169d2d534a"
+    },
+    "flock.cards.orJoinApple": {
+      "stamp": "8ae2de8a890a01fa"
+    },
+    "flock.cards.payYearly": {
+      "stamp": "b0c203e04f54c8e7"
+    },
+    "flock.cards.payYearlyFree_one": {
+      "stamp": "1a3e73f1660e34a1"
+    },
+    "flock.cards.payYearlyFree_other": {
+      "stamp": "e2b7c1963ea7a32f"
+    },
+    "flock.cards.perMonth": {
+      "stamp": "4f70be912aa77ca1"
+    },
+    "flock.cards.perYear": {
+      "stamp": "cd58824841352edd"
+    },
+    "flock.cards.title": {
+      "stamp": "db473438fbe26cf4"
+    },
+    "flock.cards.trial": {
+      "stamp": "f1edd60963f30037"
+    },
+    "flock.cards.websiteFailed": {
+      "stamp": "3ea560f1cc2c7067"
+    },
+    "flock.cards.websiteLimit": {
+      "stamp": "631e845ef0bada56"
     },
     "flock.challenges.allPosted": {
       "stamp": "bc078efbabf651c4"
@@ -6153,6 +6405,321 @@
     "flock.chapters.texas": {
       "stamp": "3d949708f503c424"
     },
+    "flock.checkout.add": {
+      "stamp": "7243fcbe9aec5d44"
+    },
+    "flock.checkout.afterDate": {
+      "stamp": "0077acfbd779644c"
+    },
+    "flock.checkout.afterDays_one": {
+      "stamp": "d1696013bae462bb"
+    },
+    "flock.checkout.afterDays_other": {
+      "stamp": "712bddbecfc3e08b"
+    },
+    "flock.checkout.afterMonths_one": {
+      "stamp": "afd8d623dc05c0d5"
+    },
+    "flock.checkout.afterMonths_other": {
+      "stamp": "8ba6f3d0e17ccad0"
+    },
+    "flock.checkout.agree": {
+      "stamp": "f31764f29965210f"
+    },
+    "flock.checkout.aMonth": {
+      "stamp": "5e628b9d40605aa5"
+    },
+    "flock.checkout.apply": {
+      "stamp": "05c32347c322a8f1"
+    },
+    "flock.checkout.aYear": {
+      "stamp": "d69bedb47aee7547"
+    },
+    "flock.checkout.backToApp": {
+      "stamp": "06e6cb5bb246aae5"
+    },
+    "flock.checkout.billedMonthly": {
+      "stamp": "f4c482b42f3cb90a"
+    },
+    "flock.checkout.billedYearly": {
+      "stamp": "049f0f2206c36e7e"
+    },
+    "flock.checkout.card": {
+      "stamp": "f68458ba4e67c3c5"
+    },
+    "flock.checkout.changeAnytime": {
+      "stamp": "fe91ea367c282ea5"
+    },
+    "flock.checkout.choosePlan": {
+      "stamp": "e4fd394f4c4dae95"
+    },
+    "flock.checkout.discountCode": {
+      "stamp": "571537103d3c9c01"
+    },
+    "flock.checkout.discountNamed": {
+      "stamp": "a43b2926fe21e294"
+    },
+    "flock.checkout.endedLine": {
+      "stamp": "c4365d8adbef6520"
+    },
+    "flock.checkout.endedTitle": {
+      "stamp": "ee39c04de6987e9f"
+    },
+    "flock.checkout.failedLine": {
+      "stamp": "1e3d57fd571ed079"
+    },
+    "flock.checkout.failedTitle": {
+      "stamp": "6c685b66576d8541"
+    },
+    "flock.checkout.firstInDays_one": {
+      "stamp": "6fe210ab886c5b75"
+    },
+    "flock.checkout.firstInDays_other": {
+      "stamp": "3bf9f3b29f6aa56d"
+    },
+    "flock.checkout.firstInMonths_one": {
+      "stamp": "72ff97cd37c78957"
+    },
+    "flock.checkout.firstInMonths_other": {
+      "stamp": "bc250b735e2a3e6f"
+    },
+    "flock.checkout.firstOn": {
+      "stamp": "c40d5d47c64772ef"
+    },
+    "flock.checkout.freeDays_one": {
+      "stamp": "3411c03a816a779d"
+    },
+    "flock.checkout.freeDays_other": {
+      "stamp": "e0f738d43d5b3f3c"
+    },
+    "flock.checkout.freeMonths_one": {
+      "stamp": "cba42ef4c19d3a4e"
+    },
+    "flock.checkout.freeMonths_other": {
+      "stamp": "258a8979d42fa336"
+    },
+    "flock.checkout.freeTrial": {
+      "stamp": "b499bc2101e8eff1"
+    },
+    "flock.checkout.freeUntil": {
+      "stamp": "967327b91d09c780"
+    },
+    "flock.checkout.goToFlock": {
+      "stamp": "5b30cbde910c8907"
+    },
+    "flock.checkout.heldLine": {
+      "stamp": "20b04113d996f6f3"
+    },
+    "flock.checkout.heldTitle": {
+      "stamp": "be81ebeabb6cc022"
+    },
+    "flock.checkout.itemMonthly": {
+      "stamp": "04bbba8454d3644a"
+    },
+    "flock.checkout.itemYearly": {
+      "stamp": "93860b8f9735079e"
+    },
+    "flock.checkout.manage": {
+      "stamp": "75e11af259a54a94"
+    },
+    "flock.checkout.memberLine": {
+      "stamp": "7b769817bc4897f8"
+    },
+    "flock.checkout.memberTitle": {
+      "stamp": "a402c19dc05a7707"
+    },
+    "flock.checkout.notThisPlan": {
+      "stamp": "2252ae7eb8e3caca"
+    },
+    "flock.checkout.openAccount": {
+      "stamp": "30a6131b937401bd"
+    },
+    "flock.checkout.openApp": {
+      "stamp": "27ae7902918366db"
+    },
+    "flock.checkout.openAppDone": {
+      "stamp": "2edcdb745cc9e2ef"
+    },
+    "flock.checkout.openMembership": {
+      "stamp": "7f94b66c34648718"
+    },
+    "flock.checkout.pageTitle": {
+      "stamp": "5657cfc218e25528"
+    },
+    "flock.checkout.paidRenews": {
+      "stamp": "79c07bc1991d42bb"
+    },
+    "flock.checkout.paidToday": {
+      "stamp": "e261a890ff288a0d"
+    },
+    "flock.checkout.paymentMethod": {
+      "stamp": "17ccae60f3704ce3"
+    },
+    "flock.checkout.payToday": {
+      "stamp": "1d3a2a42693f4ccd"
+    },
+    "flock.checkout.payTodayDiscount": {
+      "stamp": "483d47ff26d0326d"
+    },
+    "flock.checkout.problemBank": {
+      "stamp": "16559d8435bfc1c7"
+    },
+    "flock.checkout.problemChanged": {
+      "stamp": "dc01001d4f878286"
+    },
+    "flock.checkout.problemCode": {
+      "stamp": "f144fcbc668fb449"
+    },
+    "flock.checkout.problemCvc": {
+      "stamp": "ef6fc7f8e5507c18"
+    },
+    "flock.checkout.problemDeclined": {
+      "stamp": "933bb627f0d810d3"
+    },
+    "flock.checkout.problemExpired": {
+      "stamp": "f3a51b5d6f67bbe5"
+    },
+    "flock.checkout.problemFields": {
+      "stamp": "ce9de149a850e01f"
+    },
+    "flock.checkout.problemFunds": {
+      "stamp": "e08f788ce449d4be"
+    },
+    "flock.checkout.problemLoad": {
+      "stamp": "5093746946e22bce"
+    },
+    "flock.checkout.problemNumber": {
+      "stamp": "8a325a21599abc94"
+    },
+    "flock.checkout.problemPostcode": {
+      "stamp": "b113dd33f9e3bd1a"
+    },
+    "flock.checkout.problemTryAgain": {
+      "stamp": "47ae32b95f91e271"
+    },
+    "flock.checkout.problemUnsure": {
+      "stamp": "9ca838bb84f8933e"
+    },
+    "flock.checkout.removeCode": {
+      "stamp": "7a3c74b21c1d6ef1"
+    },
+    "flock.checkout.save": {
+      "stamp": "a662a1303a173743"
+    },
+    "flock.checkout.signedIn": {
+      "stamp": "0ef14d1b771ff903"
+    },
+    "flock.checkout.signedInAs": {
+      "stamp": "445da22a0f06282a"
+    },
+    "flock.checkout.storeLine": {
+      "stamp": "beef5e54974fbced"
+    },
+    "flock.checkout.thenFull": {
+      "stamp": "4bc1e5c6f6b7d5a6"
+    },
+    "flock.checkout.unavailableLine": {
+      "stamp": "dc97996be0f26f9c"
+    },
+    "flock.checkout.welcomeBack": {
+      "stamp": "ca69439a4632f4f7"
+    },
+    "flock.checkout.welcomeBackCrew": {
+      "stamp": "f17d7730aca1d89f"
+    },
+    "flock.checkout.welcomeBackFlock": {
+      "stamp": "22fbe412ae2facff"
+    },
+    "flock.checkout.welcomeCrew": {
+      "stamp": "fc7a6033c7f7f99d"
+    },
+    "flock.checkout.welcomeFlock": {
+      "stamp": "140befe03dd62379"
+    },
+    "flock.checkout.working": {
+      "stamp": "71b85967e04d36e5"
+    },
+    "flock.confirm.adoptionMonths_one": {
+      "stamp": "7401ca62a060a1b4"
+    },
+    "flock.confirm.adoptionMonths_other": {
+      "stamp": "29fab6b7afca0178"
+    },
+    "flock.confirm.changed": {
+      "stamp": "4012eb4a1fbe8f66"
+    },
+    "flock.confirm.chapterTitle": {
+      "stamp": "38a6e7bb5d432989"
+    },
+    "flock.confirm.days_one": {
+      "stamp": "6c70098c62c85187"
+    },
+    "flock.confirm.days_other": {
+      "stamp": "b91632a3924b546b"
+    },
+    "flock.confirm.failed": {
+      "stamp": "73cf1072a43c5589"
+    },
+    "flock.confirm.line": {
+      "stamp": "dbe9825b2943f3a9"
+    },
+    "flock.confirm.lineCrew": {
+      "stamp": "078fa7816ed586cf"
+    },
+    "flock.confirm.months_one": {
+      "stamp": "27ee0ccb7f5ae553"
+    },
+    "flock.confirm.months_other": {
+      "stamp": "64e7725bba442cab"
+    },
+    "flock.confirm.planCrewMonthly": {
+      "stamp": "f14aa068561f1205"
+    },
+    "flock.confirm.planCrewYearly": {
+      "stamp": "8a0da62a37b3ed37"
+    },
+    "flock.confirm.planFlockMonthly": {
+      "stamp": "737d3217e1930216"
+    },
+    "flock.confirm.planFlockYearly": {
+      "stamp": "c4d7fa93ff0a441e"
+    },
+    "flock.confirm.planFounding": {
+      "stamp": "28dc871769c4f371"
+    },
+    "flock.confirm.promo": {
+      "stamp": "c915c2a1653f0a34"
+    },
+    "flock.confirm.promoBad": {
+      "stamp": "3d29b23e8f0f4c11"
+    },
+    "flock.confirm.rescueAdded": {
+      "stamp": "5f442a2a053a5ede"
+    },
+    "flock.confirm.rescueOnly": {
+      "stamp": "a2bf0ab484ff1255"
+    },
+    "flock.confirm.rescueUntil": {
+      "stamp": "baad81157e832278"
+    },
+    "flock.confirm.title": {
+      "stamp": "37265392a739f5a2"
+    },
+    "flock.confirm.titleFounding": {
+      "stamp": "2c846fd01c00d26e"
+    },
+    "flock.confirm.titleRescue": {
+      "stamp": "2cf69b4918b35641"
+    },
+    "flock.confirm.trialDays_one": {
+      "stamp": "4fd978633030957c"
+    },
+    "flock.confirm.trialDays_other": {
+      "stamp": "61aff90b101588bf"
+    },
+    "flock.confirm.unread": {
+      "stamp": "8dc120414227276a"
+    },
     "flock.edit.bio": {
       "stamp": "08c7cd261febc012"
     },
@@ -6576,6 +7143,42 @@
     "flock.founders.toggleTitle": {
       "stamp": "df7f09f36005bac2"
     },
+    "flock.gift.addCard": {
+      "stamp": "4e034ad1a0ee0443"
+    },
+    "flock.gift.next": {
+      "stamp": "8082c5770adf5826"
+    },
+    "flock.gift.nextEnding": {
+      "stamp": "dccb3c2472126b14"
+    },
+    "flock.gift.noCard": {
+      "stamp": "9ac2aefc65dca17e"
+    },
+    "flock.gift.noCardLine": {
+      "stamp": "9ac43e04f792d0c3"
+    },
+    "flock.gift.running": {
+      "stamp": "fda5076c9b91c3f8"
+    },
+    "flock.gift.runningPlain": {
+      "stamp": "42572e4477f4b997"
+    },
+    "flock.gift.set": {
+      "stamp": "bb77223a95a43715"
+    },
+    "flock.gift.stuck": {
+      "stamp": "291ba630853004c1"
+    },
+    "flock.gift.waiting": {
+      "stamp": "59c60a30b21c9d5c"
+    },
+    "flock.gift.waitingApple": {
+      "stamp": "0347d438674ad284"
+    },
+    "flock.gift.waitingGoogle": {
+      "stamp": "e6554de5802e201a"
+    },
     "flock.guidelines.contact": {
       "stamp": "5f3cd0f59730cd42"
     },
@@ -6777,14 +7380,17 @@
     "flock.join.choose": {
       "stamp": "747a5bc359745ded"
     },
-    "flock.join.cta": {
-      "stamp": "874f61e3ee58e788"
-    },
     "flock.join.error": {
       "stamp": "9f13d034dd701c4b"
     },
+    "flock.join.goIn": {
+      "stamp": "bd8d9bbdcb53cb41"
+    },
     "flock.join.lineChapter": {
       "stamp": "709ad83618ee8c00"
+    },
+    "flock.join.lineNext": {
+      "stamp": "dafa3c53798df936"
     },
     "flock.join.loading": {
       "stamp": "9038593a5fbeca26"
@@ -6794,6 +7400,9 @@
     },
     "flock.join.needRegion": {
       "stamp": "3edff57cfe3fcca7"
+    },
+    "flock.join.next": {
+      "stamp": "f5d8735d0e2ff713"
     },
     "flock.join.noRegion": {
       "stamp": "ee9b799e3dfba542"
@@ -6810,8 +7419,17 @@
     "flock.join.rescueApproved": {
       "stamp": "2f6a6ad5bc1185e0"
     },
-    "flock.join.rescueApprovedLine": {
-      "stamp": "62c98f4de9c05128"
+    "flock.join.rescueApprovedLine_one": {
+      "stamp": "63b80f4af3b1de00"
+    },
+    "flock.join.rescueApprovedLine_other": {
+      "stamp": "8c6b0d795edb988e"
+    },
+    "flock.join.rescueApprovedMemberLine_one": {
+      "stamp": "4c648a2e4e2fca2c"
+    },
+    "flock.join.rescueApprovedMemberLine_other": {
+      "stamp": "d7c89a3b62f3a380"
     },
     "flock.join.rescueDeclined": {
       "stamp": "33fe4bcb9e456d28"
@@ -6822,23 +7440,20 @@
     "flock.join.rescuePending": {
       "stamp": "1077fafcdab4f2ca"
     },
-    "flock.join.rescuePendingLine": {
-      "stamp": "2f7acfbca2e2c4c5"
+    "flock.join.rescuePendingLine_one": {
+      "stamp": "8cd3b2696fc16f99"
+    },
+    "flock.join.rescuePendingLine_other": {
+      "stamp": "0fb2175c9dcc7524"
+    },
+    "flock.join.rescuePendingMemberLine_one": {
+      "stamp": "9884fe76db455f95"
+    },
+    "flock.join.rescuePendingMemberLine_other": {
+      "stamp": "082baca942b8ccef"
     },
     "flock.join.rescueTitle": {
       "stamp": "b267ab1c0a7cab8a"
-    },
-    "flock.join.saving": {
-      "stamp": "46519b6c7afff570"
-    },
-    "flock.join.seasonOver": {
-      "stamp": "5313a58a5117f438"
-    },
-    "flock.join.sheetCta": {
-      "stamp": "ffd006c9926cec7e"
-    },
-    "flock.join.sheetTitle": {
-      "stamp": "874f61e3ee58e788"
     },
     "flock.join.title": {
       "stamp": "874f61e3ee58e788"
@@ -7047,9 +7662,6 @@
     "flock.journeys.finished.tipQ": {
       "stamp": "741743c61f8f0146"
     },
-    "flock.journeys.flockOnly.about": {
-      "stamp": "72522599d1d84b61"
-    },
     "flock.journeys.flockOnly.aboutCommunity": {
       "stamp": "67a26296c63da24a"
     },
@@ -7060,7 +7672,7 @@
       "stamp": "24075790246cf679"
     },
     "flock.journeys.flockOnly.free": {
-      "stamp": "f37b440e1535dadb"
+      "stamp": "2499142921105ce4"
     },
     "flock.journeys.flockOnly.howOthersLine": {
       "stamp": "c4baf7a531097f0c"
@@ -7069,7 +7681,7 @@
       "stamp": "7cf613561846d90a"
     },
     "flock.journeys.flockOnly.join": {
-      "stamp": "ffd006c9926cec7e"
+      "stamp": "874f61e3ee58e788"
     },
     "flock.journeys.flockOnly.title.ask": {
       "stamp": "f35016520ea5dd87"
@@ -7761,6 +8373,57 @@
     "flock.journeys.yours.title": {
       "stamp": "15718b8eb5d4fcba"
     },
+    "flock.keep.aMonth": {
+      "stamp": "5e628b9d40605aa5"
+    },
+    "flock.keep.aYear": {
+      "stamp": "d69bedb47aee7547"
+    },
+    "flock.keep.discount": {
+      "stamp": "77768450d4dbe0ad"
+    },
+    "flock.keep.failed": {
+      "stamp": "0313674da6fb5159"
+    },
+    "flock.keep.kept": {
+      "stamp": "8812d97c6539f1fb"
+    },
+    "flock.keep.notNow": {
+      "stamp": "e09226312af9076b"
+    },
+    "flock.keep.over": {
+      "stamp": "33bf253b677323ab"
+    },
+    "flock.keep.paying": {
+      "stamp": "bb4a1888db826a38"
+    },
+    "flock.keep.play": {
+      "stamp": "54facc556050e03c"
+    },
+    "flock.keep.settings": {
+      "stamp": "a910ae08b35bdd87"
+    },
+    "flock.keep.titleCrew": {
+      "stamp": "089676b671b77c4b"
+    },
+    "flock.keep.titleFlock": {
+      "stamp": "159f7a101743da59"
+    },
+    "flock.keep.titleFounding": {
+      "stamp": "4057e0b3374b8e1f"
+    },
+    "flock.keep.trialCard": {
+      "stamp": "35bd94d5bb2eee6f"
+    },
+    "flock.keep.trialNoCard": {
+      "stamp": "249669da1958d382"
+    },
+    "flock.keep.whereApple": {
+      "stamp": "b96bed4906de5df6"
+    },
+    "flock.keep.whereGoogle": {
+      "stamp": "6ed475d94b243f06"
+    },
     "flock.library.checklists": {
       "stamp": "018518af3ce2ba2b"
     },
@@ -8255,6 +8918,21 @@
     },
     "flock.momentShare.shared": {
       "stamp": "4913ff269bc6a6d9"
+    },
+    "flock.name.label": {
+      "stamp": "edcd811d6afa4d87"
+    },
+    "flock.name.line": {
+      "stamp": "d79e37b0669dad39"
+    },
+    "flock.name.needed": {
+      "stamp": "fba5e5d1c7b6a126"
+    },
+    "flock.name.notEmail": {
+      "stamp": "d32ca7f3bd68c5ee"
+    },
+    "flock.name.title": {
+      "stamp": "9567e68bacb880da"
     },
     "flock.nav.add": {
       "stamp": "d94ac00c7348cd7a"
@@ -9127,7 +9805,7 @@
       "stamp": "bb63ebd86a101048"
     },
     "flock.rescue.about": {
-      "stamp": "a2e7106934a9cb18"
+      "stamp": "0312cd8078d929fe"
     },
     "flock.rescue.adoptedOn": {
       "stamp": "25bd87a411b33e1c"
@@ -9183,14 +9861,47 @@
     "flock.rescue.needSpecies": {
       "stamp": "5b631b95e2b98fd4"
     },
+    "flock.rescue.pendingJoin_one": {
+      "stamp": "8ab673fc1bd25828"
+    },
+    "flock.rescue.pendingJoin_other": {
+      "stamp": "9b285c920383f464"
+    },
     "flock.rescue.pendingLine": {
       "stamp": "07aeacea8e95615b"
     },
+    "flock.rescue.pendingMember_one": {
+      "stamp": "392581eca0dc91d4"
+    },
+    "flock.rescue.pendingMember_other": {
+      "stamp": "7de8e4f6a6105497"
+    },
     "flock.rescue.pendingNote": {
-      "stamp": "57aae8b4c2f27954"
+      "stamp": "f1d265d3e0b25e95"
     },
     "flock.rescue.pendingTitle": {
       "stamp": "1077fafcdab4f2ca"
+    },
+    "flock.rescue.pendingTrial_one": {
+      "stamp": "f871a3e94f870256"
+    },
+    "flock.rescue.pendingTrial_other": {
+      "stamp": "ec4487a91b175b73"
+    },
+    "flock.rescue.pendingWhy": {
+      "stamp": "8728c723336b2a6d"
+    },
+    "flock.rescue.readyJoin": {
+      "stamp": "aeb554a33a2c106e"
+    },
+    "flock.rescue.readyLine": {
+      "stamp": "af43fe148b8fb7f8"
+    },
+    "flock.rescue.readyTrial_one": {
+      "stamp": "69a1aa3db824baaf"
+    },
+    "flock.rescue.readyTrial_other": {
+      "stamp": "126418d7886de509"
     },
     "flock.rescue.send": {
       "stamp": "48746a54abd3ae24"
@@ -9201,38 +9912,77 @@
     "flock.rescue.species": {
       "stamp": "558943ff684792a6"
     },
+    "flock.rescue.start": {
+      "stamp": "595515262f508537"
+    },
     "flock.rescue.title": {
       "stamp": "b267ab1c0a7cab8a"
     },
     "flock.rescue.tryAgain": {
       "stamp": "5c0ecee5e225e041"
     },
+    "flock.rescue.waitLine": {
+      "stamp": "e1db08330844e364"
+    },
+    "flock.rescue.waitTrial_one": {
+      "stamp": "24fd0e2821dfb35c"
+    },
+    "flock.rescue.waitTrial_other": {
+      "stamp": "31a8af6e13bdf9e4"
+    },
+    "flock.rescue.waitTrialPlain": {
+      "stamp": "1a242871bfa08735"
+    },
     "flock.rescue.welcomeCta": {
       "stamp": "f5d8735d0e2ff713"
     },
-    "flock.rescue.welcomeDates": {
-      "stamp": "71721b36bed74c9c"
+    "flock.rescue.welcomeLine_one": {
+      "stamp": "60bb856fd9c55f78"
     },
-    "flock.rescue.welcomeLine": {
-      "stamp": "aaa546a5e7fae324"
+    "flock.rescue.welcomeLine_other": {
+      "stamp": "45c8ea786a7b6743"
+    },
+    "flock.rescue.welcomeMember_one": {
+      "stamp": "db7b576f67a9884c"
+    },
+    "flock.rescue.welcomeMember_other": {
+      "stamp": "e1e08c6f61185173"
     },
     "flock.rescue.welcomeNote": {
       "stamp": "05732102cf75ce66"
     },
+    "flock.rescue.welcomeStore": {
+      "stamp": "ce0ae15ddb38f212"
+    },
     "flock.rescue.welcomeTitle": {
       "stamp": "140befe03dd62379"
     },
-    "flock.rescue.welcomeWhen": {
-      "stamp": "8bf2f0e295b79875"
+    "flock.rescue.welcomeUntil": {
+      "stamp": "d2d688ae3410f903"
     },
     "flock.rescueAdmin.add": {
       "stamp": "8504af082b589d37"
+    },
+    "flock.rescueAdmin.addsMembership_one": {
+      "stamp": "611cac867b2cdf1f"
+    },
+    "flock.rescueAdmin.addsMembership_other": {
+      "stamp": "315fcb06667a81a6"
+    },
+    "flock.rescueAdmin.addsTrial_one": {
+      "stamp": "5c4412cab71137b4"
+    },
+    "flock.rescueAdmin.addsTrial_other": {
+      "stamp": "798c560d4eecadac"
     },
     "flock.rescueAdmin.addTitle": {
       "stamp": "8504af082b589d37"
     },
     "flock.rescueAdmin.adopted": {
       "stamp": "216e02f3954e6b6b"
+    },
+    "flock.rescueAdmin.adopter": {
+      "stamp": "cfcd228b20fbcf10"
     },
     "flock.rescueAdmin.bird": {
       "stamp": "62c66e08bd02df4c"
@@ -9255,14 +10005,14 @@
     "flock.rescueAdmin.editTitle": {
       "stamp": "97b2513685f7e375"
     },
+    "flock.rescueAdmin.email": {
+      "stamp": "e5b1775d3be10b14"
+    },
     "flock.rescueAdmin.empty": {
       "stamp": "bd1a457068ae924d"
     },
     "flock.rescueAdmin.founder": {
       "stamp": "4e93012e813ea26a"
-    },
-    "flock.rescueAdmin.from": {
-      "stamp": "397f441ce87d391d"
     },
     "flock.rescueAdmin.label": {
       "stamp": "c05e5ee92bc0fd29"
@@ -9274,7 +10024,7 @@
       "stamp": "f96b753132bf7344"
     },
     "flock.rescueAdmin.line": {
-      "stamp": "30a67e628f3bf6e7"
+      "stamp": "9be69e3daecd307b"
     },
     "flock.rescueAdmin.loadError": {
       "stamp": "fa63e4781dbce13e"
@@ -9290,6 +10040,9 @@
     },
     "flock.rescueAdmin.needName": {
       "stamp": "3b6f06616b1268e5"
+    },
+    "flock.rescueAdmin.noName": {
+      "stamp": "6ca5f344bdfe7669"
     },
     "flock.rescueAdmin.partners": {
       "stamp": "58bd55bd6331fde6"
@@ -9329,6 +10082,9 @@
     },
     "flock.rescueAdmin.saving": {
       "stamp": "0b998d1b1ad7ec9e"
+    },
+    "flock.rescueAdmin.sent": {
+      "stamp": "b199cd90f6f34d7a"
     },
     "flock.rescueAdmin.title": {
       "stamp": "dc6bf67494b1e777"
@@ -10311,6 +11067,39 @@
     "flock.standingAdmin.yesterday": {
       "stamp": "fba3054b05ab61f7"
     },
+    "flock.store.holdFounder": {
+      "stamp": "4d1bc50de5bc8642"
+    },
+    "flock.store.holdGiftComing": {
+      "stamp": "3c20389d999ab89c"
+    },
+    "flock.store.holdGiftNoDate": {
+      "stamp": "513d8613b79c5c38"
+    },
+    "flock.store.holdGiftRunning": {
+      "stamp": "58ebf99851a3b1e2"
+    },
+    "flock.store.holdRescue": {
+      "stamp": "245b3db4d12c795d"
+    },
+    "flock.store.holdRescuePending": {
+      "stamp": "7a0ea7aacf72ee10"
+    },
+    "flock.store.holdUnchecked": {
+      "stamp": "73811a4a3af39794"
+    },
+    "flock.store.privacy": {
+      "stamp": "df510eeedc4e08cb"
+    },
+    "flock.store.restore": {
+      "stamp": "dd3f6cf4d0e61c31"
+    },
+    "flock.store.terms": {
+      "stamp": "d86303e7f40673d8"
+    },
+    "flock.store.webMemberEnding": {
+      "stamp": "7b9b6ae06847e6da"
+    },
     "flock.today.bigMomentPill": {
       "stamp": "15c21494329af4dd"
     },
@@ -10799,6 +11588,9 @@
     },
     "flock.walkthrough.three.agree": {
       "stamp": "fc7d70b1f99960b0"
+    },
+    "flock.walkthrough.three.agreeContinue": {
+      "stamp": "d627873a74954c3b"
     },
     "flock.walkthrough.three.failed": {
       "stamp": "bdb3991fed11bd6d"
@@ -11557,16 +12349,10 @@
       "stamp": "fcc99a64b1cce42f"
     },
     "founding.fullBody": {
-      "stamp": "115173d8ed5b42ae"
-    },
-    "founding.fullBodyDated": {
-      "stamp": "4af666a7c443e51a"
+      "stamp": "45357bc47dd16d7a"
     },
     "founding.fullOpenBody": {
-      "stamp": "dea978026e7061bf"
-    },
-    "founding.fullOpenBodyDated": {
-      "stamp": "6f61730627fa8ea1"
+      "stamp": "ae3a05828c91bea0"
     },
     "founding.fullTitle": {
       "stamp": "cb1cf91aaf784b4d"
@@ -11587,22 +12373,19 @@
       "stamp": "9038593a5fbeca26"
     },
     "founding.locked": {
-      "stamp": "5eecf17740cbfcca"
-    },
-    "founding.lockedDated": {
-      "stamp": "99be807657c52104"
+      "stamp": "25dd94c6649cad95"
     },
     "founding.metaDescription": {
-      "stamp": "25c72d0ae5ba439b"
+      "stamp": "a9894b71b01d1f1b"
     },
     "founding.next": {
-      "stamp": "b8d288a50238a2c8"
+      "stamp": "64c9c251a9902b7c"
     },
-    "founding.nextDated": {
-      "stamp": "f939f26cc1fbc59c"
+    "founding.nextOpen": {
+      "stamp": "142654ad35d65a60"
     },
     "founding.nextPrice": {
-      "stamp": "20252ec4daa487fb"
+      "stamp": "bf7ec1efbf8bc2c9"
     },
     "founding.nextTitle": {
       "stamp": "ce54afdd2144b059"
@@ -11953,16 +12736,10 @@
       "stamp": "998ae424f13facd2"
     },
     "gift.timingFlock": {
-      "stamp": "3ba1e4ea62ad4b18"
-    },
-    "gift.timingFlockDated": {
-      "stamp": "c16ffab457e5ddf0"
+      "stamp": "d393d14f7cabf46e"
     },
     "gift.timingFlockHalf": {
-      "stamp": "a693e4ba984eeb4c"
-    },
-    "gift.timingFlockHalfDated": {
-      "stamp": "2e12fd1ff8ab2143"
+      "stamp": "3988a889b5b856e9"
     },
     "gift.title": {
       "stamp": "3d719da5a193e6ea"
@@ -14347,19 +15124,13 @@
       "stamp": "d375990de5cae942"
     },
     "redeem.doneFlock": {
-      "stamp": "d9d97ab10ee09563"
-    },
-    "redeem.doneFlockDated": {
-      "stamp": "c05d411309be4cad"
+      "stamp": "2876697c027bee4c"
     },
     "redeem.doneFlockHalf": {
-      "stamp": "d9c072b5fd5da1cf"
-    },
-    "redeem.doneFlockHalfDated": {
-      "stamp": "b6a4af5e8bfc4727"
+      "stamp": "e7e2ac117cf95cf6"
     },
     "redeem.doneNext": {
-      "stamp": "0c4e2363766ce8e6"
+      "stamp": "02341104d3bd5ae4"
     },
     "redeem.doneTitle": {
       "stamp": "05dbb30ef8d7b20d"
@@ -14374,7 +15145,7 @@
       "stamp": "8afbf9b7bdd60407"
     },
     "redeem.line": {
-      "stamp": "1d6d5918af22fbed"
+      "stamp": "fb373f95bf207080"
     },
     "redeem.loading": {
       "stamp": "9038593a5fbeca26"
@@ -14397,6 +15168,12 @@
     "redeem.signInTitle": {
       "stamp": "9638c529bd5ebef0"
     },
+    "redeem.startsAfter": {
+      "stamp": "c5e8c9a59001ca6e"
+    },
+    "redeem.startsToday": {
+      "stamp": "14f9f1f92ced2422"
+    },
     "redeem.submit": {
       "stamp": "734b193c80db1243"
     },
@@ -14405,6 +15182,9 @@
     },
     "redeem.toApp": {
       "stamp": "4f27904dee72234b"
+    },
+    "redeem.whenOpen": {
+      "stamp": "76d9cbeb14307c47"
     },
     "redeem.yourDates": {
       "stamp": "504f0d2eab70be3d"
@@ -17864,24 +18644,6 @@
     },
     "weightTrend.notEnough": {
       "stamp": "90f20266b85001ee"
-    },
-    "flock.store.holdFounder": {
-      "stamp": "4d1bc50de5bc8642"
-    },
-    "flock.store.holdGiftComing": {
-      "stamp": "3c20389d999ab89c"
-    },
-    "flock.store.holdGiftNoDate": {
-      "stamp": "513d8613b79c5c38"
-    },
-    "flock.store.holdGiftRunning": {
-      "stamp": "58ebf99851a3b1e2"
-    },
-    "flock.store.holdRescue": {
-      "stamp": "245b3db4d12c795d"
-    },
-    "flock.store.holdUnchecked": {
-      "stamp": "73811a4a3af39794"
     }
   }
 }

@@ -203,7 +203,8 @@ function ScreenTwo({ onNext, onBack }: { onNext: () => void; onBack: () => void 
   );
 }
 
-function ScreenThree({ onBack, onAgree, onReadFull, saving, failed }: {
+function ScreenThree({ goesIn, onBack, onAgree, onReadFull, saving, failed }: {
+  goesIn: boolean;
   onBack: () => void; onAgree: () => void; onReadFull: () => void; saving: boolean; failed: boolean;
 }) {
   const { t } = useTranslation();
@@ -236,7 +237,7 @@ function ScreenThree({ onBack, onAgree, onReadFull, saving, failed }: {
             {s.failed}
           </p>
         )}
-        <PrimaryButton onClick={onAgree} disabled={saving} testId="walkthrough-agree">{saving ? s.saving : s.agree}</PrimaryButton>
+        <PrimaryButton onClick={onAgree} disabled={saving} testId="walkthrough-agree">{saving ? s.saving : goesIn ? s.agree : s.agreeContinue}</PrimaryButton>
         <p className="m-0 text-center text-[13px]" style={{ lineHeight: 1.4, color: K.quiet }}>
           {q.before}<a href={`mailto:${FLOCK_CONTACT_EMAIL}`} style={{ color: K.moss }}>{FLOCK_CONTACT_EMAIL}</a>{q.after}
         </p>
@@ -247,11 +248,13 @@ function ScreenThree({ onBack, onAgree, onReadFull, saving, failed }: {
 
 /** The walk-through at a step. Screen 1's close button (and the system Back,
  *  or Escape) leaves for the care side, handled by the route. */
-export function GuidelinesWalkthrough({ step, onStep, onAgree, onReadFull, onClose }: {
+export function GuidelinesWalkthrough({ step, goesIn, onStep, onAgree, onReadFull, onClose }: {
   step: number;
   onStep: (step: number) => void;
   /** Screen 1's close button: back to the care side. */
   onClose: () => void;
+  /** Agreeing opens the Flock itself, not the join step. */
+  goesIn: boolean;
   onAgree: () => Promise<void>;
   onReadFull: () => void;
 }) {
@@ -270,7 +273,7 @@ export function GuidelinesWalkthrough({ step, onStep, onAgree, onReadFull, onClo
     <div style={{ color: K.forest, fontFamily: "'DM Sans', sans-serif" }} className="setup-frame">
       {step === 1 && <ScreenOne onNext={() => onStep(2)} onClose={onClose} />}
       {step === 2 && <ScreenTwo onNext={() => onStep(3)} onBack={() => onStep(1)} />}
-      {step === 3 && <ScreenThree onBack={() => onStep(2)} onAgree={agree} onReadFull={onReadFull} saving={saving} failed={failed} />}
+      {step === 3 && <ScreenThree goesIn={goesIn} onBack={() => onStep(2)} onAgree={agree} onReadFull={onReadFull} saving={saving} failed={failed} />}
     </div>
   );
 }

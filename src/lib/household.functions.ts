@@ -15,6 +15,7 @@ import { activeOwnerBirdsMin } from "@/lib/activeBirds";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { buildHouseholdInviteEmail } from "./emailTemplates";
 import { localeForUser, joinNamesLocalized, fallbackOwnerLabel } from "./emailLocale.server";
+import { realFullName } from "./personName";
 import { realPersonName } from "./personName.server";
 import { mergeEmergency, emergencyDifferent } from "./emergency";
 import { mergeHome, homeDifferences, birdHasOwn, HOME_GROUPS } from "./homeDefaults";
@@ -157,7 +158,7 @@ export const getHouseholdForBird = createServerFn({ method: "GET" })
 
     const householdMembers = (members ?? []).map((m: any) => ({
       userId: m.user_id,
-      name: profilesById.get(m.user_id)?.trim() || null,
+      name: realFullName([profilesById.get(m.user_id)], emailById.get(m.user_id)),
       email: emailById.get(m.user_id) ?? null,
       addedAt: m.created_at,
     }));
@@ -530,19 +531,13 @@ export const getBirdOwnerEmergency = createServerFn({ method: "GET" })
     const { data: bird } = await sb.from("birds").select("owner_id").eq("id", data.birdId).maybeSingle();
     if (!bird) throw new Error("Not found.");
     const ownerId = (bird as any).owner_id as string;
-    const [{ data: defaults }, { data: prof }] = await Promise.all([
+    const [{ data: defaults }, realName] = await Promise.all([
       sb.from("owner_emergency_defaults").select("*").eq("owner_id", ownerId).maybeSingle(),
-      sb.from("profiles").select("display_name").eq("id", ownerId).maybeSingle(),
+      realPersonName(sb, ownerId),
     ]);
     // Real name only — never an email prefix. Empty → the client shows a
     // localized "the owner" fallback.
-    let ownerName = ((prof as any)?.display_name ?? "").toString().trim();
-    if (!ownerName) {
-      try {
-        const { data: u } = await sb.auth.admin.getUserById(ownerId);
-        ownerName = (u?.user?.user_metadata?.display_name ?? "").toString().trim();
-      } catch { /* keep empty */ }
-    }
+    const ownerName = realName ?? "";
     return { defaults: (defaults ?? null) as Record<string, any> | null, ownerName };
   });
 
@@ -723,7 +718,7 @@ export const getHouseholdAccount = createServerFn({ method: "GET" })
       const scope: "all" | "scoped" = e.birdIds.length >= totalBirds ? "all" : "scoped";
       return {
         userId: id,
-        name: nameByUser.get(id)?.trim() || null,
+        name: realFullName([nameByUser.get(id)], emailByUser.get(id)),
         email: emailByUser.get(id) ?? null,
         birdIds: e.birdIds,
         birdNames: e.birdIds.map((b) => nameByBird.get(b)!).filter(Boolean),

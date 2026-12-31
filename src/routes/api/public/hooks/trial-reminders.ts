@@ -46,7 +46,14 @@ export const Route = createFileRoute("/api/public/hooks/trial-reminders")({
             ending: async () => {
               const { data, error } = await sb.rpc("billing_trials_ending", { p_within_days: 31 });
               if (error) throw new Error(`billing_trials_ending: ${error.message}`);
-              return (data ?? []) as EndingTrial[];
+              const ending = (data ?? []) as EndingTrial[];
+              if (!ending.length) return ending;
+              // Someone who has canceled isn't reminded to add a card.
+              const { data: rows, error: rowsError } = await sb.from("entitlements").select("external_ref")
+                .eq("source", "stripe").eq("will_renew", false).in("external_ref", ending.map((t) => t.subscription_id));
+              if (rowsError) throw new Error(`entitlements: ${rowsError.message}`);
+              const canceled = new Set(((rows ?? []) as { external_ref: string }[]).map((r) => r.external_ref));
+              return ending.map((t) => ({ ...t, canceled: canceled.has(t.subscription_id) }));
             },
             claim: async (t, kind) => {
               const { data, error } = await sb.from("billing_trial_reminders")

@@ -39,7 +39,7 @@ import { TALLEST, WIDEST, jpegSize, photoFrame } from "@/lib/flockPhotos";
 import { CARD_MARK, CARD_SIZES, canMakeJourneyCard, cardFileName, layoutJourneyCard } from "@/lib/journeyCard";
 import { dateBlock, eventIcs, goersLine, longWhen, shortWhen } from "@/lib/flockEvents";
 import { AAV_FIND_A_VET_URL, POST_SPACES, findVetSigns, mergeFeed, vetNudgeTier, rateLimitKind, replyPrefix, threadComments } from "@/lib/flockPosts";
-import { defaultDisplayName, greetingName, isAutomaticDisplayName, memberCountLine, membershipSummary } from "@/lib/flockProfile";
+import { defaultDisplayName, greetingName, isAutomaticDisplayName, isWebMembershipEnding, memberCountLine, memberNameProblem, membershipSummary } from "@/lib/flockProfile";
 import { accessCells, accessDay } from "@/lib/flockAccess";
 import { blockActions, blockName } from "@/lib/flockBlocks";
 import { spotLabel } from "@/lib/flockFounders";
@@ -53,11 +53,11 @@ import {
   CHALLENGE_LIMITS, challengeError, challengeProblems, challengeTemplateAllowed, cleanChallenge, flockTodayIso, nextPrompt, parsePrompts,
 } from "@/lib/flockChallenges";
 import { challengeDay, challengeEyebrow, challengeProgress, challengeSummary } from "@/components/flock/ChallengeParts";
-import { formatFlockDay, freeSeasonEndLabel, NO_FLOCK_DATES } from "@/lib/flockDates";
+import { formatFlockDay } from "@/lib/flockDates";
 import { FLOCK_CONTACT_EMAIL, FLOCK_GUIDELINES_VERSION, contactLine } from "@/lib/flockGuidelines";
 import { GUIDELINES_VERSION, fullGuidelines, promises, questionsLine, walkthroughScreen1, walkthroughScreen2, walkthroughScreen3 } from "@/flock/guidelines/content";
 import { isWalkthroughPath } from "@/flock/guidelines/agreement";
-import { afterJoin, isJoinPath, isRescuePath, isWaitingForOpening, joinErrorKind, joinRedirect, type FlockAccess } from "@/lib/flockJoin";
+import { afterJoin, cleanWalkthroughNext, foundingDoor, walkthroughNext, isJoinPath, isRescuePath, isWaitingForOpening, joinErrorKind, joinRedirect, type FlockAccess } from "@/lib/flockJoin";
 import {
   RESCUE_LIMITS, RESCUE_MONTHS, adoptedLabel, adoptionProblem, cleanRescueCode, flockTodayIso as rescueToday, parseUseLimit, rescueCodeLooksValid,
   rescueErrorKind, rescueStep, type MyRescue,
@@ -499,13 +499,26 @@ check("display name: first name and last initial, never an email", () => {
   assert.equal(defaultDisplayName("Kiwi", null), "Kiwi");
   assert.equal(defaultDisplayName("Ana", "Ana"), "Ana");
   assert.equal(defaultDisplayName("Mary", "Mary Jo Smith"), "Mary S.");
-  assert.equal(defaultDisplayName(null, null), "Member");
-  assert.equal(defaultDisplayName("", "  "), "Member");
+  // No name: nothing, so the person is asked. Never a stand-in like "Member".
+  assert.equal(defaultDisplayName(null, null), "");
+  assert.equal(defaultDisplayName("", "  "), "");
+});
+check("a name members see: never blank, a placeholder or an email address", () => {
+  for (const n of [null, "", "   ", "Member", " founding member "]) assert.equal(memberNameProblem(n), "blank", String(n));
+  assert.equal(memberNameProblem("robin@example.com"), "email");
+  for (const n of ["Robin", "Robin T.", "@birdlady", "Memberly", "Ana"]) assert.equal(memberNameProblem(n), null, n);
+});
+check("no screen or server code names a person from their email", () => {
+  const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !f.endsWith("personName.ts"));
+  const bad = files.filter((f) => /split\("@"\)\[0\]/.test(readFileSync(`src/${f}`, "utf8")));
+  assert.deepEqual(bad, []);
 });
 check("greeting: first name, else the display name's first word", () => {
   assert.equal(greetingName("Brittany", "Brittany K."), "Brittany");
   assert.equal(greetingName(null, "Ben M."), "Ben");
   assert.equal(greetingName(null, null), "");
+  assert.equal(greetingName(null, "Founding member"), "");
+  assert.equal(greetingName(null, "Member"), "");
 });
 check("setup replaces only an automatic display name", () => {
   assert.ok(isAutomaticDisplayName("Brittany King", "Brittany King"));
@@ -521,11 +534,11 @@ check("member count line", () => {
 check("membership: founding before and after opening", () => {
   const f = { plan: "founding", status: "trialing", source: "founding", starts_at: null, current_period_end: null, free_until: null };
   // No dates yet: there's no fixed free-season end to name.
-  assert.equal(membershipSummary([f], false).line, "Founding · free while we're getting started, then $15/mo for life");
+  assert.equal(membershipSummary([f], false).line, "Founding · starts with a free trial, then $15 a month for as long as you stay a member");
   // Sample dates only (there's no real opening date yet): once the settings
   // are filled in, the line reads the stored date.
   const open = { ...f, starts_at: "2027-03-01T05:00:00Z", free_until: "2027-09-01T04:00:00Z", current_period_end: "2027-09-01T04:00:00Z" };
-  assert.equal(membershipSummary([open], false, new Date("2027-04-01T00:00:00Z")).line, "Founding · free until Sep 1, 2027, then $15/mo for life");
+  assert.equal(membershipSummary([open], false, new Date("2027-04-01T00:00:00Z")).line, "Founding · free until Sep 1, 2027, then $15 a month for as long as you stay a member");
 });
 check("founding: the regular price leads with $25 a month billed annually, then $30 month to month", () => {
   const want = "Regular price $25 a month billed annually, or $30 month to month.";
@@ -590,6 +603,20 @@ check("membership: gifts, comp, admin, none", () => {
   assert.equal(membershipSummary([g], false, new Date("2026-12-01T00:00:00Z")).line, "Gift membership · starts Jan 5, 2027");
   assert.equal(membershipSummary([{ ...g, starts_at: null, current_period_end: null }], false).line, "Gift membership · starts when the Flock opens");
   assert.equal(membershipSummary([{ ...g, source: "manual", plan: "comp", starts_at: "2026-10-01T00:00:00Z", current_period_end: null }], false).line, "Complimentary membership");
+  // A canceled membership says the day it ends, on the website and in the apps.
+  const canceled = { plan: "crew_annual", status: "trialing", source: "stripe", starts_at: "2027-03-01T00:00:00Z", current_period_end: "2027-03-15T02:00:00Z", free_until: null, will_renew: false };
+  const midTrial = new Date("2027-03-02T00:00:00Z");
+  for (const source of ["stripe", "apple", "google"]) assert.deepEqual(membershipSummary([{ ...canceled, source }], false, midTrial), { title: "Kya's Crew", line: "Ends on Mar 14, 2027" }, source);
+  assert.equal(membershipSummary([{ ...canceled, status: "active" }], false, midTrial).line, "Ends on Mar 14, 2027");
+  assert.equal(membershipSummary([{ ...canceled, will_renew: true }], false, midTrial).line, "Free trial until Mar 15, 2027");
+  assert.equal(isWebMembershipEnding([canceled]), true);
+  assert.equal(isWebMembershipEnding([{ ...canceled, source: "apple" }]), false);
+  // A gift besides a paid membership.
+  const paying = { ...canceled, plan: "monthly", status: "trialing", will_renew: true };
+  const besides = { plan: "annual", status: "active", source: "gift", starts_at: "2027-03-01T05:00:00Z", current_period_end: "2027-09-01T04:00:00Z", free_until: null };
+  assert.equal(membershipSummary([paying, besides], false, new Date("2027-02-01T12:00:00Z")).line, "Free until Sep 1, 2027");
+  assert.equal(membershipSummary([paying, besides], false, new Date("2027-03-10T12:00:00Z")).line, "Covered by your gift until Sep 1, 2027");
+  assert.deepEqual(membershipSummary([{ ...paying, status: "paused" }, besides], false, new Date("2027-03-10T12:00:00Z")), { title: "Gift membership", line: "Covered by your gift until Sep 1, 2027" });
   assert.equal(membershipSummary([], true).title, "Admin access");
   assert.equal(membershipSummary([], false).line, "No membership yet");
   const refunded = { ...g, status: "canceled", current_period_end: "2027-02-01T00:00:00Z" };
@@ -1046,31 +1073,24 @@ check("founding members page: a spot shows as #n", () => {
 });
 
 
-check("free-season end: shown only once it's set and still ahead, as Month Day, Year in Eastern time", () => {
-  // Sample dates only (nothing is stored until Brittany sets it).
-  const now = new Date("2027-03-01T12:00:00Z");
-  assert.equal(freeSeasonEndLabel(NO_FLOCK_DATES, now), null, "not set: the undated wording");
-  assert.equal(freeSeasonEndLabel({ opensAt: null, freeSeasonEndsAt: "2027-09-01T04:00:00Z" }, now), "September 1, 2027");
-  assert.equal(freeSeasonEndLabel({ opensAt: null, freeSeasonEndsAt: "2027-02-01T05:00:00Z" }, now), null, "already past: the undated wording");
-  assert.equal(freeSeasonEndLabel({ opensAt: null, freeSeasonEndsAt: "not a date" }, now), null);
+check("the Flock's days: Month Day, Year in Eastern time", () => {
   // Midnight Eastern is still the same day (04:00 UTC in summer, 05:00 in winter).
   assert.equal(formatFlockDay("2027-09-01T04:00:00Z"), "September 1, 2027");
   assert.equal(formatFlockDay("2028-01-10T05:00:00Z"), "January 10, 2028");
 });
 
-check("founding page: the dated lines say 'The Flock is free for everyone until {{date}}.' and match en.jsonc", () => {
+check("founding page: a free trial, never a free season, and a paused membership keeps the price", () => {
   const en = readFileSync("src/locales/en.jsonc", "utf8");
   const page = readFileSync("src/routes/founding.tsx", "utf8");
-  for (const k of ["founding.lockedDated", "founding.nextDated", "founding.fullBodyDated", "founding.fullOpenBodyDated"]) {
-    const m = en.match(new RegExp(`"${k.replace(".", "\\.")}": "([^"]*)"`));
+  const line = (k: string) => {
+    const m = en.match(new RegExp(`"founding\\.${k}": "([^"]*)"`));
     assert.ok(m, `${k} in en.jsonc`);
-    assert.ok(m![1].includes("The Flock is free for everyone until {{date}}."), `${k} has the approved sentence`);
-    assert.ok(page.includes(`t("${k}", "${m![1]}"`), `${k}: founding.tsx fallback matches en.jsonc`);
-  }
-  // The undated lines are still there for when no date is set.
-  for (const k of ["founding.locked", "founding.next", "founding.fullBody", "founding.fullOpenBody"]) {
-    assert.ok(/while we're getting started/.test(en.match(new RegExp(`"${k.replace(".", "\\.")}": "([^"]*)"`))![1]), `${k} keeps the undated wording`);
-  }
+    assert.ok(page.includes(`t("founding.${k}", "${m![1]}"`), `${k}: founding.tsx fallback matches en.jsonc`);
+    return m![1];
+  };
+  for (const k of ["locked", "next", "fullBody", "fullOpenBody", "metaDescription"]) assert.match(line(k), /starts with a free trial/, k);
+  for (const k of ["locked", "nextPrice"]) assert.ok(line(k).includes("If your membership pauses, your price waits for you. It ends only if your membership is canceled and runs out."), k);
+  assert.doesNotMatch(page, /free for everyone|getting started|price ends with it/);
   // P3: the full box follows the real opening day, not a constant.
   assert.ok(page.includes("foundingClosedCase(dates.opensAt)"), "founding page passes the stored opening day");
 });
@@ -1159,6 +1179,29 @@ check("guidelines: one agreement, the walk-through's; the join step has no check
   assert.equal(FLOCK_GUIDELINES_VERSION, "2026-12", "the join record's version is frozen");
 });
 
+check("the walk-through remembers the rescue form and a join link, and nothing else", () => {
+  assert.equal(walkthroughNext("/flock/rescue", ""), "/flock/rescue");
+  assert.equal(walkthroughNext("/flock/rescue", "?code=BIRDS"), "/flock/rescue?code=BIRDS");
+  assert.equal(walkthroughNext("/flock/join", "?source=founding&plan=monthly"), "/flock/join?source=founding&plan=monthly");
+  for (const p of ["/flock/join", "/flock", "/flock/library", "/flock/agree"]) assert.equal(walkthroughNext(p, ""), undefined, p);
+  // It's in the address, so anyone can write one: only these two pages, never another site.
+  for (const bad of ["https://example.com", "//example.com/flock/rescue", "/flock/rescue/../../admin", "/flock/rescued", "/flock/rescue\n//x", "/flock/rescue?a=" + "x".repeat(300), 3, null, undefined]) {
+    assert.equal(cleanWalkthroughNext(bad), undefined, String(bad));
+  }
+});
+
+check("a founder's confirmation: a button only when the Flock is open to them", () => {
+  const a: FlockAccess = { member_now: false, has_membership: false, agreed: false, is_admin: false, guidelines_version: FLOCK_GUIDELINES_VERSION, opens_at: "2099-01-05T06:00:00Z", season_ends_at: null };
+  const before = new Date("2099-01-01T00:00:00Z"), after = new Date("2099-02-01T00:00:00Z");
+  assert.equal(foundingDoor(null, after), "closed", "couldn't tell: today's words");
+  assert.equal(foundingDoor(a, before), "closed");
+  assert.equal(foundingDoor({ ...a, opens_at: null }, after), "closed", "no opening day");
+  assert.equal(foundingDoor(a, after), "open");
+  assert.equal(foundingDoor({ ...a, is_admin: true, opens_at: null }, before), "open", "admins use it before opening");
+  assert.equal(foundingDoor({ ...a, member_now: true, agreed: true }, after), "member");
+  assert.equal(foundingDoor({ ...a, member_now: true }, after), "open", "a member who hasn't joined yet");
+});
+
 check("join: who the /flock layout lets in", () => {
   const base: FlockAccess = { member_now: false, has_membership: false, agreed: false, is_admin: false, guidelines_version: FLOCK_GUIDELINES_VERSION, opens_at: null, season_ends_at: null };
   assert.equal(joinRedirect(null, "/flock"), "/dashboard", "status unreadable: fails closed");
@@ -1187,7 +1230,6 @@ check("join: who the /flock layout lets in", () => {
 
 check("join: database refusals map to what the screen says", () => {
   assert.equal(joinErrorKind({ code: "22023", message: "adult_required" }), "adult_required");
-  assert.equal(joinErrorKind({ code: "55000", message: "season_over" }), "season_over");
   assert.equal(joinErrorKind({ code: "42501", message: "the Flock isn't open to you yet" }), "closed");
   assert.equal(joinErrorKind(new Error("offline")), "other");
 });
@@ -1601,6 +1643,8 @@ check("rescue codes: which screen an adopter sees", () => {
   assert.equal(rescueStep({ ...base, status: "declined" }), "declined");
   assert.equal(rescueStep({ ...base, status: "declined", seen: true }), "code", "after seeing a decline, they can try again");
   assert.equal(rescueStep({ ...base, redemption_id: null, has_founding: true }), "founder");
+  assert.equal(rescueStep({ ...base, status: "approved", has_founding: true }), "founder", "approved, then claimed a founding spot: the code isn't used");
+  assert.equal(rescueStep({ ...base, status: "approved", has_founding: true, ends_at: "2028-01-01T00:00:00Z" }), "welcome", "months already added stay");
 });
 
 check("rescue codes: the form is open before joining, without the member chrome", () => {

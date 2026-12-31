@@ -153,6 +153,78 @@ export function buildChargeNoticeEmail(kind: NoticeKind, opts: { chargeOn: strin
   });
 }
 
+/** The words of the email after joining on our website (backlog 1.25), as
+ *  Brittany approved them (docs/flock/specs/join-pages-copy.md, section 2).
+ *  `firstOn` is the first payment after a free trial; without it they paid
+ *  today. English only until the Dutch is written. */
+export type JoinedEmail = {
+  plan: Exclude<PaidPlan, "founding">;
+  /** The first payment: today, or on `firstOn`. */
+  firstCents: number;
+  /** Every payment after that. */
+  laterCents: number;
+  firstOn: string | null;
+  renewsOn: string | null;
+  /** "Visa ending in 4242". */
+  card: string | null;
+  firstName?: string | null;
+};
+export function joinedCopy(o: Omit<JoinedEmail, "firstName">) {
+  const crew = isCrewPlan(o.plan);
+  const yearly = isYearly(o.plan);
+  const name = crew ? "Kya's Crew" : "The Flock";
+  const inText = crew ? "Kya's Crew" : "the Flock";
+  const subjectName = crew ? "Kya's Crew" : "Flock";
+  const cents = (n: number) => refundMoney(n, "usd");
+  const facts = [["Your membership", `${name}, ${yearly ? "yearly" : "monthly"}`]];
+  if (o.firstOn) facts.push(["Your first payment", `${cents(o.firstCents)} on ${trialDay(o.firstOn)}`]);
+  if (o.card) facts.push(["Paying with", o.card]);
+  const change = "You can change your plan, update your card or cancel any time in Manage your account.";
+  return {
+    subject: o.firstOn ? `Your ${subjectName} membership is set up` : `Your ${subjectName} membership has started`,
+    preheader: o.firstOn ? "You paid nothing today. Here's what happens next." : "Your receipt and renewal date.",
+    open: o.firstOn
+      ? `Welcome to ${inText}. You paid nothing today.`
+      : `Welcome back to ${inText}. You paid ${cents(o.firstCents)} today, and your membership renews${o.renewsOn ? ` on ${trialDay(o.renewsOn)}` : ""} at ${cents(o.laterCents)} a ${yearly ? "year" : "month"} until you cancel.`,
+    facts,
+    after: o.firstOn
+      ? [
+          `After that, your membership renews every ${yearly ? "year" : "month"} at ${cents(o.laterCents)} until you cancel. We'll email you before your first payment.`,
+          `${change} If you cancel before ${trialDay(o.firstOn)}, you won't be charged.`,
+        ]
+      : [change],
+    button: "Open Kya & Co.",
+    close: "Questions? Reply to this email and I'll help.",
+    sign: "Brittany and Kya",
+  };
+}
+
+/** SWITCHED OFF: nothing sends this yet. When something does, put "and we've
+ *  emailed you the details" back on the welcome page (routes/checkout.tsx).
+ *  Never for people who join with Apple: Apple sends its own receipt. */
+export function buildJoinedEmail(o: JoinedEmail): BuiltEmail {
+  const c = joinedCopy(o);
+  const first = o.firstName ? escapeHtml(o.firstName.trim().split(/\s+/)[0]) : "";
+  const p = (text: string) => ({ kind: "p" as const, text: escapeHtml(text) });
+  return flockShell({
+    headline: c.subject,
+    preheader: c.preheader,
+    pill: isCrewPlan(o.plan) ? "Kya's Crew" : "The Flock",
+    blocks: [
+      { kind: "p", text: first ? `Hi ${first},` : "Hi there," },
+      p(c.open),
+      { kind: "p", text: c.facts.map(([label, value]) => `<strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}`).join("<br>") },
+      ...c.after.map(p),
+      { kind: "button", label: escapeHtml(c.button), href: `${APP_URL}/flock` },
+      p(c.close),
+      p(c.sign),
+    ],
+    footerWhy: "You're getting this because you joined on our website. It's about your account, so there's no unsubscribe link.",
+    link: APP_URL,
+    locale: "en",
+  });
+}
+
 /** To Brittany only: an email before a charge that couldn't go. Stripe ids,
  *  never the member's name or email. */
 export function buildNoticeAlertEmail(input: { item: UpcomingCharge; reason: NoticeAlertReason; test?: boolean }): BuiltEmail {
@@ -171,6 +243,20 @@ export function buildNoticeAlertEmail(input: { item: UpcomingCharge; reason: Not
   const html = `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a3d2e">${
     input.test ? '<p style="display:inline-block;padding:4px 10px;border-radius:999px;background:#fde68a;font-weight:700">TEST</p>' : ""
   }${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}</div>`;
+  return { subject, html, text: lines.join("\n\n") };
+}
+
+/** To Brittany only: a charge that should have moved past a gift, or a rescue
+ *  adopter's free months, and hasn't (freeTime.ts). At most once a day each. */
+export function buildFreeTimeAlertEmail(input: { subscriptionId: string; chargeOn: string }): BuiltEmail {
+  const date = trialDay(input.chargeOn);
+  const subject = `A member's free time hasn't been added in Stripe`;
+  const lines = [
+    `A member has a gift, or free months to add for a rescue adoption, and moving their next charge in Stripe didn't work. If it isn't moved, their card is charged on ${date}.`,
+    "The app tries again every 15 minutes, so this may already be fixed. You'll get this once a day until it is.",
+    `Subscription: https://dashboard.stripe.com/test/subscriptions/${encodeURIComponent(input.subscriptionId)}`,
+  ];
+  const html = `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a3d2e">${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}</div>`;
   return { subject, html, text: lines.join("\n\n") };
 }
 

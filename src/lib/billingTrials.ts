@@ -36,6 +36,19 @@ export const DEFAULT_TRIAL_SETTINGS: TrialSettings = {
   crewInSeason: true,
 };
 
+/** billing_trial_config()'s row → settings, with the defaults for anything missing. */
+export function trialSettingsFrom(c: Record<string, any>): TrialSettings {
+  const d = DEFAULT_TRIAL_SETTINGS;
+  return {
+    trialMode: c.trial_mode === "fixed" ? "fixed" : d.trialMode,
+    seasonTrialMonths: c.season_trial_months ?? d.seasonTrialMonths,
+    seasonFixedEnd: c.season_fixed_end ?? null,
+    seasonJoinsUntil: c.season_joins_until ?? null,
+    standardTrialDays: c.standard_trial_days ?? d.standardTrialDays,
+    crewInSeason: c.crew_in_season ?? d.crewInSeason,
+  };
+}
+
 /** Default trial for a rescue partner code, in months (per partner in the database). */
 export const DEFAULT_RESCUE_TRIAL_MONTHS = 6;
 
@@ -70,7 +83,7 @@ export function inSeason(settings: TrialSettings, now: Date = new Date()): boole
   return until !== null && until > now.getTime();
 }
 
-export type TrialKind = "season" | "standard" | "rescue" | "covered";
+export type TrialKind = "season" | "standard" | "rescue";
 
 export type TrialInput = {
   plan: PaidPlan;
@@ -78,38 +91,45 @@ export type TrialInput = {
   now?: Date;
   /** An approved rescue code's months (rescue adopters are on the regular plan). */
   rescueMonths?: number | null;
-  /** The end of a gift or comp still running: the trial never ends before it. */
+  /** They've been a member before, so an adoption brings its months and no second regular trial. */
+  returning?: boolean;
+  /** The end of a gift or comp still running: the trial is counted from there. */
   coveredUntil?: string | null;
 };
 
 /**
- * When a trial started now ends, and why. The longest of what applies wins,
- * so nothing a member is owed is ever shortened:
+ * When a trial started now ends, and why. The longer of these is the regular
+ * trial, so nothing a member is owed is ever shortened:
  *   - the opening free season (fixed: its end; rolling: N months from today),
  *     for every plan including founding, and Kya's Crew while crewInSeason is on;
- *   - otherwise the standard trial (14 days by default);
- *   - a rescue code's months;
- *   - a gift or comp still running.
+ *   - otherwise the standard trial (14 days by default).
+ * An approved rescue adoption's months are added on top of it (Brittany, Dec 29,
+ * 2026): six and six is twelve. Someone who has been a member before gets the
+ * adoption's months only.
+ * During a gift or comp still running, the trial's length is counted from the
+ * day that ends, so neither eats into the other (Brittany, Dec 28, 2026).
  * A fixed season ending in less than the standard trial gives the standard
  * trial instead, so a late joiner never gets a trial of a few hours.
  */
 export function trialEndFor(input: TrialInput): { trialEnd: Date; kind: TrialKind } {
   const now = input.now ?? new Date();
   const s = input.settings;
-  const standard = new Date(now.getTime() + s.standardTrialDays * DAY_MS);
+  const from = new Date(Math.max(now.getTime(), time(input.coveredUntil) ?? 0));
+  const standard = new Date(from.getTime() + s.standardTrialDays * DAY_MS);
   let best: { trialEnd: Date; kind: TrialKind } = { trialEnd: standard, kind: "standard" };
 
   const seasonFor = !isCrewPlan(input.plan) || s.crewInSeason;
   if (seasonFor && inSeason(s, now)) {
-    const end = s.trialMode === "fixed" ? new Date(time(s.seasonFixedEnd)!) : addMonths(now, s.seasonTrialMonths);
+    const end = s.trialMode === "fixed" ? new Date(time(s.seasonFixedEnd)!) : addMonths(from, s.seasonTrialMonths);
     if (end.getTime() > best.trialEnd.getTime()) best = { trialEnd: end, kind: "season" };
   }
   if (input.rescueMonths && input.rescueMonths > 0) {
-    const end = addMonths(now, input.rescueMonths);
-    if (end.getTime() > best.trialEnd.getTime()) best = { trialEnd: end, kind: "rescue" };
+    // Months are counted together, so a trial from Aug 31 doesn't lose days in February.
+    const end = input.returning ? addMonths(from, input.rescueMonths)
+      : best.kind === "season" && s.trialMode === "rolling" ? addMonths(from, s.seasonTrialMonths + input.rescueMonths)
+      : addMonths(best.trialEnd, input.rescueMonths);
+    best = { trialEnd: end, kind: "rescue" };
   }
-  const covered = time(input.coveredUntil);
-  if (covered !== null && covered > best.trialEnd.getTime()) best = { trialEnd: new Date(covered), kind: "covered" };
 
   const max = now.getTime() + STRIPE_MAX_TRIAL_MS;
   if (best.trialEnd.getTime() > max) best = { ...best, trialEnd: new Date(max) };
@@ -153,6 +173,8 @@ export function trialSubscriptionParams(input: {
   userId: string;
   trialEnd: Date;
   promotionCodeId?: string | null;
+  /** The approved adoption whose months are in this trial, so they're never added again (freeTime.ts). */
+  rescueRedemptionId?: string | null;
 }) {
   const discounts = input.promotionCodeId && promoAllowedFor(input.plan) ? [{ promotion_code: input.promotionCodeId }] : undefined;
   return {
@@ -163,7 +185,7 @@ export function trialSubscriptionParams(input: {
     // A card added later is saved on the subscription, so the trial converts.
     payment_settings: { save_default_payment_method: "on_subscription" as const },
     ...(discounts ? { discounts } : {}),
-    metadata: { kind: "flock_billing", user_id: input.userId, plan: input.plan },
+    metadata: { kind: "flock_billing", user_id: input.userId, plan: input.plan, ...(input.rescueRedemptionId ? { rescue_redemption: input.rescueRedemptionId } : {}) },
   };
 }
 
@@ -206,12 +228,13 @@ export type CardPrompt =
   | { kind: "paused" };
 
 export function cardPrompt(
-  sub: { status: BillingStatus; trial_end: string | null; has_payment_method: boolean | null; starts_at?: string | null } | null,
+  sub: { status: BillingStatus; trial_end: string | null; has_payment_method: boolean | null; starts_at?: string | null; will_renew?: boolean | null } | null,
   now: Date = new Date(),
 ): CardPrompt {
   if (!sub) return { kind: "none" };
   if (sub.status === "paused") return { kind: "paused" };
-  if (sub.status !== "trialing" || sub.has_payment_method || !sub.trial_end) return { kind: "none" };
+  // Canceled: they've said they're leaving, so nothing asks for a card.
+  if (sub.status !== "trialing" || sub.has_payment_method || !sub.trial_end || sub.will_renew === false) return { kind: "none" };
   const r = reminderDue(sub.starts_at ?? null, sub.trial_end, now);
   return r ? { kind: "reminder", reminder: r, trialEnd: sub.trial_end } : { kind: "none" };
 }

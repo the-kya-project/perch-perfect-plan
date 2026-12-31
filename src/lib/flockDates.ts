@@ -11,14 +11,3 @@ export const NO_FLOCK_DATES: FlockPublicDates = { opensAt: null, freeSeasonEndsA
 export function formatFlockDay(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
 }
-
-/** The free season's end to show ("Month Day, Year"), or null when there's none
- *  to show: not set yet, or already past. Pages fall back to the "while we're
- *  getting started" wording when this is null. */
-export function freeSeasonEndLabel(dates: FlockPublicDates, now: Date = new Date()): string | null {
-  const end = dates.freeSeasonEndsAt;
-  if (!end) return null;
-  const t = Date.parse(end);
-  if (Number.isNaN(t) || t <= now.getTime()) return null;
-  return formatFlockDay(end);
-}

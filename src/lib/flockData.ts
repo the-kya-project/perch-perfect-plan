@@ -5,6 +5,7 @@
 // (20261107180000_flock_profiles.sql), which return just the public fields.
 //
 // The new tables and functions postdate the generated types, hence `sb`.
+import { realFullName } from "./personName";
 import { flockRefused } from "@/lib/flockRefusal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -95,15 +96,18 @@ export function useMyProfile() {
   });
 }
 
-/** The care profile's names (your own row), for the default display name and greeting. */
+/** The care profile's names (your own row), for the default display name and
+ *  greeting. A name that's really the first part of your email is left out. */
 export function useCareName() {
   return useQuery({
     queryKey: ["flock", "care-name"],
     staleTime: Infinity,
     queryFn: async (): Promise<CareName> => {
+      const { data: u } = await getLocalUser();
       const id = await myId();
-      const row = must(await sb.from("profiles").select("first_name, full_name").eq("id", id).maybeSingle()) as CareName | null;
-      return row ?? { first_name: null, full_name: null };
+      const row = must(await sb.from("profiles").select("first_name, full_name, display_name, email").eq("id", id).maybeSingle()) as
+        (CareName & { display_name: string | null; email: string | null }) | null;
+      return { first_name: realFullName([row?.first_name], row?.email, u.user?.email), full_name: realFullName([row?.full_name, row?.display_name], row?.email, u.user?.email) };
     },
   });
 }
@@ -147,7 +151,7 @@ export function useMyEntitlements() {
     queryKey: flockKeys.entitlements,
     staleTime: STALE,
     queryFn: async (): Promise<EntitlementRow[]> =>
-      must(await sb.from("entitlements").select("plan, status, source, starts_at, current_period_end, free_until")) as EntitlementRow[],
+      must(await sb.from("entitlements").select("plan, status, source, starts_at, current_period_end, free_until, will_renew")) as EntitlementRow[],
   });
 }
 

@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import Stripe from "stripe";
 import {
-  BILLING_CHOICES, billingEnabled, webBillingEnabled, WEB_BILLING_TEST_ONLY, cardStep, CHECKOUT_CHOICES, checkoutPlan, discountsToRemove, entitlementStatus, givingRate, isCrewPlan,
+  BILLING_CHOICES, billingEnabled, webBillingEnabled, WEB_BILLING_TEST_ONLY, cardStep, foundingPriceMissing, CHECKOUT_CHOICES, checkoutPlan, discountsToRemove, entitlementStatus, givingRate, isCrewPlan,
   liveSubscription, planForPrice, promotionCodesAllowed, subscriptionRow,
   type BillingPrices, type BillingState, type SubscriptionLike, type SubscriptionRow,
   billingDay,
@@ -29,6 +29,7 @@ import {
   yearlyPerMonthCents,
   yearlySavingCents,
 } from "@/lib/billing";
+import { applyFreeTime, giftCover, type ChargeMove, type FreeTimeDeps, type GiftMove, type Hold, type RescueMove } from "@/lib/freeTime";
 import { cardAdded, handleBillingEvent, subscriptionIdOf, type BillingDeps, type BillingEventLike } from "@/lib/billingWebhook";
 import {
   addMonths, cardPrompt, DEFAULT_TRIAL_SETTINGS, foundingAvailable, FOUNDING_CAP, grantsAccess, inSeason, promoAllowedFor, reminderDue,
@@ -37,8 +38,8 @@ import {
 import { runTrialReminders, type EndingTrial } from "@/lib/billingReminders";
 import { noticeOps, resumeAndCharge } from "@/lib/billingStripeOps";
 import { lowerPrice, noticeSkip, noticeTiming, runChargeNotices, type ChargePreview, type FreshSubscription, type NoticeDeps, type UpcomingCharge } from "@/lib/billingNotices";
-import { runMembershipTrial, type StartTrialDeps } from "@/lib/billingStart";
-import { finishJoin } from "@/lib/flockJoin";
+import { trialOfferFor } from "@/lib/joinSettings";
+import { joinOffer, runMembershipTrial, type StartTrialDeps, type TrialContext } from "@/lib/billingStart";
 import type { RefundAlert, RefundedCharge } from "@/lib/billingRefunds";
 import { paidForPeriod } from "@/lib/billingRefunds";
 import { buildFoundingFailureEmail, buildRefundKeptEmail, buildTrialReminderEmail, buildChargeNoticeEmail, buildNoticeAlertEmail, chargeNoticeCopy, foundingAlertTo, trialReminderCopy } from "@/lib/billingEmails";
@@ -251,6 +252,14 @@ await check("no subscription: start the free trial; someone who had one before s
   const used = cardStep(on({ trialUsed: true, trialEnd: null }), false);
   assert.ok(used.kind === "start" && used.trialUsed);
 });
+await check("a founder whose price is missing gets the message, not a blank price; nobody else does", () => {
+  const founder = cardStep(on({ foundingPriceOpen: true }), false);
+  assert.equal(foundingPriceMissing(founder, { monthly: 3000, annual: 30000 }), true);
+  assert.equal(foundingPriceMissing(founder, { monthly: 3000, annual: 30000, founding: 1500 }), false);
+  assert.equal(foundingPriceMissing(cardStep(on({ foundingPriceOpen: true, trialUsed: true, trialEnd: null }), false), {}), true, "paying today, too");
+  assert.equal(foundingPriceMissing(cardStep(on(), false), { monthly: 3000, annual: 30000 }), false);
+  assert.equal(foundingPriceMissing(cardStep(on({ foundingPriceOpen: true, subscription: subState({ plan: "founding" }) }), false), {}), false, "already a member");
+});
 await check("a subscription: the trial's end while trialing, card or not", () => {
   const t = cardStep(on({ subscription: subState() }), false);
   assert.deepEqual(t, { kind: "on_file", plan: "monthly", status: "trialing", firstChargeOn: TRIAL_END, willRenew: true, hasCard: false });
@@ -296,6 +305,7 @@ function fakeDeps(subs: Record<string, SubscriptionLike>, customers: Record<stri
     latestPeriodInvoice: async () => null,
     cancelNow: async (id) => { throw new Error(`unexpected cancel ${id}`); },
     alertRefund: async () => { throw new Error("unexpected refund alert"); },
+    covered: async () => false,
     barred: async () => false,
     settleBarred: async () => { throw new Error("unexpected settle"); },
   };
@@ -428,6 +438,15 @@ await check("Crew prices map to the two Crew plans; unset ones match nothing", (
   assert.equal(planForPrice("price_crew_monthly", PRICES), null);
   assert.equal(planForPrice("price_monthly", CREW_PRICES), "monthly", "the regular plans still map");
 });
+await check("the old Crew yearly price still means Crew yearly after a new one replaces it, and is never the one sold", () => {
+  const moved: BillingPrices = { ...CREW_PRICES, crew_annual: "price_crew_new", retiredCrewAnnual: ["price_crew_yearly"] };
+  assert.equal(planForPrice("price_crew_yearly", moved), "crew_annual");
+  assert.equal(planForPrice("price_crew_new", moved), "crew_annual");
+  assert.equal(planForPrice("price_other", moved), null);
+  const srv = readFileSync("src/lib/stripe.server.ts", "utf8");
+  assert.match(srv, /STRIPE_PRICE_CREW_YEARLY_OLD \?\? ""\)\.split\(","\)/);
+  assert.match(srv, /const id = billingPrices\(\)\[plan\];/, "checkout reads the current price only");
+});
 await check("Crew gives 25%, every other membership 20%", () => {
   assert.equal(givingRate("crew_monthly"), 0.25);
   assert.equal(givingRate("crew_annual"), 0.25);
@@ -548,7 +567,10 @@ await check("each state gets its screen", () => {
   assert.equal(billingScreen(onFile("trialing", true, false), false), "trial", "trialing with no card: add a card");
   assert.equal(billingScreen(onFile("trialing"), true), "welcome", "just added a card");
   assert.equal(billingScreen(onFile("trialing"), false), "membership");
-  assert.equal(billingScreen(onFile("trialing", false), true), "membership", "a cancelled trial is never told it's all set");
+  assert.equal(billingScreen(onFile("trialing", false), true), "ending", "a canceled trial is never told it's all set");
+  assert.equal(billingScreen(onFile("trialing", false, false), false), "ending", "a canceled trial with no card is never asked for one");
+  assert.equal(billingScreen(onFile("active", false), false), "ending");
+  assert.equal(billingScreen(onFile("past_due", false), false), "past_due", "a failed payment comes first");
   assert.equal(billingScreen(onFile("active"), true), "membership");
   assert.equal(billingScreen(onFile("past_due"), true), "past_due");
   assert.equal(billingScreen(onFile("unpaid"), false), "past_due");
@@ -643,11 +665,11 @@ await check("every failed payment on a founding membership alerts Brittany; othe
 
 // ── Kya's Crew on the card step (backlog 1.15a) ───────────────────────────
 await check("1.15a: Crew yearly's badge is the saving on twelve Crew months, and only ever true", () => {
-  assert.equal(yearlySavingCents(44400, 4500), 9600);
-  assert.equal(yearlyPerMonthCents(44400), 3700);
+  assert.equal(yearlySavingCents(43999, 4500), 10000);
+  assert.equal(yearlyPerMonthCents(43999), 3667);
   assert.equal(yearlySavingCents(54000, 4500), null);
   assert.equal(yearlySavingCents(60000, 4500), null);
-  assert.equal(yearlySavingCents(44400, 0), null);
+  assert.equal(yearlySavingCents(43999, 0), null);
 });
 await check("1.15a: the card step offers Crew only when both its prices are set, and checks out with the Crew plan", () => {
   const src = readFileSync("src/components/flock/BillingScreens.tsx", "utf8");
@@ -742,17 +764,38 @@ await check("rescue codes: a trial on the regular Flock plan, 6 months by defaul
   assert.equal(trialPlan("crew_annual", { foundingPriceOpen: false, rescue: true }), "monthly", "rescue adopters are on the regular Flock");
   assert.equal(trialPlan("annual", { foundingPriceOpen: false, rescue: true }), "annual");
   const after = trialEndFor({ plan: "monthly", settings: ROLLING, now: new Date("2027-07-01T00:00:00Z"), rescueMonths: 6 });
-  assert.deepEqual([after.kind, after.trialEnd.toISOString()], ["rescue", "2028-01-01T00:00:00.000Z"]);
+  assert.deepEqual([after.kind, after.trialEnd.toISOString()], ["rescue", "2028-01-15T00:00:00.000Z"], "after the season: 14 days, then six months");
   const three = trialEndFor({ plan: "monthly", settings: ROLLING, now: new Date("2027-07-01T00:00:00Z"), rescueMonths: 3 });
-  assert.equal(three.trialEnd.toISOString(), "2027-10-01T00:00:00.000Z", "a partner set to 3 months");
+  assert.equal(three.trialEnd.toISOString(), "2027-10-15T00:00:00.000Z", "a partner set to 3 months");
   const inSeasonRescue = trialEndFor({ plan: "monthly", settings: { ...ROLLING, seasonTrialMonths: 9 }, now: JOIN, rescueMonths: 6 });
-  assert.equal(inSeasonRescue.kind, "season", "never shorter than the trial they'd get anyway");
+  assert.deepEqual([inSeasonRescue.kind, inSeasonRescue.trialEnd.getTime()], ["rescue", trialEndFor({ plan: "monthly", settings: { ...ROLLING, seasonTrialMonths: 15 }, now: JOIN }).trialEnd.getTime()], "nine and six is fifteen");
   const sql = readFileSync("supabase/migrations/20261130150000_billing_trial_first.sql", "utf8");
   assert.match(sql, /trial_months integer not null default 6/);
 });
-await check("a gift or comp still running: the trial never ends before it", () => {
-  const r = trialEndFor({ plan: "monthly", settings: ROLLING, now: JOIN, coveredUntil: "2028-03-01T00:00:00Z" });
-  assert.deepEqual([r.kind, r.trialEnd.toISOString()], ["covered", "2028-03-01T00:00:00.000Z"]);
+await check("rescue codes: the partner's months are added to the free trial, and the words say the same", () => {
+  const six = { ...ROLLING, seasonTrialMonths: 6 };
+  const now = new Date("2027-01-31T15:00:00Z");
+  const base = { plan: "monthly" as const, settings: six, now };
+  assert.ok(inSeason(six, now));
+  assert.equal(trialEndFor(base).trialEnd.toISOString(), "2027-07-31T15:00:00.000Z", "no code: six months");
+  assert.equal(trialEndFor({ ...base, rescueMonths: 6 }).trialEnd.toISOString(), "2028-01-31T15:00:00.000Z", "six and six is twelve, to the day");
+  assert.deepEqual(trialOfferFor({ ...base, rescueMonths: 6 }), { kind: "months", count: 12 });
+  assert.equal(trialEndFor({ ...base, rescueMonths: 6, returning: true }).trialEnd.toISOString(), "2027-07-31T15:00:00.000Z", "a member before: the partner's months only");
+  assert.deepEqual(trialOfferFor({ ...base, rescueMonths: 6, returning: true }), { kind: "months", count: 6 });
+  const fixed = { ...base, settings: { ...six, trialMode: "fixed" as const, seasonFixedEnd: "2027-09-01T04:00:00Z" }, rescueMonths: 6 };
+  assert.equal(trialEndFor(fixed).trialEnd.toISOString(), "2028-03-01T04:00:00.000Z", "a fixed season's end, then six months");
+  assert.equal(trialOfferFor(fixed).kind, "until");
+  const p = trialSubscriptionParams({ customerId: "c", priceId: "p", plan: "monthly", userId: "u", trialEnd: now, rescueRedemptionId: "r1" });
+  assert.equal((p.metadata as Record<string, string>).rescue_redemption, "r1", "the subscription says so, so the months are never added again");
+});
+await check("a gift or comp still running: the whole trial comes after it", () => {
+  const at = (settings: typeof ROLLING, more = {}) => { const r = trialEndFor({ plan: "monthly", settings, now: JOIN, coveredUntil: "2028-01-01T00:00:00Z", ...more }); return [r.kind, r.trialEnd.toISOString()]; };
+  assert.deepEqual(at({ ...ROLLING, seasonTrialMonths: 3 }), ["season", "2028-04-01T00:00:00.000Z"]);
+  assert.deepEqual(at({ ...ROLLING, seasonJoinsUntil: null }), ["standard", "2028-01-15T00:00:00.000Z"]);
+  assert.deepEqual(at({ ...ROLLING, seasonJoinsUntil: null }, { rescueMonths: 6 }), ["rescue", "2028-07-15T00:00:00.000Z"]);
+  assert.deepEqual(at({ ...ROLLING, seasonTrialMonths: 6 }, { rescueMonths: 6 }), ["rescue", "2029-01-01T00:00:00.000Z"], "a gift, then the trial and the adoption's months");
+  const over = trialEndFor({ plan: "monthly", settings: { ...ROLLING, seasonJoinsUntil: null }, now: JOIN, coveredUntil: "2020-01-01T00:00:00Z" });
+  assert.equal(over.trialEnd.getTime(), JOIN.getTime() + 14 * 864e5, "a gift that's over changes nothing");
 });
 await check("access gating by status: trialing and active yes; past_due until the period's end; paused, unpaid, canceled no", () => {
   const ahead = "2027-04-01T00:00:00Z", gone = "2027-02-01T00:00:00Z";
@@ -780,6 +823,7 @@ await check("the in-app prompt: reminder while trialing with no card, the paused
   const base = { status: "trialing" as const, trial_end: "2027-03-20T00:00:00Z", has_payment_method: false, starts_at: "2026-09-20T00:00:00Z" };
   assert.deepEqual(cardPrompt(base, NOW), { kind: "reminder", reminder: "30_day", trialEnd: base.trial_end });
   assert.deepEqual(cardPrompt({ ...base, has_payment_method: true }, NOW), { kind: "none" });
+  assert.deepEqual(cardPrompt({ ...base, will_renew: false }, NOW), { kind: "none" }, "canceled: nothing asks for a card");
   assert.deepEqual(cardPrompt({ ...base, status: "paused" }, NOW), { kind: "paused" });
   assert.deepEqual(cardPrompt(null, NOW), { kind: "none" });
 });
@@ -790,14 +834,14 @@ await check("the reminder run: once per reminder, off while billing is off, a fa
   let fail = true;
   const deps = {
     enabled: true,
-    ending: async () => [trial("a", "2027-03-05T00:00:00Z"), trial("b", "2027-03-25T00:00:00Z"), trial("c", "2027-03-25T00:00:00Z", "2027-03-01T00:00:00Z")],
+    ending: async () => [trial("a", "2027-03-05T00:00:00Z"), trial("b", "2027-03-25T00:00:00Z"), trial("c", "2027-03-25T00:00:00Z", "2027-03-01T00:00:00Z"), { ...trial("d", "2027-03-05T00:00:00Z"), canceled: true }],
     claim: async (t: EndingTrial, k: string) => { const key = `${t.subscription_id}:${k}`; if (claimed.has(key)) return false; claimed.add(key); return true; },
     send: async (t: EndingTrial, k: string) => { if (t.subscription_id === "sub_b" && fail) return "failed" as const; sent.push(`${t.subscription_id}:${k}`); return "sent" as const; },
     markEmailed: async () => {},
     release: async (t: EndingTrial, k: string) => { claimed.delete(`${t.subscription_id}:${k}`); },
   };
   const r1 = await runTrialReminders(deps, NOW);
-  assert.deepEqual(r1, { off: false, due: 2, sent: 1, skipped: 0, failed: 1, already: 0 }, "c is a 24-day trial: no 30-day reminder");
+  assert.deepEqual(r1, { off: false, due: 2, sent: 1, skipped: 0, failed: 1, already: 0 }, "c is a 24-day trial: no 30-day reminder; d canceled: none at all");
   fail = false;
   const r2 = await runTrialReminders(deps, NOW);
   assert.deepEqual(r2, { off: false, due: 2, sent: 1, skipped: 0, failed: 0, already: 1 });
@@ -975,10 +1019,10 @@ await check("how long a lower price lasts", () => {
   assert.deepEqual(lowerPrice({ dueCents: 1000, totalCents: 3000 }, 3000, [], on, false), { why: "credit" });
 });
 await check("Email A says what Brittany wrote, for the Flock and Kya's Crew", () => {
-  const c = chargeNoticeCopy("yearly_renewal", { chargeOn: RENEWS, plan: "crew_annual", charge: plain(44400) });
+  const c = chargeNoticeCopy("yearly_renewal", { chargeOn: RENEWS, plan: "crew_annual", charge: plain(43999) });
   assert.equal(c.subject, "Your yearly membership renews on September 1, 2028");
   assert.deepEqual(c.body, [
-    "Your yearly Kya's Crew membership renews on September 1, 2028. We'll charge $444.00 to the card you have on file, and you'll have another year in the Flock.",
+    "Your yearly Kya's Crew membership renews on September 1, 2028. We'll charge $439.99 to the card you have on file, and you'll have another year in the Flock.",
     "If you'd like to stay, there's nothing you need to do. If you'd like to update your card, change your plan, or cancel, you can do that in Membership and billing any time before September 1, 2028.",
     "If you change your mind after it renews, let us know within 14 days and we'll refund that payment in full. Your birds and the care app stay free either way.",
   ]);
@@ -1068,11 +1112,14 @@ function trialDeps(over: Partial<StartTrialDeps> = {}) {
     barred: async () => false,
     storeMember: async () => false,
     stripeRows: async () => [],
-    trialContext: async () => ({ settings: { ...DEFAULT_TRIAL_SETTINGS, seasonJoinsUntil: "2027-06-01T04:00:00Z" }, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: null, rescueMonths: null, coveredUntil: null }),
+    trialContext: async () => ({ settings: { ...DEFAULT_TRIAL_SETTINGS, seasonJoinsUntil: "2027-06-01T04:00:00Z" }, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: null, rescueMonths: null, rescuePending: false, coveredUntil: null }),
     findPromotionCode: async (code) => (code === "BLACKFRIDAY" ? "promo_bf" : null),
     priceId: (plan) => ({ founding: "price_founding", monthly: "price_monthly", annual: "price_yearly", crew_monthly: "price_crew_monthly", crew_annual: "price_crew_yearly" })[plan],
     customerFor: async () => "cus_join",
     customerSubscriptions: async () => [],
+    priceCents: async (id) => ({ price_founding: 1500, price_monthly: 3000, price_yearly: 30000, price_crew_monthly: 4500, price_crew_yearly: 43999 })[id] ?? null,
+    cancelSubscription: async () => {},
+    dropDuplicate: async () => {},
     createSubscription: async (params, key) => {
       created.push({ params, key });
       return sub({ id: "sub_join", status: "trialing", trial_end: params.trial_end, price: params.items[0].price, metadata: params.metadata });
@@ -1093,29 +1140,105 @@ await check("billing on: joining starts a no-card Stripe trial, writes the row, 
   assert.equal("default_payment_method" in p, false, "no card asked for");
   assert.deepEqual(p.trial_settings, { end_behavior: { missing_payment_method: "pause" } });
   assert.equal(p.customer, "cus_join");
-  assert.equal(t.created[0].key, "flock-trial-user_join-" + Date.parse("2027-03-01T15:00:00Z"), "idempotent per minute");
+  assert.equal(t.created[0].key, "flock-trial-user_join-" + Date.parse("2027-09-01T15:00:00Z"), "the same for requests sent together");
   assert.equal(t.recorded.length, 1, "the row is written at once, before the webhook");
   const row = subscriptionRow(t.recorded[0], PRICES, NOW);
   assert.ok(row.ok && grantsAccess(row.row.status, row.row.currentPeriodEnd, NOW), "that row gives Flock access");
 });
-await check("billing on: the join screen goes in after a successful trial; a bad code retries without it", async () => {
-  const calls: { choice: string; promo?: string }[] = [];
-  const start = async (i: { choice: string; promo?: string }) => { calls.push(i); return i.promo === "NOPE" ? { ok: false as const, reason: "bad_promo" } : { ok: true as const }; };
-  assert.equal(await finishJoin("trial_needed", start, {}), "in");
-  assert.deepEqual(calls.pop(), { choice: "monthly", promo: undefined });
-  assert.equal(await finishJoin("trial_needed", start, { plan: "crew_annual", promo: "NOPE" }), "in");
-  assert.deepEqual(calls, [{ choice: "crew_annual", promo: "NOPE" }, { choice: "crew_annual" }]);
-  assert.equal(await finishJoin("member", async () => { throw new Error("not called"); }, {}), "in", "already a member: no trial");
+await check("a founder with no founding price set: refused before Stripe, never moved to another price", async () => {
+  const w = trialDeps({ priceId: (plan) => (plan === "founding" ? null : `price_${plan}`) });
+  const context = w.deps.trialContext;
+  w.deps.trialContext = async () => ({ ...(await context()), foundingOpen: true, foundingTaken: 1 });
+  assert.deepEqual(await joinOffer(w.deps, { choice: "monthly" }), { ok: false, reason: "unavailable" });
+  assert.deepEqual(await runMembershipTrial(w.deps, { userId: "user_join", choice: "monthly" }), { ok: false, reason: "unavailable" });
+  assert.equal(w.created.length, 0);
+});
+await check("the confirmation says what then starts: the same plan, price, length and end date", async () => {
+  const w = trialDeps();
+  const o = await joinOffer(w.deps, { choice: "crew_annual" });
+  assert.deepEqual(o, { ok: true, offer: { plan: "crew_annual", cents: 43999, trialEnd: "2027-09-01T15:00:00.000Z", length: { kind: "months", count: 6 }, rescue: null, promo: null } });
+  assert.equal(w.created.length + w.recorded.length, 0, "reading it starts nothing");
+  if (!o.ok) return;
+  // Confirmed a few minutes later, in another minute: still the date they read.
+  const later = trialDeps({ now: () => new Date("2027-03-01T15:09:30Z") });
+  const r = await runMembershipTrial(later.deps, { userId: "u", choice: "crew_annual", shown: o.offer });
+  assert.ok(r.ok && r.plan === "crew_annual" && r.trialEnd === o.offer.trialEnd);
+  // After the opening season: 14 days, said as 14 days.
+  const after = trialDeps({ trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: null, rescueMonths: null, rescuePending: false, coveredUntil: null }) });
+  const short = await joinOffer(after.deps, { choice: "monthly" });
+  assert.ok(short.ok && short.offer.trialEnd === "2027-03-15T15:00:00.000Z");
+  assert.deepEqual(short.ok && short.offer.length, { kind: "days", count: 14 });
+  // The trial changed between reading and confirming: nothing starts.
+  assert.deepEqual(await runMembershipTrial(after.deps, { userId: "u", choice: "crew_annual", shown: o.offer }), { ok: false, reason: "changed" });
+  assert.equal(after.created.length, 0);
+});
+await check("the confirmation gives founders and adopters what they were promised, and says when a code doesn't work", async () => {
+  const f = trialDeps({ trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: true, foundingTaken: 3, rescueRedemptionId: null, rescueMonths: null, rescuePending: false, coveredUntil: null }) });
+  const fo = await joinOffer(f.deps, { choice: "monthly" });
+  assert.ok(fo.ok && fo.offer.plan === "founding" && fo.offer.cents === 1500);
+  const r = trialDeps({ stripeRows: async () => [{ status: "canceled", current_period_end: "2026-01-01T00:00:00Z" }], trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: "red_1", rescueMonths: 6, rescuePending: false, coveredUntil: null }) });
+  const ro = await joinOffer(r.deps, { choice: "monthly" });
+  assert.ok(ro.ok && ro.offer.rescue && ro.offer.trialEnd === "2027-09-01T15:00:00.000Z");
+  const p = trialDeps();
+  const promo = async (code: string) => { const x = await joinOffer(p.deps, { choice: "monthly", promo: code }); return x.ok ? x.offer.promo : x.reason; };
+  assert.deepEqual([await promo("BLACKFRIDAY"), await promo("NOPE")], ["applied", "bad"]);
+  for (const [over, reason] of [[{ allowed: async () => false }, "off"], [{ storeMember: async () => true }, "store_member"], [{ priceCents: async () => null }, "unavailable"],
+    [{ stripeRows: async () => [{ status: "trialing" as const, current_period_end: null }] }, "on_file"]] as [Partial<StartTrialDeps>, string][]) {
+    assert.deepEqual(await joinOffer(trialDeps(over).deps, { choice: "monthly" }), { ok: false, reason });
+  }
+});
+await check("two confirmations at the same moment make one membership, and a founder keeps their price", async () => {
+  // Stripe as it behaves: one key, one subscription; the same key with a different request is refused.
+  type S = { id: string; status: string; created: number };
+  const subs: S[] = [], keys = new Map<string, { body: string; id: string }>(), dropped: string[] = [], recorded: string[] = [];
+  const at = (iso: string) => trialDeps({
+    now: () => new Date(iso),
+    customerSubscriptions: async () => { const seen = [...subs]; await null; return seen; },
+    createSubscription: async (params, key) => {
+      const body = JSON.stringify(params), had = keys.get(key);
+      if (had && had.body !== body) throw new Error("idempotency_error");
+      const id = had?.id ?? `sub_${subs.length + 1}`;
+      if (!had) { keys.set(key, { body, id }); subs.push({ id, status: "trialing", created: subs.length }); }
+      return sub({ id, status: "trialing", trial_end: params.trial_end, price: params.items[0].price });
+    },
+    dropDuplicate: async (id) => { dropped.push(id); subs.find((s) => s.id === id)!.status = "canceled"; },
+    recordRow: async (s) => { recorded.push(s.id); },
+  }).deps;
+  const open = () => subs.filter((s) => s.status === "trialing").map((s) => s.id);
+  const shown = { plan: "monthly" as const, trialEnd: "2027-09-01T15:00:00.000Z" };
+  // A double tap either side of a minute.
+  const twice = await Promise.all(["2027-03-01T15:00:59Z", "2027-03-01T15:01:00Z"].map((n) => runMembershipTrial(at(n), { userId: "u", choice: "monthly", shown })));
+  assert.ok(twice.every((r) => r.ok));
+  assert.deepEqual([open(), dropped], [["sub_1"], []], "the same request twice is one subscription");
+  // The Flock in one tab and Kya's Crew in another.
+  subs.length = 0; keys.clear();
+  const two = await Promise.all([{ choice: "monthly" as const, shown }, { choice: "crew_annual" as const, shown: { ...shown, plan: "crew_annual" as const } }].map((x) => runMembershipTrial(at("2027-03-01T15:00:00Z"), { userId: "u", ...x })));
+  assert.deepEqual([two[0].ok, two[1], open()], [true, { ok: false, reason: "on_file" }, ["sub_1"]]);
+  // Two tabs opened minutes apart, confirmed in the same second.
+  subs.length = 0; keys.clear(); recorded.length = 0;
+  const apart = await Promise.all(["2027-09-01T15:00:00.000Z", "2027-09-01T15:04:00.000Z"].map((trialEnd) => runMembershipTrial(at("2027-03-01T15:04:00Z"), { userId: "u", choice: "monthly", shown: { ...shown, trialEnd } })));
+  assert.equal(apart.filter((r) => r.ok).length, 1);
+  assert.deepEqual([open(), dropped, recorded], [["sub_1"], ["sub_2"], ["sub_1"]], "the first one stays");
+  // Ending a duplicate founding membership doesn't give up the founding price.
+  const gone = (metadata: Record<string, string>) => { const r = subscriptionRow(sub({ id: "sub_2", status: "canceled", price: PRICES.founding!, metadata }), PRICES, NOW); return r.ok && r.row.plan; };
+  assert.deepEqual([gone({}), gone({ kind: "flock_duplicate" })], ["founding", "monthly"]);
+});
+await check("the join page starts nothing itself: only the confirmation does", () => {
+  const page = readFileSync("src/routes/_authenticated/flock.join.tsx", "utf8"), step = readFileSync("src/components/flock/BillingCardStep.tsx", "utf8"), confirm = readFileSync("src/components/flock/JoinConfirm.tsx", "utf8");
+  assert.doesNotMatch(page + step, /startMembershipTrial/);
+  assert.equal(confirm.match(/startFn\(/g)?.length, 1);
+  assert.match(confirm, /shown: \{ plan: offer\.plan, trialEnd: offer\.trialEnd \}/);
 });
 await check("billing on: founders, rescue codes and promo codes through the join path", async () => {
-  const f = trialDeps({ trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: true, foundingTaken: 3, rescueRedemptionId: null, rescueMonths: null, coveredUntil: null }) });
+  const f = trialDeps({ trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: true, foundingTaken: 3, rescueRedemptionId: null, rescueMonths: null, rescuePending: false, coveredUntil: null }) });
   const fr = await runMembershipTrial(f.deps, { userId: "u", choice: "annual", promo: "BLACKFRIDAY" });
   assert.ok(fr.ok && fr.plan === "founding" && !fr.promoApplied, "founder: $15 price, the code ignored");
   assert.equal(f.created[0].params.items[0].price, "price_founding");
   assert.equal("discounts" in f.created[0].params, false);
-  const r = trialDeps({ trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: "red_1", rescueMonths: 6, coveredUntil: null }) });
+  const r = trialDeps({ trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: "red_1", rescueMonths: 6, rescuePending: false, coveredUntil: null }) });
   const rr = await runMembershipTrial(r.deps, { userId: "u", choice: "crew_annual" });
-  assert.ok(rr.ok && rr.plan === "monthly" && rr.trialEnd === "2027-09-01T15:00:00.000Z", "rescue: 6 months on the regular plan");
+  assert.ok(rr.ok && rr.plan === "monthly" && rr.trialEnd === "2027-09-15T15:00:00.000Z", "rescue: the 14-day trial and 6 months, on the regular plan");
+  assert.equal((r.created[0].params.metadata as Record<string, string>).rescue_redemption, "red_1");
   assert.deepEqual(r.linked, [["red_1", "sub_join"]], "the approval is linked to the trial");
   const p = trialDeps();
   const pr = await runMembershipTrial(p.deps, { userId: "u", choice: "crew_monthly", promo: "BLACKFRIDAY" });
@@ -1129,27 +1252,22 @@ await check("the join path never makes a second subscription, and does nothing w
   const off = trialDeps({ allowed: async () => false });
   assert.deepEqual(await runMembershipTrial(off.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "off" });
   assert.equal(off.created.length + off.recorded.length, 0, "billing off: nothing in Stripe, nothing written");
-  assert.equal(await finishJoin("trial_needed", async () => ({ ok: false, reason: "off" }), {}), "not_open");
   const live = trialDeps({ stripeRows: async () => [{ status: "paused", current_period_end: null }] });
   assert.deepEqual(await runMembershipTrial(live.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "on_file" });
-  assert.equal(await finishJoin("trial_needed", async () => ({ ok: false, reason: "on_file" }), {}), "in", "a paused one goes on to the access check (then Membership)");
   const stripeOnly = trialDeps({ customerSubscriptions: async () => [{ status: "trialing" }] });
   assert.deepEqual(await runMembershipTrial(stripeOnly.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "on_file" }, "the webhook hasn't written the row yet: still no second one");
   const used = trialDeps({ stripeRows: async () => [{ status: "canceled", current_period_end: "2026-01-01T00:00:00Z" }] });
   assert.deepEqual(await runMembershipTrial(used.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "trial_used" });
-  assert.equal(await finishJoin("trial_needed", async () => ({ ok: false, reason: "trial_used" }), {}), "trial_used");
   const noPrice = trialDeps({ priceId: () => null });
   assert.deepEqual(await runMembershipTrial(noPrice.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "unavailable" });
   const boom = trialDeps({ createSubscription: async () => { throw new Error("stripe down"); } });
   assert.deepEqual(await runMembershipTrial(boom.deps, { userId: "u", choice: "monthly" }), { ok: false, reason: "error" });
-  assert.equal(await finishJoin("trial_needed", async () => ({ ok: false, reason: "error" }), {}), "error");
 });
 await check("the server function and the join screen use these, not their own copies", () => {
   const fns = readFileSync("src/lib/billing.functions.ts", "utf8");
   assert.match(fns, /return runMembershipTrial\(/);
   assert.doesNotMatch(fns, /trialSubscriptionParams\(/, "the trial's settings are built only in runMembershipTrial");
-  const join = readFileSync("src/routes/_authenticated/flock.join.tsx", "utf8");
-  assert.match(join, /await finishJoin\(result,/);
+  assert.match(fns, /return joinOffer\(/);
 });
 
 // ── Refunds (Dec 23, 2026) ─────────────────────────────────────────────────
@@ -1316,6 +1434,146 @@ await check("the refund email: what was refunded, still active, Stripe ids and n
   assert.match(buildRefundKeptEmail({ ...base, why: "older_payment", test: true }).text, /wasn't the payment for the latest paid period/);
   const server = readFileSync("src/lib/billingWebhook.server.ts", "utf8");
   assert.doesNotMatch(server.slice(server.indexOf("alertRefund:")), /getUserById/, "the member's email is never looked up");
+});
+
+
+await check("rescue: nothing starts while the code is being checked; once approved, they get their months whatever came before", async () => {
+  const at = (over: Partial<TrialContext>, more = {}) => trialDeps({ trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: null, rescueMonths: null, rescuePending: false, coveredUntil: null, ...over }), ...more });
+  const run = (d: ReturnType<typeof trialDeps>) => runMembershipTrial(d.deps, { userId: "u1", choice: "monthly" });
+  const waiting = at({ rescuePending: true });
+  assert.deepEqual(await run(waiting), { ok: false, reason: "rescue_pending" });
+  assert.equal(waiting.created.length, 0);
+  const approved = { rescueRedemptionId: "r1", rescueMonths: 6 };
+  const row = (status: string) => [{ status, current_period_end: "2027-01-01T00:00:00Z" }];
+  for (const status of ["canceled", "paused"]) {
+    const ended: string[] = [];
+    const d = at(approved, { stripeRows: async () => row(status), customerSubscriptions: async () => [{ id: "sub_old", status }], cancelSubscription: async (id: string) => { ended.push(id); } });
+    const r = await run(d);
+    assert.ok(r.ok && r.trialEnd === "2027-09-01T15:00:00.000Z", `${status}: the partner's months, and no second trial`);
+    assert.equal(d.created.length, 1);
+    assert.deepEqual(ended, status === "paused" ? ["sub_old"] : [], "one membership at a time");
+  }
+  for (const status of ["trialing", "active", "past_due"]) {
+    const d = at(approved, { stripeRows: async () => [{ status, current_period_end: "2999-01-01T00:00:00Z" }] });
+    assert.deepEqual(await run(d), { ok: false, reason: "on_file" }, "extended instead (freeTime.ts)");
+    const s = at(approved, { customerSubscriptions: async () => [{ id: "sub_1", status }] });
+    assert.deepEqual(await run(s), { ok: false, reason: "on_file" });
+  }
+  const store = at({ ...approved, returning: true });
+  const sr = await run(store);
+  assert.ok(sr.ok && sr.trialEnd === "2027-09-01T15:00:00.000Z", "after an Apple or Google membership too");
+  const fresh = await joinOffer(at(approved).deps, { choice: "monthly" });
+  assert.ok(fresh.ok);
+  assert.deepEqual(fresh.offer.rescue, { months: 6, regular: { kind: "days", count: 14 } }, "the confirmation says what's added to what");
+  const back = await joinOffer(at(approved, { stripeRows: async () => row("canceled") }).deps, { choice: "monthly" });
+  assert.ok(back.ok);
+  assert.deepEqual(back.offer.rescue, { months: 6, regular: null });
+  const paused = at({}, { stripeRows: async () => row("paused") });
+  assert.deepEqual(await run(paused), { ok: false, reason: "on_file" }, "no rescue: a paused member still adds a card");
+});
+await check("rescue: Membership asks for no card or payment before the free months are used", () => {
+  const state = { enabled: true as const, foundingPriceOpen: false, foundingSpot: null, prices: {}, trialEnd: null, trialUsed: true, subscription: null };
+  const sub = (status: string) => ({ plan: "monthly", status, current_period_end: null, trial_end: null, starts_at: null, will_renew: true, has_payment_method: false }) as any;
+  for (const rescue of ["pending", "approved"] as const) {
+    assert.deepEqual(cardStep({ ...state, rescue }, false), { kind: "rescue", state: rescue });
+    assert.equal(cardStep({ ...state, rescue, subscription: sub("paused") }, false).kind, "rescue");
+    assert.equal(cardStep({ ...state, rescue, subscription: sub("trialing") }, false).kind, "on_file");
+  }
+  const src = readFileSync("src/lib/billing.functions.ts", "utf8");
+  assert.equal(src.split('reason: "rescue" }').length - 1, 2, "neither payment page opens");
+});
+
+// ── Free time: gifts and rescue months (freeTime.ts) ────────────────────────
+const D = (n: number) => new Date(Date.UTC(2028, 0, n)).toISOString();
+const U = (iso: string) => new Date(iso).getTime() / 1000;
+function freeWorld(over: { status?: string; end?: string; ending?: boolean; metadata?: Record<string, string>; gift?: Partial<GiftMove> | null; rescue?: Partial<RescueMove> | null } = {}) {
+  const log: string[] = [];
+  const end = over.end ?? D(10);
+  const sub = {
+    id: "sub_1", status: over.status ?? "active", customer: "cus_1", trial_end: over.status === "trialing" ? U(end) : null as number | null, cancel_at_period_end: !!over.ending,
+    default_payment_method: "pm_1", metadata: { user_id: "u1", ...over.metadata } as Record<string, string>,
+    items: { data: [{ price: { id: PRICES.monthly!, product: "prod_1" }, current_period_end: U(end) }] },
+  };
+  const changes: ChargeMove[] = [];
+  const holds: Hold[] = [];
+  const gift: GiftMove = { user_id: "u1", subscription_id: "sub_1", own_end: D(10), period_end: D(10), move_to: D(190), added: "00:00:00", kind: "later", ...over.gift };
+  const rescue: RescueMove = { user_id: "u1", redemption_id: "r1", subscription_id: "sub_1", period_end: D(10), move_to: D(150), added: "140 days", own_end: null, ...over.rescue };
+  const deps: FreeTimeDeps = {
+    prices: PRICES,
+    giftMoves: async () => (over.gift === undefined ? [] : [gift]),
+    rescueMoves: async () => (over.rescue === undefined ? [] : [rescue]),
+    read: async () => structuredClone(sub) as any,
+    moveCharge: async (_id, change) => {
+      log.push("stripe"); changes.push(change);
+      sub.status = "trialing"; sub.trial_end = change.trial_end; sub.items.data[0]!.current_period_end = change.trial_end; Object.assign(sub.metadata, change.metadata);
+      return structuredClone(sub) as any;
+    },
+    saveHold: async (h) => { log.push("hold"); holds.push(h); },
+    record: async (_u, s) => { log.push(`record ${s.status}`); },
+    linkRescue: async (id) => { log.push(`link ${id}`); },
+    alert: async (id, on) => { log.push(`alert ${id} ${on}`); },
+  };
+  return { deps, log, changes, holds, sub };
+}
+await check("a gift moves the next charge to the day it ends: one date in Stripe, nothing charged, and noted first", async () => {
+  const w = freeWorld({ gift: {} });
+  assert.deepEqual(await applyFreeTime(w.deps), { moved: 1, skipped: 0, failed: 0 });
+  assert.deepEqual(w.changes, [{ trial_end: U(D(190)), proration_behavior: "none" }]);
+  assert.deepEqual(w.log, ["hold", "stripe", "record trialing"]);
+  assert.deepEqual(w.holds, [{ userId: "u1", subscriptionId: "sub_1", ownEnd: D(10), extendedTo: D(190), added: "00:00:00" }]);
+});
+await check("a gift: canceled, paused, ended or renewed since: Stripe is left alone and our record is brought up to date", async () => {
+  for (const over of [{ ending: true }, { status: "paused" }, { status: "canceled" }, { status: "past_due" }, { end: D(41) }]) {
+    const w = freeWorld({ gift: {}, ...over });
+    assert.deepEqual(await applyFreeTime(w.deps), { moved: 0, skipped: 1, failed: 0 }, JSON.stringify(over));
+    assert.equal(w.changes.length + w.holds.length, 0);
+    assert.match(w.log[0]!, /^record/);
+  }
+});
+await check("a gift: Stripe says no, so the note is put back and Brittany is told; no answer but it worked counts as done", async () => {
+  const w = freeWorld({ gift: {} });
+  w.deps.moveCharge = async () => { throw new Error("no"); };
+  assert.deepEqual(await applyFreeTime(w.deps), { moved: 0, skipped: 0, failed: 1 });
+  assert.equal(w.holds.at(-1)!.extendedTo, D(10), "back to their own day");
+  assert.equal(w.log.at(-1), `alert sub_1 ${D(10)}`);
+  const v = freeWorld({ gift: {} });
+  const real = v.deps.moveCharge;
+  v.deps.moveCharge = async (id, c) => { await real(id, c); throw new Error("timed out"); };
+  assert.deepEqual(await applyFreeTime(v.deps), { moved: 1, skipped: 0, failed: 0 });
+  assert.equal(v.holds.length, 1);
+});
+await check("a rescue approved after joining: the months are added once, even if saving that it was failed", async () => {
+  const w = freeWorld({ status: "trialing", rescue: {} });
+  assert.deepEqual(await applyFreeTime(w.deps), { moved: 1, skipped: 0, failed: 0 });
+  assert.deepEqual(w.changes, [{ trial_end: U(D(150)), proration_behavior: "none", metadata: { rescue_redemption: "r1" } }]);
+  assert.deepEqual(w.log, ["stripe", "record trialing", "link r1"]);
+  const again = freeWorld({ status: "trialing", metadata: { rescue_redemption: "r1" }, rescue: {} });
+  await applyFreeTime(again.deps);
+  assert.deepEqual([again.changes.length, again.log], [0, ["link r1"]]);
+  const none = freeWorld({ status: "trialing", rescue: { move_to: D(10), added: "00:00:00" } });
+  await applyFreeTime(none.deps);
+  assert.deepEqual(none.log, ["link r1"], "nothing owed: only linked");
+  const held = freeWorld({ status: "trialing", end: D(190), rescue: { period_end: D(190), move_to: D(330), own_end: D(10) } });
+  await applyFreeTime(held.deps);
+  assert.deepEqual(held.holds, [{ userId: "u1", subscriptionId: "sub_1", ownEnd: D(10), extendedTo: D(330), added: "140 days" }], "on top of a gift");
+});
+await check("a card added while a gift covers a paused member is kept, and nothing is charged", async () => {
+  const src = readFileSync("src/lib/billingWebhook.ts", "utf8");
+  assert.match(src, /s\.status === "paused" && !covered \? await deps\.resume/);
+  const state = { enabled: true as const, foundingPriceOpen: false, foundingSpot: null, prices: {}, trialEnd: null, trialUsed: true, coveredUntil: "2999-01-01T00:00:00Z", subscription: null };
+  assert.equal(cardStep(state, false).kind, "hidden", "nothing to pay for during a gift");
+  assert.equal(cardStep({ ...state, coveredUntil: null }, false).kind, "start");
+  const billing = readFileSync("src/lib/billing.functions.ts", "utf8");
+  assert.equal(billing.split('reason: "covered" }').length - 1, 2, "neither paid checkout nor adding a card to a paused membership opens");
+});
+await check("what a gift says: running, next, waiting; ones that follow on count as one; refunded and old ones don't", () => {
+  const now = new Date(D(5));
+  const g = (s: string | null, e: string | null, status = "active") => ({ source: "gift", plan: "annual", status, starts_at: s, current_period_end: e });
+  assert.equal(giftCover([], now), null);
+  assert.deepEqual(giftCover([g(D(1), D(9)), g(D(9), D(20)), { ...g(D(1), D(99)), source: "stripe" }], now), { state: "running", start: D(1), end: D(20) });
+  assert.deepEqual(giftCover([g(D(10), D(20))], now), { state: "next", start: D(10), end: D(20) });
+  assert.deepEqual(giftCover([g(null, null)], now), { state: "waiting", start: null, end: null });
+  assert.equal(giftCover([g(D(1), D(20), "canceled"), g(D(1), D(2))], now), null);
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

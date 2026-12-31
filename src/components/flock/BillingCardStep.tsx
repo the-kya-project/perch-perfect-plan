@@ -8,18 +8,41 @@ import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import {
-  BillingConfirming, BillingStoreMember, BillingMembership, BillingPastDue, BillingPaused, BillingTrial, BillingWelcome,
-  CardStepAfterSeason, CardStepTrialFounder, CardStepTrialMember, TrialReminderBanner, type MembershipSub,
+  BillingConfirming, BillingEnding, BillingStoreMember, BillingMembership, BillingPastDue, BillingPaused, BillingRescue, BillingTrial, BillingWelcome,
+  CardStepAfterSeason, FoundingPriceMissing, CardStepTrialFounder, CardStepTrialMember, ErrorLine, TrialReminderBanner, type MembershipSub,
 } from "@/components/flock/BillingScreens";
-import { applyMembershipPromo, getBillingState, openBillingPortal, startAddCardCheckout, startMembershipTrial, startPaidCheckout } from "@/lib/billing.functions";
-import { billingDay, billingScreen, CONFIRM_WAIT_MS, cardStep, type CheckoutChoice } from "@/lib/billing";
+import { applyMembershipPromo, getBillingState, openBillingPortal, startAddCardCheckout, startPaidCheckout } from "@/lib/billing.functions";
+import { billingDay, billingScreen, foundingPriceMissing, CONFIRM_WAIT_MS, cardStep, isYearlyPlan, type CheckoutChoice } from "@/lib/billing";
 import { cardPrompt } from "@/lib/billingTrials";
+import { GiftNote } from "@/components/flock/GiftNote";
+import { giftCover } from "@/lib/freeTime";
+import { KeepMembershipSheet } from "@/components/flock/KeepMembership";
+import { JoinConfirm } from "@/components/flock/JoinConfirm";
+import { ChapterUnread } from "@/components/flock/ChapterUnread";
+import { checkChapter } from "@/lib/flockJoin";
+import { useMyEntitlements } from "@/lib/flockData";
+import { storeMembershipEndsOn } from "@/lib/flockProfile";
+import { MembershipCards } from "@/components/flock/MembershipCards";
+import { webJoinCards } from "@/lib/joinCards";
+import { JOIN_PLANS } from "@/lib/joinSettings";
 import { StoreMembership } from "@/components/flock/StoreMembership";
 import { pickLocale } from "@/lib/i18n/config";
 import { isNativeApp } from "@/lib/nativeApp";
 
-export function BillingCardStep({ returned, page, soon }: {
+/** Set on the join step (/flock/join), once their chapter is saved. */
+export type JoinStep = {
+  /** ?plan= and ?promo= from the link that brought them. */
+  plan?: CheckoutChoice;
+  promo?: string;
+  /** Under the cards: "Have a rescue code?". */
+  below: ReactNode;
+  onBack: () => void;
+  onJoined: () => void;
+};
+
+export function BillingCardStep({ returned, page, soon, join }: {
   returned: boolean;
+  join?: JoinStep;
   /** The ordinary Membership page, with `slot` under its summary card. */
   page: (slot: ReactNode) => ReactNode;
   /** What that slot says while billing is off. */
@@ -39,7 +62,6 @@ export function BillingCardStep({ returned, page, soon }: {
     return () => window.clearTimeout(id);
   }, [returned]);
   const stateFn = useServerFn(getBillingState);
-  const trialFn = useServerFn(startMembershipTrial);
   const paidFn = useServerFn(startPaidCheckout);
   const cardFn = useServerFn(startAddCardCheckout);
   const promoFn = useServerFn(applyMembershipPromo);
@@ -54,6 +76,12 @@ export function BillingCardStep({ returned, page, soon }: {
     refetchInterval: (q) => (returned && !slow && q.state.data?.enabled && !q.state.data.subscription?.has_payment_method ? 3000 : false),
   });
   const [busy, setBusy] = useState(false);
+  const [keeping, setKeeping] = useState(false);
+  // The membership being confirmed. A link that names a plan opens on it.
+  const [confirming, setConfirming] = useState<CheckoutChoice | null>(join?.plan ?? null);
+  // Picked, but we couldn't check that they've chosen a chapter.
+  const [unchecked, setUnchecked] = useState<CheckoutChoice | null>(null);
+  const { data: ents } = useMyEntitlements();
   const [failed, setFailed] = useState(false);
 
   // In the iPhone and Android apps: Apple or Google in-app purchase (backlog
@@ -70,14 +98,31 @@ export function BillingCardStep({ returned, page, soon }: {
     if (res.ok) window.location.assign(res.url);
     else { setFailed(true); setBusy(false); }
   };
+  // Someone who hasn't chosen a chapter yet does that first, then comes back to
+  // this choice. If we can't tell, they're told and can try again: a trial never
+  // starts without a chapter. Everyone else reads the confirmation; nothing starts here.
   const startTrial = async (choice: CheckoutChoice) => {
-    setBusy(true);
-    setFailed(false);
-    const res = await trialFn({ data: { choice } }).catch(() => ({ ok: false as const }));
-    if (res.ok) await qc.invalidateQueries({ queryKey: ["flock"] });
-    else setFailed(true);
-    setBusy(false);
+    if (!join) {
+      setBusy(true);
+      const chapter = await checkChapter(qc);
+      setBusy(false);
+      setUnchecked(chapter === "failed" ? choice : null);
+      if (chapter === "failed") return;
+      if (chapter === "needed") { void navigate({ to: "/flock/join", search: { plan: choice } }); return; }
+    }
+    setConfirming(choice);
   };
+  const confirm = unchecked ? (
+    <ChapterUnread busy={busy} onRetry={() => void startTrial(unchecked)} onClose={() => setUnchecked(null)} />
+  ) : confirming && (
+    <JoinConfirm choice={confirming} promo={join?.promo}
+      onClose={() => setConfirming(null)}
+      onStale={() => { setConfirming(null); void qc.invalidateQueries({ queryKey: ["flock"] }); }}
+      onJoined={() => {
+        if (join) { join.onJoined(); return; }
+        void qc.invalidateQueries({ queryKey: ["flock"] }).then(() => setConfirming(null));
+      }} />
+  );
   const paid = (choice: CheckoutChoice) => go(() => paidFn({ data: { choice, locale } }));
   const addCard = () => go(() => cardFn({ data: { locale } }));
   const manage = () => go(() => portalFn({ data: { locale } }));
@@ -89,14 +134,41 @@ export function BillingCardStep({ returned, page, soon }: {
   };
 
   const screen = billingScreen(step, returned);
-  if (step.kind === "store") return <BillingStoreMember source={step.source} />;
+  const cover = giftCover(ents ?? []);
+  if (step.kind === "store") {
+    const endsOn = storeMembershipEndsOn(ents ?? []);
+    return <BillingStoreMember source={step.source} endsOn={endsOn} note={cover && <GiftNote cover={cover} source={step.source} ending={!!endsOn} />} />;
+  }
+  if (step.kind === "rescue") return <><BillingRescue state={step.state} months={data.rescueMonths} returning={data.returning} onStart={() => void startTrial("monthly")} />{confirm}</>;
   if (screen === "confirming") return <BillingConfirming slow={slow} />;
   if (step.kind === "start") {
+    const cards = data.webCards ? webJoinCards(data.prices, screen !== "start_paid") : null;
+    if (cards) {
+      // Joining on the website never asks for a card first (Brittany, Dec 28,
+      // 2026): Join opens the free trial's confirmation. Someone who has had
+      // theirs pays today, so they go to checkout.
+      return (
+        <>
+        <MembershipCards view={cards} busy={busy} start={join?.plan && !isYearlyPlan(join.plan) ? "monthly" : undefined} onBack={join?.onBack}
+          notice={join?.below}
+          onJoin={(membership, plan) => {
+            if (screen !== "start_paid") { void startTrial(JOIN_PLANS[membership][plan] as CheckoutChoice); return; }
+            setBusy(true);
+            window.location.assign(`/checkout?membership=${membership}&plan=${plan}`);
+          }} />
+        {screen !== "start_paid" && confirm}
+        </>
+      );
+    }
+    if (foundingPriceMissing(step, data.prices)) {
+      const again = async () => { setBusy(true); await qc.refetchQueries({ queryKey: ["flock", "billing"] }); setBusy(false); };
+      return <FoundingPriceMissing spot={data.foundingSpot} busy={busy} onRetry={() => void again()} />;
+    }
     const shared = { prices: data.prices, busy, failed };
     if (screen === "start_paid") return <CardStepAfterSeason {...shared} founding={step.founding} onCheckout={paid} />;
     const date = step.trialEnd ? billingDay(step.trialEnd, locale) : "";
-    if (screen === "start_founder") return <CardStepTrialFounder {...shared} date={date} spot={data.foundingSpot} onCheckout={startTrial} />;
-    return <CardStepTrialMember {...shared} date={date} onCheckout={startTrial} />;
+    if (screen === "start_founder") return <><CardStepTrialFounder {...shared} date={date} spot={data.foundingSpot} onCheckout={startTrial} />{confirm}</>;
+    return <><CardStepTrialMember {...shared} date={date} onCheckout={startTrial} initialChoice={join?.plan} />{confirm}</>;
   }
 
   const sub: MembershipSub = {
@@ -105,6 +177,7 @@ export function BillingCardStep({ returned, page, soon }: {
     periodEnd: data.subscription?.current_period_end ?? null,
     willRenew: step.willRenew,
     last4: data.subscription?.card_last4 ?? null,
+    gift: cover && step.status !== "paused" && step.status !== "unpaid" ? cover : null,
   };
   if (screen === "welcome" && step.firstChargeOn) {
     return (
@@ -116,6 +189,14 @@ export function BillingCardStep({ returned, page, soon }: {
         last4={sub.last4}
         onMembership={() => void navigate({ to: "/flock/you/membership", search: {}, replace: true })}
       />
+    );
+  }
+  if (screen === "ending") {
+    return (
+      <>
+        <BillingEnding sub={sub} onKeep={() => setKeeping(true)} />
+        {keeping && <KeepMembershipSheet via="account" onClose={(changed) => { setKeeping(false); if (changed) void qc.invalidateQueries({ queryKey: ["flock"] }); }} />}
+      </>
     );
   }
   if (screen === "paused") return <BillingPaused sub={sub} busy={busy} failed={failed} onAddCard={addCard} />;

@@ -3491,6 +3491,72 @@
   "farewell.you": "jij",
   // your bird
   "farewell.yourBird": "je vogel",
+  // {{amount}} on {{date}}
+  "flock.account.amountOn": "{{amount}} op {{date}}",
+  // You joined with Apple, so you can change or cancel your membership in iPhone Settings.
+  "flock.account.apple": "Je bent lid geworden via Apple, dus je kunt je lidmaatschap wijzigen of opzeggen in de iPhone-instellingen.",
+  // Cancel membership
+  "flock.account.cancel": "Lidmaatschap opzeggen",
+  // Card
+  "flock.account.card": "Kaart",
+  // {{brand}} ending in {{last4}}
+  "flock.account.cardEnding": "{{brand}} eindigend op {{last4}}",
+  // Change plan
+  "flock.account.changePlan": "Abonnement wijzigen",
+  // To keep your account safe, this page closes after an hour. Nothing has changed. Sign in to open it again.
+  "flock.account.endedLine": "Om je account veilig te houden, sluit deze pagina na een uur. Er is niets veranderd. Log in om de pagina weer te openen.",
+  // Your membership ended on {{date}}. The care app is always free.
+  "flock.account.endedOn": "Je lidmaatschap is geëindigd op {{date}}. De verzorgingsapp is altijd gratis.",
+  // Your membership ends on {{date}}. You won't be charged again.
+  "flock.account.endsOn": "Je lidmaatschap eindigt op {{date}}. Er wordt niets meer afgeschreven.",
+  // Nothing has changed. Check your connection and try again.
+  "flock.account.failedLine": "Er is niets veranderd. Controleer je verbinding en probeer het opnieuw.",
+  // We couldn't open your account
+  "flock.account.failedTitle": "We konden je account niet openen",
+  // Finish joining
+  "flock.account.finishJoining": "Lid worden afronden",
+  // First payment
+  "flock.account.firstPayment": "Eerste betaling",
+  // If you cancel, you can change your mind until your membership ends. After that, your founding price is gone for good, even if you join again.
+  "flock.account.founderCancel": "Als je opzegt, kun je je bedenken tot je lidmaatschap eindigt. Daarna ben je je oprichtersprijs voorgoed kwijt, ook als je opnieuw lid wordt.",
+  // You joined with Google Play, so you can change or cancel your membership in the Play Store app.
+  "flock.account.google": "Je bent lid geworden via Google Play, dus je kunt je lidmaatschap wijzigen of opzeggen in de Play Store-app.",
+  // Join again
+  "flock.account.joinAgain": "Opnieuw lid worden",
+  // Keep my membership
+  "flock.account.keep": "Lidmaatschap behouden",
+  // You're still signed in to the app on your phone.
+  "flock.account.leftApp": "In de app op je telefoon ben je nog ingelogd.",
+  // You're signed out
+  "flock.account.leftTitle": "Je bent uitgelogd",
+  // Membership
+  "flock.account.membership": "Lidmaatschap",
+  // Next payment
+  "flock.account.nextPayment": "Volgende betaling",
+  // You don't have a paid membership yet. The care app is always free.
+  "flock.account.none": "Je hebt nog geen betaald lidmaatschap. De verzorgingsapp is altijd gratis.",
+  // Your receipts will be here after your first payment.
+  "flock.account.noReceipts": "Je bonnen staan hier na je eerste betaling.",
+  // Your account — Kya & Co.
+  "flock.account.pageTitle": "Je account — Kya & Co.",
+  // Plans can't be changed on this page right now. Nothing has changed. Email brittany@thekyaproject.com and we'll change it for you.
+  "flock.account.planOff": "Je abonnement kan op deze pagina nu niet worden gewijzigd. Er is niets veranderd. Mail brittany@thekyaproject.com, dan wijzigen we het voor je.",
+  // That didn't work, and nothing has changed. Please try again.
+  "flock.account.problem": "Dat lukte niet, en er is niets veranderd. Probeer het opnieuw.",
+  // Receipts
+  "flock.account.receipts": "Bonnen",
+  // Sign in
+  "flock.account.signIn": "Inloggen",
+  // Sign out
+  "flock.account.signOut": "Uitloggen",
+  // Your account
+  "flock.account.title": "Je account",
+  // Update
+  "flock.account.update": "Wijzigen",
+  // View
+  "flock.account.view": "Bekijken",
+  // View the receipt from {{date}}
+  "flock.account.viewReceipt": "Bon van {{date}} bekijken",
   // Weigh & check your flock
   "flock.add.check": "Je vogels wegen en checken",
   // Opens your daily check for all your birds
@@ -3507,6 +3573,40 @@
   "flock.add.startJourney": "Begin een traject",
   // Add something
   "flock.add.title": "Iets toevoegen",
+  // By tapping Subscribe now, you agree to our <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>.
+  "flock.apple.agree": "Door op Nu abonneren te tikken ga je akkoord met onze <terms>Gebruiksvoorwaarden</terms> en ons <privacy>Privacybeleid</privacy>.",
+  // {{price}} a month
+  "flock.apple.aMonth": "{{price}} per maand",
+  // {{price}} a year
+  "flock.apple.aYear": "{{price}} per jaar",
+  // Total due today
+  "flock.apple.dueToday": "Vandaag te betalen",
+  // Monthly payment
+  "flock.apple.monthlyPayment": "Maandelijkse betaling",
+  // You'll pay {{amount}}.
+  "flock.apple.payAmount": "Je betaalt {{amount}}.",
+  // You'll see exactly what's due today before you confirm.
+  "flock.apple.payUnknown": "Je ziet precies wat je vandaag betaalt voordat je bevestigt.",
+  // Your membership renews at {{amount}} until you cancel. To avoid the next payment, cancel in iPhone Settings at least 24 hours before it renews.
+  "flock.apple.renewsToday": "Je lidmaatschap wordt verlengd voor {{amount}} tot je opzegt. Wil je de volgende betaling voorkomen, zeg dan minstens 24 uur voor de verlenging op in Instellingen op je iPhone.",
+  // Your membership renews until you cancel. Cancel in iPhone Settings at least 24 hours before your free trial ends to pay nothing.
+  "flock.apple.renewsTrial": "Je lidmaatschap wordt verlengd tot je opzegt. Zeg minstens 24 uur voor het einde van je gratis proefperiode op in Instellingen op je iPhone om niets te betalen.",
+  // Subscribe now
+  "flock.apple.subscribe": "Nu abonneren",
+  // Order summary
+  "flock.apple.summary": "Besteloverzicht",
+  // You pay nothing today. After {{count}} day it's {{amount}}.
+  "flock.apple.thenDays_one": "Je betaalt vandaag niets. Na {{count}} dag is het {{amount}}.",
+  // You pay nothing today. After {{count}} days it's {{amount}}.
+  "flock.apple.thenDays_other": "Je betaalt vandaag niets. Na {{count}} dagen is het {{amount}}.",
+  // You pay nothing today. After {{count}} month it's {{amount}}.
+  "flock.apple.thenMonths_one": "Je betaalt vandaag niets. Na {{count}} maand is het {{amount}}.",
+  // You pay nothing today. After {{count}} months it's {{amount}}.
+  "flock.apple.thenMonths_other": "Je betaalt vandaag niets. Na {{count}} maanden is het {{amount}}.",
+  // Yearly payment
+  "flock.apple.yearlyPayment": "Jaarlijkse betaling",
+  // Yearly ({{price}} a month)
+  "flock.apple.yearlyPlan": "Jaarlijks ({{price}} per maand)",
   // {{earned}} of {{total}} earned
   "flock.badges.count": "{{earned}} van {{total}} behaald",
   // You completed a challenge.
@@ -3589,6 +3689,8 @@
   "flock.badges.toggleLabel": "Toon mijn badges op mijn profiel.",
   // Access until
   "flock.billing.accessUntil": "Toegang tot",
+  // Cancel your membership, or see your card and receipts.
+  "flock.billing.accountLine": "Zeg je lidmaatschap op, of bekijk je kaart en bonnen.",
   // You're <em>all set</em>
   "flock.billing.allSet": "Je bent <em>helemaal klaar</em>",
   // Back to the Flock
@@ -3647,6 +3749,12 @@
   "flock.billing.foundingLabel": "Oprichtersprijs",
   // Locked in for as long as you stay a member.
   "flock.billing.foundingLocked": "Vast zolang je lid blijft.",
+  // Try again in a moment. If it keeps happening, write to {{email}} and we'll sort it out.
+  "flock.billing.foundingMissingHelp": "Probeer het zo opnieuw. Blijft het gebeuren, schrijf dan naar {{email}}. Dan lossen we het op.",
+  // Your founding spot and price are still yours. Nothing has started, and nothing was charged.
+  "flock.billing.foundingMissingLine": "Je oprichtersplek en -prijs blijven van jou. Er is niets gestart en er is niets afgeschreven.",
+  // We can't show your founding price right now
+  "flock.billing.foundingMissingTitle": "We kunnen je oprichtersprijs nu niet laten zien",
   // Everyone else pays {{price}}.
   "flock.billing.foundingOthers": "Alle anderen betalen {{price}}.",
   // Founding 50 · Spot #{{spot}}
@@ -3789,6 +3897,66 @@
   "flock.blocked.title": "Geblokkeerde leden",
   // Unblock
   "flock.blocked.unblock": "Deblokkeren",
+  // a month
+  "flock.cards.aMonth": "per maand",
+  // a year
+  "flock.cards.aYear": "per jaar",
+  // Billed monthly
+  "flock.cards.billedMonthly": "Je betaalt per maand",
+  // Billed monthly after your trial
+  "flock.cards.billedMonthlyTrial": "Na je proefperiode betaal je per maand",
+  // {{price}} billed yearly
+  "flock.cards.billedTotal": "{{price}} per jaar in één keer",
+  // {{price}} billed yearly after your trial
+  "flock.cards.billedTotalTrial": "{{price}} per jaar in één keer, na je proefperiode",
+  // Billed yearly
+  "flock.cards.billedYearly": "Je betaalt per jaar",
+  // Billed yearly after your trial
+  "flock.cards.billedYearlyTrial": "Na je proefperiode betaal je per jaar",
+  // Open checkout
+  "flock.cards.continue": "Betaalpagina openen",
+  // Our secure checkout opens in your browser.
+  "flock.cards.continueLine": "Onze beveiligde betaalpagina opent in je browser.",
+  // Continue in your browser
+  "flock.cards.continueTitle": "Ga verder in je browser",
+  // You get everything in the Flock, and more of your membership helps parrots. {{pct}}% goes to parrot rescue and conservation partners.
+  "flock.cards.crewBody": "Je krijgt alles van de Flock, en een groter deel van je lidmaatschap helpt papegaaien. {{pct}}% gaat naar partners in papegaaienopvang en natuurbehoud.",
+  // Kya, a blue-and-gold macaw, at home
+  "flock.cards.crewPhoto": "Kya, een blauwgele ara, thuis",
+  // The Flock
+  "flock.cards.flock": "De Flock",
+  // Join your local chapter, teach your bird something new, explore the full Library, and vote on where donations go. {{pct}}% goes to parrot rescue and conservation partners.
+  "flock.cards.flockBody": "Sluit je aan bij je lokale afdeling, leer je vogel iets nieuws, ontdek de hele bibliotheek en stem mee over waar donaties naartoe gaan. {{pct}}% gaat naar partners in papegaaienopvang en natuurbehoud.",
+  // A scarlet macaw and a blue-and-gold macaw nestled together
+  "flock.cards.flockPhoto": "Een geelvleugelara en een blauwgele ara dicht tegen elkaar aan",
+  // Join with Apple
+  "flock.cards.joinApple": "Lid worden via Apple",
+  // Join Kya's Crew
+  "flock.cards.joinCrew": "Word lid van Kya's Crew",
+  // Join the Flock
+  "flock.cards.joinFlock": "Word lid van de Flock",
+  // Memberships
+  "flock.cards.memberships": "Lidmaatschappen",
+  // Or join with Apple
+  "flock.cards.orJoinApple": "Of word lid via Apple",
+  // Pay yearly
+  "flock.cards.payYearly": "Betaal per jaar",
+  // Pay yearly ({{count}} month free)
+  "flock.cards.payYearlyFree_one": "Betaal per jaar ({{count}} maand gratis)",
+  // Pay yearly ({{count}} months free)
+  "flock.cards.payYearlyFree_other": "Betaal per jaar ({{count}} maanden gratis)",
+  // / month
+  "flock.cards.perMonth": "/ maand",
+  // / year
+  "flock.cards.perYear": "/ jaar",
+  // Find your place in the flock
+  "flock.cards.title": "Vind je plek in de flock",
+  // Starts with a free trial
+  "flock.cards.trial": "Begint met een gratis proefperiode",
+  // We couldn't open checkout just now. Try again in a moment, or join with Apple.
+  "flock.cards.websiteFailed": "We konden de betaalpagina niet openen. Probeer het zo nog eens, of word lid via Apple.",
+  // You've opened checkout several times in the last hour. Try again a little later, or join with Apple.
+  "flock.cards.websiteLimit": "Je hebt de betaalpagina het afgelopen uur meerdere keren geopend. Probeer het later nog eens, of word lid via Apple.",
   // You've posted for every prompt. Nicely done.
   "flock.challenges.allPosted": "Je hebt voor elke opdracht iets geplaatst. Goed gedaan.",
   // You've already posted for this prompt.
@@ -4105,6 +4273,216 @@
   "flock.chapters.southwest": "Zuidwesten",
   // Texas
   "flock.chapters.texas": "Texas",
+  // Add
+  "flock.checkout.add": "Toevoegen",
+  // On {{date}}, you'll pay {{amount}}. Cancel before then and you'll pay nothing.
+  "flock.checkout.afterDate": "Op {{date}} betaal je {{amount}}. Zeg je voor die tijd op, dan betaal je niets.",
+  // After {{count}} day, you'll pay {{amount}}. Cancel before then and you'll pay nothing.
+  "flock.checkout.afterDays_one": "Na {{count}} dag betaal je {{amount}}. Zeg je voor die tijd op, dan betaal je niets.",
+  // After {{count}} days, you'll pay {{amount}}. Cancel before then and you'll pay nothing.
+  "flock.checkout.afterDays_other": "Na {{count}} dagen betaal je {{amount}}. Zeg je voor die tijd op, dan betaal je niets.",
+  // After {{count}} month, you'll pay {{amount}}. Cancel before then and you'll pay nothing.
+  "flock.checkout.afterMonths_one": "Na {{count}} maand betaal je {{amount}}. Zeg je voor die tijd op, dan betaal je niets.",
+  // After {{count}} months, you'll pay {{amount}}. Cancel before then and you'll pay nothing.
+  "flock.checkout.afterMonths_other": "Na {{count}} maanden betaal je {{amount}}. Zeg je voor die tijd op, dan betaal je niets.",
+  // It renews automatically until you cancel, and you can cancel any time in Manage your account. By subscribing, you agree to our <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>.
+  "flock.checkout.agree": "Je lidmaatschap wordt automatisch verlengd tot je opzegt, en je kunt op elk moment opzeggen via Je account beheren. Door te abonneren ga je akkoord met onze <terms>Gebruiksvoorwaarden</terms> en ons <privacy>Privacybeleid</privacy>.",
+  // {{price}} a month
+  "flock.checkout.aMonth": "{{price}} per maand",
+  // Apply
+  "flock.checkout.apply": "Toepassen",
+  // {{price}} a year
+  "flock.checkout.aYear": "{{price}} per jaar",
+  // Back to the app
+  "flock.checkout.backToApp": "Terug naar de app",
+  // Billed every month.
+  "flock.checkout.billedMonthly": "Elke maand betaald.",
+  // {{price}} billed yearly.
+  "flock.checkout.billedYearly": "{{price}} per jaar betaald.",
+  // Credit or debit card
+  "flock.checkout.card": "Creditcard of betaalpas",
+  // You can change your plan or cancel any time in <account>Manage your account</account>.
+  "flock.checkout.changeAnytime": "Je kunt je abonnement op elk moment wijzigen of opzeggen in <account>Je account beheren</account>.",
+  // Choose a plan
+  "flock.checkout.choosePlan": "Kies hoe je betaalt",
+  // Discount code
+  "flock.checkout.discountCode": "Kortingscode",
+  // Discount ({{code}})
+  "flock.checkout.discountNamed": "Korting ({{code}})",
+  // To keep your account safe, the link from the app works once and for a short time. You haven't been charged. Go back to the app and tap Join again.
+  "flock.checkout.endedLine": "Om je account veilig te houden werkt de link uit de app één keer en maar kort. Er is niets afgeschreven. Ga terug naar de app en tik opnieuw op Word lid.",
+  // This page has timed out
+  "flock.checkout.endedTitle": "Deze pagina is verlopen",
+  // You haven't been charged. Check your connection and try again.
+  "flock.checkout.failedLine": "Er is niets afgeschreven. Controleer je verbinding en probeer het opnieuw.",
+  // We couldn't open checkout
+  "flock.checkout.failedTitle": "We konden de betaalpagina niet openen",
+  // You paid nothing today. Your first payment of {{amount}} is in {{count}} day.
+  "flock.checkout.firstInDays_one": "Je hebt vandaag niets betaald. Je eerste betaling van {{amount}} is over {{count}} dag.",
+  // You paid nothing today. Your first payment of {{amount}} is in {{count}} days.
+  "flock.checkout.firstInDays_other": "Je hebt vandaag niets betaald. Je eerste betaling van {{amount}} is over {{count}} dagen.",
+  // You paid nothing today. Your first payment of {{amount}} is in {{count}} month.
+  "flock.checkout.firstInMonths_one": "Je hebt vandaag niets betaald. Je eerste betaling van {{amount}} is over {{count}} maand.",
+  // You paid nothing today. Your first payment of {{amount}} is in {{count}} months.
+  "flock.checkout.firstInMonths_other": "Je hebt vandaag niets betaald. Je eerste betaling van {{amount}} is over {{count}} maanden.",
+  // You paid nothing today. Your first payment of {{amount}} is on {{date}}.
+  "flock.checkout.firstOn": "Je hebt vandaag niets betaald. Je eerste betaling van {{amount}} is op {{date}}.",
+  // Your first day is free.
+  "flock.checkout.freeDays_one": "Je eerste dag is gratis.",
+  // Your first {{count}} days are free.
+  "flock.checkout.freeDays_other": "Je eerste {{count}} dagen zijn gratis.",
+  // Your first month is free.
+  "flock.checkout.freeMonths_one": "Je eerste maand is gratis.",
+  // Your first {{count}} months are free.
+  "flock.checkout.freeMonths_other": "Je eerste {{count}} maanden zijn gratis.",
+  // Free trial
+  "flock.checkout.freeTrial": "Gratis proefperiode",
+  // It's free until {{date}}.
+  "flock.checkout.freeUntil": "Gratis tot {{date}}.",
+  // Go to the Flock
+  "flock.checkout.goToFlock": "Naar de Flock",
+  // Your account is set up differently. Membership and billing shows what you have.
+  "flock.checkout.heldLine": "Je account is anders ingesteld. Bij Lidmaatschap en betaling zie je wat je hebt.",
+  // There's nothing to buy here
+  "flock.checkout.heldTitle": "Hier hoef je niets te kopen",
+  // {{name}}, monthly
+  "flock.checkout.itemMonthly": "{{name}}, per maand",
+  // {{name}}, yearly
+  "flock.checkout.itemYearly": "{{name}}, per jaar",
+  // Manage your account
+  "flock.checkout.manage": "Je account beheren",
+  // There's nothing more to pay here.
+  "flock.checkout.memberLine": "Je hoeft hier niets meer te betalen.",
+  // You already have a membership
+  "flock.checkout.memberTitle": "Je hebt al een lidmaatschap",
+  // Not for this plan
+  "flock.checkout.notThisPlan": "Niet voor deze keuze",
+  // Your account
+  "flock.checkout.openAccount": "Je account",
+  // Open the Kya & Co. app to carry on.
+  "flock.checkout.openApp": "Open de Kya & Co.-app om verder te gaan.",
+  // You're all set. Open the Kya & Co. app to get started.
+  "flock.checkout.openAppDone": "Alles is geregeld. Open de Kya & Co.-app om te beginnen.",
+  // Open Membership and billing
+  "flock.checkout.openMembership": "Open Lidmaatschap en betaling",
+  // Checkout — Kya & Co.
+  "flock.checkout.pageTitle": "Betalen — Kya & Co.",
+  // You paid {{amount}} today. Your membership renews on {{date}}.
+  "flock.checkout.paidRenews": "Je hebt vandaag {{amount}} betaald. Je lidmaatschap wordt verlengd op {{date}}.",
+  // You paid {{amount}} today.
+  "flock.checkout.paidToday": "Je hebt vandaag {{amount}} betaald.",
+  // Payment method
+  "flock.checkout.paymentMethod": "Betaalmethode",
+  // You'll pay {{today}} today, then {{amount}} until you cancel.
+  "flock.checkout.payToday": "Je betaalt vandaag {{today}} en daarna {{amount}} tot je opzegt.",
+  // You'll pay {{today}} today, then {{amount}} once your discount ends, until you cancel.
+  "flock.checkout.payTodayDiscount": "Je betaalt vandaag {{today}} en, zodra je korting afloopt, {{amount}} tot je opzegt.",
+  // Your bank couldn't confirm it was you. You weren't charged. Try again and follow your bank's steps, or use another card.
+  "flock.checkout.problemBank": "Je bank kon niet bevestigen dat jij het was. Er is niets afgeschreven. Probeer het opnieuw en volg de stappen van je bank, of gebruik een andere kaart.",
+  // Something about this membership just changed, so nothing was started and you weren't charged. Reload the page to see the latest price.
+  "flock.checkout.problemChanged": "Er is net iets veranderd aan dit lidmaatschap. Er is niets gestart en niets afgeschreven. Laad de pagina opnieuw om de actuele prijs te zien.",
+  // That code doesn't work for this membership.
+  "flock.checkout.problemCode": "Die code werkt niet voor dit lidmaatschap.",
+  // The security code doesn't match this card. You weren't charged. Check the code and try again.
+  "flock.checkout.problemCvc": "De beveiligingscode hoort niet bij deze kaart. Er is niets afgeschreven. Controleer de code en probeer het opnieuw.",
+  // Your bank declined this card. You weren't charged. Try another card, or call your bank to ask why.
+  "flock.checkout.problemDeclined": "Je bank heeft deze kaart geweigerd. Er is niets afgeschreven. Probeer een andere kaart, of bel je bank om te vragen waarom.",
+  // This card has expired. You weren't charged. Check the date, or use another card.
+  "flock.checkout.problemExpired": "Deze kaart is verlopen. Er is niets afgeschreven. Controleer de datum, of gebruik een andere kaart.",
+  // Check the card details marked in red.
+  "flock.checkout.problemFields": "Controleer de kaartgegevens die rood zijn gemarkeerd.",
+  // Your bank declined this card because there isn't enough available on it. You weren't charged. Try another card or another way to pay.
+  "flock.checkout.problemFunds": "Je bank heeft deze kaart geweigerd omdat er niet genoeg saldo beschikbaar is. Er is niets afgeschreven. Probeer een andere kaart of betaalmethode.",
+  // We couldn't load the card fields. Check your connection, then reload the page.
+  "flock.checkout.problemLoad": "We konden de kaartvelden niet laden. Controleer je verbinding en laad de pagina opnieuw.",
+  // That card number isn't right. You weren't charged. Check it and try again.
+  "flock.checkout.problemNumber": "Dat kaartnummer klopt niet. Er is niets afgeschreven. Controleer het en probeer het opnieuw.",
+  // The postal code doesn't match this card. You weren't charged. Check it and try again.
+  "flock.checkout.problemPostcode": "De postcode hoort niet bij deze kaart. Er is niets afgeschreven. Controleer de postcode en probeer het opnieuw.",
+  // Something went wrong and you weren't charged. Please try again.
+  "flock.checkout.problemTryAgain": "Er ging iets mis en er is niets afgeschreven. Probeer het opnieuw.",
+  // Your card was accepted, but we're still setting up your membership. Please don't pay again. Reload this page in a minute.
+  "flock.checkout.problemUnsure": "Je kaart is geaccepteerd, maar we zijn je lidmaatschap nog aan het instellen. Betaal niet nog een keer. Laad deze pagina over een minuut opnieuw.",
+  // Remove
+  "flock.checkout.removeCode": "Verwijderen",
+  // Save {{saving}}.
+  "flock.checkout.save": "Bespaar {{saving}}.",
+  // Signed in
+  "flock.checkout.signedIn": "Ingelogd",
+  // Signed in as {{name}}
+  "flock.checkout.signedInAs": "Ingelogd als {{name}}",
+  // You joined through your phone's app store, so there's nothing to pay here.
+  "flock.checkout.storeLine": "Je bent lid geworden via de appstore op je telefoon, dus je hoeft hier niets te betalen.",
+  // {{first}}, then {{amount}} once your discount ends
+  "flock.checkout.thenFull": "{{first}}, en {{amount}} zodra je korting afloopt",
+  // You haven't been charged. Please try again in a few minutes.
+  "flock.checkout.unavailableLine": "Er is niets afgeschreven. Probeer het over een paar minuten opnieuw.",
+  // Welcome back.
+  "flock.checkout.welcomeBack": "Welkom terug.",
+  // Welcome back to Kya's Crew
+  "flock.checkout.welcomeBackCrew": "Welkom terug bij Kya's Crew",
+  // Welcome back to the Flock
+  "flock.checkout.welcomeBackFlock": "Welkom terug bij de Flock",
+  // Welcome to Kya's Crew
+  "flock.checkout.welcomeCrew": "Welkom bij Kya's Crew",
+  // Welcome to the Flock
+  "flock.checkout.welcomeFlock": "Welkom bij de Flock",
+  // One moment
+  "flock.checkout.working": "Een moment",
+  // {{count}} month
+  "flock.confirm.adoptionMonths_one": "{{count}} maand",
+  // {{count}} months
+  "flock.confirm.adoptionMonths_other": "{{count}} maanden",
+  // Your trial dates have changed since you opened this. Here's what you'd get now.
+  "flock.confirm.changed": "De data van je proefperiode zijn veranderd sinds je dit opende. Dit krijg je nu.",
+  // We couldn't check your chapter
+  "flock.confirm.chapterTitle": "We konden je afdeling niet controleren",
+  // {{count}} day free
+  "flock.confirm.days_one": "{{count}} dag gratis",
+  // {{count}} days free
+  "flock.confirm.days_other": "{{count}} dagen gratis",
+  // We couldn't start your membership just now, and nothing was charged. Try again in a moment.
+  "flock.confirm.failed": "Het lukte nu niet om je lidmaatschap te starten, en er is niets afgeschreven. Probeer het zo nog eens.",
+  // The Flock is free until {{date}}, and nothing is due today. To continue after that at {{price}}, add a card before your trial ends. Without one, your membership will pause.
+  "flock.confirm.line": "De Flock is gratis tot {{date}}, en je betaalt vandaag niets. Wil je daarna doorgaan voor {{price}}, voeg dan een kaart toe voordat je proefperiode eindigt. Zonder kaart wordt je lidmaatschap gepauzeerd.",
+  // Kya's Crew is free until {{date}}, and nothing is due today. To continue after that at {{price}}, add a card before your trial ends. Without one, your membership will pause.
+  "flock.confirm.lineCrew": "Kya's Crew is gratis tot {{date}}, en je betaalt vandaag niets. Wil je daarna doorgaan voor {{price}}, voeg dan een kaart toe voordat je proefperiode eindigt. Zonder kaart wordt je lidmaatschap gepauzeerd.",
+  // {{count}} month free
+  "flock.confirm.months_one": "{{count}} maand gratis",
+  // {{count}} months free
+  "flock.confirm.months_other": "{{count}} maanden gratis",
+  // Kya's Crew, monthly
+  "flock.confirm.planCrewMonthly": "Kya's Crew, per maand",
+  // Kya's Crew, yearly
+  "flock.confirm.planCrewYearly": "Kya's Crew, per jaar",
+  // The Flock, monthly
+  "flock.confirm.planFlockMonthly": "De Flock, per maand",
+  // The Flock, yearly
+  "flock.confirm.planFlockYearly": "De Flock, per jaar",
+  // Founding member, monthly
+  "flock.confirm.planFounding": "Oprichtend lid, per maand",
+  // Your code {{code}} comes off that price.
+  "flock.confirm.promo": "Je code {{code}} gaat van die prijs af.",
+  // The code {{code}} isn't working, so it won't be used.
+  "flock.confirm.promoBad": "De code {{code}} werkt niet, dus die wordt niet gebruikt.",
+  // This is your free trial of {{trial}}, with {{adoption}} added for your rescue adoption.
+  "flock.confirm.rescueAdded": "Dit is je gratis proefperiode van {{trial}}, met {{adoption}} extra voor je adoptie via de opvang.",
+  // This is {{adoption}} for your rescue adoption.
+  "flock.confirm.rescueOnly": "Dit is {{adoption}} voor je adoptie via de opvang.",
+  // This is your free trial, with {{adoption}} added for your rescue adoption.
+  "flock.confirm.rescueUntil": "Dit is je gratis proefperiode, met {{adoption}} extra voor je adoptie via de opvang.",
+  // Start your free trial?
+  "flock.confirm.title": "Je gratis proefperiode starten?",
+  // Start your founding membership?
+  "flock.confirm.titleFounding": "Je lidmaatschap als oprichtend lid starten?",
+  // Start your free months?
+  "flock.confirm.titleRescue": "Je gratis maanden starten?",
+  // {{count}} day
+  "flock.confirm.trialDays_one": "{{count}} dag",
+  // {{count}} days
+  "flock.confirm.trialDays_other": "{{count}} dagen",
+  // We couldn't load this just now. Nothing has started. Check your connection and try again.
+  "flock.confirm.unread": "Het lukte nu niet om dit te laden. Er is niets gestart. Controleer je verbinding en probeer het opnieuw.",
   // About you
   "flock.edit.bio": "Over jou",
   // {{n}} of {{max}} characters
@@ -4387,6 +4765,30 @@
   "flock.founders.toggleLabel": "Toon mij op de pagina met oprichtende leden.",
   // Founding members page
   "flock.founders.toggleTitle": "Pagina met oprichtende leden",
+  // Add a card any time before {{date}} to keep your membership going after your gift. No card, and it pauses until you add one.
+  "flock.gift.addCard": "Voeg vóór {{date}} een kaart toe om je lidmaatschap na je cadeau door te laten lopen. Zonder kaart wordt het gepauzeerd tot je er een toevoegt.",
+  // Your gift starts on {{start}}, when the time you already have ends, and runs until {{end}}. You won't be charged during it.
+  "flock.gift.next": "Je cadeau begint op {{start}}, als de tijd die je al hebt afloopt, en loopt tot {{end}}. In die tijd wordt er niets afgeschreven.",
+  // Your gift starts on {{start}} and runs until {{end}}.
+  "flock.gift.nextEnding": "Je cadeau begint op {{start}} en loopt tot {{end}}.",
+  // No card yet
+  "flock.gift.noCard": "Nog geen kaart",
+  // Nothing is charged before then. Without a card, your membership pauses that day and everything you've shared stays saved.
+  "flock.gift.noCardLine": "Tot die dag wordt er niets afgeschreven. Zonder kaart wordt je lidmaatschap dan gepauzeerd en blijft alles wat je hebt gedeeld bewaard.",
+  // Your gift covers your membership until {{end}}. You won't be charged before then.
+  "flock.gift.running": "Je cadeau dekt je lidmaatschap tot {{end}}. Tot die tijd wordt er niets afgeschreven.",
+  // Your gift membership runs until {{end}}.
+  "flock.gift.runningPlain": "Je cadeaulidmaatschap loopt tot {{end}}.",
+  // You're all set for after your gift.
+  "flock.gift.set": "Voor na je cadeau is alles geregeld.",
+  // Your gift is saved, and none of it has been used. Once your payment goes through, it starts after the time you've paid for.
+  "flock.gift.stuck": "Je cadeau is opgeslagen en er is nog niets van gebruikt. Zodra je betaling is gelukt, begint het na de tijd waarvoor je hebt betaald.",
+  // Your gift is saved, and none of it has been used. It starts when the membership you have now ends.
+  "flock.gift.waiting": "Je cadeau is opgeslagen en er is nog niets van gebruikt. Het begint als je huidige lidmaatschap afloopt.",
+  // Your gift is saved, and none of it has been used. Only you can stop a membership paid through Apple, so your gift starts the day that one ends. To start it sooner, cancel that membership in Settings on your iPhone.
+  "flock.gift.waitingApple": "Je cadeau is opgeslagen en er is nog niets van gebruikt. Alleen jij kunt een lidmaatschap via Apple stoppen, dus je cadeau begint op de dag dat dat afloopt. Wil je eerder beginnen? Zeg dat lidmaatschap dan op in Instellingen op je iPhone.",
+  // Your gift is saved, and none of it has been used. Only you can stop a membership paid through Google Play, so your gift starts the day that one ends. To start it sooner, cancel that membership in the Play Store app.
+  "flock.gift.waitingGoogle": "Je cadeau is opgeslagen en er is nog niets van gebruikt. Alleen jij kunt een lidmaatschap via Google Play stoppen, dus je cadeau begint op de dag dat dat afloopt. Wil je eerder beginnen? Zeg dat lidmaatschap dan op in de Play Store-app.",
   // Email the Kya team at {{email}}.
   "flock.guidelines.contact": "Mail het Kya-team op {{email}}.",
   // Questions or a problem?
@@ -4521,18 +4923,22 @@
   "flock.join.back": "Terug naar mijn vogels",
   // Choose
   "flock.join.choose": "Kiezen",
-  // Join the Flock
-  "flock.join.cta": "Word lid van de Flock",
   // We couldn't save that. Check your connection and try again.
   "flock.join.error": "We konden dat niet opslaan. Controleer je verbinding en probeer het opnieuw.",
+  // Go to the community
+  "flock.join.goIn": "Naar de community",
   // Choose your chapter, confirm you're 18 or older, and you're in.
   "flock.join.lineChapter": "Kies je afdeling, bevestig dat je 18 jaar of ouder bent en je bent binnen.",
+  // Choose your chapter and confirm you're 18 or older. Your membership comes next.
+  "flock.join.lineNext": "Kies je afdeling en bevestig dat je 18 jaar of ouder bent. Daarna komt je lidmaatschap.",
   // Loading
   "flock.join.loading": "Laden",
   // Please confirm you're 18 or older.
   "flock.join.needAdult": "Bevestig dat je 18 jaar of ouder bent.",
   // Choose your chapter first.
   "flock.join.needRegion": "Kies eerst je afdeling.",
+  // Continue
+  "flock.join.next": "Doorgaan",
   // Not chosen yet
   "flock.join.noRegion": "Nog niet gekozen",
   // The Flock isn't open to new members yet.
@@ -4543,26 +4949,30 @@
   "flock.join.readGuidelines": "Lees de communityrichtlijnen →",
   // Your rescue adoption is confirmed
   "flock.join.rescueApproved": "Je adoptie via de opvang is bevestigd",
-  // You have six months in the Flock, free.
-  "flock.join.rescueApprovedLine": "Je krijgt zes maanden in de Flock, gratis.",
+  // It adds {{count}} month to your free trial.
+  "flock.join.rescueApprovedLine_one": "Je gratis proefperiode wordt {{count}} maand langer.",
+  // It adds {{count}} months to your free trial.
+  "flock.join.rescueApprovedLine_other": "Je gratis proefperiode wordt {{count}} maanden langer.",
+  // It gives you {{count}} free month in the Flock.
+  "flock.join.rescueApprovedMemberLine_one": "Je krijgt {{count}} gratis maand in de Flock.",
+  // It gives you {{count}} free months in the Flock.
+  "flock.join.rescueApprovedMemberLine_other": "Je krijgt {{count}} gratis maanden in de Flock.",
   // We couldn't confirm your adoption
   "flock.join.rescueDeclined": "We konden je adoptie niet bevestigen",
   // See what happened and try again.
   "flock.join.rescueDeclinedLine": "Bekijk wat er is gebeurd en probeer het opnieuw.",
   // Your adoption is being confirmed
   "flock.join.rescuePending": "We bevestigen je adoptie",
-  // We'll send a welcome message once it's confirmed, usually within a day or two.
-  "flock.join.rescuePendingLine": "We sturen je een welkomstbericht zodra die bevestigd is, meestal binnen een dag of twee.",
+  // Once it's confirmed, usually within a day or two, we'll add {{count}} month to your free trial.
+  "flock.join.rescuePendingLine_one": "Zodra het is bevestigd, meestal binnen een dag of twee, voegen we {{count}} maand toe aan je gratis proefperiode.",
+  // Once it's confirmed, usually within a day or two, we'll add {{count}} months to your free trial.
+  "flock.join.rescuePendingLine_other": "Zodra het is bevestigd, meestal binnen een dag of twee, voegen we {{count}} maanden toe aan je gratis proefperiode.",
+  // Once it's confirmed, usually within a day or two, you'll get {{count}} more free month.
+  "flock.join.rescuePendingMemberLine_one": "Zodra het is bevestigd, meestal binnen een dag of twee, krijg je {{count}} extra gratis maand.",
+  // Once it's confirmed, usually within a day or two, you'll get {{count}} more free months.
+  "flock.join.rescuePendingMemberLine_other": "Zodra het is bevestigd, meestal binnen een dag of twee, krijg je {{count}} extra gratis maanden.",
   // Have a rescue code?
   "flock.join.rescueTitle": "Heb je een opvangcode?",
-  // Joining…
-  "flock.join.saving": "Lid worden…",
-  // Joining for the free season has closed.
-  "flock.join.seasonOver": "Lid worden tijdens de gratis periode kan niet meer.",
-  // Join the Flock free
-  "flock.join.sheetCta": "Word gratis lid van de Flock",
-  // Join the Flock
-  "flock.join.sheetTitle": "Word lid van de Flock",
   // Join the Flock
   "flock.join.title": "Word lid van de Flock",
   // Before you go in
@@ -4701,22 +5111,20 @@
   "flock.journeys.finished.tipHint": "Wordt getoond aan leden die later met {{skill}} beginnen.",
   // What would you tell someone just starting?
   "flock.journeys.finished.tipQ": "Wat zou je tegen iemand zeggen die net begint?",
-  // The Flock is The Kya Project's community, where you'll find your local chapter, a library of guides and recordings, and every training journey, including tricks, nail trims, and stationing.
-  "flock.journeys.flockOnly.about": "De Flock is de community van The Kya Project. Je vindt er je eigen afdeling bij jou in de buurt, een bibliotheek met gidsen en opnames, en elk trainingstraject, ook trucjes, nagels knippen en stationing.",
   // The Flock is The Kya Project's community, where you'll find your local chapter, a library of guides and recordings, and other members' journeys.
   "flock.journeys.flockOnly.aboutCommunity": "De Flock is de community van The Kya Project. Je vindt er je eigen afdeling, een bibliotheek met gidsen en opnames, en de trajecten van andere leden.",
   // In the Flock, you can ask other members about your journey and hear from people who've been there.
   "flock.journeys.flockOnly.askLine": "In de Flock kun je andere leden vragen stellen over je traject en horen van mensen die het al hebben meegemaakt.",
   // Part of the Flock
   "flock.journeys.flockOnly.eyebrow": "Onderdeel van de Flock",
-  // Join the Flock early, while it's free for everyone.
-  "flock.journeys.flockOnly.free": "Word nu al lid van de Flock, nu het nog gratis is voor iedereen.",
+  // Every new membership starts with a free trial, and nothing is due today.
+  "flock.journeys.flockOnly.free": "Elk nieuw lidmaatschap begint met een gratis proefperiode, en je betaalt vandaag niets.",
   // In the Flock, members share their journeys and what helped them, so you can see how other birds learned {{skill}}.
   "flock.journeys.flockOnly.howOthersLine": "In de Flock delen leden hun trajecten en wat hen hielp, zodat je kunt zien hoe andere vogels {{skill}} leerden.",
   // In the Flock, members share their journeys and what helped them, so you can see how other birds learned.
   "flock.journeys.flockOnly.howOthersLineNoSkill": "In de Flock delen leden hun trajecten en wat hen hielp, zodat je kunt zien hoe andere vogels het leerden.",
-  // Join the Flock free
-  "flock.journeys.flockOnly.join": "Word gratis lid van de Flock",
+  // Join the Flock
+  "flock.journeys.flockOnly.join": "Word lid van de Flock",
   // Ask the Flock
   "flock.journeys.flockOnly.title.ask": "Vraag het de Flock",
   // See how others did it
@@ -5179,6 +5587,40 @@
   "flock.journeys.yours.paused": "Gepauzeerd",
   // Your journeys
   "flock.journeys.yours.title": "Je trajecten",
+  // {{price}} a month
+  "flock.keep.aMonth": "{{price}} per maand",
+  // {{price}} a year
+  "flock.keep.aYear": "{{price}} per jaar",
+  // Any discount you have still applies.
+  "flock.keep.discount": "Een korting die je hebt, blijft gelden.",
+  // We couldn't do that just now. Your membership still ends on {{date}}, and nothing was charged. Try again in a moment.
+  "flock.keep.failed": "Dat lukte nu even niet. Je lidmaatschap eindigt nog steeds op {{date}} en er is niets afgeschreven. Probeer het zo nog eens.",
+  // You're all set. Your membership will continue.
+  "flock.keep.kept": "Alles is geregeld. Je lidmaatschap loopt door.",
+  // Not now
+  "flock.keep.notNow": "Niet nu",
+  // Your membership has ended, so it can't be kept. You can join again any time.
+  "flock.keep.over": "Je lidmaatschap is afgelopen en kan niet meer worden behouden. Je kunt op elk moment weer lid worden.",
+  // Your membership will continue at {{price}}. Your next payment is on {{date}}, and nothing is due today.
+  "flock.keep.paying": "Je lidmaatschap loopt door voor {{price}}. Je volgende betaling is op {{date}} en je hoeft vandaag niets te betalen.",
+  // Keep it in Google Play
+  "flock.keep.play": "Behoud het in Google Play",
+  // Keep it in iPhone Settings
+  "flock.keep.settings": "Behoud het in iPhone-instellingen",
+  // Keep Kya's Crew?
+  "flock.keep.titleCrew": "Kya's Crew behouden?",
+  // Keep the Flock?
+  "flock.keep.titleFlock": "De Flock behouden?",
+  // Keep your founding membership?
+  "flock.keep.titleFounding": "Je founding-lidmaatschap behouden?",
+  // Your free trial still ends {{date}}, and nothing is due today. After that, it's {{price}}.
+  "flock.keep.trialCard": "Je gratis proefperiode loopt nog steeds tot {{date}} en je hoeft vandaag niets te betalen. Daarna is het {{price}}.",
+  // Your free trial still ends {{date}}, and nothing is due today. To continue after that at {{price}}, add a card before your trial ends. Without one, your membership will pause.
+  "flock.keep.trialNoCard": "Je gratis proefperiode loopt nog steeds tot {{date}} en je hoeft vandaag niets te betalen. Wil je daarna doorgaan voor {{price}}, voeg dan een kaart toe voordat je proefperiode eindigt. Zonder kaart wordt je lidmaatschap gepauzeerd.",
+  // You joined with Apple, so you can keep it in Settings on your iPhone.
+  "flock.keep.whereApple": "Je bent lid geworden via Apple, dus je kunt het behouden in Instellingen op je iPhone.",
+  // You joined with Google Play, so you can keep it in the Play Store app on your phone.
+  "flock.keep.whereGoogle": "Je bent lid geworden via Google Play, dus je kunt het behouden in de Play Store-app op je telefoon.",
   // Checklists
   "flock.library.checklists": "Checklists",
   // Conservation
@@ -5509,6 +5951,16 @@
   "flock.momentShare.lineWithPhoto": "Plaatst het in de feed van de community, met {{bird}} foto",
   // Shared with the community.
   "flock.momentShare.shared": "Gedeeld met de community.",
+  // Your name in the community
+  "flock.name.label": "Je naam in de community",
+  // Choose your name before you go in. You can change it any time.
+  "flock.name.line": "Kies je naam voordat je naar binnen gaat. Je kunt hem altijd wijzigen.",
+  // Enter the name you'd like members to see.
+  "flock.name.needed": "Vul de naam in die leden te zien krijgen.",
+  // Use a name, not an email address.
+  "flock.name.notEmail": "Gebruik een naam, geen e-mailadres.",
+  // What should members call you?
+  "flock.name.title": "Hoe mogen leden je noemen?",
   // Add something
   "flock.nav.add": "Iets toevoegen",
   // Community
@@ -6089,8 +6541,8 @@
   "flock.report.unkind": "Onaardig of intimiderend",
   // Unsafe advice for birds
   "flock.report.unsafe": "Onveilig advies voor vogels",
-  // Adopted from a partner rescue? Your code gives you six months in the Flock.
-  "flock.rescue.about": "Geadopteerd via een partneropvang? Met je code krijg je zes maanden in de Flock.",
+  // Adopted from a partner rescue? Your code adds free months to your free trial.
+  "flock.rescue.about": "Geadopteerd via een partneropvang? Met je code krijg je extra gratis maanden bij je gratis proefperiode.",
   // Adoption date
   "flock.rescue.adoptedOn": "Adoptiedatum",
   // This account has already used a rescue code.
@@ -6127,40 +6579,88 @@
   "flock.rescue.needName": "Vul de naam van je vogel in.",
   // Add your bird's species.
   "flock.rescue.needSpecies": "Vul de soort van je vogel in.",
+  // Once we confirm the adoption, you can start your free trial with {{count}} month added to it. We wait so you get all of it.
+  "flock.rescue.pendingJoin_one": "Zodra we de adoptie hebben bevestigd, kun je je gratis proefperiode starten, met {{count}} maand extra. We wachten, zodat je die helemaal krijgt.",
+  // Once we confirm the adoption, you can start your free trial with {{count}} months added to it. We wait so you get all of them.
+  "flock.rescue.pendingJoin_other": "Zodra we de adoptie hebben bevestigd, kun je je gratis proefperiode starten, met {{count}} maanden extra. We wachten, zodat je ze allemaal krijgt.",
   // We're confirming {{bird}}'s adoption with {{rescue}}.
   "flock.rescue.pendingLine": "We bevestigen de adoptie van {{bird}} bij {{rescue}}.",
-  // You'll get a welcome message here once it's confirmed, usually within a day or two.
-  "flock.rescue.pendingNote": "Je krijgt hier een welkomstbericht zodra die bevestigd is, meestal binnen een dag of twee.",
+  // Your membership carries on as it is. Once we confirm the adoption, we'll add {{count}} free month to it.
+  "flock.rescue.pendingMember_one": "Je lidmaatschap loopt gewoon door. Zodra we de adoptie hebben bevestigd, voegen we er {{count}} gratis maand aan toe.",
+  // Your membership carries on as it is. Once we confirm the adoption, we'll add {{count}} free months to it.
+  "flock.rescue.pendingMember_other": "Je lidmaatschap loopt gewoon door. Zodra we de adoptie hebben bevestigd, voegen we er {{count}} gratis maanden aan toe.",
+  // This usually takes a day or two, and you'll see a welcome message here once it's done.
+  "flock.rescue.pendingNote": "Dit duurt meestal een dag of twee. Daarna zie je hier een welkomstbericht.",
   // Your adoption is being confirmed
   "flock.rescue.pendingTitle": "We bevestigen je adoptie",
+  // Your free trial carries on as it is. Once we confirm the adoption, we'll add {{count}} month to the end of it.
+  "flock.rescue.pendingTrial_one": "Je gratis proefperiode loopt gewoon door. Zodra we de adoptie hebben bevestigd, komt er {{count}} maand bij aan het einde.",
+  // Your free trial carries on as it is. Once we confirm the adoption, we'll add {{count}} months to the end of it.
+  "flock.rescue.pendingTrial_other": "Je gratis proefperiode loopt gewoon door. Zodra we de adoptie hebben bevestigd, komen er {{count}} maanden bij aan het einde.",
+  // Your free membership starts after that, so you don't lose any of your free months while you wait.
+  "flock.rescue.pendingWhy": "Je gratis lidmaatschap begint daarna, zodat je tijdens het wachten geen gratis maanden kwijtraakt.",
+  // Your free trial and the added months start the day you join.
+  "flock.rescue.readyJoin": "Je gratis proefperiode en de extra maanden beginnen op de dag dat je lid wordt.",
+  // Your free months start the day you join.
+  "flock.rescue.readyLine": "Je gratis maanden beginnen op de dag dat je lid wordt.",
+  // Your adoption adds {{count}} month to your free trial. It all starts the day you join.
+  "flock.rescue.readyTrial_one": "Door je adoptie wordt je gratis proefperiode {{count}} maand langer. Alles begint op de dag dat je lid wordt.",
+  // Your adoption adds {{count}} months to your free trial. It all starts the day you join.
+  "flock.rescue.readyTrial_other": "Door je adoptie wordt je gratis proefperiode {{count}} maanden langer. Alles begint op de dag dat je lid wordt.",
   // Send for confirmation
   "flock.rescue.send": "Verstuur ter bevestiging",
   // Sending…
   "flock.rescue.sending": "Versturen…",
   // Species
   "flock.rescue.species": "Soort",
+  // Start my free membership
+  "flock.rescue.start": "Mijn gratis lidmaatschap starten",
   // Have a rescue code?
   "flock.rescue.title": "Heb je een opvangcode?",
   // Try again
   "flock.rescue.tryAgain": "Opnieuw proberen",
+  // Your free membership starts once it's confirmed, usually within a day or two. We wait so you don't lose any of your free months. Come back here then to join.
+  "flock.rescue.waitLine": "Je gratis lidmaatschap begint zodra het is bevestigd, meestal binnen een dag of twee. We wachten, zodat je geen gratis maanden kwijtraakt. Kom dan hier terug om lid te worden.",
+  // Once it's confirmed, usually within a day or two, you can start your free trial with {{count}} month added to it. We wait so you get all of it. Come back here then to join.
+  "flock.rescue.waitTrial_one": "Zodra het is bevestigd, meestal binnen een dag of twee, kun je je gratis proefperiode starten, met {{count}} maand extra. We wachten, zodat je die helemaal krijgt. Kom dan hier terug om lid te worden.",
+  // Once it's confirmed, usually within a day or two, you can start your free trial with {{count}} months added to it. We wait so you get all of them. Come back here then to join.
+  "flock.rescue.waitTrial_other": "Zodra het is bevestigd, meestal binnen een dag of twee, kun je je gratis proefperiode starten, met {{count}} maanden extra. We wachten, zodat je ze allemaal krijgt. Kom dan hier terug om lid te worden.",
+  // Once it's confirmed, usually within a day or two, you can start your free trial with your adoption's free months added to it. We wait so you get all of them. Come back here then to join.
+  "flock.rescue.waitTrialPlain": "Zodra het is bevestigd, meestal binnen een dag of twee, kun je je gratis proefperiode starten, met de extra gratis maanden van je adoptie. We wachten, zodat je ze allemaal krijgt. Kom dan hier terug om lid te worden.",
   // Continue
   "flock.rescue.welcomeCta": "Doorgaan",
-  // Your six months: {{start}} to {{end}}.
-  "flock.rescue.welcomeDates": "Je zes maanden: {{start}} tot {{end}}.",
-  // {{rescue}} confirmed {{bird}}'s adoption. You have six months in the Flock, free.
-  "flock.rescue.welcomeLine": "{{rescue}} heeft de adoptie van {{bird}} bevestigd. Je krijgt zes maanden in de Flock, gratis.",
+  // {{rescue}} confirmed {{bird}}'s adoption. That adds {{count}} month to your free trial.
+  "flock.rescue.welcomeLine_one": "{{rescue}} heeft de adoptie van {{bird}} bevestigd. Je gratis proefperiode wordt daardoor {{count}} maand langer.",
+  // {{rescue}} confirmed {{bird}}'s adoption. That adds {{count}} months to your free trial.
+  "flock.rescue.welcomeLine_other": "{{rescue}} heeft de adoptie van {{bird}} bevestigd. Je gratis proefperiode wordt daardoor {{count}} maanden langer.",
+  // {{rescue}} confirmed {{bird}}'s adoption. That gives you {{count}} more free month in the Flock.
+  "flock.rescue.welcomeMember_one": "{{rescue}} heeft de adoptie van {{bird}} bevestigd. Je krijgt daardoor {{count}} extra gratis maand in de Flock.",
+  // {{rescue}} confirmed {{bird}}'s adoption. That gives you {{count}} more free months in the Flock.
+  "flock.rescue.welcomeMember_other": "{{rescue}} heeft de adoptie van {{bird}} bevestigd. Je krijgt daardoor {{count}} extra gratis maanden in de Flock.",
   // You'll get a welcome message once it's confirmed, usually within a day or two.
   "flock.rescue.welcomeNote": "Je krijgt een welkomstbericht zodra die bevestigd is, meestal binnen een dag of twee.",
+  // You pay for a membership through {{store}}, and only you can stop it. Your free months start once that one ends, so cancel it there and then come back here to join.
+  "flock.rescue.welcomeStore": "Je betaalt voor een lidmaatschap via {{store}} en alleen jij kunt dat stoppen. Je gratis maanden beginnen als dat is afgelopen. Zeg het daar op en kom dan hier terug om lid te worden.",
   // Welcome to the Flock
   "flock.rescue.welcomeTitle": "Welkom in de Flock",
-  // Your six months start when the free season ends.
-  "flock.rescue.welcomeWhen": "Je zes maanden beginnen als de gratis periode afloopt.",
+  // Your membership is free until {{end}}.
+  "flock.rescue.welcomeUntil": "Je lidmaatschap is gratis tot {{end}}.",
   // Add a partner rescue
   "flock.rescueAdmin.add": "Partneropvang toevoegen",
+  // Approving gives them {{count}} more free month in the Flock.
+  "flock.rescueAdmin.addsMembership_one": "Goedkeuren geeft diegene {{count}} extra gratis maand in de Flock.",
+  // Approving gives them {{count}} more free months in the Flock.
+  "flock.rescueAdmin.addsMembership_other": "Goedkeuren geeft diegene {{count}} extra gratis maanden in de Flock.",
+  // Approving adds {{count}} month to their free trial.
+  "flock.rescueAdmin.addsTrial_one": "Goedkeuren voegt {{count}} maand toe aan de gratis proefperiode.",
+  // Approving adds {{count}} months to their free trial.
+  "flock.rescueAdmin.addsTrial_other": "Goedkeuren voegt {{count}} maanden toe aan de gratis proefperiode.",
   // Add a partner rescue
   "flock.rescueAdmin.addTitle": "Partneropvang toevoegen",
   // {{rescue}} · adopted {{date}}
   "flock.rescueAdmin.adopted": "{{rescue}} · geadopteerd op {{date}}",
+  // Adopter
+  "flock.rescueAdmin.adopter": "Adoptant",
   // {{bird}} · {{species}}
   "flock.rescueAdmin.bird": "{{bird}} · {{species}}",
   // Code
@@ -6175,20 +6675,20 @@
   "flock.rescueAdmin.edit": "Bewerken",
   // Edit partner rescue
   "flock.rescueAdmin.editTitle": "Partneropvang bewerken",
+  // Email
+  "flock.rescueAdmin.email": "E-mail",
   // No partner rescues yet. Add one to give it a code for its adopters.
   "flock.rescueAdmin.empty": "Nog geen partneropvangen. Voeg er een toe om een code voor haar adoptanten te maken.",
   // This account has a founding spot, so it can't use a rescue code. Decline it.
   "flock.rescueAdmin.founder": "Dit account heeft een oprichtersplek en kan dus geen opvangcode gebruiken. Wijs het af.",
-  // From {{name}}
-  "flock.rescueAdmin.from": "Van {{name}}",
   // Rescue adoption
   "flock.rescueAdmin.label": "Adoptie via de opvang",
   // Limit on uses (optional)
   "flock.rescueAdmin.limit": "Maximaal aantal keer gebruiken (optioneel)",
   // Leave blank for no limit. Adoptions waiting and approved both count.
   "flock.rescueAdmin.limitHint": "Laat leeg voor geen maximum. Adopties die wachten en die zijn goedgekeurd tellen allebei mee.",
-  // Admin · each adoption gives six months in the Flock, free
-  "flock.rescueAdmin.line": "Beheer · elke adoptie geeft zes maanden in de Flock, gratis",
+  // Admin · each approved adoption adds free months to the free trial
+  "flock.rescueAdmin.line": "Beheer · elke goedgekeurde adoptie voegt gratis maanden toe aan de gratis proefperiode",
   // We couldn't load the partners. Try again.
   "flock.rescueAdmin.loadError": "We konden de partners niet laden. Probeer het opnieuw.",
   // Rescue name
@@ -6199,6 +6699,8 @@
   "flock.rescueAdmin.needLimit": "Laat het maximum leeg, of vul een heel getal in.",
   // Add the rescue's name.
   "flock.rescueAdmin.needName": "Vul de naam van de opvang in.",
+  // No name on this account
+  "flock.rescueAdmin.noName": "Geen naam bij dit account",
   // Partners
   "flock.rescueAdmin.partners": "Partners",
   // Pause this code
@@ -6225,6 +6727,8 @@
   "flock.rescueAdmin.save": "Wijzigingen opslaan",
   // Saving…
   "flock.rescueAdmin.saving": "Opslaan…",
+  // Sent {{when}}
+  "flock.rescueAdmin.sent": "Verstuurd: {{when}}",
   // Rescue partners
   "flock.rescueAdmin.title": "Partneropvangen",
   // Waiting for confirmation
@@ -6889,8 +7393,18 @@
   "flock.store.holdGiftRunning": "Je cadeaulidmaatschap loopt tot {{date}}, dus je hoeft niets te kopen.",
   // Your rescue adoption is confirmed, so there's nothing to buy. Email {{email}} and we'll help you get started.
   "flock.store.holdRescue": "Je adoptie is bevestigd, dus je hoeft niets te kopen. Mail naar {{email}} en we helpen je op weg.",
+  // Your adoption is being confirmed, usually within a day or two, so there's nothing to buy. Once it's confirmed, we'll add your rescue's free months to your free trial.
+  "flock.store.holdRescuePending": "Je adoptie wordt bevestigd, meestal binnen een dag of twee, dus je hoeft niets te kopen. Daarna voegen we de gratis maanden van de opvang toe aan je gratis proefperiode.",
   // We couldn't check your membership just now. Check your connection and try again.
   "flock.store.holdUnchecked": "We konden je lidmaatschap nu niet controleren. Controleer je verbinding en probeer het opnieuw.",
+  // Privacy Policy
+  "flock.store.privacy": "Privacybeleid",
+  // Restore purchases
+  "flock.store.restore": "Aankopen herstellen",
+  // Terms of Use
+  "flock.store.terms": "Gebruiksvoorwaarden",
+  // You canceled your membership, and you won't be charged again. You joined on the Kya & Co. website, so you can keep your membership there if you change your mind.
+  "flock.store.webMemberEnding": "Je hebt je lidmaatschap opgezegd en er wordt niets meer afgeschreven. Je bent lid geworden via de website van Kya & Co., dus je kunt je lidmaatschap daar behouden als je van gedachten verandert.",
   // Big moment · {{name}} {{skill}}
   "flock.today.bigMomentPill": "Groot moment · {{name}} {{skill}}",
   // This is where the Flock's days come together. Posts, journeys, and today's idea will show up here.
@@ -7217,6 +7731,8 @@
   "flock.walkthrough.promise6": "Ik begrijp dat intimidatie en schadelijke inhoud leiden tot verwijdering uit de Flock.",
   // I agree, take me to the Flock
   "flock.walkthrough.three.agree": "Ik ga akkoord, breng me naar de Flock",
+  // I agree, continue
+  "flock.walkthrough.three.agreeContinue": "Ik ga akkoord, ga verder",
   // We couldn't save that just now. Check your connection and tap the button again.
   "flock.walkthrough.three.failed": "We konden dat nu niet opslaan. Controleer je verbinding en tik nog een keer op de knop.",
   // This is what every member agrees to before coming in.
@@ -7721,14 +8237,10 @@
   "founding.counter": "{{claimed}} van {{cap}} plekken geclaimd",
   // You're one of the Founding 50.
   "founding.doneTitle": "Je hoort bij de Founding 50.",
-  // All 50 founding spots have been claimed. The Flock is free for everyone while we're getting started. Leave your email and we'll let you know when it opens.
-  "founding.fullBody": "Alle 50 oprichtersplekken zijn geclaimd. De Flock is gratis voor iedereen zolang we nog aan het opstarten zijn. Laat je e-mailadres achter, dan laten we je weten wanneer hij opengaat.",
-  // All 50 founding spots have been claimed. The Flock is free for everyone until {{date}}. Leave your email and we'll let you know when it opens.
-  "founding.fullBodyDated": "Alle 50 oprichtersplekken zijn geclaimd. De Flock is gratis voor iedereen tot {{date}}. Laat je e-mailadres achter, dan laten we je weten wanneer hij opengaat.",
-  // All 50 founding spots have been claimed. The Flock is open now, and it's free for everyone while we're getting started.
-  "founding.fullOpenBody": "Alle 50 oprichtersplekken zijn geclaimd. De Flock is nu open, en gratis voor iedereen zolang we nog aan het opstarten zijn.",
-  // All 50 founding spots have been claimed, and the Flock is open now. The Flock is free for everyone until {{date}}.
-  "founding.fullOpenBodyDated": "Alle 50 oprichtersplekken zijn geclaimd, en de Flock is nu open. De Flock is gratis voor iedereen tot {{date}}.",
+  // All 50 founding spots have been claimed. Every new membership starts with a free trial. Leave your email and we'll let you know when the Flock opens.
+  "founding.fullBody": "Alle 50 oprichtersplekken zijn vergeven. Elk nieuw lidmaatschap begint met een gratis proefperiode. Laat je e-mailadres achter en we laten je weten wanneer de Flock opengaat.",
+  // All 50 founding spots have been claimed, and the Flock is open now. Every new membership starts with a free trial.
+  "founding.fullOpenBody": "Alle 50 oprichtersplekken zijn vergeven en de Flock is nu open. Elk nieuw lidmaatschap begint met een gratis proefperiode.",
   // The Founding 50 is full
   "founding.fullTitle": "De Founding 50 is vol",
   // Founding spots have closed.
@@ -7741,18 +8253,16 @@
   "founding.line": "De Flock is de community van The Kya Project voor papegaaienmensen, en we maken hem nu klaar. De eerste 50 leden krijgen onze laagste prijs en helpen bepalen wat hij wordt.",
   // Loading
   "founding.loading": "Laden",
-  // The Flock is free for everyone while we're getting started, and we'll tell you well before billing begins. When it does, your founding price stays at $15 a month for life. If your membership ends, the founding price ends with it.
-  "founding.locked": "De Flock is gratis voor iedereen zolang we nog aan het opstarten zijn, en we laten het je ruim van tevoren weten voordat betalen begint. Daarna blijft je oprichtersprijs levenslang $15 per maand. Stopt je lidmaatschap, dan vervalt ook de oprichtersprijs.",
-  // The Flock is free for everyone until {{date}}. After that, your founding price stays at $15 a month for life. If your membership ends, the founding price ends with it.
-  "founding.lockedDated": "De Flock is gratis voor iedereen tot {{date}}. Daarna blijft je oprichtersprijs levenslang $15 per maand. Stopt je lidmaatschap, dan vervalt ook de oprichtersprijs.",
-  // Be one of the first 50 members of the Flock. It's free for everyone while we're getting started, and founding members then keep $15 a month for life.
-  "founding.metaDescription": "Word een van de eerste 50 leden van de Flock. Hij is gratis voor iedereen zolang we nog aan het opstarten zijn, en oprichtende leden houden daarna levenslang $15 per maand.",
-  // We'll email you before the Flock opens. It's free for everyone while we're getting started, and we'll tell you well before billing begins.
-  "founding.next": "We mailen je voordat de Flock opengaat. Hij is gratis voor iedereen zolang we nog aan het opstarten zijn, en we laten het je ruim van tevoren weten voordat betalen begint.",
-  // We'll email you before the Flock opens. The Flock is free for everyone until {{date}}.
-  "founding.nextDated": "We mailen je voordat de Flock opengaat. De Flock is gratis voor iedereen tot {{date}}.",
-  // When billing starts, your price is $15 a month, locked in for life. If your membership ends, the founding price ends with it.
-  "founding.nextPrice": "Zodra betalen begint, is je prijs $15 per maand, levenslang vast. Stopt je lidmaatschap, dan vervalt ook de oprichtersprijs.",
+  // Your membership starts with a free trial. After that, your founding price is $15 a month for as long as you stay a member. If your membership pauses, your price waits for you. It ends only if your membership is canceled and runs out.
+  "founding.locked": "Je lidmaatschap begint met een gratis proefperiode. Daarna is je oprichtersprijs $15 per maand zolang je lid blijft. Als je lidmaatschap gepauzeerd is, blijft je prijs voor je klaarstaan. Je raakt hem alleen kwijt als je lidmaatschap is opgezegd en afloopt.",
+  // Be one of the first 50 members of the Flock. Your membership starts with a free trial, then it's $15 a month for as long as you stay a member.
+  "founding.metaDescription": "Word een van de eerste 50 leden van de Flock. Je lidmaatschap begint met een gratis proefperiode en kost daarna $15 per maand zolang je lid blijft.",
+  // We'll email you before the Flock opens. Your membership starts with a free trial, and we'll tell you well before billing begins.
+  "founding.next": "We mailen je voordat de Flock opengaat. Je lidmaatschap begint met een gratis proefperiode, en we laten het je ruim van tevoren weten als het betalen begint.",
+  // The Flock is open, so you can join now. Your membership starts with a free trial, and we'll tell you well before billing begins.
+  "founding.nextOpen": "De Flock is open, dus je kunt nu lid worden. Je lidmaatschap begint met een gratis proefperiode, en we laten het je ruim van tevoren weten als het betalen begint.",
+  // After your free trial, your price is $15 a month for as long as you stay a member. If your membership pauses, your price waits for you. It ends only if your membership is canceled and runs out.
+  "founding.nextPrice": "Na je gratis proefperiode is je prijs $15 per maand zolang je lid blijft. Als je lidmaatschap gepauzeerd is, blijft je prijs voor je klaarstaan. Je raakt hem alleen kwijt als je lidmaatschap is opgezegd en afloopt.",
   // What happens next
   "founding.nextTitle": "Wat er nu gebeurt",
   // You'll create a free Kya & Co. account, or sign in, to hold your spot.
@@ -7985,14 +8495,10 @@
   "gift.sendOn": "Versturen op",
   // You can pick any day from today up to {{days}} days ahead. The email arrives that morning, Eastern time.
   "gift.sendOnHint": "Je kunt elke dag kiezen van vandaag tot {{days}} dagen vooruit. De e-mail komt die ochtend aan, Amerikaanse oostkusttijd.",
-  // A gift membership starts the day it's redeemed and runs for a year. If it's redeemed while the Flock is still free for everyone, it starts when the free season ends, so none of it goes unused. Gifts never expire.
-  "gift.timingFlock": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt een jaar. Wordt het ingewisseld terwijl de Flock nog gratis is voor iedereen, dan begint het als de gratis periode afloopt, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
-  // A gift membership starts the day it's redeemed and runs for a year. The Flock is free for everyone until {{date}}. A gift redeemed before then starts on that day, so none of it goes unused. Gifts never expire.
-  "gift.timingFlockDated": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt een jaar. De Flock is gratis voor iedereen tot {{date}}. Een cadeau dat eerder wordt ingewisseld, begint op die dag, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
-  // A gift membership starts the day it's redeemed and runs for six months. If it's redeemed while the Flock is still free for everyone, it starts when the free season ends, so none of it goes unused. Gifts never expire.
-  "gift.timingFlockHalf": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt zes maanden. Wordt het ingewisseld terwijl de Flock nog gratis is voor iedereen, dan begint het als de gratis periode afloopt, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
-  // A gift membership starts the day it's redeemed and runs for six months. The Flock is free for everyone until {{date}}. A gift redeemed before then starts on that day, so none of it goes unused. Gifts never expire.
-  "gift.timingFlockHalfDated": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt zes maanden. De Flock is gratis voor iedereen tot {{date}}. Een cadeau dat eerder wordt ingewisseld, begint op die dag, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
+  // A gift membership starts the day it's redeemed and runs for a year. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused. Gifts never expire.
+  "gift.timingFlock": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt een jaar. Wordt het ingewisseld voordat de Flock opengaat, of tijdens een gratis proefperiode of betaald lidmaatschap, dan begint het daarna, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
+  // A gift membership starts the day it's redeemed and runs for six months. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused. Gifts never expire.
+  "gift.timingFlockHalf": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt zes maanden. Wordt het ingewisseld voordat de Flock opengaat, of tijdens een gratis proefperiode of betaald lidmaatschap, dan begint het daarna, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
   // Give a gift membership
   "gift.title": "Geef een cadeaulidmaatschap",
   // Gifts are almost ready
@@ -9581,16 +10087,12 @@
   "redeem.codeLabel": "Cadeaucode",
   // Create a free account
   "redeem.createAccount": "Maak een gratis account aan",
-  // Your gift is saved. A year in the Flock starts the day it's redeemed and runs for a year. While the Flock is still free for everyone, a gift redeemed then starts when the free season ends, so none of it goes unused.
-  "redeem.doneFlock": "Je cadeau is opgeslagen. Een jaar in de Flock begint op de dag dat het wordt ingewisseld en loopt een jaar. Zolang de Flock nog gratis is voor iedereen, begint een cadeau dat dan wordt ingewisseld pas als de gratis periode afloopt, zodat er niets verloren gaat.",
-  // Your gift is saved. A year in the Flock starts the day it's redeemed and runs for a year. The Flock is free for everyone until {{date}}. A gift redeemed before then starts on that day, so none of it goes unused.
-  "redeem.doneFlockDated": "Je cadeau is opgeslagen. Een jaar in de Flock begint op de dag dat het wordt ingewisseld en loopt een jaar. De Flock is gratis voor iedereen tot {{date}}. Een cadeau dat eerder wordt ingewisseld, begint op die dag, zodat er niets verloren gaat.",
-  // Your gift is saved. Six months in the Flock start the day they're redeemed and run for six months. While the Flock is still free for everyone, a gift redeemed then starts when the free season ends, so none of it goes unused.
-  "redeem.doneFlockHalf": "Je cadeau is opgeslagen. Zes maanden in de Flock beginnen op de dag dat ze worden ingewisseld en lopen zes maanden. Zolang de Flock nog gratis is voor iedereen, begint een cadeau dat dan wordt ingewisseld pas als de gratis periode afloopt, zodat er niets verloren gaat.",
-  // Your gift is saved. Six months in the Flock start the day they're redeemed and run for six months. The Flock is free for everyone until {{date}}. A gift redeemed before then starts on that day, so none of it goes unused.
-  "redeem.doneFlockHalfDated": "Je cadeau is opgeslagen. Zes maanden in de Flock beginnen op de dag dat ze worden ingewisseld en lopen zes maanden. De Flock is gratis voor iedereen tot {{date}}. Een cadeau dat eerder wordt ingewisseld, begint op die dag, zodat er niets verloren gaat.",
-  // We'll email you before it starts. There's nothing else you need to do.
-  "redeem.doneNext": "We mailen je voordat het begint. Verder hoef je niets te doen.",
+  // A year in the Flock is yours.
+  "redeem.doneFlock": "Een jaar in de Flock is van jou.",
+  // Six months in the Flock are yours.
+  "redeem.doneFlockHalf": "Zes maanden in de Flock zijn van jou.",
+  // There's nothing else you need to do.
+  "redeem.doneNext": "Verder hoef je niets te doen.",
   // Your gift is saved.
   "redeem.doneTitle": "Je cadeau is opgeslagen.",
   // Enter the gift code from your card or email.
@@ -9599,8 +10101,8 @@
   "redeem.error": "We konden dat nu niet inwisselen. Probeer het opnieuw.",
   // That code didn't work. Check it against your card or email and try again.
   "redeem.invalid": "Die code werkte niet. Vergelijk hem met je kaart of e-mail en probeer het opnieuw.",
-  // Someone gave you a year with The Kya Project. Enter your code to save it to your account.
-  "redeem.line": "Iemand heeft je een jaar met The Kya Project gegeven. Vul je code in om het op je account op te slaan.",
+  // Someone gave you a membership in the Flock. Enter your code to save it to your account.
+  "redeem.line": "Iemand heeft je een lidmaatschap van de Flock gegeven. Vul je code in om het op je account op te slaan.",
   // Loading
   "redeem.loading": "Laden",
   // Redeem a gift — The Kya Project
@@ -9615,12 +10117,18 @@
   "redeem.signInBody": "Je cadeau wordt opgeslagen op je Kya & Co.-account. Een account aanmaken is gratis en duurt een minuut, en daarna kom je meteen hier terug.",
   // Sign in to redeem
   "redeem.signInTitle": "Log in om in te wisselen",
+  // It starts when the time you already have ends, so none of it goes unused.
+  "redeem.startsAfter": "Het begint als de tijd die je al hebt afloopt, zodat er niets verloren gaat.",
+  // It starts today.
+  "redeem.startsToday": "Het begint vandaag.",
   // Redeem my gift
   "redeem.submit": "Mijn cadeau inwisselen",
   // Redeem a gift
   "redeem.title": "Een cadeau inwisselen",
   // Go to Kya & Co.
   "redeem.toApp": "Naar Kya & Co.",
+  // It starts when the Flock opens.
+  "redeem.whenOpen": "Het begint als de Flock opengaat.",
   // Your dates: {{start}} to {{end}}.
   "redeem.yourDates": "Je data: {{start}} tot {{end}}.",
   // always

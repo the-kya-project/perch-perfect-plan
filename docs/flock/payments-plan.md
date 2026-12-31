@@ -24,7 +24,7 @@ History, short: written Nov 17, 2026. Rewritten Nov 18 for the free-season decis
    - after the free season, a **standard trial** (14 days by default);
    - Kya's Crew gets the season trial while `crew_in_season` is on (on; Brittany's final call at opening);
    - founders get the same trial, on the $15 founding price;
-   - a rescue code gives a trial of the partner's length (6 months by default), on the regular Flock plan;
+   - a rescue code adds the partner's months (6 by default) to the regular trial, on the regular Flock plan (Brittany, Dec 29, 2026);
    - a trial is never shorter than a gift or comp they already have.
 3. **Reminders.** 30 days before the trial ends (skipped for trials shorter than 30 days) and again 7 days before, a member with no card gets a reminder in the app (Membership and the top of the Feed) and an email, linking to the screen where they add a card.
    - **Emails before a charge** (Brittany, Dec 23, 2026; switched off with billing). Nobody who pays on the website is charged for a yearly renewal, or at the end of a free trial, without an email first. The app sends both from the same daily job:
@@ -70,7 +70,7 @@ Built switched off (`IAP_ENABLED` and `BILLING_ENABLED`) and sandbox only in cod
 
 1. **Opening day** is chosen by Brittany when the waitlist is full and the build list is done. It's stored in `flock_settings.flock_opens_at`, set with one SQL call.
 2. **The free season.** Everyone who joins the Flock during the free season is free until it ends. The end is **one stored date for everyone** (`flock_settings.free_season_ends_at`), set when Brittany opens. Someone who joins late in the free season is free until that same date, not for a fixed length from joining. Nobody is charged before it.
-3. **Prices.** The founding members (the first 50) keep **$15 a month, locked for life once billing starts**, and lose it if they cancel. The **regular price after the free season is $30 month to month, or $25 a month billed annually ($300 a year)**, both offered from opening day, and nobody is charged before the free season ends.
+3. **Prices.** The founding members (the first 50) keep **$15 a month, for as long as they stay a member**, and lose it if they cancel. The **regular price after the free season is $30 month to month, or $25 a month billed annually ($300 a year)**, both offered from opening day, and nobody is charged before the free season ends.
 4. **Founding claims have no closing date.** They stay open until all 50 spots are claimed (`private.founding_deadline()` returns infinity, `20261119160000_founding_no_deadline.sql`). Pages don't mention a date or say "until all 50 are claimed".
 5. **No card before or at opening.**
    - About 30 days before the free season ends, Brittany emails everyone asking them to add a card on the web ($0 due, first charge when the free season ends). She sends it herself from Brevo; the app doesn't send it.
@@ -94,7 +94,7 @@ Built switched off (`IAP_ENABLED` and `BILLING_ENABLED`) and sandbox only in cod
 
 | Plan | Decided | Where it's defined |
 |---|---|---|
-| **Founding** (Flock) | **$15 a month, locked for life once billing starts; lost on cancel** | `founding.price`; `founding_claims.locked_price_cents default 1500` (`20261022172114_founding_claims.sql`) |
+| **Founding** (Flock) | **$15 a month, for as long as they stay a member; lost on cancel** | `founding.price`; `founding_claims.locked_price_cents default 1500` (`20261022172114_founding_claims.sql`) |
 | Founding: free time | **the free season, until `free_season_ends_at`** | `place_grant` |
 | Founding: cap | 50 | `private.founding_cap()`; `spot_number between 1 and 50` |
 | Founding: close | **no date: open until all 50 are claimed** | `private.founding_deadline()` returns infinity |
@@ -105,7 +105,7 @@ Built switched off (`IAP_ENABLED` and `BILLING_ENABLED`) and sandbox only in cod
 | Flock, one year (gift) | **$300 one-off. The year starts on redemption, or when the free season ends if it's redeemed during the free season** | Vercel `STRIPE_PRICE_FLOCK_YEAR_GIFT`; `place_grant` |
 | Flock, six months (gift) | **$150 one-off (PR #487), with the same start rule, running six months** | Vercel `STRIPE_PRICE_FLOCK_HALF_YEAR_GIFT`; `gift_purchases.plan = 'flock_half_year'`; `place_grant` |
 | App premium | **Removed (Nov 19, PR #482).** No plan, trial or gift; the care app is free and its journeys come with Flock membership | removed in #482 |
-| Kya's Crew | **$37 a month billed annually ($444 a year) or $45 month to month**, on sale when billing starts; includes everything in a Flock membership; 25% to rescue and conservation partners; each Crew member sponsors six free months for a new rescue adopter; no trial. **Built before opening** (Nov 21), switched off until billing starts | build item 1.15 in `docs/BACKLOG.md` |
+| Kya's Crew | **$36.67 a month billed annually ($439.99 a year) or $45 month to month**, on sale when billing starts; includes everything in a Flock membership; 25% to rescue and conservation partners; each Crew member sponsors six free months for a new rescue adopter; no trial. **Built before opening** (Nov 21), switched off until billing starts | build item 1.15 in `docs/BACKLOG.md` |
 | Rescue adopters | six months of free membership for anyone who adopts a parrot and applies within 60 days. **Built before opening as rescue partner codes** (Nov 21), starting when the free season ends | build item 1.16 |
 | Chapter lead, comp | free, granted by admins | plans `chapter_lead`, `comp` |
 

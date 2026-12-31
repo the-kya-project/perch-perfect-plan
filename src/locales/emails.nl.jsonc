@@ -1185,10 +1185,10 @@
   "email.gift.badgeFlock": "De Flock &middot; 1 jaar",
   // The Flock &middot; 6 months
   "email.gift.badgeFlockHalf": "De Flock &middot; 6 maanden",
-  // A gift membership starts the day it's redeemed and runs for a year. If it's redeemed while the Flock is still free for everyone, it starts when the free season ends, so none of it goes unused. Gifts never expire.
-  "email.gift.timingFlock": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt een jaar. Wordt het ingewisseld terwijl de Flock nog gratis is voor iedereen, dan begint het als de gratis periode afloopt, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
-  // A gift membership starts the day it's redeemed and runs for six months. If it's redeemed while the Flock is still free for everyone, it starts when the free season ends, so none of it goes unused. Gifts never expire.
-  "email.gift.timingFlockHalf": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt zes maanden. Wordt het ingewisseld terwijl de Flock nog gratis is voor iedereen, dan begint het als de gratis periode afloopt, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
+  // A gift membership starts the day it's redeemed and runs for a year. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused. Gifts never expire.
+  "email.gift.timingFlock": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt een jaar. Wordt het ingewisseld voordat de Flock opengaat, of tijdens een gratis proefperiode of betaald lidmaatschap, dan begint het daarna, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
+  // A gift membership starts the day it's redeemed and runs for six months. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused. Gifts never expire.
+  "email.gift.timingFlockHalf": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt zes maanden. Wordt het ingewisseld voordat de Flock opengaat, of tijdens een gratis proefperiode of betaald lidmaatschap, dan begint het daarna, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
   // Gift
   "email.gift.rowGift": "Cadeau",
   // Gift code
@@ -1238,7 +1238,7 @@
   // Someone who cares about you and your bird
   "email.gift.recipient.fromNobody": "Iemand die om jou en je vogel geeft",
   // The Flock is The Kya Project's community for parrot people, with expert Q&amp;As, local chapters, and 20% of every membership going to parrot rescue and conservation. It's free for everyone while we're getting started.
-  "email.gift.recipient.aboutFlock": "De Flock is de community van The Kya Project voor papegaaienliefhebbers, met vragenrondes met experts, lokale afdelingen, en 20% van elk lidmaatschap gaat naar papegaaienopvang en natuurbescherming. Hij is gratis voor iedereen zolang we nog aan het opstarten zijn.",
+  "email.gift.recipient.aboutFlock": "De Flock is de community van The Kya Project voor papegaaienliefhebbers, met vragenrondes met experts, lokale afdelingen, en 20% van elk lidmaatschap gaat naar papegaaienopvang en natuurbescherming.",
   // A note from {{from}}
   "email.gift.recipient.noteTitle": "Een bericht van {{from}}",
   // A note for you

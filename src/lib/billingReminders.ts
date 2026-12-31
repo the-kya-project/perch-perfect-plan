@@ -12,7 +12,7 @@
  */
 import { reminderDue, type ReminderKind } from "./billingTrials";
 
-export type EndingTrial = { user_id: string; subscription_id: string; plan: string; trial_start: string | null; trial_end: string };
+export type EndingTrial = { user_id: string; subscription_id: string; plan: string; trial_start: string | null; trial_end: string; /** Canceled: never asked for a card. */ canceled?: boolean };
 
 export type ReminderDeps = {
   enabled: boolean;
@@ -31,6 +31,7 @@ export async function runTrialReminders(deps: ReminderDeps, now: Date = new Date
   if (!deps.enabled) return { off: true };
   const out = { off: false as const, due: 0, sent: 0, skipped: 0, failed: 0, already: 0 };
   for (const t of await deps.ending()) {
+    if (t.canceled) continue;
     const kind = reminderDue(t.trial_start, t.trial_end, now);
     if (!kind) continue;
     out.due += 1;

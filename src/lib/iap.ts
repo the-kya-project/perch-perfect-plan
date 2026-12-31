@@ -44,9 +44,45 @@ export type StorePackage = {
   /** The free trial the store will give this person, in days; null when none
    *  (they've used their introductory offer, or none is set). */
   trialDays: number | null;
+  /** Whether the store will give it: "free", "none" (used, or not offered), or
+   *  "unknown" when Apple couldn't say. */
+  trial: "free" | "none" | "unknown";
   /** Opaque: handed back to buyPackage. */
   raw: unknown;
 };
+
+/** RevenueCat's INTRO_ELIGIBILITY_STATUS: 0 unknown, 1 ineligible, 2 eligible,
+ *  3 no introductory offer. */
+const TRIAL_STATUS: Record<number, StorePackage["trial"]> = { 1: "none", 2: "free", 3: "none" };
+
+/** Which of these products Apple would give this person a free trial on. Apple
+ *  lists the trial on a product even for someone who has already used it, so
+ *  it has to be asked. No clear answer is "unknown", which never promises one. */
+async function appleTrialEligible(productIds: string[]): Promise<Map<string, StorePackage["trial"]>> {
+  try {
+    const { Purchases } = await sdk();
+    const answer = await Purchases.checkTrialOrIntroductoryPriceEligibility({ productIdentifiers: productIds });
+    return new Map(productIds.map((id) => [id, TRIAL_STATUS[Number(answer[id]?.status)] ?? "unknown"]));
+  } catch {
+    return new Map();
+  }
+}
+
+/** The App Store country of this phone's Apple Account ("USA"), or null when
+ *  it can't be read: an older build, an error, or no answer in four seconds.
+ *  Needs configureStore first. */
+export async function readStorefront(): Promise<string | null> {
+  try {
+    const { Purchases } = await sdk();
+    const answer = await Promise.race([
+      Purchases.getStorefront(),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+    ]);
+    return answer?.countryCode || null;
+  } catch {
+    return null;
+  }
+}
 
 /** The current offering's packages that are Flock plans, in our order. */
 export async function loadStorePackages(): Promise<StorePackage[]> {
@@ -56,10 +92,17 @@ export async function loadStorePackages(): Promise<StorePackage[]> {
     product: { identifier: string; priceString: string; price: number; currencyCode: string; introPrice?: never; defaultOption?: never };
   }[];
   const out: StorePackage[] = [];
+  const eligible = nativePlatform() === "ios"
+    ? await appleTrialEligible(pkgs.map((p) => p.product.identifier).filter((id) => planForStoreProduct(id)))
+    : null;
   for (const p of pkgs) {
     const plan = planForStoreProduct(p.product.identifier);
     if (!plan) continue;
-    out.push({ plan, priceString: p.product.priceString, price: p.product.price, currencyCode: p.product.currencyCode, trialDays: introTrialDays(p.product), raw: p });
+    const days = introTrialDays(p.product);
+    const apple = eligible ? eligible.get(p.product.identifier) ?? "unknown" : null;
+    // Eligible for an offer that isn't a free trial we can read: don't guess.
+    const trial = apple === "free" && !days ? "unknown" : apple ?? (days ? "free" : "none");
+    out.push({ plan, priceString: p.product.priceString, price: p.product.price, currencyCode: p.product.currencyCode, trialDays: trial === "free" ? days : null, trial, raw: p });
   }
   const order: StorePlan[] = ["annual", "monthly", "crew_annual", "crew_monthly"];
   return out.sort((a, b) => order.indexOf(a.plan) - order.indexOf(b.plan));

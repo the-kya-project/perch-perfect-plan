@@ -194,8 +194,7 @@ function AccountPage({ openDelete = false }: { openDelete?: boolean }) {
   });
 
   const memberNames = ((household?.members ?? []) as { name: string | null; email: string | null }[])
-    .map((m) => (m.name?.trim() || m.email?.split("@")[0] || "").split(/\s+/)[0])
-    .filter(Boolean);
+    .map((m) => m.name?.trim().split(/\s+/)[0] || t("birdRecord.someone", "someone"));
   const householdLine = memberNames.length === 0
     ? t("account.householdJustYou", "Just you")
     : memberNames.length > 3

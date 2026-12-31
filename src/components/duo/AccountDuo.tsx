@@ -70,7 +70,7 @@ function useAccountSummary() {
 
   const gaps = emergency === undefined ? null : missingRequired((emergency ?? {}) as EmergencyValues);
   const members = (household?.members ?? []) as { user_id?: string; name: string | null; email: string | null }[];
-  const firstNames = members.map((m) => (m.name?.trim() || m.email?.split("@")[0] || "").split(/\s+/)[0]).filter(Boolean);
+  const firstNames = members.map((m) => m.name?.trim().split(/\s+/)[0] || t("birdRecord.someone", "someone"));
   const householdLine = !household
     ? undefined
     : firstNames.length === 0

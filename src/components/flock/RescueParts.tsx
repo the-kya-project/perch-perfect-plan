@@ -6,7 +6,8 @@ import { timeAgo } from "@/components/flock/PostParts";
 import { adoptedLabel, type RescueRedemption } from "@/lib/flockRescue";
 
 /** "Sunny · Sun conure", "Birds and Beaks · adopted Nov 15" (the mockup's
- *  card), with who sent it and when, then Approve and Decline. A founder
+ *  card), when it was sent, the adopter's name and email to check with the
+ *  rescue, and what approving adds, then Approve and Decline. A founder
  *  can't be approved, so their card says so instead. */
 export function RescueAdoptionCard({ r, busy, onApprove, onDecline }: {
   r: RescueRedemption; busy: boolean; onApprove: () => void; onDecline: () => void;
@@ -23,8 +24,21 @@ export function RescueAdoptionCard({ r, busy, onApprove, onDecline }: {
         {t("flock.rescueAdmin.adopted", "{{rescue}} · adopted {{date}}", { rescue: r.partner_name, date: adoptedLabel(r.adopted_on, i18n.language) })}
       </span>
       <span className="text-[13px]" style={{ color: K.quiet }}>
-        {[r.account_name ? t("flock.rescueAdmin.from", "From {{name}}", { name: r.account_name }) : null, timeAgo(t, r.created_at, i18n.language)].filter(Boolean).join(" · ")}
+        {t("flock.rescueAdmin.sent", "Sent {{when}}", { when: timeAgo(t, r.created_at, i18n.language) })}
       </span>
+      <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-[12px] px-3 py-2.5 text-[14.5px] leading-[1.45]" style={{ background: K.mist, color: K.forest }} data-testid="rescue-adopter">
+        <dt className="font-[700]">{t("flock.rescueAdmin.adopter", "Adopter")}</dt>
+        <dd className="m-0 min-w-0 break-words">{r.account_name ?? t("flock.rescueAdmin.noName", "No name on this account")}</dd>
+        <dt className="font-[700]">{t("flock.rescueAdmin.email", "Email")}</dt>
+        <dd className="m-0 min-w-0 select-text break-all">{r.account_email ?? "–"}</dd>
+      </dl>
+      {!r.has_founding && (
+        <p className="m-0 text-[14px] leading-[1.45]" style={{ color: K.ink }} data-testid="rescue-adds">
+          {r.added_to === "membership"
+            ? t("flock.rescueAdmin.addsMembership", "Approving gives them {{count}} more free months in the Flock.", { count: r.months, defaultValue_one: "Approving gives them {{count}} more free month in the Flock." })
+            : t("flock.rescueAdmin.addsTrial", "Approving adds {{count}} months to their free trial.", { count: r.months, defaultValue_one: "Approving adds {{count}} month to their free trial." })}
+        </p>
+      )}
       {r.has_founding && (
         <p className="m-0 rounded-[12px] px-3 py-2 text-[14px] font-[700]" style={{ background: K.amberBg, color: K.amberText }} data-testid="rescue-founder-note">
           {t("flock.rescueAdmin.founder", "This account has a founding spot, so it can't use a rescue code. Decline it.")}

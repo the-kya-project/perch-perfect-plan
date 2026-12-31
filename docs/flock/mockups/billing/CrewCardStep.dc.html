@@ -72,9 +72,9 @@ body{margin:0}
           <label style="position: relative; background: {{cy.bg}}; color: {{cy.fg}}; border-radius: 18px; padding: 18px 14px 16px; display: flex; flex-direction: column; gap: 4px; border: 2px solid {{cy.border}}; cursor: pointer">
             <input type="radio" name="plan" checked="{{cy.checked}}" onChange="{{cy.pick}}" style="position: absolute; top: 14px; right: 14px; width: 20px; height: 20px; margin: 0; accent-color: #f2b33d">
             <span style="font-size: 14px; font-weight: 700; color: {{cy.label}}">Crew yearly</span>
-            <span style="font-family: 'Newsreader', Georgia, serif; font-size: 30px; font-weight: 700; line-height: 1.05">$37<span style="font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500">/mo</span></span>
-            <span style="font-size: 13px; color: {{cy.sub}}">$444 once a year</span>
-            <span style="margin-top: 6px; align-self: flex-start; padding: 3px 9px; border-radius: 999px; background: #f2b33d; color: #1a3d2e; font-size: 12px; font-weight: 700">Save $96</span>
+            <span style="font-family: 'Newsreader', Georgia, serif; font-size: 30px; font-weight: 700; line-height: 1.05">$36.67<span style="font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500">/mo</span></span>
+            <span style="font-size: 13px; color: {{cy.sub}}">$439.99 once a year</span>
+            <span style="margin-top: 6px; align-self: flex-start; padding: 3px 9px; border-radius: 999px; background: #f2b33d; color: #1a3d2e; font-size: 12px; font-weight: 700">Save $100</span>
           </label>
           <label style="position: relative; background: {{cm.bg}}; color: {{cm.fg}}; border-radius: 18px; padding: 18px 14px 16px; display: flex; flex-direction: column; gap: 4px; border: 2px solid {{cm.border}}; cursor: pointer">
             <input type="radio" name="plan" checked="{{cm.checked}}" onChange="{{cm.pick}}" style="position: absolute; top: 14px; right: 14px; width: 20px; height: 20px; margin: 0; accent-color: #f2b33d">
@@ -142,7 +142,7 @@ class Component extends DCLogic {
     const charges = {
       'flock-year': 'Your first charge of $300, then once a year.',
       'flock-month': 'Your first charge of $30, then every month.',
-      'crew-year': 'Your first charge of $444, then once a year.',
+      'crew-year': 'Your first charge of $439.99, then once a year.',
       'crew-month': 'Your first charge of $45, then every month.'
     };
     return {

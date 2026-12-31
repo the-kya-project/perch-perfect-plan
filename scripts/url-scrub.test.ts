@@ -119,6 +119,13 @@ for (const r of TOKEN_ROUTES) {
   });
 }
 
+check("checkout's one-time code never reaches PostHog, as an address or inside other text", () => {
+  const url = `${ORIGIN}/checkout#${TOKEN}`;
+  const out = sanitizeAnalyticsProperties({ $current_url: url, $pathname: "/checkout", title: `see ${url} now`, nested: `/auth?redirect=%2Fcheckout%23${TOKEN}` });
+  assert.ok(!JSON.stringify(out).includes(TOKEN));
+  assert.equal(out.$current_url, `${ORIGIN}/checkout`);
+});
+
 console.log("auth material");
 check("Supabase implicit-flow fragment is dropped", () => {
   const url = `${ORIGIN}/welcome#access_token=${JWT}&refresh_token=abcdefgh12345678&type=signup`;

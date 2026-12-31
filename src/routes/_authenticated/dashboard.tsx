@@ -803,9 +803,9 @@ function HouseholdRow({ household, firstName }: { household?: HomeHousehold; fir
 
   const who = !hasMembers
     ? null
-    : names.length === 1
+    : names.length === 1 && members.length === 1
       ? t("dashboard.youAndOne", "You and {{a}}", { a: names[0] })
-      : names.length === 2
+      : names.length === 2 && members.length === 2
         ? t("dashboard.youAndTwo", "You, {{a}} and {{b}}", { a: names[0], b: names[1] })
         : t("dashboard.youAndOthers", "You and {{count}} others", { count: members.length });
   const sharing = !hasMembers

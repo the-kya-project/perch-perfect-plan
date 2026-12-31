@@ -92,6 +92,12 @@ type FlockState = {
   /** Backlog 1.10: challenges as flock_challenge(s) return them, and their entries (post rows plus `prompt`). */
   challenges: Record<string, any>[];
   challengeEntries: Record<string, any>[];
+  /** No name yet, or one made from their email (flock_name_needed). */
+  nameNeeded?: boolean;
+  /** Been through the join step before (their flock_agreements row); follows access.agreed when unset. */
+  joinedBefore?: boolean;
+  /** The region saved with their founding claim. */
+  foundingRegion?: string;
   /** Build C: where this account stands (flock_my_access), and its join calls. */
   access: { member_now: boolean; has_membership: boolean; agreed: boolean; is_admin: boolean; guidelines_version: string; opens_at: string | null; season_ends_at: string | null };
   joinResult: string;
@@ -199,8 +205,11 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
     return json(route, [], 201);
   });
   await context.route(`${MOCK}/rest/v1/regions**`, (route) => json(route, REGIONS));
+  // Whether they've been through the join step before (their own row).
+  await context.route(`${MOCK}/rest/v1/flock_agreements**`, (route) =>
+    json(route, state.joinedBefore ?? state.access.agreed ? [{ guidelines_version: "2026-12" }] : []));
   await context.route(`${MOCK}/rest/v1/founding_claims**`, (route) => {
-    const row = state.foundersShow == null ? null : { show_on_founders_page: state.foundersShow };
+    const row = state.foundersShow == null ? null : { show_on_founders_page: state.foundersShow, spot_number: 7, region_slug: state.foundingRegion ?? null };
     return wantsObject(route) ? (row ? json(route, row) : json(route, { code: "PGRST116" }, 406)) : json(route, row ? [row] : []);
   });
   await context.route(`${MOCK}/rest/v1/rpc/founding_set_show`, async (route) => {
@@ -276,13 +285,23 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
       if (args.p_code !== "BIRDSANDBEAKS") return json(route, [{ ok: false, partner_name: null, redemption_id: null, reason: "invalid" }]);
       if (fn === "flock_rescue_redeem") {
         state.rescue.mine = { redemption_id: "00000000-0000-4000-8000-00000000a1b1", status: "pending", partner_name: "Birds and Beaks", bird_name: args.p_bird_name,
-          species: args.p_species, adopted_on: args.p_adopted_on, created_at: new Date().toISOString(), starts_at: null, ends_at: null, seen: false, has_founding: false };
+          species: args.p_species, adopted_on: args.p_adopted_on, created_at: new Date().toISOString(), starts_at: null, ends_at: null, seen: false, has_founding: false, months: 6, added_to: "trial" };
       }
       return json(route, [{ ok: true, partner_name: "Birds and Beaks", redemption_id: "00000000-0000-4000-8000-00000000a1b1", reason: null }]);
     }
     if (fn === "flock_rescue_seen") { state.calls.push({ fn, args }); if (state.rescue.mine) state.rescue.mine.seen = true; return json(route, null); }
+    if (fn === "flock_name_needed") return json(route, !!state.nameNeeded);
+    if (fn === "flock_set_name") {
+      state.calls.push({ fn, args });
+      if (!args.p_name?.trim()) return json(route, { code: "22023", message: "name_required" }, 400);
+      state.nameNeeded = false;
+      state.profile = { ...(state.profile as any), display_name: args.p_name };
+      return json(route, null);
+    }
     if (fn === "flock_agree") {
       state.calls.push({ fn, args });
+      if (state.nameNeeded && !args.p_display_name?.trim()) return json(route, { code: "22023", message: "name_required" }, 400);
+      state.nameNeeded = false;
       if (args.p_adult !== true) return json(route, { code: "22023", message: "adult_required" }, 400);
       if (args.p_guidelines_version !== state.access.guidelines_version) return json(route, { code: "22023", message: "guidelines_outdated" }, 400);
       state.access = { ...state.access, agreed: true };
@@ -2713,8 +2732,8 @@ test.describe("journeys: what a free account sees", () => {
     await expect(page.getByRole("heading", { name: "See how others did it" })).toBeVisible();
     await expect(sheet).toContainText("In the Flock, members share their journeys and what helped them, so you can see how other birds learned wave.");
     await expect(sheet).toContainText("The Flock is The Kya Project's community, where you'll find your local chapter, a library of guides and recordings, and other members' journeys.");
-    await expect(sheet).toContainText("Join the Flock early, while it's free for everyone.");
-    await expect(sheet.getByRole("button", { name: "Join the Flock free" })).toBeVisible();
+    await expect(sheet).toContainText("Every new membership starts with a free trial, and nothing is due today.");
+    await expect(sheet.getByRole("button", { name: "Join the Flock" })).toBeVisible();
     await expect(sheet).not.toContainText("$");
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("visibility").locator("[role='radio']")).toHaveText(["Just me"]);
@@ -4027,6 +4046,8 @@ test.describe("the founding members page (admin, phone)", () => {
     const box = page.getByTestId("founding-show-on-page");
     await expect(box).toBeVisible();
     await expect(box).not.toBeChecked();
+    // Signed in already, so nothing about creating an account.
+    await expect(page.getByText("You'll create a free Kya & Co. account")).toHaveCount(0);
     await page.locator("#founding-region").selectOption("great-lakes");
     await page.getByRole("button", { name: "Confirm my founding spot" }).click();
     await expect.poll(() => posts.length).toBe(1);
@@ -4171,7 +4192,7 @@ test.describe("welcome, setup, profiles and chapters (admin, phone)", () => {
     await expect(page).toHaveURL(/\/flock\/you$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Brittany K.");
     await expect(page.getByText("Community is separate from care reminders")).toBeVisible();
-    await expect(page.getByText("Founding · free while we're getting started, then $15/mo for life")).toBeVisible();
+    await expect(page.getByText("Founding · starts with a free trial, then $15 a month for as long as you stay a member")).toBeVisible();
     await page.getByRole("button", { name: /Privacy/ }).click();
     await expect(page).toHaveURL(/\/flock\/you\/privacy$/);
     const see = page.getByTestId("privacy-see");
@@ -5493,13 +5514,13 @@ test.describe("the library (admin, desktop)", () => {
 test.describe("rescue partner codes (backlog 1.16)", () => {
   const NOT_JOINED = { member_now: false, has_membership: false, agreed: false, is_admin: false, guidelines_version: "2026-12", opens_at: null, season_ends_at: "2027-07-06T04:00:00Z" };
 
-  test("an adopter: Have a rescue code? on the Join sheet, the code, the adoption form, then being confirmed", async ({ browser, baseURL }) => {
+  test("an adopter: Have a rescue code? on the Join screen, the code, the adoption form, then being confirmed", async ({ browser, baseURL }) => {
     const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: false });
     state.access = { ...NOT_JOINED };
     await page.goto("/flock/join");
-    const card = page.getByTestId("join-flock-sheet").getByTestId("join-rescue");
+    const card = page.getByTestId("join-rescue");
     await expect(card).toContainText("Have a rescue code?");
-    await expect(card).toContainText("Adopted from a partner rescue? Your code gives you six months in the Flock.");
+    await expect(card).toContainText("Adopted from a partner rescue? Your code adds free months to your free trial.");
     await card.click();
     await expect(page).toHaveURL(/\/flock\/rescue$/);
     await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
@@ -5517,13 +5538,15 @@ test.describe("rescue partner codes (backlog 1.16)", () => {
     await page.getByTestId("rescue-species").fill("Sun conure");
     await page.getByTestId("rescue-date").fill("2026-11-15");
     await page.getByTestId("rescue-send").click();
+    await expect(page.getByTestId("rescue-pending-why")).toHaveText("Once we confirm the adoption, you can start your free trial with 6 months added to it. We wait so you get all of them.");
     await expect(page.getByTestId("rescue-pending")).toContainText("We're confirming Sunny's adoption with Birds and Beaks.");
     expect(state.calls.find((c) => c.fn === "flock_rescue_redeem")!.args).toMatchObject({ p_code: "BIRDSANDBEAKS", p_bird_name: "Sunny", p_species: "Sun conure", p_adopted_on: "2026-11-15" });
     // No prices anywhere.
     expect(await page.locator("body").innerText()).not.toMatch(/\$\s?\d/);
-    // Back on the Join screen, the card says where it stands.
+    // Back on the Join screen they wait, and are told why: nothing to join yet.
     await page.goto("/flock/join");
-    await expect(page.getByTestId("join-flock-sheet").getByTestId("join-rescue")).toHaveAttribute("data-rescue-step", "pending");
+    await expect(page.getByTestId("rescue-wait")).toContainText("you can start your free trial with 6 months added to it. We wait so you get all of them.");
+    await expect(page.getByTestId("join-submit")).toHaveCount(0);
     await context.close();
   });
 
@@ -5531,12 +5554,16 @@ test.describe("rescue partner codes (backlog 1.16)", () => {
     const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: false });
     state.access = { ...NOT_JOINED, has_membership: true };
     state.rescue.mine = { redemption_id: "00000000-0000-4000-8000-00000000a1b1", status: "approved", partner_name: "Birds and Beaks", bird_name: "Sunny", species: "Sun conure",
-      adopted_on: "2026-11-15", created_at: "2026-11-16T12:00:00Z", starts_at: "2027-07-06T04:00:00Z", ends_at: "2028-01-06T05:00:00Z", seen: false, has_founding: false };
+      adopted_on: "2026-11-15", created_at: "2026-11-16T12:00:00Z", starts_at: "2027-07-06T04:00:00Z", ends_at: "2028-01-06T05:00:00Z", seen: false, has_founding: false, months: 6, added_to: "trial" };
     await page.goto("/flock/rescue");
     const w = page.getByTestId("rescue-welcome");
     await expect(w.getByRole("heading", { name: "Welcome to the Flock" })).toBeVisible();
-    await expect(w).toContainText("Birds and Beaks confirmed Sunny's adoption. You have six months in the Flock, free.");
-    await expect(page.getByTestId("rescue-dates")).toHaveText("Your six months: July 6, 2027 to January 6, 2028.");
+    await expect(w).toContainText("Birds and Beaks confirmed Sunny's adoption. That adds 6 months to your free trial.");
+    await expect(page.getByTestId("rescue-dates")).toHaveText("Your membership is free until January 6, 2028.");
+    // Someone who pays, or was a member before, isn't told it's a trial.
+    state.rescue.mine = { ...state.rescue.mine!, added_to: "membership", months: 3 };
+    await page.reload();
+    await expect(w).toContainText("That gives you 3 more free months in the Flock.");
     await page.getByTestId("rescue-welcome-continue").click();
     await expect(page).toHaveURL(/\/flock\/join/);
     expect(state.calls.some((c) => c.fn === "flock_rescue_seen")).toBe(true);
@@ -5559,12 +5586,15 @@ test.describe("rescue partner codes (backlog 1.16)", () => {
     state.rescue.partners = [{ partner_id: "00000000-0000-4000-8000-00000000a1a1", name: "Birds and Beaks", code: "BIRDSANDBEAKS", use_limit: null, paused: false, approved: 4, pending: 1, created_at: "2026-11-01T12:00:00Z" }];
     state.rescue.pending = [{ redemption_id: "00000000-0000-4000-8000-00000000a1b2", partner_id: "00000000-0000-4000-8000-00000000a1a1", partner_name: "Birds and Beaks",
       bird_name: "Sunny", species: "Sun conure", adopted_on: `${new Date().getUTCFullYear()}-11-15`, account_name: "Sam Rivera", status: "pending",
-      created_at: new Date(Date.now() - 2 * 3_600_000).toISOString(), reviewed_at: null, has_founding: false }];
+      created_at: new Date(Date.now() - 2 * 3_600_000).toISOString(), reviewed_at: null, has_founding: false, account_email: "sam.rivera@example.com", months: 6, added_to: "trial" }];
     await page.goto("/admin/rescues");
     const card = page.locator('[data-queue-item="rescue"]');
     await expect(card).toContainText("Sunny · Sun conure");
     await expect(card).toContainText("Birds and Beaks · adopted Nov 15");
-    await expect(card).toContainText("From Sam Rivera");
+    await expect(card.getByTestId("rescue-adopter")).toContainText("Sam Rivera");
+    await expect(card.getByTestId("rescue-adopter")).toContainText("sam.rivera@example.com");
+    await expect(card.getByTestId("rescue-adds")).toHaveText("Approving adds 6 months to their free trial.");
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/rescue-admin.png` });
     await expect(page.getByTestId("partner-line")).toHaveText("BIRDSANDBEAKS · 4 redeemed · 1 waiting");
     await expect(page.getByText(/Sponsored seats/)).toHaveCount(0);
     await page.getByTestId("rescue-add").click();
@@ -5602,7 +5632,7 @@ test.describe("rescue partner codes (backlog 1.16)", () => {
 test.describe("joining the Flock (members switch on, phone)", () => {
   const NOT_JOINED = { member_now: false, has_membership: false, agreed: false, is_admin: false, guidelines_version: "2026-12", opens_at: null, season_ends_at: "2027-07-06T04:00:00Z" };
 
-  test("a free account: Community opens the Part of the Flock sheet, then chapter and 18+; Join calls flock_agree then flock_join", async ({ browser, baseURL }) => {
+  test("a free account: Community opens chapter and 18+ with no pop-up; Continue calls flock_agree then flock_join", async ({ browser, baseURL }) => {
     const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: false });
     state.access = { ...NOT_JOINED };
     await page.goto("/dashboard");
@@ -5610,13 +5640,11 @@ test.describe("joining the Flock (members switch on, phone)", () => {
     await expect(community).toBeVisible();
     await community.click();
     await expect(page).toHaveURL(/\/flock\/join/);
-    const sheet = page.getByTestId("join-flock-sheet");
-    await expect(sheet).toBeVisible();
-    await expect(page.getByText("Part of the Flock", { exact: true })).toBeVisible();
-    // No prices anywhere on the join step.
+    // No pop-up, and no prices on this step.
+    await expect(page.getByRole("heading", { name: "Join the Flock" })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByTestId("join-rescue")).toBeVisible();
     expect(await page.locator("body").innerText()).not.toMatch(/\$\s?\d/);
-    await sheet.getByRole("button", { name: "Join the Flock free" }).click();
-    await expect(sheet).toHaveCount(0);
 
     // The guidelines were agreed in the walk-through: no second checkbox
     // here, just a link to read them again.
@@ -5626,6 +5654,7 @@ test.describe("joining the Flock (members switch on, phone)", () => {
 
     const submit = page.getByTestId("join-submit");
     await expect(submit).toBeDisabled();
+    await expect(submit).toHaveText("Continue");
     await page.getByRole("button", { name: "Choose" }).click();
     await page.getByRole("dialog").getByText("Texas").click();
     await expect(page.getByTestId("join-region")).toContainText("Texas");
@@ -5648,7 +5677,6 @@ test.describe("joining the Flock (members switch on, phone)", () => {
     await page.goto("/flock/library");
     await expect(page).toHaveURL(/\/flock\/join/);
     await page.goto("/flock/join?source=email");
-    await page.getByTestId("join-flock-sheet").getByRole("button", { name: "Join the Flock free" }).click();
     await page.getByRole("button", { name: "Choose" }).click();
     await page.getByRole("dialog").getByText("Great Lakes").click();
     await page.getByTestId("join-adult").check();
@@ -5664,8 +5692,8 @@ test.describe("joining the Flock (members switch on, phone)", () => {
     state.joinResult = "founder";
     await page.goto("/flock?source=founding");
     await expect(page).toHaveURL(/\/flock\/join/);
-    await expect(page.getByTestId("join-flock-sheet")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Before you go in" })).toBeVisible();
+    await expect(page.getByTestId("join-submit")).toHaveText("Go to the community");
     await page.getByRole("button", { name: "Choose" }).click();
     await page.getByRole("dialog").getByText("Great Lakes").click();
     await page.getByTestId("join-adult").check();
@@ -5675,12 +5703,129 @@ test.describe("joining the Flock (members switch on, phone)", () => {
     await context.close();
   });
 
+  test("a founder's region is already filled in on the join step, and they can still change it", async ({ browser, baseURL }) => {
+    for (const change of [false, true]) {
+      const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: true });
+      state.access = { ...NOT_JOINED };
+      state.foundingRegion = "texas";
+      await page.goto("/flock/join?source=founding");
+      await expect(page.getByTestId("join-region")).toContainText("Texas");
+      if (change) {
+        await page.getByRole("button", { name: "Change" }).click();
+        await page.getByRole("dialog").getByText("Great Lakes").click();
+        await expect(page.getByTestId("join-region")).toContainText("Great Lakes");
+      }
+      await page.getByTestId("join-adult").check();
+      await page.getByTestId("join-submit").click();
+      await expect.poll(() => state.calls.find((c) => c.fn === "flock_agree")?.args.p_region).toBe(change ? "great-lakes" : "texas");
+      await context.close();
+    }
+  });
+
+  test("the founding confirmation: a join button when the Flock is open to them, today's words when it isn't", async ({ browser, baseURL }) => {
+    for (const [name, access, enabled] of [
+      ["open", { ...NOT_JOINED, opens_at: "2026-01-05T06:00:00Z" }, true],
+      ["before opening day", { ...NOT_JOINED, opens_at: "2099-01-05T06:00:00Z" }, true],
+      ["switched off", { ...NOT_JOINED }, false],
+      ["member", { ...NOT_JOINED, member_now: true, has_membership: true, agreed: true, opens_at: "2026-01-05T06:00:00Z" }, true],
+    ] as const) {
+      const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: enabled, setupDone: true });
+      state.access = { ...access };
+      state.foundingRegion = "texas";
+      await page.goto("/founding");
+      const join = page.getByRole("button", { name: "Join the Flock" });
+      if (name === "open") {
+        await expect(join).toBeVisible();
+        await expect(page.getByTestId("founding-next")).toContainText("The Flock is open, so you can join now.");
+        await expect(page.getByText("We'll email you before the Flock opens")).toHaveCount(0);
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/founding-open.png`, fullPage: true });
+        await join.click();
+        await expect(page).toHaveURL(/\/flock\/join\?source=founding$/);
+        await expect(page.getByTestId("join-region")).toContainText("Texas");
+      } else if (name === "member") {
+        await expect(page.getByRole("button", { name: "Go to the community" })).toBeVisible();
+        await expect(join).toHaveCount(0);
+      } else {
+        await expect(page.getByTestId("founding-next"), name).toContainText("We'll email you before the Flock opens.");
+        await page.waitForTimeout(800);
+        await expect(join, name).toHaveCount(0);
+      }
+      await context.close();
+    }
+  });
+
+  /** The care profile of someone who never gave a name. */
+  const nameless = (context: BrowserContext, over: Record<string, unknown> = {}) => context.route(`${MOCK}/rest/v1/profiles**`, (route) => {
+    if (route.request().method() !== "GET" || !(new URL(route.request().url()).searchParams.get("select") ?? "").includes("first_name")) return route.fallback();
+    const row = { first_name: null, full_name: null, display_name: null, email: "staging-founder@example.com", ...over };
+    const one = (route.request().headers().accept ?? "").includes("vnd.pgrst.object");
+    return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(one ? row : [row]) });
+  });
+
+  for (const founder of [false, true]) {
+    test(`${founder ? "a founder" : "a regular member"} with no name gives one before joining, and it can't be blank`, async ({ browser, baseURL }) => {
+      const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: false });
+      // Even a care name that is really the email's first part is never offered.
+      await nameless(context, founder ? { first_name: "staging-founder", display_name: "staging-founder" } : {});
+      state.access = { ...NOT_JOINED, ...(founder ? { member_now: true, has_membership: true } : {}) };
+      state.nameNeeded = true;
+      if (founder) state.profile = { user_id: "x", display_name: "staging-founder", region_slug: "great-lakes", bio: null, photo_path: null, setup_completed_at: null };
+      await page.goto("/flock");
+      await expect(page).toHaveURL(/\/flock\/join/);
+      const name = page.getByTestId("member-name"), submit = page.getByTestId("join-submit");
+      await expect(name).toHaveValue("");
+      expect(await page.locator("body").innerText()).not.toContain("staging-founder");
+      await page.getByRole("button", { name: "Choose" }).click();
+      await page.getByRole("dialog").getByText("Great Lakes").click();
+      await page.getByTestId("join-adult").check();
+      await expect(submit, "blank").toBeDisabled();
+      await name.fill("   ");
+      await expect(submit, "spaces").toBeDisabled();
+      await expect(page.getByTestId("member-name-problem")).toHaveText("Enter the name you'd like members to see.");
+      await name.fill("robin@example.com");
+      await expect(submit, "an email address").toBeDisabled();
+      await expect(page.getByTestId("member-name-problem")).toHaveText("Use a name, not an email address.");
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/name-join-${founder ? "founder" : "member"}.png`, fullPage: true });
+      await name.fill("Robin T.");
+      await submit.click();
+      await expect(page).toHaveURL(/\/flock\/welcome/);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to the Flock, Robin");
+      expect(state.calls.find((c) => c.fn === "flock_agree")!.args.p_display_name).toBe("Robin T.");
+      await context.close();
+    });
+  }
+
+  test("someone already in with a name made from their email is asked before anything else opens", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: true });
+    await nameless(context);
+    state.access = { ...NOT_JOINED, member_now: true, has_membership: true, agreed: true };
+    state.nameNeeded = true;
+    state.profile = { ...(state.profile as any), display_name: "staging-founder" };
+    await page.goto("/flock/library");
+    await expect(page.getByTestId("flock-name-step")).toBeVisible();
+    await expect(page.getByTestId("member-name")).toHaveValue("");
+    await expect(page.getByTestId("member-name-save")).toBeDisabled();
+    expect(await page.locator("body").innerText()).not.toContain("staging-founder");
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/name-step.png`, fullPage: true });
+    // Another page asks too; their membership still opens.
+    await page.goto("/flock/you");
+    await expect(page.getByTestId("flock-name-step")).toBeVisible();
+    await page.goto("/flock/you/membership");
+    await expect(page.getByTestId("flock-name-step")).toHaveCount(0);
+    await page.goto("/flock/you");
+    await page.getByTestId("member-name").fill("Robin T.");
+    await page.getByTestId("member-name-save").click();
+    await expect(page.getByTestId("flock-name-step")).toHaveCount(0);
+    await expect(page.getByText("Robin T.").first()).toBeVisible();
+    expect(state.calls.filter((c) => c.fn === "flock_set_name").map((c) => c.args.p_name)).toEqual(["Robin T."]);
+    await context.close();
+  });
+
   test("joining before opening day: You're in, with the date it opens", async ({ browser, baseURL }) => {
     const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: false });
     // Far off, so the test never outlives its own opening day.
     state.access = { ...NOT_JOINED, opens_at: "2099-01-05T06:00:00Z" };
     await page.goto("/flock/join?source=gift");
-    await page.getByTestId("join-flock-sheet").getByRole("button", { name: "Join the Flock free" }).click();
     await page.getByRole("button", { name: "Choose" }).click();
     await page.getByRole("dialog").getByText("Texas").click();
     await page.getByTestId("join-adult").check();
@@ -5708,7 +5853,6 @@ test.describe("joining the Flock (members switch on, phone)", () => {
     state.access = { ...NOT_JOINED, opens_at: "2099-01-05T06:00:00Z" };
     state.joinPaused = true;
     await page.goto("/flock/join");
-    await page.getByTestId("join-flock-sheet").getByRole("button", { name: "Join the Flock free" }).click();
     await page.getByRole("button", { name: "Choose" }).click();
     await page.getByRole("dialog").getByText("Texas").click();
     await page.getByTestId("join-adult").check();
@@ -5815,11 +5959,51 @@ test.describe("the community guidelines walk-through (phone)", () => {
     await page.getByTestId("walkthrough-next").click();
     await page.getByTestId("walkthrough-agree").click();
     await expect(page).toHaveURL(/\/flock\/join/);
-    await expect(page.getByTestId("join-flock-sheet")).toBeVisible();
+    await expect(page.getByTestId("flock-join")).toBeVisible();
     await page.waitForTimeout(1500);
     await expect(page).toHaveURL(/\/flock\/join/);
     expect(profileReads).toBeLessThan(10);
     await context.close();
+  });
+
+  test("opened from the rescue code page: \"I agree, continue\" goes back there, with the code, and so does reading the full guidelines", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: false });
+    state.access = { member_now: false, has_membership: false, agreed: false, is_admin: false, guidelines_version: "2026-12", opens_at: null, season_ends_at: null };
+    state.guidelinesAgreed = false;
+    await page.goto("/flock/rescue?code=BIRDSANDBEAKS");
+    await expect(page.getByTestId("walkthrough-step-1")).toBeVisible();
+    await page.getByTestId("walkthrough-next").click();
+    await page.getByTestId("walkthrough-next").click();
+    await page.getByTestId("walkthrough-read-full").click();
+    await expect(page).toHaveURL(/\/flock\/guidelines$/);
+    await page.getByRole("button", { name: "Back" }).click();
+    await expect(page.getByTestId("walkthrough-agree")).toHaveText("I agree, continue");
+    await page.getByTestId("walkthrough-agree").click();
+    await expect(page).toHaveURL(/\/flock\/rescue\?code=BIRDSANDBEAKS$/);
+    await page.waitForTimeout(1000);
+    await expect(page).toHaveURL(/\/flock\/rescue\?code=BIRDSANDBEAKS$/);
+    await context.close();
+  });
+
+  test("the last button says what happens: a member goes to the Flock, someone who hasn't joined continues", async ({ browser, baseURL }) => {
+    const base = { is_admin: false, guidelines_version: "2026-12", opens_at: null, season_ends_at: null };
+    for (const [label, access, joinedBefore] of [
+      ["I agree, take me to the Flock", { ...base, member_now: true, has_membership: true, agreed: false }, true],
+      ["I agree, continue", { ...base, member_now: true, has_membership: true, agreed: false }, false],
+      ["I agree, continue", { ...base, member_now: false, has_membership: false, agreed: false }, false],
+    ] as const) {
+      const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, setupDone: true });
+      state.access = { ...access };
+      state.joinedBefore = joinedBefore;
+      state.guidelinesAgreed = false;
+      await page.goto("/flock/agree?step=3");
+      await expect(page.getByTestId("walkthrough-agree")).toHaveText(label);
+      // The database counts them as agreed again once they've said yes.
+      if (joinedBefore) state.access = { ...access, agreed: true };
+      await page.getByTestId("walkthrough-agree").click();
+      await expect(page).toHaveURL(joinedBefore ? /\/flock$/ : /\/flock\/join$/);
+      await context.close();
+    }
   });
 
   test("screen 1's close button, Back and Escape all return to the care side", async ({ browser, baseURL }) => {

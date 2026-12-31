@@ -16,7 +16,7 @@ export const PAID_PLANS = ["founding", "monthly", "annual", "crew_monthly", "cre
 export const BILLING_CHOICES = ["monthly", "annual"] as const;
 export type BillingChoice = (typeof BILLING_CHOICES)[number];
 
-/** Kya's Crew: $45 a month or $444 a year (prices come from Stripe). The card
+/** Kya's Crew: $45 a month or $439.99 a year (prices come from Stripe). The card
  *  step offers it under the Flock tiles when its prices are set (backlog 1.15a). */
 export const CREW_CHOICES = ["crew_monthly", "crew_annual"] as const;
 export type CrewChoice = (typeof CREW_CHOICES)[number];
@@ -38,7 +38,11 @@ export type EntitlementStatus = "active" | "trialing" | "past_due" | "canceled" 
 
 /** Stripe price ids for each plan (Vercel: STRIPE_PRICE_FLOCK_FOUNDING,
  *  STRIPE_PRICE_FLOCK_MONTHLY, STRIPE_PRICE_FLOCK_YEARLY). */
-export type BillingPrices = Partial<Record<PaidPlan, string>>;
+export type BillingPrices = Partial<Record<PaidPlan, string>> & {
+  /** Kya's Crew yearly prices no longer sold ($444, until Dec 2026). Never
+   *  offered, but still known, so a member on one keeps their plan and price. */
+  retiredCrewAnnual?: string[];
+};
 
 /** The switch. Only the exact value "true" turns billing on; anything else,
  *  including unset, is off. */
@@ -66,6 +70,7 @@ export function planForPrice(priceId: string | null | undefined, prices: Billing
   for (const plan of PAID_PLANS) {
     if (prices[plan] && prices[plan] === priceId) return plan;
   }
+  if (prices.retiredCrewAnnual?.includes(priceId)) return "crew_annual";
   return null;
 }
 
@@ -132,6 +137,10 @@ const iso = (unix: number | null | undefined) => (unix ? new Date(unix * 1000).t
  *   canceled → when it ended (so access stops now);
  *   otherwise → the end of the paid period.
  */
+/** Metadata on the second of two subscriptions started at the same moment,
+ *  canceled right away (billingStart.ts). */
+export const DUPLICATE_KIND = "flock_duplicate";
+
 export function subscriptionRow(
   sub: SubscriptionLike,
   prices: BillingPrices,
@@ -140,8 +149,11 @@ export function subscriptionRow(
   const item = sub.items?.data?.[0];
   if (!item) return { ok: false, why: "subscription has no items" };
   if ((sub.items.data ?? []).length > 1) return { ok: false, why: "subscription has more than one item" };
-  const plan = planForPrice(item.price?.id, prices);
-  if (!plan) return { ok: false, why: "price isn't a Flock plan" };
+  const priced = planForPrice(item.price?.id, prices);
+  if (!priced) return { ok: false, why: "price isn't a Flock plan" };
+  // Ending a founding membership gives up the founding price; ending a
+  // duplicate of one must not.
+  const plan = priced === "founding" && sub.metadata?.kind === DUPLICATE_KIND ? "monthly" : priced;
   const status = entitlementStatus(sub.status);
   if (!status) return { ok: false, why: `status ${sub.status}` };
   const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer?.id;
@@ -212,6 +224,8 @@ export function liveSubscription<T extends { status: string; current_period_end:
 /** What the billing part of Membership shows. */
 export type CardStep =
   | { kind: "hidden" }
+  /** An adopter whose code is being checked, or whose free months are ready to start. */
+  | { kind: "rescue"; state: "pending" | "approved" }
   /** Pays through Apple or Google (backlog 1.22): managed in the phone's settings. */
   | { kind: "store"; source: "apple" | "google" }
   /** No subscription yet: start the free trial (no card), or, for someone
@@ -251,6 +265,18 @@ export type BillingState =
       trialEnd: string | null;
       /** They've had a Flock subscription before, so a new one starts paid. */
       trialUsed: boolean;
+      /** JOIN_WEB_CARDS=on, and this account may be sold a membership: the
+       *  website shows the two membership cards. Join starts the free trial
+       *  with no card, or opens our own checkout for someone who has already
+       *  had theirs (backlog 1.25). Off until Brittany turns it on. */
+      webCards?: boolean;
+      /** A gift or comp gives them the Flock until this day. */
+      coveredUntil?: string | null;
+      /** A rescue code waiting for review, or approved with its months unused. */
+      rescue?: "pending" | "approved" | null;
+      /** An approved adoption's months, and whether they've been a member before (then there's no regular trial to add them to). */
+      rescueMonths?: number | null;
+      returning?: boolean;
       /** Already pays through Apple or Google (backlog 1.22): the web shows
        *  "manage in your phone's subscription settings" and sells nothing. */
       storeChannel?: "apple" | "google" | null;
@@ -263,11 +289,24 @@ export function cardStep(state: BillingState | undefined, native: boolean): Card
   if (!state || !state.enabled || native) return { kind: "hidden" };
   if (state.storeChannel) return { kind: "store", source: state.storeChannel };
   const sub = state.subscription;
+  // During a gift there's nothing to pay for: a paused membership, or one that
+  // would start with a payment today, waits until the gift ends.
+  const covered = !!state.coveredUntil && new Date(state.coveredUntil) > new Date();
+  if (covered && (sub ? sub.status === "paused" : state.trialUsed)) return { kind: "hidden" };
+  // An adopter pays nothing before they've had their free months.
+  if (state.rescue && (!sub || sub.status === "paused" || sub.status === "unpaid")) return { kind: "rescue", state: state.rescue };
   if (sub) {
     const first = sub.status === "trialing" ? sub.trial_end ?? sub.current_period_end : sub.current_period_end;
     return { kind: "on_file", plan: sub.plan, status: sub.status, firstChargeOn: first, willRenew: sub.will_renew !== false, hasCard: !!sub.has_payment_method };
   }
   return { kind: "start", founding: state.foundingPriceOpen, trialUsed: state.trialUsed, trialEnd: state.trialEnd };
+}
+
+/** A founder who could start, but whose founding price couldn't be read from
+ *  Stripe (not set in this deployment, or Stripe didn't answer). They're told
+ *  so, and never shown a screen with the price left blank. */
+export function foundingPriceMissing(step: CardStep, prices: Partial<Record<PaidPlan, number>>): boolean {
+  return step.kind === "start" && step.founding && !prices.founding;
 }
 
 // ── The card step and checkout design (backlog 1.14a) ───────────────────────
@@ -280,6 +319,13 @@ export const CONFIRM_WAIT_MS = 2 * 60 * 1000;
 export function billingDay(iso: string, locale: BillingLocale = "en"): string {
   return new Date(iso).toLocaleDateString(locale === "nl" ? "nl-NL" : "en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
 }
+
+/** The same day written out, for a sentence: "January 11, 2027". */
+export function longBillingDay(iso: string, locale: BillingLocale = "en"): string {
+  return new Date(iso).toLocaleDateString(locale === "nl" ? "nl-NL" : "en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+}
+
+export const isYearlyPlan = (plan: PaidPlan): boolean => plan === "annual" || plan === "crew_annual";
 
 /** The yearly plan's price per month, for the big number on its tile. */
 export function yearlyPerMonthCents(annualCents: number): number {
@@ -294,21 +340,22 @@ export function monthsFree(annualCents: number, monthlyCents: number): number | 
   return Number.isInteger(months) && months > 0 ? months : null;
 }
 
-/** What Crew yearly saves on twelve months of Crew monthly, for its "Save"
- *  badge. Null when it saves nothing. */
+/** What a yearly plan saves on twelve months of its monthly one, for its "Save"
+ *  badge, in whole dollars (12 × $45 − $439.99 is $100.01, said as $100).
+ *  Null when it saves nothing. */
 export function yearlySavingCents(annualCents: number, monthlyCents: number): number | null {
-  const saving = monthlyCents * 12 - annualCents;
+  const saving = Math.floor((monthlyCents * 12 - annualCents) / 100) * 100;
   return monthlyCents > 0 && saving > 0 ? saving : null;
 }
 
 export type BillingScreen =
-  | "store"
+  | "store" | "rescue"
   | "start_member" | "start_founder" | "start_paid" | "confirming"
-  | "trial" | "paused" | "welcome" | "membership" | "past_due";
+  | "trial" | "paused" | "welcome" | "membership" | "ending" | "past_due";
 
 /** Which billing screen shows. `returned` means just back from Checkout. */
 export function billingScreen(step: Exclude<CardStep, { kind: "hidden" }>, returned: boolean): BillingScreen {
-  if (step.kind === "store") return "store";
+  if (step.kind === "store" || step.kind === "rescue") return step.kind;
   if (step.kind === "start") {
     if (returned) return "confirming";
     if (step.trialUsed || !step.trialEnd) return "start_paid";
@@ -316,9 +363,11 @@ export function billingScreen(step: Exclude<CardStep, { kind: "hidden" }>, retur
   }
   if (step.status === "paused") return "paused";
   if (step.status === "past_due" || step.status === "unpaid") return "past_due";
+  // Canceled, and running to its end: never asked for a card, with or without one.
+  if (!step.willRenew) return "ending";
   if (step.status === "trialing" && !step.hasCard) return "trial";
   // "You're all set": just back from adding the card, with the first charge ahead.
-  return returned && step.status === "trialing" && step.firstChargeOn && step.willRenew ? "welcome" : "membership";
+  return returned && step.status === "trialing" && step.firstChargeOn ? "welcome" : "membership";
 }
 
 /** The line above Checkout's button. Stripe needs it as text, so it's English

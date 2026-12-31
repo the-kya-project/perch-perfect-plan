@@ -137,13 +137,35 @@ begin
   --    on the regular Flock plan. billing_trial_context offers it to the server.
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  select count(*) into n from public.admin_rescue_redemptions('pending') x where x.redemption_id in (r1, r2);
+  -- With the adopter's email, to check the adoption with the rescue.
+  select count(*), string_agg(x.redemption_id || ' ' || x.account_email, ',' order by x.redemption_id) into n, v
+  from public.admin_rescue_redemptions('pending') x
+  where x.redemption_id in (r1, r2) and x.months = 6 and x.added_to = 'trial';
+  -- The name on the card: the account's, else the community name, never a placeholder.
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  update public.profiles set full_name = null, first_name = null where id in (a1, a2);
+  update public.profiles set full_name = 'Ada Account' where id = a2;
+  insert into public.flock_profiles (user_id, display_name, region_slug) values (a1, 'Joan T.', 'texas'), (a2, 'Community A.', 'texas')
+  on conflict (user_id) do update set display_name = excluded.display_name;
+  perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  ok := (select x.account_name from public.admin_rescue_redemptions('pending') x where x.redemption_id = r1) = 'Joan T.'
+    and (select x.account_name from public.admin_rescue_redemptions('pending') x where x.redemption_id = r2) = 'Ada Account';
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  update public.flock_profiles set display_name = 'Member' where user_id = a1;
+  perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  ok := ok and (select x.account_name is null from public.admin_rescue_redemptions('pending') x where x.redemption_id = r1);
+  if ok then passed := passed + 1; else failed := array_append(failed, 'the community name when the account has none'); end if;
   perform public.admin_rescue_review(r1, 'approve');
   msg := null;
   begin perform public.admin_rescue_review(r1, 'decline'); exception when others then msg := sqlerrm; end;
   reset role;
   if n = 2 and msg = 'already_reviewed'
-     and (select status = 'approved' and entitlement_id is null and subscription_id is null from public.rescue_redemptions where id = r1)
+     and v = (select string_agg(rr.id || ' ' || u.email, ',' order by rr.id) from public.rescue_redemptions rr join auth.users u on u.id = rr.user_id where rr.id in (r1, r2))
+     and (select status = 'approved' and entitlement_id is null and subscription_id is null and added_to = 'trial' from public.rescue_redemptions where id = r1)
      and not exists (select 1 from public.entitlements where user_id = a1)
      and not private.is_flock_member(a1)
      and (select rescue_redemption_id = r1 and rescue_months = 6 from public.billing_trial_context(a1))

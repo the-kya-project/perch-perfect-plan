@@ -10,9 +10,10 @@ import { getReadySession } from "@/lib/authReady";
 import { track } from "@/lib/analytics";
 import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
 import { isGiftPlan, type GiftPlan } from "@/lib/gifts";
-import { freeSeasonEndLabel } from "@/lib/flockDates";
 import { useFlockPublicDates } from "@/lib/useFlockPublicDates";
-import { giftPlanName, giftRedeemed } from "@/lib/giftCopy";
+import { useServerFn } from "@tanstack/react-start";
+import { giftPlanName, giftRedeemed, giftStartLine, giftStartsWhen, giftWaiting } from "@/lib/giftCopy";
+import { settleMyFreeTime } from "@/lib/freeTime.functions";
 import { K, SERIF, KyaCard, KyaHeading, KyaPrimaryButton, KyaSecondaryButton } from "@/components/kya";
 import { FrontDoorBody, FrontDoorHeader, FrontDoorPage, LegalLinks } from "@/components/frontDoor";
 
@@ -42,16 +43,16 @@ export const Route = createFileRoute("/redeem")({
 
 function RedeemPage() {
   const { t } = useTranslation();
-  const freeUntil = freeSeasonEndLabel(useFlockPublicDates());
+  const opensAt = useFlockPublicDates().opensAt;
+  const settle = useServerFn(settleMyFreeTime);
   const navigate = useNavigate();
   const { code: codeParam } = Route.useSearch();
   const [code, setCode] = useState(codeParam ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [redeemed, setRedeemed] = useState<GiftPlan | null>(null);
-  // The redeemer's own dates, once the Flock's opening day is set (until then
-  // the gift has no dates yet, so nothing extra is shown).
-  const [dates, setDates] = useState<{ start: string; end: string } | null>(null);
+  // The redeemer's own dates, or why there are none yet.
+  const [when, setWhen] = useState<GiftWhen>(null);
   const [refused, setRefused] = useState<"removed" | "email_blocked" | null>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
 
@@ -87,7 +88,8 @@ function RedeemPage() {
       } else if (row.ok && isGiftPlan(row.plan)) {
         track("gift_redeemed", { plan: row.plan });
         setRedeemed(row.plan);
-        void loadGiftDates().then(setDates);
+        // A website member's next charge moves past the gift first.
+        void settle().catch(() => null).then(loadGiftWhen).then(setWhen);
       } else if (row.reason === "removed" || row.reason === "email_blocked") {
         // Removed from the Flock (backlog 2.14): refused before the code is used.
         setRefused(row.reason);
@@ -109,7 +111,7 @@ function RedeemPage() {
         title={redeemed ? t("redeem.doneTitle", "Your gift is saved.")
           : refused === "removed" ? t("flock.standing.gift.title", "This gift can't be used on your account")
           : refused ? t("flock.standing.blocked.title", "This account can't join the Flock") : t("redeem.title", "Redeem a gift")}
-        line={redeemed || refused ? undefined : t("redeem.line", "Someone gave you a year with The Kya Project. Enter your code to save it to your account.")}
+        line={redeemed || refused ? undefined : t("redeem.line", "Someone gave you a membership in the Flock. Enter your code to save it to your account.")}
       />
       <FrontDoorBody>
         {isLoading ? (
@@ -121,16 +123,22 @@ function RedeemPage() {
             <section className="rounded-[20px] p-5" style={{ background: K.lime, color: K.forest }}>
               <p className="m-0 text-[13px] font-[700] uppercase tracking-[0.06em]">{giftPlanName(t, redeemed)}</p>
               <h2 ref={doneRef} tabIndex={-1} className="m-0 mt-1 text-[22px] font-[700] leading-[1.2] outline-none" style={{ fontFamily: SERIF }}>
-                {giftRedeemed(t, redeemed, freeUntil)}
+                {giftRedeemed(t, redeemed)}
               </h2>
-              {dates && (
-                <p className="m-0 mt-2 text-[15px] font-[700]">
-                  {t("redeem.yourDates", "Your dates: {{start}} to {{end}}.", dates)}
+              {when && (
+                <p data-testid="redeem-when" className="m-0 mt-2 text-[15px] font-[700] leading-[1.5]">
+                  {"start" in when ? t("redeem.yourDates", "Your dates: {{start}} to {{end}}.", { start: when.start, end: when.end })
+                    : when.waiting ? giftWaiting(t, when.waiting)
+                    : !opensAt || new Date(opensAt) > new Date() ? giftStartLine(t, "opening")
+                    : giftWaiting(t, null)}
                 </p>
+              )}
+              {when && "start" in when && (
+                <p data-testid="redeem-start" className="m-0 mt-1 text-[15px] leading-[1.5]">{giftStartLine(t, giftStartsWhen(when.startsAt, opensAt))}</p>
               )}
             </section>
             <p className="m-0 text-[15px] leading-[1.5]" style={{ color: K.ink }}>
-              {t("redeem.doneNext", "We'll email you before it starts. There's nothing else you need to do.")}
+              {t("redeem.doneNext", "There's nothing else you need to do.")}
             </p>
             <KyaSecondaryButton onClick={() => void navigate({ to: "/dashboard" })}>{t("redeem.toApp", "Go to Kya & Co.")}</KyaSecondaryButton>
           </>
@@ -189,7 +197,7 @@ function RedeemPage() {
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="text-[15.5px] font-[700] leading-[1.25]">{t("flock.join.rescueTitle", "Have a rescue code?")}</span>
                   <span className="text-[13.5px] leading-[1.45]" style={{ color: K.ink }}>
-                    {t("flock.rescue.about", "Adopted from a partner rescue? Your code gives you six months in the Flock.")}
+                    {t("flock.rescue.about", "Adopted from a partner rescue? Your code adds free months to your free trial.")}
                   </span>
                 </span>
                 <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
@@ -203,20 +211,24 @@ function RedeemPage() {
   );
 }
 
-/** The newest gift membership on the signed-in account (the one just
- *  redeemed), as Eastern dates. Null while it has no dates yet. */
-async function loadGiftDates(): Promise<{ start: string; end: string } | null> {
+type GiftWhen = { startsAt: string; start: string; end: string } | { waiting: "apple" | "google" | null } | null;
+
+/** The dates of the gift just redeemed (the newest on the signed-in account),
+ *  in Eastern time, or what it's waiting for. Null when we couldn't look. */
+async function loadGiftWhen(): Promise<GiftWhen> {
   try {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("entitlements")
-      .select("starts_at, current_period_end")
-      .eq("source", "gift")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (!data?.starts_at || !data.current_period_end) return null;
+      .select("source, status, starts_at, current_period_end")
+      .order("created_at", { ascending: false });
+    const gift = data?.find((e) => e.source === "gift");
+    if (error || !gift) return null;
+    if (!gift.starts_at || !gift.current_period_end) {
+      const store = data!.find((e) => (e.source === "apple" || e.source === "google") && e.status !== "canceled")?.source;
+      return { waiting: store === "apple" || store === "google" ? store : null };
+    }
     const f = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
-    return { start: f(data.starts_at), end: f(data.current_period_end) };
+    return { startsAt: gift.starts_at, start: f(gift.starts_at), end: f(gift.current_period_end) };
   } catch {
     return null;
   }

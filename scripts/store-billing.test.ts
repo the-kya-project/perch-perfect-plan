@@ -24,7 +24,10 @@ import { cardPrompt, grantsAccess } from "@/lib/billingTrials";
 import { cardStep, billingScreen } from "@/lib/billing";
 import { runMembershipTrial } from "@/lib/billingStart";
 import { runTrialReminders, type EndingTrial } from "@/lib/billingReminders";
-import { DEFAULT_TRIAL_SETTINGS } from "@/lib/billingTrials";
+import { DEFAULT_TRIAL_SETTINGS, trialEndFor } from "@/lib/billingTrials";
+import { appleTerms, joinCards, storePrice, wholeMonthsFree, websiteJoinAllowed, type CardPackage } from "@/lib/joinCards";
+import { DEFAULT_JOIN_LAYOUT, JOIN_PRICES_USD, joinLayout, NO_TRIALS, storeTrialOffer, trialOfferFor } from "@/lib/joinSettings";
+import { yearlyPerMonthCents, yearlySavingCents } from "@/lib/billing";
 
 let passed = 0;
 async function check(name: string, fn: () => void | Promise<void>) {
@@ -249,7 +252,7 @@ await check("in the app: a web member sees \"manage on the web\" and can't buy; 
 // ── Never sell to someone who already has a membership coming ───────────────
 const ctx = (over: PurchaseContext = {}) => ({ data: [{ founding_price_open: false, founding_taken: 0, rescue_redemption_id: null, ...over }], error: null });
 const gifts = (...rows: Partial<GiftRow>[]) => ({ data: rows.map((r) => ({ plan: "annual", status: "active", starts_at: null, current_period_end: null, ...r })), error: null });
-const holdFor = (over: Partial<Parameters<typeof purchaseHold>[0]> = {}) => purchaseHold({ rowsFailed: false, context: ctx(), gifts: gifts(), ...over }, NOW);
+const holdFor = (over: Partial<Parameters<typeof purchaseHold>[0]> = {}) => purchaseHold({ rowsFailed: false, context: ctx(), gifts: gifts(), rescues: { data: [], error: null }, ...over }, NOW);
 const COMING = { starts_at: "2027-07-06T04:00:00Z", current_period_end: "2028-07-06T04:00:00Z" };
 const RUNNING = { starts_at: "2027-01-06T05:00:00Z", current_period_end: "2027-07-06T04:00:00Z" };
 await check("in the app: a founder, a gift not started, a gift running, an approved rescue adopter and a failed lookup never get the plans", () => {
@@ -259,6 +262,8 @@ await check("in the app: a founder, a gift not started, a gift running, an appro
     giftNoDate: holdFor({ gifts: gifts({}) }),
     giftRunning: holdFor({ gifts: gifts(RUNNING) }),
     rescue: holdFor({ context: ctx({ rescue_redemption_id: "r1" }) }),
+    pending: holdFor({ rescues: { data: [{}], error: null } }),
+    unread: holdFor({ rescues: { data: null, error: true } }),
     contextFailed: holdFor({ context: { data: null, error: { message: "timeout" } } }),
     contextEmpty: holdFor({ context: { data: [], error: null } }),
     giftsFailed: holdFor({ gifts: { data: null, error: { message: "timeout" } } }),
@@ -270,6 +275,8 @@ await check("in the app: a founder, a gift not started, a gift running, an appro
     giftNoDate: { kind: "gift_coming", startsAt: null },
     giftRunning: { kind: "gift_running", until: RUNNING.current_period_end },
     rescue: { kind: "rescue" },
+    pending: { kind: "rescue_pending" },
+    unread: { kind: "unchecked" },
     contextFailed: { kind: "unchecked" }, contextEmpty: { kind: "unchecked" }, giftsFailed: { kind: "unchecked" }, rowsFailed: { kind: "unchecked" },
   });
   for (const platform of ["ios", "android"]) for (const pluginAvailable of [true, false]) for (const [name, hold] of Object.entries(cases)) {
@@ -290,7 +297,7 @@ await check("holds: which one wins, queued gifts, and who can still buy", () => 
 await check("the messages name no website and no price", () => {
   for (const file of ["en", "nl"]) {
     const lines = readFileSync(`src/locales/${file}.jsonc`, "utf8").split("\n").filter((l) => l.trim().startsWith('"flock.store.hold'));
-    assert.equal(lines.length, 6, file);
+    assert.equal(lines.length, 7, file);
     for (const l of lines) assert.doesNotMatch(l.replace("brittany@thekyaproject.com", ""), /website|thekyaproject|https?:|[$€]/i, l);
   }
 });
@@ -303,10 +310,10 @@ await check("on the web: a store member gets \"manage in your phone's subscripti
   assert.equal(billingScreen(step as never, false), "store");
   const r = await runMembershipTrial({
     allowed: async () => true, barred: async () => false, storeMember: async () => true, stripeRows: async () => [],
-    trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: null, rescueMonths: null, coveredUntil: null }),
+    trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: null, rescueMonths: null, rescuePending: false, coveredUntil: null }),
     findPromotionCode: async () => null, priceId: () => "price", customerFor: async () => { throw new Error("must not create a customer"); },
     customerSubscriptions: async () => [], createSubscription: async () => { throw new Error("must not create a subscription"); },
-    recordRow: async () => {}, linkRescue: async () => {}, now: () => NOW,
+    priceCents: async () => 3000, cancelSubscription: async () => {}, dropDuplicate: async () => {}, recordRow: async () => {}, linkRescue: async () => {}, now: () => NOW,
   }, { userId: U, choice: "monthly" });
   assert.deepEqual(r, { ok: false, reason: "store_member" }, "a store member joining on the web gets no Stripe trial");
   const fns = readFileSync("src/lib/billing.functions.ts", "utf8");
@@ -348,11 +355,120 @@ await check("the purchase screen shows the store's own free trial: 6 months, 14 
   assert.equal(introTrialDays({}), null);
 });
 
-// ── The app code ───────────────────────────────────────────────────────────
-await check("the app never links to web checkout, guards the plugin, and has Restore purchases, the disclosure, Terms and Privacy", () => {
+// ── The membership cards (backlog 1.25) ────────────────────────────────────
+const EURO: CardPackage[] = [
+  { plan: "annual", priceString: "€ 299,99", price: 299.99, currencyCode: "EUR", trialDays: 180, trial: "free" },
+  { plan: "monthly", priceString: "€ 29,99", price: 29.99, currencyCode: "EUR", trialDays: 180, trial: "free" },
+  { plan: "crew_annual", priceString: "€ 449,99", price: 449.99, currencyCode: "EUR", trialDays: 180, trial: "free" },
+  { plan: "crew_monthly", priceString: "€ 44,99", price: 44.99, currencyCode: "EUR", trialDays: 180, trial: "free" },
+];
+const SIX = { flock: { kind: "months", count: 6 }, crew: { kind: "months", count: 6 } } as const;
+const view = (over: Partial<Parameters<typeof joinCards>[0]> = {}) =>
+  joinCards({ platform: "ios", storefront: "USA", packages: EURO, layout: DEFAULT_JOIN_LAYOUT, trials: SIX, ...over });
+await check("paying on our website is offered to US App Store iPhones only: never abroad, never when the country can't be read, never on Android", () => {
+  assert.equal(websiteJoinAllowed("ios", "USA"), true);
+  assert.equal(websiteJoinAllowed("ios", "US"), true);
+  // UMI (US outlying islands) is another storefront code that starts the same way.
+  for (const c of ["NLD", "NL", "GBR", "CAN", "MEX", "PRI", "UMI", "usa", "United States", "", " ", null, undefined]) {
+    assert.equal(websiteJoinAllowed("ios", c), false, String(c));
+    const v = view({ storefront: c ?? null });
+    assert.equal(v?.website, false, String(c));
+    assert.equal(v?.appleOption, null, `${c}: Join itself is Apple's, with no second option`);
+  }
+  for (const p of ["android", "web", ""]) {
+    assert.equal(websiteJoinAllowed(p, "USA"), false, p);
+    assert.equal(view({ platform: p }), null, `${p}: no cards at all`);
+  }
+});
+await check("US cards: the yearly plan by the month with its total, the monthly price, and a free trial only for someone who gets one; both layout switches change only what they say", () => {
+  const us = view({ packages: null })!;
+  assert.deepEqual(us, { website: true, appleOption: "small", cards: [
+    { membership: "flock", monthly: "$30", yearly: { price: "$25", per: "month" }, yearlyTotal: "$300", monthsFree: 2, trial: { yearly: true, monthly: true } },
+    { membership: "crew", monthly: "$45", yearly: { price: "$36.67", per: "month" }, yearlyTotal: "$439.99", monthsFree: 2, trial: { yearly: true, monthly: true } },
+  ] });
+  for (const c of view({ trials: NO_TRIALS })!.cards) assert.deepEqual(c.trial, { yearly: false, monthly: false }, "a returning member, or one we couldn't check: no trial line");
+  assert.deepEqual(joinLayout({}), { appleOption: "small", usLeadPrice: "monthly" });
+  assert.deepEqual(joinLayout({ JOIN_APPLE_OPTION: "big", JOIN_US_LEAD_PRICE: "YEARLY" }), DEFAULT_JOIN_LAYOUT, "anything but the exact value keeps the default");
+  const switched = view({ layout: joinLayout({ JOIN_APPLE_OPTION: "large", JOIN_US_LEAD_PRICE: "yearly" }) })!;
+  assert.equal(switched.appleOption, "large");
+  assert.deepEqual(switched.cards.map((c) => c.yearly), [{ price: "$300", per: "year" }, { price: "$439.99", per: "year" }]);
+});
+await check("cards outside the US: Apple's own prices and currency, and the yearly total whatever the switches say", () => {
+  const nl = view({ storefront: "NLD", layout: { appleOption: "large", usLeadPrice: "monthly" } })!;
+  assert.deepEqual(nl.cards.map((c) => [c.monthly, c.yearly.price, c.yearly.per, c.monthsFree, c.trial.yearly]), [["€ 29,99", "€ 299,99", "year", 2, true], ["€ 44,99", "€ 449,99", "year", 2, true]]);
+  const used = view({ storefront: "NLD", packages: EURO.map((p) => ({ ...p, trialDays: null, trial: "none" as const })) })!;
+  assert.ok(used.cards.every((c) => !c.trial.yearly && !c.trial.monthly), "Apple says the trial's been used");
+  assert.ok(view({ storefront: "NLD", trials: NO_TRIALS })!.cards.every((c) => !c.trial.yearly), "had one on the website");
+  assert.equal(view({ storefront: "NLD", packages: null }), null, "no price from Apple yet: no cards");
+});
+await check("months free is never rounded up", () => {
+  assert.deepEqual([[30000, 3000], [43999, 4500], [29999, 2999], [33000, 3000], [36000, 3000], [30100, 3000], [100, 0]].map(([y, m]) => wholeMonthsFree(y, m)), [2, 2, 2, 1, null, 1, null]);
+});
+await check("Join with Apple promises a free trial only when Apple confirms one and our records agree", () => {
+  const six = { kind: "months", count: 6 } as const;
+  assert.deepEqual(appleTerms({ trialDays: 180, trial: "free" }, six), { kind: "trial", trial: six });
+  assert.deepEqual(appleTerms({ trialDays: 14, trial: "free" }, six), { kind: "trial", trial: { kind: "days", count: 14 } }, "Apple's length, since Apple does the charging");
+  assert.deepEqual(appleTerms({ trialDays: 180, trial: "free" }, null), { kind: "unknown" }, "had one on the website, or we couldn't check");
+  assert.deepEqual(appleTerms({ trialDays: null, trial: "free" }, six), { kind: "unknown" });
+  for (const ours of [six, null]) {
+    assert.deepEqual(appleTerms({ trialDays: null, trial: "none" }, ours), { kind: "today" });
+    assert.deepEqual(appleTerms({ trialDays: null, trial: "unknown" }, ours), { kind: "unknown" });
+  }
+  const iap = readFileSync("src/lib/iap.ts", "utf8");
+  assert.match(iap, /1: "none", 2: "free", 3: "none" \}/, "RevenueCat: 0 unknown, 1 ineligible, 2 eligible, 3 no offer");
+  assert.match(iap, /trialDays: trial === "free" \? days : null/, "Android and the old list never show one either");
+  const fns = readFileSync("src/lib/storeBilling.functions.ts", "utf8");
+  assert.match(fns, /if \(!rows \|\| rows\.length > 0 \|\| context\.error \|\| config\.error \|\| !c \|\| !x\) return NO_TRIALS;/);
+});
+await check("Apple's prices show as Apple writes them; US dollars drop empty cents", () => {
+  assert.deepEqual([["$300.00", "USD"], ["$439.99", "USD"], ["€ 299,99", "EUR"], ["CA$300.00", "CAD"], ["¥30,000", "JPY"]].map(([priceString, currencyCode]) => storePrice({ priceString, currencyCode })),
+    ["$300", "$439.99", "€ 299,99", "CA$300.00", "¥30,000"]);
+});
+await check("the trial's wording follows the setting, and matches the day the subscription really starts charging", () => {
+  const settings = { ...DEFAULT_TRIAL_SETTINGS, seasonJoinsUntil: "2027-07-06T04:00:00Z" };
+  const at = (s: Partial<typeof settings>, plan: "annual" | "crew_annual" = "annual") => trialOfferFor({ plan, settings: { ...settings, ...s }, now: NOW });
+  assert.deepEqual(at({}), { kind: "months", count: 6 });
+  assert.deepEqual(at({ seasonTrialMonths: 3 }), { kind: "months", count: 3 });
+  assert.deepEqual(at({ seasonJoinsUntil: null }), { kind: "days", count: 14 }, "no free season set: the standard trial");
+  assert.deepEqual(at({ seasonJoinsUntil: null, standardTrialDays: 30 }), { kind: "days", count: 30 });
+  assert.deepEqual(at({ crewInSeason: false }, "crew_annual"), { kind: "days", count: 14 });
+  assert.deepEqual(at({ trialMode: "fixed", seasonFixedEnd: "2027-07-06T04:00:00Z" }), { kind: "until", date: "2027-07-06T04:00:00.000Z" });
+  const covered = { plan: "annual" as const, settings, now: NOW, coveredUntil: "2028-01-01T00:00:00Z" };
+  assert.deepEqual(trialOfferFor(covered), { kind: "until", date: trialEndFor(covered).trialEnd.toISOString() });
+  assert.deepEqual([storeTrialOffer(180), storeTrialOffer(14), storeTrialOffer(null), storeTrialOffer(0)], [{ kind: "months", count: 6 }, { kind: "days", count: 14 }, null, null]);
+});
+await check("the prices: $25 and $36.67 a month, saving $60 and $100", () => {
+  const p = JOIN_PRICES_USD;
+  assert.deepEqual(p, { flock: { yearly: 30000, monthly: 3000 }, crew: { yearly: 43999, monthly: 4500 } });
+  assert.deepEqual([yearlyPerMonthCents(p.flock.yearly), yearlyPerMonthCents(p.crew.yearly)], [2500, 3667]);
+  assert.deepEqual([yearlySavingCents(p.flock.yearly, p.flock.monthly), yearlySavingCents(p.crew.yearly, p.crew.monthly)], [6000, 10000]);
+});
+await check("no card, in any country, mentions Safari, our checkout or our website; each opens on the yearly plan", () => {
+  const cards = readFileSync("src/components/flock/MembershipCards.tsx", "utf8");
+  const code = cards.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
+  assert.doesNotMatch(code, /safari|checkout|website|manage your account/i);
+  assert.match(code, /useState\(start !== "monthly"\)/, "Pay yearly starts on, and the price shown is always the choice made");
+  for (const file of ["en", "nl"]) {
+    const all = readFileSync(`src/locales/${file}.jsonc`, "utf8").split("\n").filter((l) => /^\s*"flock\.cards\./.test(l));
+    assert.ok(all.length >= 13, file);
+    all.push(...readFileSync(`src/locales/${file}.jsonc`, "utf8").split("\n").filter((l) => /^\s*"flock\.apple\./.test(l)));
+    for (const l of all) if (!/"flock\.cards\.(website|continue)/.test(l)) assert.doesNotMatch(l, /safari|website|checkout|betaalpagina|credit|creditcard/i, l);
+  }
   const ui = readFileSync("src/components/flock/StoreMembership.tsx", "utf8");
-  assert.doesNotMatch(ui, /checkout|stripe|startMembershipTrial|startPaidCheckout|href=["']https?:\/\/app\.thekyaproject/i);
+  assert.match(ui, /onJoin=\{cards\.website \? \(m, p\) => void joinOnWebsite\(m, p\) : withApple\}/, "outside the US, Join is Apple's");
+});
+
+// ── The app code ───────────────────────────────────────────────────────────
+await check("nothing but the US cards offers our website: the purchase screen never does. It guards the plugin, and has Restore purchases, the disclosure, Terms and Privacy", () => {
+  const ui = readFileSync("src/components/flock/StoreMembership.tsx", "utf8");
+  // The one way out to checkout is Join on a card the US rule allows.
+  assert.equal(ui.match(/joinOnWebsite/g)?.length, 2, "defined once, used once: by a card's Join when cards.website");
+  assert.equal(ui.match(/linkFn\(/g)?.length, 1);
+  assert.doesNotMatch(ui.replace(/^\s*\/\/.*$/gm, ""), /@capacitor\/browser|startMembershipTrial|startPaidCheckout|href=["']https?:/i);
   for (const id of ["store-restore", "store-disclosure", "store-buy"]) assert.match(ui, new RegExp(id));
+  const appleUi = readFileSync("src/components/flock/AppleJoin.tsx", "utf8").replace(/^\s*\/\/.*$/gm, "");
+  assert.doesNotMatch(appleUi, /checkout|stripe|safari|website|https?:/i);
+  for (const s of ["apple-terms", "apple-renewal", "apple-price", "apple-buy", 'to="/terms"', 'to="/privacy"']) assert.ok(appleUi.includes(s), s);
   assert.match(ui, /to="\/terms"/);
   assert.match(ui, /to="\/privacy"/);
   const iap = readFileSync("src/lib/iap.ts", "utf8");
@@ -362,7 +478,8 @@ await check("the app never links to web checkout, guards the plugin, and has Res
   const card = readFileSync("src/components/flock/BillingCardStep.tsx", "utf8");
   assert.match(card, /if \(native === true\) return <StoreMembership/);
   const join = readFileSync("src/routes/_authenticated/flock.join.tsx", "utf8");
-  assert.match(join, /result === "trial_needed" && isNativeApp\(\)/, "the apps never start a Stripe trial");
+  assert.match(join, /const toMembership = choosing && !leaving && \(native === true \|\|/, "the apps go to Membership, never a Stripe trial");
+  assert.match(join, /enabled: choosing && native === false/, "and never ask about website billing");
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

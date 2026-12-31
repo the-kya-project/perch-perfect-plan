@@ -8,29 +8,41 @@ export function giftPlanName(t: TFunction, plan: GiftPlan): string {
     : t("gift.planFlockName", "The Flock, one year");
 }
 
-/** The start rule, in words. `freeUntil` is the free season's end to show
- *  ("Month Day, Year", from freeSeasonEndLabel), or null while there's none. */
-export function giftTiming(t: TFunction, plan: GiftPlan, freeUntil: string | null = null): string {
-  if (freeUntil) {
-    return plan === "flock_half_year"
-      ? t("gift.timingFlockHalfDated", "A gift membership starts the day it's redeemed and runs for six months. The Flock is free for everyone until {{date}}. A gift redeemed before then starts on that day, so none of it goes unused. Gifts never expire.", { date: freeUntil })
-      : t("gift.timingFlockDated", "A gift membership starts the day it's redeemed and runs for a year. The Flock is free for everyone until {{date}}. A gift redeemed before then starts on that day, so none of it goes unused. Gifts never expire.", { date: freeUntil });
-  }
+/** The start rule, in words. The same on /gift, /gift/thanks and in the emails. */
+export function giftTiming(t: TFunction, plan: GiftPlan): string {
   return plan === "flock_half_year"
-    ? t("gift.timingFlockHalf", "A gift membership starts the day it's redeemed and runs for six months. If it's redeemed while the Flock is still free for everyone, it starts when the free season ends, so none of it goes unused. Gifts never expire.")
-    : t("gift.timingFlock", "A gift membership starts the day it's redeemed and runs for a year. If it's redeemed while the Flock is still free for everyone, it starts when the free season ends, so none of it goes unused. Gifts never expire.");
+    ? t("gift.timingFlockHalf", "A gift membership starts the day it's redeemed and runs for six months. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused. Gifts never expire.")
+    : t("gift.timingFlock", "A gift membership starts the day it's redeemed and runs for a year. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused. Gifts never expire.");
 }
 
-/** What /redeem says once the code is saved. `freeUntil` as for giftTiming. */
-export function giftRedeemed(t: TFunction, plan: GiftPlan, freeUntil: string | null = null): string {
-  if (freeUntil) {
-    return plan === "flock_half_year"
-      ? t("redeem.doneFlockHalfDated", "Your gift is saved. Six months in the Flock start the day they're redeemed and run for six months. The Flock is free for everyone until {{date}}. A gift redeemed before then starts on that day, so none of it goes unused.", { date: freeUntil })
-      : t("redeem.doneFlockDated", "Your gift is saved. A year in the Flock starts the day it's redeemed and runs for a year. The Flock is free for everyone until {{date}}. A gift redeemed before then starts on that day, so none of it goes unused.", { date: freeUntil });
-  }
+/** What /redeem says once the code is saved. */
+export function giftRedeemed(t: TFunction, plan: GiftPlan): string {
   return plan === "flock_half_year"
-    ? t("redeem.doneFlockHalf", "Your gift is saved. Six months in the Flock start the day they're redeemed and run for six months. While the Flock is still free for everyone, a gift redeemed then starts when the free season ends, so none of it goes unused.")
-    : t("redeem.doneFlock", "Your gift is saved. A year in the Flock starts the day it's redeemed and runs for a year. While the Flock is still free for everyone, a gift redeemed then starts when the free season ends, so none of it goes unused.");
+    ? t("redeem.doneFlockHalf", "Six months in the Flock are yours.")
+    : t("redeem.doneFlock", "A year in the Flock is yours.");
+}
+
+/** Why a gift with dates starts when it does, for the person who redeemed it:
+ *  today, on opening day, or after time they already have (a trial, a
+ *  membership or an earlier gift). Days are the Flock's (Eastern). */
+export function giftStartsWhen(startsAt: string, opensAt: string | null, now: Date = new Date()): "today" | "opening" | "after" {
+  const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
+  const start = new Date(startsAt);
+  if (day(start) <= day(now)) return "today";
+  return opensAt && Math.abs(start.getTime() - new Date(opensAt).getTime()) < 60_000 ? "opening" : "after";
+}
+
+export function giftStartLine(t: TFunction, when: ReturnType<typeof giftStartsWhen>): string {
+  return when === "today" ? t("redeem.startsToday", "It starts today.")
+    : when === "opening" ? t("redeem.whenOpen", "It starts when the Flock opens.")
+    : t("redeem.startsAfter", "It starts when the time you already have ends, so none of it goes unused.");
+}
+
+/** A gift with no dates yet, because something we can't pause still renews. */
+export function giftWaiting(t: TFunction, store: "apple" | "google" | null): string {
+  if (store === "apple") return t("flock.gift.waitingApple", "Your gift is saved, and none of it has been used. Only you can stop a membership paid through Apple, so your gift starts the day that one ends. To start it sooner, cancel that membership in Settings on your iPhone.");
+  if (store === "google") return t("flock.gift.waitingGoogle", "Your gift is saved, and none of it has been used. Only you can stop a membership paid through Google Play, so your gift starts the day that one ends. To start it sooner, cancel that membership in the Play Store app.");
+  return t("flock.gift.waiting", "Your gift is saved, and none of it has been used. It starts when the membership you have now ends.");
 }
 
 export function planBlurb(t: TFunction, plan: GiftPlan): string {

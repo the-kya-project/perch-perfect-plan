@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AppSigninReturnRouteImport } from './routes/app-signin-return'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ConfirmEmailRouteImport } from './routes/confirm-email'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as FoundingRouteImport } from './routes/founding'
@@ -25,6 +26,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ReviewRouteImport } from './routes/review'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyRouteImport } from './routes/verify'
+import { Route as YourAccountRouteImport } from './routes/your-account'
 import { Route as DotwellKnownAppleAppSiteAssociationRouteImport } from './routes/[.]well-known.apple-app-site-association'
 import { Route as DotwellKnownAssetlinksDotjsonRouteImport } from './routes/[.]well-known.assetlinks[.]json'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
@@ -143,6 +145,7 @@ import { Route as AuthenticatedFlockYouNotificationsRouteImport } from './routes
 import { Route as AuthenticatedFlockYouPrivacyRouteImport } from './routes/_authenticated/flock.you.privacy'
 import { Route as AuthenticatedSitsEditSitIdRouteImport } from './routes/_authenticated/sits.edit.$sitId'
 import { Route as ApiPublicHooksBereavementNoteRouteImport } from './routes/api/public/hooks/bereavement-note'
+import { Route as ApiPublicHooksBillingFreeTimeRouteImport } from './routes/api/public/hooks/billing-free-time'
 import { Route as ApiPublicHooksCarePlanRemindersRouteImport } from './routes/api/public/hooks/care-plan-reminders'
 import { Route as ApiPublicHooksEngagementNudgesRouteImport } from './routes/api/public/hooks/engagement-nudges'
 import { Route as ApiPublicHooksFlockPurgeRouteImport } from './routes/api/public/hooks/flock-purge'
@@ -199,6 +202,11 @@ const AppSigninReturnRoute = AppSigninReturnRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfirmEmailRoute = ConfirmEmailRouteImport.update({
@@ -259,6 +267,11 @@ const TermsRoute = TermsRouteImport.update({
 const VerifyRoute = VerifyRouteImport.update({
   id: '/verify',
   path: '/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const YourAccountRoute = YourAccountRouteImport.update({
+  id: '/your-account',
+  path: '/your-account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DotwellKnownAppleAppSiteAssociationRoute =
@@ -927,6 +940,12 @@ const ApiPublicHooksBereavementNoteRoute =
     path: '/api/public/hooks/bereavement-note',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksBillingFreeTimeRoute =
+  ApiPublicHooksBillingFreeTimeRouteImport.update({
+    id: '/api/public/hooks/billing-free-time',
+    path: '/api/public/hooks/billing-free-time',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksCarePlanRemindersRoute =
   ApiPublicHooksCarePlanRemindersRouteImport.update({
     id: '/api/public/hooks/care-plan-reminders',
@@ -1157,6 +1176,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app-signin-return': typeof AppSigninReturnRoute
   '/auth': typeof AuthRoute
+  '/checkout': typeof CheckoutRoute
   '/confirm-email': typeof ConfirmEmailRoute
   '/delete-account': typeof DeleteAccountRoute
   '/founding': typeof FoundingRoute
@@ -1169,6 +1189,7 @@ export interface FileRoutesByFullPath {
   '/review': typeof ReviewRoute
   '/terms': typeof TermsRoute
   '/verify': typeof VerifyRoute
+  '/your-account': typeof YourAccountRoute
   '/sitter/$token': typeof SitterTokenRouteRouteWithChildren
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
@@ -1277,6 +1298,7 @@ export interface FileRoutesByFullPath {
   '/flock/you/privacy': typeof AuthenticatedFlockYouPrivacyRoute
   '/sits/edit/$sitId': typeof AuthenticatedSitsEditSitIdRoute
   '/api/public/hooks/bereavement-note': typeof ApiPublicHooksBereavementNoteRoute
+  '/api/public/hooks/billing-free-time': typeof ApiPublicHooksBillingFreeTimeRoute
   '/api/public/hooks/care-plan-reminders': typeof ApiPublicHooksCarePlanRemindersRoute
   '/api/public/hooks/engagement-nudges': typeof ApiPublicHooksEngagementNudgesRoute
   '/api/public/hooks/flock-purge': typeof ApiPublicHooksFlockPurgeRoute
@@ -1330,6 +1352,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/app-signin-return': typeof AppSigninReturnRoute
   '/auth': typeof AuthRoute
+  '/checkout': typeof CheckoutRoute
   '/confirm-email': typeof ConfirmEmailRoute
   '/delete-account': typeof DeleteAccountRoute
   '/founding': typeof FoundingRoute
@@ -1342,6 +1365,7 @@ export interface FileRoutesByTo {
   '/review': typeof ReviewRoute
   '/terms': typeof TermsRoute
   '/verify': typeof VerifyRoute
+  '/your-account': typeof YourAccountRoute
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
   '/check': typeof AuthenticatedCheckRoute
@@ -1443,6 +1467,7 @@ export interface FileRoutesByTo {
   '/flock/you/privacy': typeof AuthenticatedFlockYouPrivacyRoute
   '/sits/edit/$sitId': typeof AuthenticatedSitsEditSitIdRoute
   '/api/public/hooks/bereavement-note': typeof ApiPublicHooksBereavementNoteRoute
+  '/api/public/hooks/billing-free-time': typeof ApiPublicHooksBillingFreeTimeRoute
   '/api/public/hooks/care-plan-reminders': typeof ApiPublicHooksCarePlanRemindersRoute
   '/api/public/hooks/engagement-nudges': typeof ApiPublicHooksEngagementNudgesRoute
   '/api/public/hooks/flock-purge': typeof ApiPublicHooksFlockPurgeRoute
@@ -1498,6 +1523,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/app-signin-return': typeof AppSigninReturnRoute
   '/auth': typeof AuthRoute
+  '/checkout': typeof CheckoutRoute
   '/confirm-email': typeof ConfirmEmailRoute
   '/delete-account': typeof DeleteAccountRoute
   '/founding': typeof FoundingRoute
@@ -1510,6 +1536,7 @@ export interface FileRoutesById {
   '/review': typeof ReviewRoute
   '/terms': typeof TermsRoute
   '/verify': typeof VerifyRoute
+  '/your-account': typeof YourAccountRoute
   '/sitter/$token': typeof SitterTokenRouteRouteWithChildren
   '/.well-known/apple-app-site-association': typeof DotwellKnownAppleAppSiteAssociationRoute
   '/.well-known/assetlinks.json': typeof DotwellKnownAssetlinksDotjsonRoute
@@ -1618,6 +1645,7 @@ export interface FileRoutesById {
   '/_authenticated/flock/you/privacy': typeof AuthenticatedFlockYouPrivacyRoute
   '/_authenticated/sits/edit/$sitId': typeof AuthenticatedSitsEditSitIdRoute
   '/api/public/hooks/bereavement-note': typeof ApiPublicHooksBereavementNoteRoute
+  '/api/public/hooks/billing-free-time': typeof ApiPublicHooksBillingFreeTimeRoute
   '/api/public/hooks/care-plan-reminders': typeof ApiPublicHooksCarePlanRemindersRoute
   '/api/public/hooks/engagement-nudges': typeof ApiPublicHooksEngagementNudgesRoute
   '/api/public/hooks/flock-purge': typeof ApiPublicHooksFlockPurgeRoute
@@ -1673,6 +1701,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app-signin-return'
     | '/auth'
+    | '/checkout'
     | '/confirm-email'
     | '/delete-account'
     | '/founding'
@@ -1685,6 +1714,7 @@ export interface FileRouteTypes {
     | '/review'
     | '/terms'
     | '/verify'
+    | '/your-account'
     | '/sitter/$token'
     | '/.well-known/apple-app-site-association'
     | '/.well-known/assetlinks.json'
@@ -1793,6 +1823,7 @@ export interface FileRouteTypes {
     | '/flock/you/privacy'
     | '/sits/edit/$sitId'
     | '/api/public/hooks/bereavement-note'
+    | '/api/public/hooks/billing-free-time'
     | '/api/public/hooks/care-plan-reminders'
     | '/api/public/hooks/engagement-nudges'
     | '/api/public/hooks/flock-purge'
@@ -1846,6 +1877,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app-signin-return'
     | '/auth'
+    | '/checkout'
     | '/confirm-email'
     | '/delete-account'
     | '/founding'
@@ -1858,6 +1890,7 @@ export interface FileRouteTypes {
     | '/review'
     | '/terms'
     | '/verify'
+    | '/your-account'
     | '/.well-known/apple-app-site-association'
     | '/.well-known/assetlinks.json'
     | '/check'
@@ -1959,6 +1992,7 @@ export interface FileRouteTypes {
     | '/flock/you/privacy'
     | '/sits/edit/$sitId'
     | '/api/public/hooks/bereavement-note'
+    | '/api/public/hooks/billing-free-time'
     | '/api/public/hooks/care-plan-reminders'
     | '/api/public/hooks/engagement-nudges'
     | '/api/public/hooks/flock-purge'
@@ -2013,6 +2047,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/app-signin-return'
     | '/auth'
+    | '/checkout'
     | '/confirm-email'
     | '/delete-account'
     | '/founding'
@@ -2025,6 +2060,7 @@ export interface FileRouteTypes {
     | '/review'
     | '/terms'
     | '/verify'
+    | '/your-account'
     | '/sitter/$token'
     | '/.well-known/apple-app-site-association'
     | '/.well-known/assetlinks.json'
@@ -2133,6 +2169,7 @@ export interface FileRouteTypes {
     | '/_authenticated/flock/you/privacy'
     | '/_authenticated/sits/edit/$sitId'
     | '/api/public/hooks/bereavement-note'
+    | '/api/public/hooks/billing-free-time'
     | '/api/public/hooks/care-plan-reminders'
     | '/api/public/hooks/engagement-nudges'
     | '/api/public/hooks/flock-purge'
@@ -2188,6 +2225,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AppSigninReturnRoute: typeof AppSigninReturnRoute
   AuthRoute: typeof AuthRoute
+  CheckoutRoute: typeof CheckoutRoute
   ConfirmEmailRoute: typeof ConfirmEmailRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
   FoundingRoute: typeof FoundingRoute
@@ -2200,6 +2238,7 @@ export interface RootRouteChildren {
   ReviewRoute: typeof ReviewRoute
   TermsRoute: typeof TermsRoute
   VerifyRoute: typeof VerifyRoute
+  YourAccountRoute: typeof YourAccountRoute
   SitterTokenRouteRoute: typeof SitterTokenRouteRouteWithChildren
   DotwellKnownAppleAppSiteAssociationRoute: typeof DotwellKnownAppleAppSiteAssociationRoute
   DotwellKnownAssetlinksDotjsonRoute: typeof DotwellKnownAssetlinksDotjsonRoute
@@ -2212,6 +2251,7 @@ export interface RootRouteChildren {
   ApiPublicUnpinRoute: typeof ApiPublicUnpinRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
   ApiPublicHooksBereavementNoteRoute: typeof ApiPublicHooksBereavementNoteRoute
+  ApiPublicHooksBillingFreeTimeRoute: typeof ApiPublicHooksBillingFreeTimeRoute
   ApiPublicHooksCarePlanRemindersRoute: typeof ApiPublicHooksCarePlanRemindersRoute
   ApiPublicHooksEngagementNudgesRoute: typeof ApiPublicHooksEngagementNudgesRoute
   ApiPublicHooksFlockPurgeRoute: typeof ApiPublicHooksFlockPurgeRoute
@@ -2261,6 +2301,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/confirm-email': {
@@ -2345,6 +2392,13 @@ declare module '@tanstack/react-router' {
       path: '/verify'
       fullPath: '/verify'
       preLoaderRoute: typeof VerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/your-account': {
+      id: '/your-account'
+      path: '/your-account'
+      fullPath: '/your-account'
+      preLoaderRoute: typeof YourAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/apple-app-site-association': {
@@ -3173,6 +3227,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksBereavementNoteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/billing-free-time': {
+      id: '/api/public/hooks/billing-free-time'
+      path: '/api/public/hooks/billing-free-time'
+      fullPath: '/api/public/hooks/billing-free-time'
+      preLoaderRoute: typeof ApiPublicHooksBillingFreeTimeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/care-plan-reminders': {
       id: '/api/public/hooks/care-plan-reminders'
       path: '/api/public/hooks/care-plan-reminders'
@@ -3808,6 +3869,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AppSigninReturnRoute: AppSigninReturnRoute,
   AuthRoute: AuthRoute,
+  CheckoutRoute: CheckoutRoute,
   ConfirmEmailRoute: ConfirmEmailRoute,
   DeleteAccountRoute: DeleteAccountRoute,
   FoundingRoute: FoundingRoute,
@@ -3820,6 +3882,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReviewRoute: ReviewRoute,
   TermsRoute: TermsRoute,
   VerifyRoute: VerifyRoute,
+  YourAccountRoute: YourAccountRoute,
   SitterTokenRouteRoute: SitterTokenRouteRouteWithChildren,
   DotwellKnownAppleAppSiteAssociationRoute:
     DotwellKnownAppleAppSiteAssociationRoute,
@@ -3833,6 +3896,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicUnpinRoute: ApiPublicUnpinRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
   ApiPublicHooksBereavementNoteRoute: ApiPublicHooksBereavementNoteRoute,
+  ApiPublicHooksBillingFreeTimeRoute: ApiPublicHooksBillingFreeTimeRoute,
   ApiPublicHooksCarePlanRemindersRoute: ApiPublicHooksCarePlanRemindersRoute,
   ApiPublicHooksEngagementNudgesRoute: ApiPublicHooksEngagementNudgesRoute,
   ApiPublicHooksFlockPurgeRoute: ApiPublicHooksFlockPurgeRoute,
