@@ -6,9 +6,9 @@
 // open) for this run only, and checks what the same free account sees then:
 // the Community button, the guidelines walk-through, the "Part of the Flock"
 // sheet with no prices, the join step's chapter, 18+ and agree,
-// and that joining lets them in (or tells them when it opens, or, with billing
-// switched off as on staging, that the Flock isn't open to new members yet). The workflow
-// turns staging back afterwards, whatever happens here.
+// and that joining goes on to the memberships with nothing started yet (or, with
+// billing switched off, says the Flock isn't open to new members yet). The
+// workflow turns staging back afterwards, whatever happens here.
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { IPHONE, closeWelcome, dismissOpenInApp, newContext, nextFlockGate, requireEnv, signIn } from "./helpers";
 
@@ -73,17 +73,24 @@ test("3. the join step: a link to the guidelines (agreed in the walk-through); C
 });
 
 // Flock access comes only from a membership, which starts from its own
-// confirmation on the step after this one. Previews and staging run with billing
-// switched off (BILLING_ENABLED unset), so there the join step records the
-// agreement and then says the Flock isn't open to new members yet, and the
-// account stays outside. With billing on, the member lands in the Flock.
-test("4. joining: in the Flock, told when it opens, or (billing off) told it isn't open yet", async () => {
+// confirmation on the step after this one (backlog 1.25). With billing on (test
+// mode, as in previews now), Continue brings up the memberships and nothing has
+// started; this test stops there, so it never creates anything in Stripe. With
+// billing off, the join step records the agreement and then says the Flock isn't
+// open to new members yet. Either way the account stays outside.
+test("4. joining: on to the memberships with nothing started, or (billing off) told it isn't open yet", async () => {
   await page.getByTestId("join-submit").click();
-  const inside = page.getByTestId("flock-welcome").or(page.getByTestId("flock-join-waiting"));
+  // The cards, or the older plan screen when they're switched off in a browser.
+  const memberships = page.getByTestId("join-cards").or(page.getByTestId("billing-screen")).first();
   const notOpen = page.getByTestId("join-error").filter({ hasText: "isn't open to new members yet" });
-  await expect(inside.or(notOpen)).toBeVisible({ timeout: 45_000 });
-  if (await notOpen.isVisible()) {
-    // Billing off: nothing let them in, and nothing was charged or created in Stripe.
-    await expect(page).toHaveURL(/\/flock\/join/);
-  }
+  await expect(memberships.or(notOpen).first()).toBeVisible({ timeout: 45_000 });
+  await expect(page).toHaveURL(/\/flock\/join/);
+  if (await notOpen.isVisible()) return;
+  await expect(page.getByTestId("join-confirm"), "nothing starts by itself").toHaveCount(0);
+  // Asking for the Community again brings them back here: only a membership
+  // opens it, and they don't have one.
+  await page.goto("/flock");
+  await expect(memberships).toBeVisible({ timeout: 45_000 });
+  await expect(page).toHaveURL(/\/flock\/join/);
+  await expect(page.getByTestId("flock-welcome").or(page.getByTestId("flock-join-waiting"))).toHaveCount(0);
 });
