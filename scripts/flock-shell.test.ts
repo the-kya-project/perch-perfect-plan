@@ -57,7 +57,7 @@ import { formatFlockDay } from "@/lib/flockDates";
 import { FLOCK_CONTACT_EMAIL, FLOCK_GUIDELINES_VERSION, contactLine } from "@/lib/flockGuidelines";
 import { GUIDELINES_VERSION, fullGuidelines, promises, questionsLine, walkthroughScreen1, walkthroughScreen2, walkthroughScreen3 } from "@/flock/guidelines/content";
 import { isWalkthroughPath } from "@/flock/guidelines/agreement";
-import { afterJoin, cleanWalkthroughNext, foundingDoor, walkthroughNext, isJoinPath, isRescuePath, isWaitingForOpening, joinErrorKind, joinRedirect, type FlockAccess } from "@/lib/flockJoin";
+import { afterJoin, cleanWalkthroughNext, foundingDoor, walkthroughNext, isJoinPath, isRescuePath, isChoosing, isWaitingForOpening, joinErrorKind, joinRedirect, membershipsClosed, type FlockAccess } from "@/lib/flockJoin";
 import {
   RESCUE_LIMITS, RESCUE_MONTHS, adoptedLabel, adoptionProblem, cleanRescueCode, flockTodayIso as rescueToday, parseUseLimit, rescueCodeLooksValid,
   rescueErrorKind, rescueStep, type MyRescue,
@@ -1190,16 +1190,26 @@ check("the walk-through remembers the rescue form and a join link, and nothing e
   }
 });
 
-check("a founder's confirmation: a button only when the Flock is open to them", () => {
+check("a founder's confirmation: a button exactly when the join page would let them join", () => {
   const a: FlockAccess = { member_now: false, has_membership: false, agreed: false, is_admin: false, guidelines_version: FLOCK_GUIDELINES_VERSION, opens_at: "2099-01-05T06:00:00Z", season_ends_at: null };
   const before = new Date("2099-01-01T00:00:00Z"), after = new Date("2099-02-01T00:00:00Z");
-  assert.equal(foundingDoor(null, after), "closed", "couldn't tell: today's words");
-  assert.equal(foundingDoor(a, before), "closed");
-  assert.equal(foundingDoor({ ...a, opens_at: null }, after), "closed", "no opening day");
-  assert.equal(foundingDoor(a, after), "open");
-  assert.equal(foundingDoor({ ...a, is_admin: true, opens_at: null }, before), "open", "admins use it before opening");
-  assert.equal(foundingDoor({ ...a, member_now: true, agreed: true }, after), "member");
-  assert.equal(foundingDoor({ ...a, member_now: true }, after), "open", "a member who hasn't joined yet");
+  const on = { enabled: true }, off = { enabled: false };
+  assert.equal(foundingDoor(null, on, after), "closed", "not open to them, or couldn't tell");
+  assert.equal(foundingDoor(a, on, before), "open", "opening day ahead, but the join page lets them in now (staging, Dec 2026)");
+  assert.equal(foundingDoor(a, on, after), "open");
+  assert.equal(foundingDoor({ ...a, agreed: true }, on, before), "open", "chapter chosen, membership not started");
+  assert.equal(foundingDoor(a, off, after), "closed", "no membership to start: the join page says it isn't open yet");
+  assert.equal(foundingDoor(a, null, before), "open", "billing couldn't be read: the join page explains");
+  assert.equal(foundingDoor({ ...a, is_admin: true, opens_at: null }, on, before), "open", "admins use it before opening");
+  assert.equal(foundingDoor({ ...a, member_now: true, has_membership: true, agreed: true }, off, after), "member");
+  assert.equal(foundingDoor({ ...a, member_now: true, has_membership: true }, off, after), "open", "a member who hasn't chosen a chapter goes in without paying");
+  assert.equal(foundingDoor({ ...a, agreed: true, has_membership: true }, on, before), "closed", "joined, and waiting for opening day");
+  // The two pages can't disagree about anyone.
+  for (const agreed of [true, false]) for (const has_membership of [true, false]) for (const member_now of [true, false]) for (const billing of [on, off]) for (const now of [before, after]) {
+    const x = { ...a, agreed, has_membership, member_now };
+    const joinPageStops = isWaitingForOpening(x, now) || (isChoosing(x) && membershipsClosed(billing));
+    if (joinPageStops) assert.equal(foundingDoor(x, billing, now), "closed", JSON.stringify({ x, billing, now }));
+  }
 });
 
 check("join: who the /flock layout lets in", () => {

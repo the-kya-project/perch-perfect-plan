@@ -9,7 +9,7 @@ import { chapterLine, FLOCK_DESK_PAGE } from "@/lib/flockNav";
 import { defaultDisplayName, memberNameProblem } from "@/lib/flockProfile";
 import { MemberNameField } from "@/components/flock/MemberName";
 import { useCareName, useRegions } from "@/lib/flockData";
-import { FLOCK_ACCESS_QUERY, FLOCK_NAME_QUERY, FOUNDING_REGION_QUERY, afterJoin, agreeAndJoin, isChoosing, isWaitingForOpening, joinErrorKind, trackJoined } from "@/lib/flockJoin";
+import { FLOCK_ACCESS_QUERY, FLOCK_NAME_QUERY, FOUNDING_REGION_QUERY, afterJoin, agreeAndJoin, isChoosing, isWaitingForOpening, joinErrorKind, membershipsClosed, trackJoined } from "@/lib/flockJoin";
 import { isNativeApp } from "@/lib/nativeApp";
 import { useServerFn } from "@tanstack/react-start";
 import { getBillingState } from "@/lib/billing.functions";
@@ -157,7 +157,7 @@ function FlockJoin() {
   }
   // Saved, but there's nothing to join: billing is off, or couldn't be read.
   const stuck = !choosing ? null
-    : billing.data && !billing.data.enabled ? t("flock.join.notOpen", "The Flock isn't open to new members yet.")
+    : membershipsClosed(billing.data) ? t("flock.join.notOpen", "The Flock isn't open to new members yet.")
     : billing.isError ? t("flock.confirm.unread", "We couldn't load this just now. Nothing has started. Check your connection and try again.") : null;
 
   return (

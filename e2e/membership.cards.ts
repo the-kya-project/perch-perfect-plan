@@ -179,6 +179,67 @@ test("US App Store: Join opens checkout outside the app, for the choice on the c
   await expect(flock(limited).getByTestId("join-apple")).toBeVisible();
 });
 
+test("no chapter yet, or it can't be checked: nothing can be bought, by any way to join", async ({ browser, baseURL }) => {
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  for (const [name, phone, tap, plan] of [
+    ["US, Join", { rpc: { web_signin_create: "ok" } }, (p: Page) => flock(p).getByTestId("join-button").click(), "annual"],
+    ["US, Apple", {}, (p: Page) => flock(p).getByTestId("join-apple").click(), "annual"],
+    ["another country", { country: "NLD", euros: true }, (p: Page) => crew(p).getByTestId("join-button").click(), "crew_annual"],
+    ["Android", { platform: "android" }, (p: Page) => p.getByTestId("store-buy").click(), "annual"],
+  ] as [string, Phone, (p: Page) => Promise<void>, string][]) {
+    const page = await open(browser, baseURL!, phone);
+    let answer: "down" | "none" | "chosen" = "chosen";
+    await page.route("**/rest/v1/rpc/flock_my_access", (r) => {
+      if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+      if (answer === "down") return r.fulfill({ status: 500, contentType: "application/json", headers: cors, body: "{}" });
+      return r.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify([{ member_now: false, has_membership: false, agreed: answer === "chosen", is_admin: false, guidelines_version: "2026-12", opens_at: null, season_ends_at: null }]) });
+    });
+    answer = "none";
+    await page.reload();
+    await page.evaluate(() => { const w = window as any; w.opened = []; w.open = (...a: unknown[]) => { w.opened.push(a); return null; }; });
+    const nothing = async () => expect(await page.evaluate(() => [(window as any).bought ?? [], (window as any).opened]), name).toEqual([[], []]);
+    const unread = page.getByTestId("chapter-unread");
+    // On the screen first: a check that fails on the way in sends them Home.
+    await expect(page.getByTestId(phone.platform === "android" ? "store-buy" : "join-card-flock")).toBeVisible();
+    answer = "down";
+    await tap(page);
+    await expect(sheet(page).getByRole("heading"), name).toHaveText("We couldn't check your chapter");
+    await expect(unread).toContainText("Nothing has started.");
+    await expect(page.getByTestId("apple-sheet")).toHaveCount(0);
+    if (name === "another country") expect(await page.locator("body").innerText()).not.toMatch(WEBSITE_WORDS);
+    await shot(page, `chapter-unread-${name.replace(/\W+/g, "-")}`);
+    // Still down: it says so again, and buys nothing.
+    await page.getByTestId("chapter-retry").click();
+    await expect(page.getByTestId("chapter-retry")).toBeEnabled();
+    await expect(unread).toBeVisible();
+    await nothing();
+    // It loads, and they have no chapter: they choose one first.
+    answer = "none";
+    await page.getByTestId("chapter-retry").click();
+    await expect(page, name).toHaveURL(new RegExp(`/flock/join\\?plan=${plan}$`));
+    await expect(page.getByTestId("join-submit")).toBeVisible();
+    await nothing();
+    await page.context().close();
+  }
+});
+
+test("the chapter check comes back with a chapter: Try again carries on to what they picked", async ({ browser, baseURL }) => {
+  const page = await open(browser, baseURL!, { platform: "android" });
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  let agreed = false, down = false;
+  await page.route("**/rest/v1/rpc/flock_my_access", (r) => r.request().method() === "OPTIONS" ? r.fulfill({ status: 204, headers: cors })
+    : r.fulfill({ status: down ? 500 : 200, contentType: "application/json", headers: cors, body: down ? "{}" : JSON.stringify([{ member_now: false, has_membership: false, agreed, is_admin: false, guidelines_version: "2026-12", opens_at: null, season_ends_at: null }]) }));
+  await page.reload();
+  await expect(page.getByTestId("store-buy")).toBeEnabled();
+  down = true;
+  await page.getByTestId("store-buy").click();
+  await expect(page.getByTestId("chapter-unread")).toBeVisible();
+  down = false; agreed = true;
+  await page.getByTestId("chapter-retry").click();
+  await expect.poll(() => page.evaluate(() => (window as any).bought)).toEqual(["kya_flock_annual"]);
+  await expect(page.getByTestId("chapter-unread")).toHaveCount(0);
+});
+
 test("US App Store, both settings flipped: Pay yearly shows the total, Apple's button the size of Join", async ({ browser, baseURL }) => {
   const page = await open(browser, baseURL!, { base: SWITCHED });
   await expect(price(flock(page))).toHaveText("$300 a year");
