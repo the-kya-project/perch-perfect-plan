@@ -1,0 +1,38 @@
+# On a pull request with database changes: is staging's record of them true?
+#
+# Lists the migrations in this branch that staging hasn't recorded, and fails
+# when one was already run there without being recorded, because the next staging
+# update would run it again. Rules, and why: scripts/staging-record.mjs.
+#
+# It reads staging, never writes to it. It looks once, when it runs: if someone
+# runs SQL on staging later, run it again (Re-run jobs) before merging.
+#
+# Not a required check: it only starts when supabase/migrations changes, and a
+# required check that never starts leaves a pull request waiting forever.
+name: Staging record
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "scripts/staging-record*.mjs"
+      - ".github/workflows/staging-record.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  staging-record:
+    name: Staging record
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the rules
+        run: node scripts/staging-record.test.mjs
+
+      - name: Compare this branch with staging
+        env:
+          STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
+        run: node scripts/staging-record.mjs
