@@ -38,7 +38,6 @@ async function signedIn(): Promise<Person | "signed_out"> {
 export async function member(from: CheckoutVia): Promise<Person | "off" | "ended" | "signed_out"> {
   if (!webBillingEnabled(process.env)) return "off";
   const p = from === "account" ? await signedIn() : await fromPass();
-  // On the live site, for one account only.
   return typeof p === "string" || webBillingFor(process.env, p.userId) ? p : "off";
 }
 

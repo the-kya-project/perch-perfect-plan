@@ -88,35 +88,43 @@ await check("billing is off unless BILLING_ENABLED is exactly \"true\"", () => {
   assert.equal(billingEnabled("on"), false);
   assert.equal(billingEnabled("true"), true);
 });
-const HER = "0f0f0f0f-1111-4222-8333-444444444444";
+const ONE = "0f0f0f0f-1111-4222-8333-444444444444";
 const OTHER = "0f0f0f0f-1111-4222-8333-555555555555";
-const live = (o: Record<string, string | undefined> = {}) => ({ BILLING_ENABLED: "true", VERCEL_ENV: "production", STRIPE_SECRET_KEY: "sk_live_x", WEB_BILLING_ACCOUNT_ID: HER, ...o });
-await check("on the live site, web billing is on for exactly one account and nobody else", () => {
-  assert.equal(WEB_BILLING_ONE_ACCOUNT, true, "opening to members is a code change Brittany approves");
+const live = (o: Record<string, string | undefined> = {}) => ({ BILLING_ENABLED: "true", VERCEL_ENV: "production", STRIPE_SECRET_KEY: "sk_live_x", ...o });
+/** Every way the old one-account setting could be left in Vercel. */
+const LEFTOVER = [undefined, "", "brittany", ONE, OTHER, ` ${ONE.toUpperCase()} `, `${ONE},${OTHER}`];
+await check("on the live site, web billing is on for everyone signed in", () => {
+  assert.equal(WEB_BILLING_ONE_ACCOUNT, false, "opened to everyone by Brittany, Jan 1, 2027");
   assert.equal(webBillingEnabled(live()), true);
-  assert.equal(webBillingFor(live(), HER), true);
-  assert.equal(webBillingFor(live({ WEB_BILLING_ACCOUNT_ID: ` ${HER.toUpperCase()} ` }), HER), true);
-  for (const who of [OTHER, "", null, undefined]) assert.equal(webBillingFor(live(), who), false, String(who));
-  assert.equal(webBillingAccount(live()), HER);
+  assert.equal(webBillingEnabled(live({ STRIPE_SECRET_KEY: "rk_live_x" })), true);
+  for (const who of [ONE, OTHER]) assert.equal(webBillingFor(live(), who), true, who);
+  for (const who of ["", null, undefined]) assert.equal(webBillingFor(live(), who), false, String(who));
 });
-await check("on the live site, anything missing or wrong means nobody, so merging this changes nothing", () => {
+await check("WEB_BILLING_ACCOUNT_ID does nothing: set, missing or wrong, every answer is the same", () => {
+  for (const env of [live(), live({ BILLING_ENABLED: undefined }), live({ STRIPE_SECRET_KEY: "sk_test_x" }), { BILLING_ENABLED: "true", VERCEL_ENV: "preview" }, { BILLING_ENABLED: "true" }, {}]) {
+    for (const WEB_BILLING_ACCOUNT_ID of LEFTOVER) {
+      const set = { ...env, WEB_BILLING_ACCOUNT_ID };
+      assert.equal(webBillingEnabled(set), webBillingEnabled(env), JSON.stringify(set));
+      for (const who of [ONE, OTHER, null]) assert.equal(webBillingFor(set, who), webBillingFor(env, who), JSON.stringify(set));
+      // null is "everyone" to the free-time job.
+      assert.equal(webBillingAccount(set), null, JSON.stringify(set));
+    }
+  }
+});
+await check("on the live site, it's off for everyone without BILLING_ENABLED and a live key", () => {
   for (const o of [
-    { WEB_BILLING_ACCOUNT_ID: undefined }, { WEB_BILLING_ACCOUNT_ID: "" }, { WEB_BILLING_ACCOUNT_ID: "brittany" }, { WEB_BILLING_ACCOUNT_ID: `${HER},${OTHER}` },
     { BILLING_ENABLED: undefined }, { BILLING_ENABLED: "false" },
     { STRIPE_SECRET_KEY: undefined }, { STRIPE_SECRET_KEY: "sk_test_x" }, { STRIPE_SECRET_KEY: "pk" },
   ]) {
     assert.equal(webBillingEnabled(live(o)), false, JSON.stringify(o));
-    for (const who of [HER, OTHER]) assert.equal(webBillingFor(live(o), who), false, JSON.stringify(o));
+    for (const who of [ONE, OTHER]) assert.equal(webBillingFor(live(o), who), false, JSON.stringify(o));
   }
-  // The iPhone test's own setting never opens this one.
-  assert.equal(webBillingEnabled({ ...live({ WEB_BILLING_ACCOUNT_ID: undefined }), IAP_TEST_ACCOUNT_ID: HER } as never), false);
 });
-await check("previews and local runs are as before: on with the switch, for everyone", () => {
+await check("previews and local runs: on with the switch, for everyone", () => {
   for (const env of [{ BILLING_ENABLED: "true", VERCEL_ENV: "preview" }, { BILLING_ENABLED: "true" }]) {
     assert.equal(webBillingEnabled(env), true);
     assert.equal(webBillingFor(env, OTHER), true);
     assert.equal(webBillingFor(env, null), false);
-    assert.equal(webBillingAccount({ ...env, WEB_BILLING_ACCOUNT_ID: HER }), null, "no limit to one person there");
   }
   assert.equal(webBillingEnabled({ VERCEL_ENV: "preview" }), false);
 });

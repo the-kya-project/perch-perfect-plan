@@ -48,10 +48,9 @@ export function giftPriceId(plan: GiftPlan): string {
   return id;
 }
 
-// ── Flock billing (backlog 1.14), switched off ──────────────────────────────
+// ── Flock billing (backlog 1.14) ──────────────────────────────
 // Environment (Vercel, server only):
 //   BILLING_ENABLED                 "true" turns it on; anything else is off
-//   WEB_BILLING_ACCOUNT_ID          Production: the one account it's on for
 //   STRIPE_PUBLISHABLE_KEY          pk_…, the same mode as the secret key
 //   STRIPE_BILLING_WEBHOOK_SECRET   whsec_… for /api/public/stripe/billing
 //   STRIPE_PRICE_FLOCK_FOUNDING     Founding $15/month (never edited: that's the lock)
