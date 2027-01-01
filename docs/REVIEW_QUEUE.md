@@ -653,6 +653,7 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
+- **Branch `claude/flock-closed-in-apps`, the Flock closed in the phone apps (Jan 1, 2027).** The switch is in the database, next to the one that opens the Flock, so it works within five minutes with no redeploy. If the check can't be answered, the app stays closed to everyone but the test account.
 - **Branch `claude/live-billing-one-account`, live website billing for one account (Jan 1, 2027).** Its account is its own setting, `WEB_BILLING_ACCOUNT_ID`, not the iPhone test's, so merging can't turn it on and the two tests can use different accounts. The live site also needs a live Stripe key before anything shows, so a test key left there means "off", never test payments on the live site. Stripe messages about anyone else are answered and ignored, not refused, so Stripe doesn't keep retrying them. Deleting an account, or removing a member, can still cancel a live membership while billing is off.
 - **Branch `claude/pensive-sagan-ng9unz`, community names (Dec 29, 2026).** Someone whose stored community name is exactly the first part of their email is asked for a name once, on their next visit; typing the same name keeps it. "Exactly" includes capitals, so "Ana" for ana@… isn't asked. Merging also runs a one-time cleanup Brittany approved (`20261229175113_founder_names_from_email_cleanup.sql`): a founder whose unconfirmed name is exactly the first part of their email becomes "Founding member", and is still asked. "Member" and "Founding member" can't be chosen as names. A paused member isn't asked until the pause ends. Household lists that show a person's whole email address (Household, Who can see) are unchanged: the owner invited them by that address.
 
@@ -809,6 +810,10 @@ Format:
 
 ### Branch `claude/flock-beta-codes` · Beta invite codes
 - Needs: a read of the new wording above, and her OK on the database change (it only adds, and merging applies it to production). Then she makes the real code herself on `/admin/codes`.
+### Branch `claude/flock-closed-in-apps` · The Flock stays closed in the iPhone and Android apps
+- **Why it's held:** it adds a database change, which applies to production on merge.
+- **Needs from you:** approve the database change (one new on/off setting, off to start; nothing existing changes), and your word to merge. **Merge it before you open the Flock.**
+- **No new wording.**
 
 ### Branch `claude/live-billing-one-account` · Live website billing, for one account only
 - **Why it's held:** it lets the live site use real Stripe. Merging turns nothing on by itself.

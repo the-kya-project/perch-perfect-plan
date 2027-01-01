@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { isNativeApp } from "./nativeApp";
 
 /**
  * Whether to show any Flock entry point to the signed-in user. Backed by the
@@ -9,11 +10,15 @@ import { supabase } from "@/integrations/supabase/client";
  * Fails closed: an error or a signed-out caller is `false`. `undefined` while
  * loading. Use for UI gating only — RLS on the Flock tables is the real
  * enforcement.
+ *
+ * Inside the iPhone and Android apps a second switch has to say yes too
+ * (flockApps.functions.ts). Browsers never ask it, phone browsers included.
  */
 export async function fetchFlockEnabled(): Promise<boolean> {
   const { data, error } = await supabase.rpc("flock_enabled");
-  if (error) return false;
-  return data === true;
+  if (error || data !== true) return false;
+  if (!isNativeApp()) return true;
+  return (await import("./flockApps.functions")).flockOpenInApp();
 }
 
 /** Shared by the hook, the /flock route guard and the last-mode check, so all
