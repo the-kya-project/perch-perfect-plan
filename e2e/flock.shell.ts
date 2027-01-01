@@ -15,7 +15,7 @@
 //   matches there and never on touch (CD1); the left tab column with the menu
 //   button at the top, hover and the drawer, none on full-screen tasks (CD2).
 //   Non-admins: every /flock URL sends them Home, and no Community code loads.
-import { test, expect, type Browser, type BrowserContext, type Page, type Route } from "@playwright/test";
+import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type Route } from "@playwright/test";
 import { devices } from "@playwright/test";
 import { duoFixture, ECHO_ID } from "./duo-fixture";
 import { mockDuo } from "./duo-mock";
@@ -905,7 +905,7 @@ const tabs = (page: Page) => page.locator("nav[aria-label='Community']:visible [
 /** Each tab icon (components/flock/NavIcons.tsx): its size, whether it's
  *  hidden from screen readers, whether its outline matches its label, and its
  *  fill (null on every tab but the lit one). */
-const tabIcons = (page: Page) => tabs(page).evaluateAll((els) => els.map((e) => {
+const tabIcons = (items: Locator) => items.evaluateAll((els) => els.map((e) => {
   const svg = e.querySelector("svg")!;
   const fills = [...svg.querySelectorAll("rect, path")].map((s) => s.getAttribute("fill")).filter((f) => f && f !== "none");
   return { size: svg.getBoundingClientRect().width, hidden: svg.getAttribute("aria-hidden"), matches: getComputedStyle(svg).stroke === getComputedStyle(e).color, fill: fills[0] ?? null };
@@ -934,7 +934,7 @@ test.describe("as an admin, on a phone", () => {
     await expect(tabs(page).first()).toHaveAttribute("aria-current", "page");
     await expect(tabs(page).last()).toHaveAttribute("href", "/dashboard");
     // Brittany's icons: 24px, only the lit tab filled, in her green.
-    await expect.poll(() => tabIcons(page)).toEqual(iconRow(24, 0, "#CDE9A4"));
+    await expect.poll(() => tabIcons(tabs(page))).toEqual(iconRow(24, 0, "#CDE9A4"));
 
     // CR5: no space chips and no compose prompt; posting is the center plus.
     await expect(page.getByRole("group", { name: "Filter Today" })).toHaveCount(0);
@@ -1208,7 +1208,7 @@ test("as an admin, Duo / wide: the five Community items sit in the side column",
   await expect(page.getByRole("dialog", { name: "Add something" })).toBeHidden();
   await expect(rail.locator("[data-flock-tab='library']")).toHaveAttribute("aria-current", "page");
   // In the column the lit icon is filled white: the green would vanish on the tab's own light green.
-  await expect.poll(() => tabIcons(page)).toEqual(iconRow(26, 2, "#ffffff"));
+  await expect.poll(() => tabIcons(rail.locator("[data-flock-tab]"))).toEqual(iconRow(26, 2, "#ffffff"));
   // No care tabs in the column, and no bottom bar.
   await expect(rail.locator("[data-coach^='owner-tab-']")).toHaveCount(0);
   await expect(page.locator("nav.fixed.bottom-0")).toHaveCount(0);
