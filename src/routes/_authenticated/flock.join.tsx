@@ -216,7 +216,7 @@ function FlockJoin() {
         {rescueWaiting ? <RescueWait state="pending" months={rescue?.months} returning={rescue?.added_to === "membership"} /> : <button
           type="button"
           onClick={() => void join()}
-          disabled={saving}
+          disabled={saving || (askName && !!memberNameProblem(name))}
           data-testid="join-submit"
           className="inline-flex min-h-[52px] w-full items-center justify-center rounded-full border-2 px-6 text-[16px] font-[700] active:scale-[0.99] disabled:opacity-50"
           style={{ background: K.sunflower, borderColor: K.forest, color: K.forest }}

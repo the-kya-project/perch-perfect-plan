@@ -5649,14 +5649,18 @@ test.describe("joining the Flock (members switch on, phone)", () => {
     await expect(page.getByTestId("join-guidelines-link")).toHaveAttribute("href", "/flock/guidelines");
 
     const submit = page.getByTestId("join-submit");
-    await expect(submit).toBeDisabled();
     await expect(submit).toHaveText("Continue");
+    const agreed = () => state.calls.some((c) => c.fn === "flock_agree" || c.fn === "flock_join");
+    await submit.click();
+    await expect(page.getByTestId("join-error")).toHaveText("Choose your chapter first.");
     await page.getByRole("button", { name: "Choose" }).click();
     await page.getByRole("dialog").getByText("Texas").click();
     await expect(page.getByTestId("join-region")).toContainText("Texas");
-    await expect(submit).toBeDisabled(); // 18+ still unchecked
+    await submit.click(); // 18+ still unchecked
+    await expect(page.getByTestId("join-not-adult")).toBeVisible();
+    expect(agreed(), "nothing saved without a chapter and 18+").toBe(false);
     await page.getByTestId("join-adult").check();
-    await expect(submit).toBeEnabled();
+    await expect(page.getByTestId("join-not-adult")).toHaveCount(0);
     await submit.click();
 
     await expect(page).toHaveURL(/\/flock\/welcome/);

@@ -59,16 +59,22 @@ test("2. Community opens the guidelines walk-through, then the join step, with n
   expect(await page.locator("body").innerText()).not.toMatch(/\$\s?\d/);
 });
 
-test("3. the join step: a link to the guidelines (agreed in the walk-through); Continue waits for a chapter and 18+", async () => {
+test("3. the join step: a link to the guidelines (agreed in the walk-through); Continue goes nowhere without a chapter and 18+", async () => {
   await expect(page.getByTestId("join-guidelines-link")).toBeVisible();
   await expect(page.getByTestId("join-agree")).toHaveCount(0);
   await expect(page.getByTestId("join-adult")).toBeVisible();
   const submit = page.getByTestId("join-submit");
-  await expect(submit).toBeDisabled();
+  // Each says what's missing, and the step stays (entrance.screens.ts checks
+  // that nothing is sent).
+  await submit.click();
+  await expect(page.getByTestId("join-error")).toHaveText("Choose your chapter first.");
   await page.getByRole("button", { name: "Choose" }).click();
   await page.getByRole("dialog").getByText("Great Lakes").first().click();
-  await expect(submit).toBeDisabled();
+  await submit.click();
+  await expect(page.getByTestId("join-not-adult")).toContainText("The Flock is for adults right now");
+  await expect(submit).toBeVisible();
   await page.getByTestId("join-adult").check();
+  await expect(page.getByTestId("join-not-adult")).toHaveCount(0);
   await expect(submit).toBeEnabled();
 });
 
