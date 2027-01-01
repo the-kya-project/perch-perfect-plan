@@ -9,8 +9,9 @@ import { longBillingDay, type BillingState } from "@/lib/billing";
 import { getBillingState } from "@/lib/billing.functions";
 import { chapterLine, FLOCK_DESK_PAGE } from "@/lib/flockNav";
 import { defaultDisplayName, greetingName, isAutomaticDisplayName } from "@/lib/flockProfile";
+import { giftCover } from "@/lib/freeTime";
 import { pickLocale } from "@/lib/i18n/config";
-import {
+import { useMyEntitlements,
   saveFlockProfile, useCareName, useInvalidateFlock, useMyProfile, useMySetup, useOwnBirdPhotoUrls, useOwnBirds,
   useRegions, useShownChoices,
 } from "@/lib/flockData";
@@ -29,9 +30,15 @@ export const Route = createFileRoute("/_authenticated/flock/welcome")({
 function useMembershipLine(): string | null {
   const { t, i18n } = useTranslation();
   const { data } = useQuery<BillingState>({ queryKey: ["flock", "billing"], staleTime: 60_000, retry: false, queryFn: () => getBillingState() });
+  const { data: ents } = useMyEntitlements();
   if (!data?.enabled) return null;
   const day = (iso: string) => longBillingDay(iso, pickLocale(i18n.language));
   const sub = data.subscription;
+  // Their trial first, then the gift: both dates, whichever they did first.
+  const gift = giftCover(ents ?? []);
+  if (sub?.status === "trialing" && gift?.state === "next" && gift.start && gift.end) {
+    return t("flock.welcome.trialThenGift", "Your free trial runs until {{trialEnd}}. Your gift starts that day and runs until {{giftEnd}}. There's nothing to pay, and we'll email you before then.", { trialEnd: day(gift.start), giftEnd: day(gift.end) });
+  }
   const ends = sub?.trial_end ?? sub?.current_period_end;
   if (sub?.status === "trialing" && ends) {
     return sub.has_payment_method || sub.will_renew === false

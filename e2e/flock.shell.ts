@@ -531,6 +531,7 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
     if (fn === "flock_review_post_spaces") return json(route, (args.p_post_ids as string[]).map((id) => state.posts.find((p) => p.post_id === id)).filter(Boolean).map((p) => ({ post_id: p!.post_id, space: p!.space, chapter_name: p!.space === "chapter" ? "Great Lakes" : null })));
     if (fn === "flock_review_counts") return json(route, [{ good: state.queue.filter((q) => q.item_type === "good").length, reports: state.queue.filter((q) => q.item_type === "report").length, events: state.queue.filter((q) => q.item_type === "event").length }]);
     if (fn === "flock_review_queue") return json(route, state.queue.filter((q) => args.p_filter === "all" || q.item_type === ({ good: "good", reports: "report", events: "event" } as Record<string, string>)[args.p_filter]));
+    if (fn === "flock_remove_reported") { state.queue = state.queue.filter((q) => q.subject_id !== args.p_subject_id); return json(route, null); }
     if (fn === "flock_review_post" || fn === "flock_resolve_report" || fn === "flock_review_event") {
       if (fn === "flock_review_event") { state.queue = state.queue.filter((q) => q.subject_id !== args.p_event_id); return json(route, null); }
       state.queue = state.queue.filter((q) => q.subject_id !== (args.p_post_id ?? args.p_subject_id) || (fn === "flock_resolve_report" && args.p_action === "message"));
@@ -3412,6 +3413,41 @@ test.describe("reporting, the review queue and notifications (admin, phone)", ()
     await expect(page.getByTestId("queue-empty")).toHaveText("Nothing waiting. Nice.");
     await context.close();
   });
+
+  test("removing something: a reason has to be chosen, and the person is told it", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: true });
+    const report = (id: string) => ({ author_id: ALEX, author_region: "Great Lakes", title: null, photo_count: 0, report_count: 1, reasons: ["spam"], notes: [], hidden: false, removed: false, messaged_at: null, journey_id: null,
+      item_type: "report", subject_type: "comment", subject_id: id, post_id: POST, author_name: "Alex R.", body: "Buy my cages", created_at: hoursAgo(1) });
+    const [one, two] = ["00000000-0000-4000-8000-0000000079e1", "00000000-0000-4000-8000-0000000079e2"];
+    state.queue.push(report(one), report(two));
+    await page.goto("/admin/review");
+    await page.locator(`[data-subject='${one}'] [data-act='remove']`).click();
+    const reasons = page.getByTestId("remove-reasons");
+    await expect(reasons).toContainText("Why are you removing it? We'll tell them.");
+    await expect(reasons.getByRole("radio")).toHaveCount(4);
+    const remove = page.getByRole("dialog").getByRole("button", { name: "Remove" });
+    await expect(remove, "nothing goes without a reason").toBeDisabled();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/r1-phone-remove-reasons.png`, scale: "css" });
+    await reasons.getByText("Spam or selling").click();
+    await remove.click();
+    await expect.poll(() => state.calls.filter((c) => c.fn === "flock_remove_reported").at(-1)?.args).toEqual({ p_subject_type: "comment", p_subject_id: one, p_reason: "spam", p_note: null });
+    await page.locator(`[data-subject='${two}'] [data-act='remove']`).click();
+    await expect(reasons.getByRole("radio", { checked: true }), "starts empty each time").toHaveCount(0);
+    await reasons.getByText("Something else").click();
+    await expect(remove, "something else needs words").toBeDisabled();
+    await page.getByTestId("review-note-input").fill("It names another member.");
+    await remove.click();
+    await expect.poll(() => state.calls.filter((c) => c.fn === "flock_remove_reported").at(-1)?.args).toMatchObject({ p_reason: "other", p_note: "It names another member." });
+
+    const note = { others: 0, actor_name: null, subject_type: "comment", subject_id: one, unread: true, journey_id: null, post_id: null, created_at: new Date().toISOString() };
+    state.notifications.push({ ...note, ids: ["x1"], kind: "notice", detail: "removed:spam", note: null }, { ...note, ids: ["x2"], kind: "notice", detail: "removed:other", note: "It names another member." }, { ...note, ids: ["x3"], kind: "notice", detail: "removed", note: "From before reasons." });
+    await page.goto("/flock/you/notifications");
+    await expect(page.locator("[data-notification='notice']")).toHaveText([
+      /We removed something you posted\. Reason: Spam or selling\./, /We removed something you posted\. Reason: Something else\. It names another member\./, /We removed something you posted\. From before reasons\./,
+    ]);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/r2-phone-told-why.png`, scale: "css" });
+    await context.close();
+  });
 });
 
 test.describe("today's idea and We tried it (admin, phone)", () => {
@@ -3566,6 +3602,19 @@ test.describe("chapter events (admin, phone)", () => {
     await expect(page.getByTestId("safety-note")).toHaveCount(0);
     await page.locator("[data-answer='going']").click();
     await expect(page.getByTestId("event-link")).toHaveAttribute("href", "https://meet.example.com/foraging");
+    // Whoever set it up deleted their account: it stays, and someone takes over.
+    const ev = state.events.find((e) => e.event_id === ONLINE)!;
+    Object.assign(ev, { can_manage: true, host_id: null, host_name: null, online_url: null });
+    await page.goto(`/flock/events/${ONLINE}`);
+    await expect(page.getByTestId("event-needs-host")).toContainText("This event needs a host. The person who set it up has left. Once you're the host, add a new meeting link.");
+    await expect(page.getByTestId("event-link-hidden")).toHaveText("The link will be added soon.");
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/h1-phone-needs-host.png`, scale: "css", fullPage: true });
+    await page.getByTestId("take-host").click();
+    expect(state.calls.find((c) => c.fn === "flock_event_take_host")!.args).toEqual({ p_event_id: ONLINE });
+    Object.assign(ev, { can_manage: false });
+    await page.goto(`/flock/events/${ONLINE}`);
+    await expect(page.getByTestId("rsvp")).toBeVisible();
+    await expect(page.getByTestId("event-needs-host"), "only a lead or an admin").toHaveCount(0);
     await page.goto(`/flock/events/${VOL}`);
     await expect(page.getByTestId("event-full")).toHaveText("This one's full");
     await expect(page.locator("[data-answer]")).toHaveCount(0);

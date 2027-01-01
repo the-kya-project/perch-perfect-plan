@@ -21,6 +21,30 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### Branch `claude/legal-app-fixes-0101` · App fixes before the new terms and privacy policy
+Asked for by Brittany (Jan 1, 2027). The gift pages' rule uses the words she approved on Dec 23, 2026. All the Dutch needs a native read.
+- **Where:** after accepting a gift (each person sees only the line that's true for them)
+  - Before: "It starts today." / "It starts when the time you already have ends, so none of it goes unused." / "Your dates: {start} to {end}."
+  - After: "When you join the Flock, you'll get your full free trial first, then your full gift." / "Your free trial runs until {date}. Your gift starts that day and runs until {date}." / "It starts on {date}, when the time you've already paid for ends. Your next payment moves to {date}." / "It starts today and runs until {date}." / "It starts on {date}, when the time you already have ends, and runs until {date}." / "You pay through Apple, so your gift starts when that membership ends. It won't expire while you wait." (and Google Play) / "There's nothing to buy and no card to add."
+- **Where:** joining with a gift
+  - After (new): "Your free trial first, then your gift" / "Your free trial runs until {date}, and nothing is due today. Your gift starts that day and runs until {date}. To stay after that, it's {price}, and you can add a card any time before then. Without one, your membership pauses and you aren't charged."
+- **Where:** the welcome screen
+  - After (new): "Your free trial runs until {date}. Your gift starts that day and runs until {date}. There's nothing to pay, and we'll email you before then."
+- **Where:** Membership in the apps, a gift with no dates yet
+  - Before: "You have a gift membership, so there's nothing to buy. We'll email you when the Flock opens."
+  - After: "You have a gift membership, so there's nothing to buy. Email {email} and we'll help you get started."
+- **Where:** Membership summary, a gift not started
+  - After: "Gift membership · starts after your free trial"
+- **Where:** a chapter event whose creator deleted their account
+  - After (leads and admins): "This event needs a host." / "The person who set it up has left." / "Once you're the host, add a new meeting link." / "I'll host it"; (everyone) "The link will be added soon."
+  - After (email to Brittany): "A chapter event needs someone to take over"
+- **Where:** the review queue, Remove
+  - After: "Why are you removing it? We'll tell them." / "Tell them why"
+- **Where:** the person's updates
+  - After: "We removed something you posted. Reason: {reason}."
+- **Where:** Settings, for members
+  - After: "Membership and billing"
+
 ### Branch `claude/scheduled-plan-switch-0101` · Moving to a cheaper plan waits for the paid time to end · **not merged yet**
 - **Where:** Your account, under the plan's name, while a switch is waiting
   - After (Brittany's words, Jan 1, 2027): "Switches to the Flock, yearly, on Jun 28, 2027" / "Switches to Kya's Crew, yearly, on Jun 28, 2027" (and "monthly")

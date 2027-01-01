@@ -216,7 +216,7 @@ begin
   values ('great-lakes', 'Only a suggestion', now() + interval '4 days', 'online', 'pending', m2, m2);
   insert into public.flock_event_rsvps (event_id, user_id, answer) values (e_sug, m1, 'going'), (e_sug, m2, 'going');
   select count(*) into n from public.flock_release_events(m2) x
-  where (x.event_id = e_sug and x.title = 'The host''s toy night' and x.online and x.going = 1 and x.region_name = 'Great Lakes') or x.event_id = e_online;
+  where (x.event_id = e_sug and x.title = 'The host''s toy night' and x.online and x.going = 1 and x.region_name = 'Great Lakes') or (x.event_id = e_online and not x.has_host);
   ok := n = 2;
   delete from auth.users where id = m2;
   ok := ok and exists (select 1 from public.flock_events where id = e_sug and created_by is null and host_id is null and online_url is null and photo_path is null

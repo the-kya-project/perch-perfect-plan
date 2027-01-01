@@ -7,6 +7,7 @@
  */
 import { liveSubscription, longBillingDay, type BillingSubscription, type PaidPlan, type SubscriptionLike } from "./billing";
 import { betaMonthsFor, foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSubscriptionParams, type TrialSettings } from "./billingTrials";
+import { giftsEnd } from "./freeTime";
 import { regularTrialFor, trialOfferFor, type TrialOffer } from "./joinSettings";
 
 export type TrialResult =
@@ -20,7 +21,9 @@ export type SavedBeta = { useId: string; months: number; problem: BetaProblem | 
 
 /** What someone is shown before they confirm. `rescue`: an approved adoption's
  *  months, and the regular trial they're added to (null: they've had it). */
-export type JoinOffer = { plan: PaidPlan; cents: number; trialEnd: string; length: TrialOffer; rescue: { months: number; regular: TrialOffer | null } | null; promo: "applied" | "bad" | null; beta: BetaShown | null };
+export type JoinOffer = { plan: PaidPlan; cents: number; trialEnd: string; length: TrialOffer; rescue: { months: number; regular: TrialOffer | null } | null; promo: "applied" | "bad" | null; beta: BetaShown | null;
+  /** A gift they've redeemed, which starts when this trial ends, and when it runs until. */
+  gift: { end: string } | null };
 export type JoinOfferResult = { ok: true; offer: JoinOffer } | { ok: false; reason: Exclude<TrialResult, { ok: true }>["reason"] };
 
 export type TrialContext = {
@@ -36,6 +39,8 @@ export type TrialContext = {
   coveredUntil: string | null;
   /** The beta code they saved, whether or not it can still be used. */
   beta?: SavedBeta | null;
+  /** How many months each gift waiting for this trial is, first one first. */
+  giftMonths?: number[];
 };
 
 export type StartTrialDeps = {
@@ -76,7 +81,7 @@ export type StartTrialDeps = {
 const IDLE = new Set(["paused", "unpaid", "incomplete"]);
 
 type Refused = Exclude<TrialResult, { ok: true }>;
-type Decided = { ok: true; plan: PaidPlan; price: string; promotionCodeId: string | null; trialEnd: Date; length: TrialOffer; rescue: JoinOffer["rescue"]; redemptionId: string | null; beta: BetaShown | null; betaUseId: string | null };
+type Decided = { ok: true; plan: PaidPlan; price: string; promotionCodeId: string | null; trialEnd: Date; length: TrialOffer; rescue: JoinOffer["rescue"]; redemptionId: string | null; beta: BetaShown | null; betaUseId: string | null; gift: JoinOffer["gift"] };
 const no = (reason: Refused["reason"]): Refused => ({ ok: false, reason });
 
 /**
@@ -118,7 +123,9 @@ async function decide(deps: StartTrialDeps, input: { choice: PaidPlan; promo?: s
   const terms = { plan, settings: tc.settings, now, rescueMonths: tc.rescueMonths, returning, coveredUntil: tc.coveredUntil, betaMonths: tc.beta && !tc.beta.problem ? tc.beta.months : null };
   const betaMonths = betaMonthsFor(terms);
   const beta: BetaShown | null = betaMonths ? { applied: true, months: betaMonths } : tc.beta?.problem && !returning ? { applied: false, why: tc.beta.problem } : null;
-  return { ok: true, plan, price, promotionCodeId, trialEnd: trialEndFor(terms).trialEnd, length: trialOfferFor(terms), rescue: tc.rescueMonths ? { months: tc.rescueMonths, regular: returning ? null : regularTrialFor(terms) } : null, redemptionId: tc.rescueRedemptionId, beta, betaUseId: betaMonths ? tc.beta!.useId : null };
+  const { trialEnd } = trialEndFor(terms);
+  const gift = tc.giftMonths?.length ? { end: giftsEnd(trialEnd, tc.giftMonths).toISOString() } : null;
+  return { ok: true, plan, price, promotionCodeId, gift, trialEnd, length: trialOfferFor(terms), rescue: tc.rescueMonths ? { months: tc.rescueMonths, regular: returning ? null : regularTrialFor(terms) } : null, redemptionId: tc.rescueRedemptionId, beta, betaUseId: betaMonths ? tc.beta!.useId : null };
 }
 
 /** The real plan, price, trial length and end date, for the confirmation.
@@ -132,7 +139,7 @@ export async function joinOffer(deps: StartTrialDeps, input: { choice: PaidPlan;
     if (!d.ok) return d;
     const cents = await deps.priceCents(d.price);
     if (cents === null) return no("unavailable");
-    return { ok: true, offer: { plan: d.plan, cents, trialEnd: d.trialEnd.toISOString(), length: d.length, rescue: d.rescue, promo: badPromo ? "bad" : d.promotionCodeId ? "applied" : null, beta: d.beta } };
+    return { ok: true, offer: { plan: d.plan, cents, trialEnd: d.trialEnd.toISOString(), length: d.length, rescue: d.rescue, promo: badPromo ? "bad" : d.promotionCodeId ? "applied" : null, beta: d.beta, gift: d.gift } };
   } catch (err) {
     console.error("[billing] join offer failed", err instanceof Error ? err.message : err);
     return no("error");

@@ -102,7 +102,7 @@ Built switched off (`IAP_ENABLED` and `BILLING_ENABLED`) and sandbox only in cod
 | Flock, regular | **$30 month to month after the free season** | `founding.regular` ("Regular price $25 a month billed annually, or $30 month to month."); the website's monthly plan |
 | Flock, free season | **free for everyone who joins during the free season, until `free_season_ends_at`** | `flock_settings.free_season_ends_at`; the free-season grant |
 | Flock, yearly | **$25 a month billed annually ($300 a year), offered from opening day, first charge when the free season ends** | `entitlements.plan = 'annual'`; the website's yearly plan |
-| Flock, one year (gift) | **$300 one-off. The year starts on redemption, or when the free season ends if it's redeemed during the free season** | Vercel `STRIPE_PRICE_FLOCK_YEAR_GIFT`; `place_grant` |
+| Flock, one year (gift) | **$300 one-off. The year follows the person's own free trial or paid time** | Vercel `STRIPE_PRICE_FLOCK_YEAR_GIFT`; `place_grant` |
 | Flock, six months (gift) | **$150 one-off (PR #487), with the same start rule, running six months** | Vercel `STRIPE_PRICE_FLOCK_HALF_YEAR_GIFT`; `gift_purchases.plan = 'flock_half_year'`; `place_grant` |
 | App premium | **Removed (Nov 19, PR #482).** No plan, trial or gift; the care app is free and its journeys come with Flock membership | removed in #482 |
 | Kya's Crew | **$36.58 a month billed annually ($439 a year) or $45 month to month**, on sale when billing starts; includes everything in a Flock membership; 25% to rescue and conservation partners; each Crew member sponsors six free months for a new rescue adopter; no trial. **Built before opening** (Nov 21), switched off until billing starts | build item 1.15 in `docs/BACKLOG.md` |
@@ -359,7 +359,7 @@ Every PR follows the Flock safety rules: database changes are additive only (any
 | 2 | One end date for the free season | **Yes, one stored date for everyone** (`flock_settings.free_season_ends_at`), set when Brittany opens. |
 | 3 | Who can join | **Anyone with a Kya & Co. account, on any platform.** |
 | 4 | Released founding spots | **Not refilled.** Show the real count. |
-| 5 | Gift time | **Starts on redemption, or when the free season ends if redeemed during it** (PR F); `/gift` and `/redeem` say so without naming a date. |
+| 5 | Gift time | **After the person's own free trial or paid time** (Jan 1, 2027); `/gift` says so without a date, `/redeem` with theirs. |
 | 6 | The rescue-adopter offer | **Kept;** built before opening as rescue partner codes (backlog 1.16). |
 | 7 | Where founders are billed | **Web/Stripe only;** no founding product in the App Store. |
 | 8 | When the founding price is lost | **When the membership ends,** not when auto-renew is turned off; a payment that recovers within grace doesn't count. A founder released at the free season's end loses it too. |

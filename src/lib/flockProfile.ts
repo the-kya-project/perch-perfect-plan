@@ -131,7 +131,9 @@ export function membershipSummary(rows: EntitlementRow[], isAdmin: boolean, now:
       : best.plan === "comp" ? "Complimentary membership"
       : best.plan === "chapter_lead" ? "Chapter lead"
       : "Membership";
-    if (!best.starts_at) return { title: what, line: `${what} · starts when the Flock opens` };
+    // A gift waits for the free trial they haven't had yet.
+    const joined = rows.some((e) => (e.source === "stripe" || e.source === "apple" || e.source === "google") && e.plan !== "app_premium");
+    if (!best.starts_at) return { title: what, line: `${what} · starts ${best.source === "gift" && !joined ? "after your free trial" : "when the Flock opens"}` };
     if (!current(best, t) && new Date(best.starts_at).getTime() > t) return { title: what, line: `${what} · starts ${day(best.starts_at)}` };
     return { title: what, line: best.current_period_end ? `${what} · until ${day(best.current_period_end)}` : what };
   }

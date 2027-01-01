@@ -140,8 +140,7 @@ A second health check on the same day is allowed (from the Health tab or the ful
 | Event | Properties |
 | --- | --- |
 | `daily_check_viewed` | `surface: home_one \| flock \| bird_page`, `bird_count` |
-| `daily_check_saved` | `surface`, `result: normal \| different`, `had_weight`, `meal_relation`, `triage`, `local_hour` |
-| `daily_check_different_opened` | `surface` |
+| `daily_check_saved` | `surface`, `had_weight`, `local_hour` (never the result, since Jan 2027) |
 | `flock_check_completed` | `bird_count`, `duration_s` |
 | `extra_weight_added` | `surface` |
 

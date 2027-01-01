@@ -274,6 +274,26 @@ export function buildFreeTimeAlertEmail(input: { subscriptionId: string; chargeO
   return { subject, html, text: lines.join("\n\n") };
 }
 
+export type HostlessEvent = { event_id: string; title: string; starts_at: string; region_name: string | null; online: boolean; going: number; has_host: boolean };
+
+/** To Brittany only: someone who set up chapter events deleted their account.
+ *  Never says who. `events` null: we couldn't do it, so she checks by hand. */
+export function buildHostlessEventsEmail(events: HostlessEvent[] | null): BuiltEmail {
+  const when = (iso: string) => new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" });
+  const need = (e: HostlessEvent) => (e.has_host ? "It has a host, but needs a new meeting link." : e.online ? "It needs a host and a new meeting link." : "It needs a host.");
+  const subject = events === null ? "Check chapter events after an account was deleted"
+    : events.length === 1 ? "A chapter event needs someone to take over" : `${events.length} chapter events need someone to take over`;
+  const lines = events === null
+    ? ["Someone deleted their account, and we couldn't check whether they had chapter events coming up. Their events stay, without their name. Look through each chapter's Events tab for one that needs a host."]
+    : [
+        "The person who set this up deleted their account. Their name and any meeting link are off the event, and members can still see it and say they're going.",
+        ...events.map((e) => `${e.title}\n${when(e.starts_at)} · ${e.region_name ?? "No chapter"} · ${e.going} going\n${need(e)}\nhttps://app.thekyaproject.com/flock/events/${e.event_id}`),
+        "You or the chapter's lead can open the event and tap \"I'll host it\", change its details, or cancel it. Everyone going is told if it's canceled.",
+      ];
+  const html = `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a3d2e">${lines.map((l) => `<p>${escapeHtml(l).replaceAll("\n", "<br>")}</p>`).join("")}</div>`;
+  return { subject, html, text: lines.join("\n\n") };
+}
+
 /** To Brittany only. Plain, so it reads the same in any mail app. */
 export function buildFoundingFailureEmail(input: { invoiceId: string; subscriptionId: string; memberEmail: string | null; test?: boolean }): BuiltEmail {
   const tag = input.test ? "TEST · " : "";

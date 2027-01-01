@@ -14,8 +14,8 @@
 --     goes instead of taking the event with it. (The rule on that one column is
 --     replaced. No event or other row is removed.)
 --   * flock_release_events(user): called by the app while it deletes an account.
---     Does all of the above and returns the coming events left with no host, so
---     Brittany can be told.
+--     Does all of the above and returns the coming events that need someone: no
+--     host now, or an online one that has lost its link.
 --   * A trigger does the same, without the names, if an account is ever deleted
 --     some other way.
 --   * flock_event_take_host(event): a chapter's lead, or an admin, becomes the
@@ -90,7 +90,7 @@ create trigger flock_events_drop_suggestion
   execute function private.flock_events_drop_suggestion();
 
 create or replace function public.flock_release_events(p_user_id uuid)
-returns table (event_id uuid, title text, starts_at timestamptz, region_name text, online boolean, going integer)
+returns table (event_id uuid, title text, starts_at timestamptz, region_name text, online boolean, going integer, has_host boolean)
 language plpgsql security definer set search_path = ''
 as $$
 #variable_conflict use_column
@@ -127,10 +127,13 @@ begin
 
   return query
     select e.id, e.title, e.starts_at, rg.name, e.mode = 'online',
-           (select count(*)::integer from public.flock_event_rsvps r where r.event_id = e.id and r.answer = 'going' and r.user_id <> p_user_id)
+           (select count(*)::integer from public.flock_event_rsvps r where r.event_id = e.id and r.answer = 'going' and r.user_id <> p_user_id),
+           e.host_id is not null
     from public.flock_events e
     left join public.regions rg on rg.slug = e.region_slug
     where e.id = any (v_kept) and e.status = 'live' and coalesce(e.ends_at, e.starts_at + interval '3 hours') > now()
+      -- Someone else still hosts an in-person one: there's nothing to do.
+      and (e.host_id is null or e.mode = 'online')
     order by e.starts_at;
 end;
 $$;

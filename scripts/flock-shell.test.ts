@@ -471,7 +471,7 @@ check("no entitlement", () => {
   assert.equal(accessCells({ entitlement_id: null, status: null, starts_at: null, ends_at: null }, NOW).state, "No entitlement");
 });
 check("before the Flock has an opening day", () => {
-  assert.deepEqual(accessCells(ent({ status: "trialing" }), NOW), { starts: "When the Flock opens", ends: "—", state: "Waiting for opening day" });
+  assert.deepEqual(accessCells(ent({ status: "trialing" }), NOW), { starts: "After their free trial or membership", ends: "—", state: "Waiting to start" });
 });
 check("founding free season, scheduled then active", () => {
   const f = ent({ status: "trialing", starts_at: "2027-01-04T05:00:00Z", ends_at: "2027-07-06T04:00:00Z" });
@@ -601,7 +601,10 @@ check("membership: gifts, comp, admin, none", () => {
   const g = { plan: "annual", status: "active", source: "gift", starts_at: "2027-01-05T06:00:00Z", current_period_end: "2028-01-05T06:00:00Z", free_until: null };
   assert.equal(membershipSummary([g], false, new Date("2027-03-01T00:00:00Z")).line, "Gift membership · until Jan 5, 2028");
   assert.equal(membershipSummary([g], false, new Date("2026-12-01T00:00:00Z")).line, "Gift membership · starts Jan 5, 2027");
-  assert.equal(membershipSummary([{ ...g, starts_at: null, current_period_end: null }], false).line, "Gift membership · starts when the Flock opens");
+  const waiting = { ...g, starts_at: null, current_period_end: null };
+  assert.equal(membershipSummary([waiting], false).line, "Gift membership · starts after your free trial");
+  const hadTrial = { plan: "monthly", status: "canceled", source: "stripe", starts_at: "2026-01-01T00:00:00Z", current_period_end: "2026-07-01T00:00:00Z", free_until: null };
+  assert.equal(membershipSummary([waiting, hadTrial], false).line, "Gift membership · starts when the Flock opens", "they've had their trial");
   assert.equal(membershipSummary([{ ...g, source: "manual", plan: "comp", starts_at: "2026-10-01T00:00:00Z", current_period_end: null }], false).line, "Complimentary membership");
   // A canceled membership says the day it ends, on the website and in the apps.
   const canceled = { plan: "crew_annual", status: "trialing", source: "stripe", starts_at: "2027-03-01T00:00:00Z", current_period_end: "2027-03-15T02:00:00Z", free_until: null, will_renew: false };

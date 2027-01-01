@@ -1185,10 +1185,10 @@
   "email.gift.badgeFlock": "De Flock &middot; 1 jaar",
   // The Flock &middot; 6 months
   "email.gift.badgeFlockHalf": "De Flock &middot; 6 maanden",
-  // A gift membership starts the day it's redeemed and runs for a year. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused. Gifts never expire.
-  "email.gift.timingFlock": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt een jaar. Wordt het ingewisseld voordat de Flock opengaat, of tijdens een gratis proefperiode of betaald lidmaatschap, dan begint het daarna, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
-  // A gift membership starts the day it's redeemed and runs for six months. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused. Gifts never expire.
-  "email.gift.timingFlockHalf": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt zes maanden. Wordt het ingewisseld voordat de Flock opengaat, of tijdens een gratis proefperiode of betaald lidmaatschap, dan begint het daarna, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
+  // This gift is a full year in the Flock. When they join, they get their free trial first, and the gift year starts when the trial ends. If they've already had their trial, it starts the day they redeem it, or when the time they've already paid for ends. Gifts never expire.
+  "email.gift.timingFlock": "Dit cadeau is een heel jaar in de Flock. Bij het lid worden komt eerst de gratis proefperiode, en het cadeaujaar begint als die afloopt. Is de proefperiode al geweest, dan begint het op de dag van inwisselen, of als de tijd afloopt die al betaald is. Cadeaus verlopen nooit.",
+  // This gift is six full months in the Flock. When they join, they get their free trial first, and the six months start when the trial ends. If they've already had their trial, they start the day the gift is redeemed, or when the time they've already paid for ends. Gifts never expire.
+  "email.gift.timingFlockHalf": "Dit cadeau is zes volle maanden in de Flock. Bij het lid worden komt eerst de gratis proefperiode, en de zes maanden beginnen als die afloopt. Is de proefperiode al geweest, dan beginnen ze op de dag van inwisselen, of als de tijd afloopt die al betaald is. Cadeaus verlopen nooit.",
   // Gift
   "email.gift.rowGift": "Cadeau",
   // Gift code

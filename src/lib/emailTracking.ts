@@ -70,6 +70,7 @@ export type EmailTag =
   | "founding_payment_failed"
   | "membership_refund_kept"
   | "free_time_alert"
+  | "events_need_host"
   // Paused or removed Flock members (2.14): theirs, and Brittany's
   | "flock_paused"
   | "flock_removed"

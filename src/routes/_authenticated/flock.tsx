@@ -1,4 +1,6 @@
 import { createFileRoute, Outlet, redirect, useLocation, useNavigate } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+import { noteMembership } from "@/lib/membershipSeen";
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FLOCK_STANDING_QUERY, barredNow } from "@/lib/flockStanding";
@@ -133,6 +135,12 @@ function MemberFlock({ pathname }: { pathname: string }) {
   // Reaching the Flock by any route (the tab, a link, a typed URL) makes it
   // this device's mode, so reopening the app returns here.
   useEffect(() => { rememberMode("flock"); }, []);
+  // So Settings still offers "Membership and billing" if the Flock closes.
+  const { data: access } = useQuery(FLOCK_ACCESS_QUERY);
+  const paying = access?.has_membership === true;
+  useEffect(() => {
+    if (paying) void supabase.auth.getSession().then(({ data }) => { if (data.session) noteMembership(data.session.user.id); });
+  }, [paying]);
   // First visit: the welcome, then the one-minute setup. Once setup is saved
   // (flock_profiles.setup_completed_at) it never shows again.
   const navigate = useNavigate();

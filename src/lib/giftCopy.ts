@@ -11,8 +11,8 @@ export function giftPlanName(t: TFunction, plan: GiftPlan): string {
 /** The start rule, in words. The same on /gift, /gift/thanks and in the emails. */
 export function giftTiming(t: TFunction, plan: GiftPlan): string {
   return plan === "flock_half_year"
-    ? t("gift.timingFlockHalf", "A gift membership starts the day it's redeemed and runs for six months. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused. Gifts never expire.")
-    : t("gift.timingFlock", "A gift membership starts the day it's redeemed and runs for a year. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused. Gifts never expire.");
+    ? t("gift.timingFlockHalf", "This gift is six full months in the Flock. When they join, they get their free trial first, and the six months start when the trial ends. If they've already had their trial, they start the day the gift is redeemed, or when the time they've already paid for ends. Gifts never expire.")
+    : t("gift.timingFlock", "This gift is a full year in the Flock. When they join, they get their free trial first, and the gift year starts when the trial ends. If they've already had their trial, it starts the day they redeem it, or when the time they've already paid for ends. Gifts never expire.");
 }
 
 /** What /redeem says once the code is saved. */
@@ -22,21 +22,59 @@ export function giftRedeemed(t: TFunction, plan: GiftPlan): string {
     : t("redeem.doneFlock", "A year in the Flock is yours.");
 }
 
-/** Why a gift with dates starts when it does, for the person who redeemed it:
- *  today, on opening day, or after time they already have (a trial, a
- *  membership or an earlier gift). Days are the Flock's (Eastern). */
-export function giftStartsWhen(startsAt: string, opensAt: string | null, now: Date = new Date()): "today" | "opening" | "after" {
-  const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
-  const start = new Date(startsAt);
-  if (day(start) <= day(now)) return "today";
-  return opensAt && Math.abs(start.getTime() - new Date(opensAt).getTime()) < 60_000 ? "opening" : "after";
+type Row = { source: string; plan: string; status: string; starts_at: string | null; current_period_end: string | null; will_renew?: boolean | null };
+/** Where the gift someone just redeemed stands, for /redeem. */
+export type RedeemedGift =
+  /** They haven't joined, so their whole free trial comes first. */
+  | { kind: "join" }
+  /** The Flock isn't open, and they've had their trial. */
+  | { kind: "opening" }
+  | { kind: "store"; store: "apple" | "google" }
+  /** Something else still has to end or be paid first. */
+  | { kind: "waiting" }
+  | { kind: "trial" | "paid" | "today" | "after"; start: string; end: string };
+
+/** From their own rows, newest first. Null when there's no gift among them. */
+export function redeemedGift(rows: Row[], opensAt: string | null, now: Date = new Date()): RedeemedGift | null {
+  const gift = rows.find((r) => r.source === "gift" && r.status !== "canceled");
+  if (!gift) return null;
+  const own = rows.filter((r) => (r.source === "stripe" || r.source === "apple" || r.source === "google") && r.plan !== "app_premium");
+  const live = own.find((r) => r.status !== "canceled" && !(r.current_period_end && r.will_renew === false && new Date(r.current_period_end) <= now));
+  if (!gift.starts_at || !gift.current_period_end) {
+    if (own.length === 0) return { kind: "join" };
+    if (live && live.source !== "stripe") return { kind: "store", store: live.source as "apple" | "google" };
+    return live || (opensAt && new Date(opensAt) <= now) ? { kind: "waiting" } : { kind: "opening" };
+  }
+  const dates = { start: gift.starts_at, end: gift.current_period_end };
+  const day = (iso: string | Date) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  if (day(gift.starts_at) <= day(now)) return { kind: "today", ...dates };
+  // Straight after another gift, it isn't the trial or the paid time that ends then.
+  const queued = rows.some((r) => r !== gift && r.source === "gift" && r.status !== "canceled" && !!r.current_period_end && Math.abs(new Date(r.current_period_end).getTime() - new Date(dates.start).getTime()) < 60_000);
+  if (live?.source === "stripe" && !queued) {
+    if (live.status === "trialing") return { kind: "trial", ...dates };
+    if (live.status === "active" && live.will_renew !== false) return { kind: "paid", ...dates };
+  }
+  return { kind: "after", ...dates };
 }
 
-export function giftStartLine(t: TFunction, when: ReturnType<typeof giftStartsWhen>): string {
-  return when === "today" ? t("redeem.startsToday", "It starts today.")
-    : when === "opening" ? t("redeem.whenOpen", "It starts when the Flock opens.")
-    : t("redeem.startsAfter", "It starts when the time you already have ends, so none of it goes unused.");
+/** What /redeem says under "Your gift is saved." Approved by Brittany, Dec 23, 2026. */
+export function redeemedLine(t: TFunction, g: RedeemedGift, day: (iso: string) => string): string {
+  switch (g.kind) {
+    case "join": return t("redeem.whenJoin", "When you join the Flock, you'll get your full free trial first, then your full gift.");
+    case "opening": return t("redeem.whenOpen", "It starts when the Flock opens.");
+    case "store": return g.store === "apple"
+      ? t("redeem.whenApple", "You pay through Apple, so your gift starts when that membership ends. It won't expire while you wait.")
+      : t("redeem.whenGoogle", "You pay through Google Play, so your gift starts when that membership ends. It won't expire while you wait.");
+    case "waiting": return giftWaiting(t, null);
+    case "trial": return t("redeem.whenTrial", "Your free trial runs until {{trialEnd}}. Your gift starts that day and runs until {{giftEnd}}.", { trialEnd: day(g.start), giftEnd: day(g.end) });
+    case "paid": return t("redeem.whenPaid", "It starts on {{giftStart}}, when the time you've already paid for ends. Your next payment moves to {{giftEnd}}.", { giftStart: day(g.start), giftEnd: day(g.end) });
+    case "today": return t("redeem.whenToday", "It starts today and runs until {{giftEnd}}.", { giftEnd: day(g.end) });
+    case "after": return t("redeem.whenAfter", "It starts on {{giftStart}}, when the time you already have ends, and runs until {{giftEnd}}.", { giftStart: day(g.start), giftEnd: day(g.end) });
+  }
 }
+
+/** Nothing to pay, said only to someone who isn't paying already. */
+export const nothingToBuy = (g: RedeemedGift): boolean => g.kind === "join" || g.kind === "opening" || g.kind === "trial" || g.kind === "today";
 
 /** A gift with no dates yet, because something we can't pause still renews. */
 export function giftWaiting(t: TFunction, store: "apple" | "google" | null): string {

@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getLocalUser } from "@/integrations/supabase/currentUser";
 import { deleteMyAccount } from "@/lib/account.functions";
 import { APP_VERSION } from "@/lib/version";
-import { ShieldAlert, Bell, Smartphone, Lock, Archive, Users, Flower2, Languages, Check, Globe, MapPin } from "lucide-react";
+import { ShieldAlert, Bell, Smartphone, Lock, Archive, Users, Flower2, Languages, Check, Globe, MapPin, CreditCard } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAppSurface } from "@/lib/appSurface";
 import {
@@ -38,6 +38,8 @@ import { useHomePostcode } from "@/lib/homePostcode";
 import { HomePostcodeSheet } from "@/components/HomePostcodeSheet";
 import { noteSignOutOnPurpose } from "@/lib/sessionEnd";
 import { useFlockEnabled } from "@/lib/flock";
+import { isNativeApp } from "@/lib/nativeApp";
+import { membershipSeen, noteMembership } from "@/lib/membershipSeen";
 
 // Only loaded once flock_enabled() says yes, so free accounts fetch nothing new.
 const StoreMembershipDeleteNote = lazy(() => import("@/components/flock/StoreMembershipDeleteNote").catch(() => ({ default: () => null })));
@@ -130,6 +132,27 @@ function AccountPage({ openDelete = false }: { openDelete?: boolean }) {
   const weatherOn = useCareFeature("weather_cards") === true;
   const { data: homePostcode = null } = useHomePostcode(userId, weatherOn);
   const [postcodeOpen, setPostcodeOpen] = useState(false);
+
+  // "Membership and billing", only for someone with a membership (own rows only).
+  // While the Flock is closed to them, nobody else's page asks about it: only
+  // on a device that has seen this account's membership (membershipSeen.ts).
+  // On the website it's where they cancel or keep it, which works while the
+  // Flock is closed too. In the apps it's the app's own Membership page, which
+  // follows the store rules, and only while the Flock is open there.
+  const flockOpen = useFlockEnabled();
+  const { data: membership = null } = useQuery({
+    queryKey: ["account-membership", userId],
+    enabled: !!userId && (flockOpen === true || (flockOpen === false && !isNativeApp() && membershipSeen(userId))),
+    staleTime: 60_000,
+    queryFn: async (): Promise<"paid" | "other" | null> => {
+      const { data } = await (supabase as any).from("entitlements").select("source, plan, current_period_end").eq("user_id", userId).neq("status", "canceled");
+      const rows = ((data ?? []) as { source: string; plan: string; current_period_end: string | null }[]).filter((r) => r.plan !== "app_premium");
+      if (rows.some((r) => ["stripe", "apple", "google"].includes(r.source))) { noteMembership(userId!); return "paid"; }
+      return rows.some((r) => !r.current_period_end || new Date(r.current_period_end) > new Date()) ? "other" : null;
+    },
+  });
+  const membershipTo = membership === "paid" && !isNativeApp() ? "/your-account" as const
+    : membership && flockOpen === true ? "/flock/you/membership" as const : null;
 
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(openDelete);
@@ -284,6 +307,7 @@ function AccountPage({ openDelete = false }: { openDelete?: boolean }) {
             <KyaHeading>{t("account.account", "Account")}</KyaHeading>
             <KyaCard>
               {row(<Lock className="size-5" />, t("account.passwordSignIn", "Password & sign-in"), signInLine || undefined, () => navigate({ to: "/account/security" }))}
+              {membershipTo && row(<CreditCard className="size-5" />, t("flock.you.membership", "Membership and billing"), undefined, () => navigate({ to: membershipTo }))}
               {OWNER_I18N_ENABLED && row(<Languages className="size-5" />, t("account.language", "Language"), locale ? LANGUAGE_NAMES[locale] : t("account.sameAsPhone", "Same as your phone"), () => setLanguageOpen(true))}
               {row(<Globe className="size-5" />, t("account.timeZone", "Time zone"), timeZone ? timeZoneRowLabel(timeZone, i18n.language) : t("account.timeZoneNotSet", "Not set yet"), () => setTimeZoneOpen(true))}
               {weatherOn && row(<MapPin className="size-5" />, t("account.homePostcode", "Home ZIP or postcode"), homePostcode ? homePostcode.postcode : t("account.timeZoneNotSet", "Not set yet"), () => setPostcodeOpen(true))}

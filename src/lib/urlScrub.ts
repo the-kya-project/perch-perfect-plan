@@ -44,6 +44,17 @@ const TOKEN_PATH_RULES: Array<[RegExp, string]> = [
 // OAuth `code` and our `sig`.
 const TOKEN_PARAM_RE = /([\w-]*token[\w-]*|code|sig)=[^&#\s]*/gi;
 
+// What someone typed in a search box (?q=toucan), on its own or inside another
+// address's query (?redirect=%2Fflock%2Flibrary%3Fq%3Dtoucan).
+const SEARCH_PARAM_RE = /([?&]|%3F|%26)(q|query|search)(=|%3D)(?:(?!%26|%23)[^&#\s"'<>])*/gi;
+
+/**
+ * Property names that never go to PostHog, whoever sends them: a bird's weight,
+ * a health check's result, and search words (ph_keyword is PostHog's own copy
+ * of what someone typed in a search engine).
+ */
+export const PRIVATE_KEY_RE = /^(grams|weight|weight_(g|grams|kg|value)|severity|triage|symptoms?|diagnosis|health_(result|status)|q|query|search(_?(term|query|words|text))?|\$?(initial_)?ph_keyword|\$session_entry_ph_keyword)$/i;
+
 /** Replace credential path segments with fixed placeholders. Safe on any string. */
 export function redactTokenPaths(value: string): string {
   let out = value;
@@ -61,7 +72,7 @@ const JWT_RE = /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]+)?/g
  * `key=value` pairs, and bare JWTs. Idempotent.
  */
 export function redactSecrets(value: string): string {
-  return redactTokenPaths(value).replace(TOKEN_PARAM_RE, "$1=REDACTED").replace(JWT_RE, "[jwt]");
+  return redactTokenPaths(value).replace(SEARCH_PARAM_RE, "$1$2$3REDACTED").replace(TOKEN_PARAM_RE, "$1=REDACTED").replace(JWT_RE, "[jwt]");
 }
 
 /** Full URL scrub: everything in redactSecrets, plus the whole fragment. */
@@ -105,7 +116,7 @@ function sanitizeValue(key: string, v: any): any {
  */
 export function sanitizeAnalyticsProperties(props: Record<string, any>): Record<string, any> {
   const out: Record<string, any> = {};
-  for (const key of Object.keys(props)) out[key] = sanitizeValue(key, props[key]);
+  for (const key of Object.keys(props)) if (!PRIVATE_KEY_RE.test(key)) out[key] = sanitizeValue(key, props[key]);
   return out;
 }
 
