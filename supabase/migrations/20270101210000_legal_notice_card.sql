@@ -5,7 +5,9 @@
 -- Pinned by supabase/checks/closed_cards_checks.sql.
 
 alter table public.closed_cards drop constraint if exists closed_cards_card_check;
-alter table public.closed_cards add constraint closed_cards_card_check
+alter table public.closed_cards drop constraint if exists closed_cards_card_known;
+-- A new name, so the staging record check can tell this from the first rule.
+alter table public.closed_cards add constraint closed_cards_card_known
   check (card in ('home_flock', 'feed_add_bird', 'legal_2027'));
 
 comment on table public.closed_cards is
