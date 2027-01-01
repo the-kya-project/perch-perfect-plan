@@ -98,6 +98,19 @@ export function chargeNoticeCopy(kind: NoticeKind, opts: { chargeOn: string; pla
   const amount = refundMoney(charge.firstCents, charge.currency);
   const later = refundMoney(charge.laterCents, charge.currency);
   const every = isYearly(plan) ? "every year" : "every month";
+  // A yearly membership that changes to monthly that day (a waiting switch).
+  if (kind === "yearly_renewal" && !isYearly(plan)) {
+    return {
+      subject: `Your membership changes to monthly on ${date}`,
+      preheader: `We'll charge ${amount} to the card you have on file.`,
+      body: [
+        `Your membership changes to ${isCrewPlan(plan) ? "Kya's Crew" : "the Flock"}, monthly, on ${date}. We'll charge ${amount} to the card you have on file that day, and ${charge.laterCents === charge.firstCents ? "the same amount" : later} every month after that until you cancel.`,
+        `If you'd like to update your card, change your plan, or cancel, you can do that in Membership and billing any time before ${date}.`,
+        "Your birds and the care app stay free either way.",
+      ],
+      button: "Manage my membership",
+    };
+  }
   if (kind === "yearly_renewal") {
     return {
       subject: `Your yearly membership renews on ${date}`,

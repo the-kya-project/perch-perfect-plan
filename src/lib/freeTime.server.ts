@@ -11,6 +11,7 @@ export async function settleFreeTime(person: string | null): Promise<FreeTimeRes
   // null is everyone, unless billing is limited to one account.
   const userId = person ?? webBillingAccount(process.env);
   const { getBillingStripe, billingPrices } = await import("./stripe.server");
+  const { moveNextCharge } = await import("./billingStripeOps");
   const { recordRow } = await import("./billing.functions");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const db = supabaseAdmin as any;
@@ -27,7 +28,7 @@ export async function settleFreeTime(person: string | null): Promise<FreeTimeRes
     betaMoves: async () => (await rpc("billing_beta_time_due", { p_user_id: userId })) ?? [],
     betaMoved: async (useId) => { await rpc("billing_beta_moved", { p_use_id: useId }); },
     read: async (id) => (await stripe.subscriptions.retrieve(id)) as unknown as SubscriptionLike,
-    moveCharge: async (id, change) => (await stripe.subscriptions.update(id, change)) as unknown as SubscriptionLike,
+    moveCharge: async (id, change) => (await moveNextCharge(stripe, id, change)) as unknown as SubscriptionLike,
     saveHold: async (h) => {
       await rpc("billing_gift_hold_save", { p_user_id: h.userId, p_subscription_id: h.subscriptionId, p_own_end: h.ownEnd, p_extended_to: h.extendedTo, p_added: h.added });
     },

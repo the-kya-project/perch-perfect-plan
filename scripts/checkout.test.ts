@@ -13,7 +13,7 @@ import { finishCheckout, hasBeenMember, prepareCheckout, quote, type CheckoutDep
 import { DEFAULT_TRIAL_SETTINGS } from "@/lib/billingTrials";
 import { buildJoinedEmail } from "@/lib/billingEmails";
 import { keepsFoundingPrice } from "@/lib/billing";
-import { founderPortal } from "@/lib/founderPortal";
+import { founderPortal, trialPortal } from "@/lib/founderPortal";
 import { webJoinCards } from "@/lib/joinCards";
 import { keepChange, keepMembership, lookToKeep, type KeepDeps } from "@/lib/keepMembership";
 import { cardBrand, currentSub, describeSub, endedOn, openPortal, type AccountSub, type PortalDeps } from "@/lib/yourAccount";
@@ -287,7 +287,7 @@ await check("canceled: no next payment and no plan change, just the day it ends"
 const opened: any[] = [];
 const portal = (over: Partial<PortalDeps> = {}): PortalDeps => {
   opened.length = 0;
-  return { barred: async () => false, existingCustomer: async () => "cus_1", customerSubscriptions: async () => [asub()], settings: async () => ({ id: "bpc_1", planChanges: true, keepsTrial: true }), founderPage: async () => "bpc_founders", open: async (p) => { opened.push(p); return "https://stripe"; }, ...over };
+  return { barred: async () => false, existingCustomer: async () => "cus_1", customerSubscriptions: async () => [asub()], settings: async () => ({ id: "bpc_1", planChanges: true, keepsTrial: true }), founderPage: async () => "bpc_founders", trialPage: async () => "bpc_trials", open: async (p) => { opened.push(p); return "https://stripe"; }, ...over };
 };
 const go = (d: PortalDeps, what: "card" | "plan" | "cancel") => openPortal(d, { what, prices: PRICES, locale: "en", returnUrl: "https://app/your-account?back=1" });
 await check("changing plan never ends a free trial early", async () => {
@@ -346,6 +346,37 @@ await check("the founders' page: the usual one without plan switching, made once
   assert.equal(await founderPortal(again.api), "bpc_ours");
   assert.equal(again.asked.length, 1);
   await assert.rejects(founderPortal(configurations([]).api));
+});
+await check("a trial with no card switches at once, so it still pauses at its end; everyone else waits", async () => {
+  const noCard = async () => [asub({ default_payment_method: null })];
+  for (const what of ["plan", "cancel", "card"] as const) {
+    assert.ok((await go(portal({ customerSubscriptions: noCard }), what)).ok);
+    assert.equal(opened[0].configuration, "bpc_trials", what);
+  }
+  assert.ok((await go(portal(), "plan")).ok);
+  assert.equal(opened[0].configuration, "bpc_1", "a card is saved: the switch waits");
+  assert.deepEqual(await go(portal({ customerSubscriptions: noCard, trialPage: async () => { throw new Error("down"); } }), "plan"), { ok: false, reason: "error" }, "never the usual page instead");
+  assert.equal(opened.length, 0);
+});
+await check("the no-card trial page: the usual one when nothing waits, else a copy where nothing does", async () => {
+  assert.equal(await trialPortal(configurations([USUAL]).api), "bpc_1");
+  const waits = features({ subscription_update: { enabled: true, default_allowed_updates: ["price"], proration_behavior: "always_invoice", trial_update_behavior: "continue_trial", schedule_at_period_end: { conditions: [{ type: "decreasing_item_amount" }] } } });
+  const full = { ...waits, subscription_update: { ...waits.subscription_update, products: [{ product: "prod_1", prices: ["price_m"] }] } };
+  const c = configurations([{ ...USUAL, features: waits }]);
+  c.api.retrieve = async () => ({ id: "bpc_1", features: full });
+  assert.equal(await trialPortal(c.api), "bpc_new");
+  const u = c.asked[0][1].features.subscription_update;
+  assert.deepEqual([u.schedule_at_period_end, u.trial_update_behavior, u.products], [{ conditions: [] }, "continue_trial", [{ product: "prod_1", prices: ["price_m"] }]]);
+  c.api.retrieve = async () => ({ id: "bpc_1", features: waits });
+  await assert.rejects(trialPortal(c.api), /couldn't be read/);
+});
+await check("a waiting move to a cheaper plan is named with its day, and gone once canceled", () => {
+  const schedule = { status: "active", phases: [{ start_date: END - 1000, items: [{ price: "price_c" }] }, { start_date: END, items: [{ price: "price_a" }] }] };
+  const s = facts(asub({ status: "active", schedule }, "price_c"));
+  assert.deepEqual([s.plan, s.switchTo], ["crew_annual", { plan: "annual", date: "2027-07-15T12:00:00.000Z" }]);
+  assert.equal(facts(asub({ schedule, cancel_at_period_end: true }, "price_c")).switchTo, null);
+  assert.equal(facts(asub({ schedule: "sub_sched_1" }, "price_c")).switchTo, null);
+  assert.equal(facts(asub({ schedule: { ...schedule, status: "released" } }, "price_c")).switchTo, null);
 });
 await check("who keeps the founding price: any founding membership that isn't canceled", () => {
   for (const status of ["trialing", "active", "past_due", "paused", "unpaid"]) assert.ok(keepsFoundingPrice([{ plan: "founding", status }]), status);

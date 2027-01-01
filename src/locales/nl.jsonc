@@ -3534,6 +3534,14 @@
   "flock.account.cardEnding": "{{brand}} eindigend op {{last4}}",
   // Change plan
   "flock.account.changePlan": "Abonnement wijzigen",
+  // Switches to Kya's Crew, monthly, on {{date}}
+  "flock.account.switchCrewMonthly": "Gaat op {{date}} over op Kya's Crew, maandelijks",
+  // Switches to Kya's Crew, yearly, on {{date}}
+  "flock.account.switchCrewYearly": "Gaat op {{date}} over op Kya's Crew, jaarlijks",
+  // Switches to the Flock, monthly, on {{date}}
+  "flock.account.switchFlockMonthly": "Gaat op {{date}} over op de Flock, maandelijks",
+  // Switches to the Flock, yearly, on {{date}}
+  "flock.account.switchFlockYearly": "Gaat op {{date}} over op de Flock, jaarlijks",
   // To keep your account safe, this page closes after an hour. Nothing has changed. Sign in to open it again.
   "flock.account.endedLine": "Om je account veilig te houden, sluit deze pagina na een uur. Er is niets veranderd. Log in om de pagina weer te openen.",
   // Your membership ended on {{date}}. The care app is always free.
