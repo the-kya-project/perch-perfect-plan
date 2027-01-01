@@ -83,7 +83,7 @@ export function inSeason(settings: TrialSettings, now: Date = new Date()): boole
   return until !== null && until > now.getTime();
 }
 
-export type TrialKind = "season" | "standard" | "rescue";
+export type TrialKind = "season" | "standard" | "beta" | "rescue";
 
 export type TrialInput = {
   plan: PaidPlan;
@@ -91,6 +91,8 @@ export type TrialInput = {
   now?: Date;
   /** An approved rescue code's months (rescue adopters are on the regular plan). */
   rescueMonths?: number | null;
+  /** A beta code's months, in place of the regular trial. */
+  betaMonths?: number | null;
   /** They've been a member before, so an adoption brings its months and no second regular trial. */
   returning?: boolean;
   /** The end of a gift or comp still running: the trial is counted from there. */
@@ -103,6 +105,8 @@ export type TrialInput = {
  *   - the opening free season (fixed: its end; rolling: N months from today),
  *     for every plan including founding, and Kya's Crew while crewInSeason is on;
  *   - otherwise the standard trial (14 days by default).
+ *   - a beta code's months (12), in place of either, for Flock plans and someone
+ *     who hasn't been a member before (Brittany, Jan 1, 2027).
  * An approved rescue adoption's months are added on top of it (Brittany, Dec 29,
  * 2026): six and six is twelve. Someone who has been a member before gets the
  * adoption's months only.
@@ -123,9 +127,15 @@ export function trialEndFor(input: TrialInput): { trialEnd: Date; kind: TrialKin
     const end = s.trialMode === "fixed" ? new Date(time(s.seasonFixedEnd)!) : addMonths(from, s.seasonTrialMonths);
     if (end.getTime() > best.trialEnd.getTime()) best = { trialEnd: end, kind: "season" };
   }
+  const beta = betaMonthsFor(input);
+  if (beta) {
+    const end = addMonths(from, beta);
+    if (end.getTime() > best.trialEnd.getTime()) best = { trialEnd: end, kind: "beta" };
+  }
   if (input.rescueMonths && input.rescueMonths > 0) {
     // Months are counted together, so a trial from Aug 31 doesn't lose days in February.
     const end = input.returning ? addMonths(from, input.rescueMonths)
+      : best.kind === "beta" ? addMonths(from, beta! + input.rescueMonths)
       : best.kind === "season" && s.trialMode === "rolling" ? addMonths(from, s.seasonTrialMonths + input.rescueMonths)
       : addMonths(best.trialEnd, input.rescueMonths);
     best = { trialEnd: end, kind: "rescue" };
@@ -135,6 +145,10 @@ export function trialEndFor(input: TrialInput): { trialEnd: Date; kind: TrialKin
   if (best.trialEnd.getTime() > max) best = { ...best, trialEnd: new Date(max) };
   return best;
 }
+
+/** The code's months, when it applies: never Kya's Crew, never a second time round. */
+export const betaMonthsFor = (input: Pick<TrialInput, "plan" | "betaMonths" | "returning">): number | null =>
+  input.betaMonths && input.betaMonths > 0 && !isCrewPlan(input.plan) && !input.returning ? input.betaMonths : null;
 
 /** Which plan a new trial is on. The founding price goes to a founder whose
  *  claim is open (neither released nor forfeited), for the Flock only; a

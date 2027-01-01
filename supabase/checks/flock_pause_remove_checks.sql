@@ -315,7 +315,7 @@ begin
       if not (f.proname = any (array(select writes[x][1] from generate_series(1, array_length(writes, 1)) x)
             || array(select allowed[x][1] from generate_series(1, array_length(allowed, 1)) x)
             -- Changes nothing others see, or only undoes, or checks leads/reviewers/admins, or is a door tested below.
-            || array['flock_agree', 'flock_badges_seen', 'flock_challenge_set_feature', 'flock_event_cancel', 'flock_event_save', 'flock_join', 'flock_mark_seen',
+            || array['flock_agree', 'flock_badges_seen', 'flock_beta_save', 'flock_challenge_set_feature', 'flock_event_cancel', 'flock_event_save', 'flock_join', 'flock_mark_seen',
                  'flock_my_badges', 'flock_my_standing', 'flock_note_attempt', 'flock_notifications_mark_read', 'flock_place_move', 'flock_place_remove',
                  'flock_place_review', 'flock_place_save', 'flock_pod_finished_seen', 'flock_pod_unwait', 'flock_rescue_check', 'flock_rescue_redeem',
                  'flock_rescue_seen', 'flock_resolve_report', 'flock_review_event', 'flock_review_post', 'flock_set_badges_shown', 'claim_founding_spot',
@@ -445,6 +445,7 @@ begin
     and pg_temp.read_as(m, $q$select reason from public.flock_rescue_check('CHECKSRESCUE1')$q$) = 'removed'
     and pg_temp.read_as(m, $q$select reason from public.flock_rescue_redeem('CHECKSRESCUE1', 'Pepper', 'Conure', current_date - 3)$q$) = 'removed'
     and (select count(*) from public.rescue_redemptions where user_id = m) = 1
+    and pg_temp.read_as(m, $q$select reason from public.flock_beta_save('CHECKSBETA1')$q$) = 'removed'
     and public.flock_door(m) = 'removed';
   if ok then passed := passed + 1; else failed := array_append(failed, 'joining, agreeing, gift, rescue and founding are refused before anything is used'); end if;
   ok := (select count(*) from public.flock_standing_history x where x.user_id = m and x.action = 'blocked_attempt' and x.detail ->> 'door' = 'gift') = 1;

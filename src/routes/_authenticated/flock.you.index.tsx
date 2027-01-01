@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Award, Bell, BookOpen, ClipboardCheck, CreditCard, Gift, ShieldCheck, Star, UserX, Users } from "lucide-react";
+import { Award, Bell, BookOpen, ClipboardCheck, CreditCard, Gift, ShieldCheck, Star, UserX, Users, Ticket } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { K, KyaCard, KyaHeading, KyaIconTile, KyaRow } from "@/components/kya";
 import { FlockAvatar } from "@/components/flock/FlockPeople";
@@ -87,6 +87,14 @@ function FlockYou() {
                   title={t("flock.rescueAdmin.title", "Rescue partners")}
                   detail={t("flock.rescueAdmin.rowLine", "Partner rescues and their codes")}
                   onClick={() => void navigate({ to: "/admin/rescues" })}
+                />
+              )}
+              {isAdmin && (
+                <KyaRow
+                  leading={<KyaIconTile tone="mist"><Ticket className="size-5" /></KyaIconTile>}
+                  title={t("flock.codesAdmin.title", "Invite codes")}
+                  detail={t("flock.codesAdmin.rowLine", "Beta codes, and who has used them")}
+                  onClick={() => void navigate({ to: "/admin/codes" })}
                 />
               )}
               {/* Admins only (backlog 2.14). */}

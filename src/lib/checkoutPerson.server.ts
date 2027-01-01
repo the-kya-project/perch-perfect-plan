@@ -60,12 +60,16 @@ export async function customerOf(userId: string): Promise<string | null> {
   return (data?.stripe_customer_id as string | undefined) ?? null;
 }
 
-/** A founder's claim, a gift or an adopter's free time covers them, or we
+/** A founder's claim, a gift, an adopter's free time or a beta code covers them, or we
  *  couldn't check: nothing is sold to them here. */
 export async function held(userId: string): Promise<boolean> {
   const { purchaseFacts } = await import("./storeBilling.functions");
   const { purchaseHold } = await import("./storeBilling");
-  const f = await purchaseFacts(userId);
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const [f, beta] = await Promise.all([purchaseFacts(userId), (supabaseAdmin as any).rpc("billing_beta_context", { p_user_id: userId })]);
+  // Their code's year starts on Membership, with no card.
+  const saved = Array.isArray(beta.data) ? beta.data[0] : beta.data;
+  if (beta.error || (saved?.use_id && !saved.problem)) return true;
   return purchaseHold({ rowsFailed: f.rows === null, context: f.trialContext, gifts: f.gifts, rescues: f.rescues }) !== null;
 }
 
