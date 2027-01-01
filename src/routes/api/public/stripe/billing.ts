@@ -7,7 +7,7 @@
  * authenticates itself: every request must carry a valid Stripe-Signature,
  * checked against the raw body.
  *
- *   503  BILLING_ENABLED isn't "true", or the secret isn't set: nothing is read
+ *   503  website billing is off here (webBillingAccess.ts), or the secret isn't set: nothing is read
  *        or written, and Stripe retries later.
  *   400  missing or invalid signature (never retried into success).
  *   500  a Stripe or database error, so Stripe retries.
@@ -22,7 +22,7 @@
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { withErrorTelemetry } from "@/lib/errorTelemetry";
-import { webBillingEnabled } from "@/lib/billing";
+import { webBillingEnabled } from "@/lib/webBillingAccess";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 

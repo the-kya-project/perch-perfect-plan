@@ -3,7 +3,7 @@
  * 1.25). Shared by checkout.functions.ts and yourAccount.functions.ts, which
  * load it inside their server functions, so none of it reaches the browser.
  */
-import { webBillingEnabled } from "./billing";
+import { webBillingEnabled, webBillingFor } from "./webBillingAccess";
 import type { CheckoutVia } from "./checkout";
 import type { CheckoutPerson } from "./checkout.functions";
 import type { Membership, Period } from "./joinSettings";
@@ -37,7 +37,12 @@ async function signedIn(): Promise<Person | "signed_out"> {
  *  app, and a sign-in only when it wasn't, so they never mix. */
 export async function member(from: CheckoutVia): Promise<Person | "off" | "ended" | "signed_out"> {
   if (!webBillingEnabled(process.env)) return "off";
-  if (from === "account") return signedIn();
+  const p = from === "account" ? await signedIn() : await fromPass();
+  // On the live site, for one account only.
+  return typeof p === "string" || webBillingFor(process.env, p.userId) ? p : "off";
+}
+
+async function fromPass(): Promise<Person | "ended"> {
   const { readPass } = await import("./webSignin.server");
   const p = await readPass();
   return p ? { userId: p.userId, pick: { membership: p.membership, period: p.period }, open: true } : "ended";

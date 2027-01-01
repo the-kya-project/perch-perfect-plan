@@ -1,6 +1,6 @@
 // "Keep my membership" on Your account, on Membership and in the app on US App
 // Store iPhones (backlog 1.25). The rules are in keepMembership.ts. Switched off
-// with web billing, and test mode only through getBillingStripe(). Neither
+// with web billing (webBillingAccess.ts: one account only on the live site). Neither
 // function takes a subscription, customer or account from the page.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";

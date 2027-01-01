@@ -6,6 +6,7 @@
  */
 import type { SubscriptionLike } from "./billing";
 import { handleBillingEvent, type BillingDeps, type BillingEventLike } from "./billingWebhook";
+import { webBillingFor } from "./webBillingAccess";
 import { refundOps, resumeAndCharge } from "./billingStripeOps";
 
 export async function handleStripeBillingEvent(event: BillingEventLike) {
@@ -20,6 +21,10 @@ export async function handleStripeBillingEvent(event: BillingEventLike) {
     userForCustomer: async (customerId) => {
       const { data, error } = await db.from("billing_customers").select("user_id").eq("stripe_customer_id", customerId).maybeSingle();
       if (error) throw new Error(`billing customer read failed: ${error.message}`);
+      if (data && !webBillingFor(process.env, data.user_id)) {
+        console.warn("[billing] ignored: website billing isn't on for this customer", customerId);
+        return null;
+      }
       return data?.user_id ?? null;
     },
     record: async (userId, row) => {

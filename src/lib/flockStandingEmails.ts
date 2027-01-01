@@ -8,6 +8,7 @@
  *     Never the reason: it stays in the private history.
  * Server only (emailT).
  */
+import { stripeDashboardUrl } from "./webBillingAccess";
 import { emailT } from "./i18n/emailI18n.server";
 import { escapeHtml, type BuiltEmail } from "./emailTemplates";
 import { flockShell, type FlockBlock } from "./flockClub";
@@ -105,7 +106,7 @@ export function buildRemovalAlert(alert: AdminAlert, f: RemovalFacts, opts: { cu
     : `${name} was removed from the Flock${since ? ` on ${easternDate(since)} at ${standingTime(since)}` : ""}${f.acted_by ? `, by ${f.acted_by}` : ""}.`;
   const lines: Line[] = [];
   let subject: string;
-  const dash = (path: string) => `https://dashboard.stripe.com/test/${path}`;
+  const dash = (path: string) => stripeDashboardUrl(path);
   const giftLine = (until: string) => {
     const days = Math.max(0, Math.ceil((Date.parse(until) - Date.now()) / 86_400_000));
     return `They also have time left on a gift: it runs until ${standingDay(until)} (${days} ${days === 1 ? "day" : "days"}). It gives no access while they're removed. Nothing is refunded automatically, so that's yours to decide.`;

@@ -2,6 +2,7 @@
  * The real Stripe, database and email behind runChargeNotices
  * (billingNotices.ts). Called by the daily hook only while billing is on.
  */
+import { webBillingFor } from "./webBillingAccess";
 import { runChargeNotices, type NoticeResult, type UpcomingCharge } from "./billingNotices";
 
 export async function sendChargeNotices(enabled: boolean): Promise<NoticeResult> {
@@ -23,7 +24,7 @@ export async function sendChargeNotices(enabled: boolean): Promise<NoticeResult>
     upcoming: async () => {
       const { data, error } = await db.rpc("billing_charges_upcoming");
       if (error) throw new Error(`billing_charges_upcoming: ${error.message}`);
-      return (data ?? []) as UpcomingCharge[];
+      return ((data ?? []) as UpcomingCharge[]).filter((c) => webBillingFor(process.env, c.user_id));
     },
     ...noticeOps(getBillingStripe(), billingPrices()),
     claim: async (i) => {
