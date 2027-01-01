@@ -32,6 +32,15 @@ Asked for by Brittany (Jan 1, 2027). The two pages and the notice are her words.
   - After (what gets deleted): "Everything you shared in the Flock, our community: your profile, posts, comments, photos, reactions, votes, and journeys and their clips. This includes posts and comments you had already deleted."
   - After (what we keep): "Membership payment records. Stripe, our payment provider, keeps the record of what you paid on our website, because it's needed for tax and accounting. If you joined through Apple or Google, they keep their own record, and so does RevenueCat, which connects store purchases to our app." / "Chapter events you created and places you suggested. They stay for your chapter, without your name. We take out any online meeting link you added." / "If we ever paused or removed you from the Flock. We keep the dates, what we did, and which admin did it, without your name. We erase the reasons and any notes. If you were removed, we also keep a coded version of your email address, so it can't be used to rejoin."
 
+### Branch `claude/scheduled-plan-switch-0101` · Moving to a cheaper plan waits for the paid time to end · **not merged yet**
+- **Where:** Your account, under the plan's name, while a switch is waiting
+  - After (Brittany's words, Jan 1, 2027): "Switches to the Flock, yearly, on Jun 28, 2027" / "Switches to Kya's Crew, yearly, on Jun 28, 2027" (and "monthly")
+  - Dutch (needs a native read): "Gaat op {{date}} over op de Flock, jaarlijks"
+- **Where:** the email 30 days before a yearly charge, only when the membership changes to monthly that day (approved by Brittany, Jan 1, 2027)
+  - After (subject): "Your membership changes to monthly on September 1, 2028"
+  - After: "Your membership changes to the Flock, monthly, on September 1, 2028. We'll charge $30.00 to the card you have on file that day, and the same amount every month after that until you cancel."
+  - After: "If you'd like to update your card, change your plan, or cancel, you can do that in Membership and billing any time before September 1, 2028."
+
 ### Branch `claude/flock-first-time-flow` · The first-time flow
 Asked for by Brittany (Jan 1, 2027). Her own wording is used word for word and isn't repeated here. These lines are new; she approved them on Jan 1, 2027, with the gift page's words changed to hers. All the Dutch needs a native read.
 - **Where:** the account screen

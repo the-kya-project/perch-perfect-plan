@@ -8,7 +8,7 @@
  * Amounts, dates, the card and receipts are read from Stripe each time and
  * never stored.
  */
-import { planForPrice, subscriptionRow, type BillingPrices, type EntitlementStatus, type PaidPlan, type SubscriptionLike } from "./billing";
+import { planForPrice, subscriptionRow, waitingSwitch, type BillingPrices, type EntitlementStatus, type PaidPlan, type SubscriptionLike } from "./billing";
 
 export const ACCOUNT_PATH = "/your-account";
 
@@ -25,6 +25,8 @@ export type PaidMembership = {
   card: { brand: string; last4: string } | null;
   receipts: Receipt[];
   canChangePlan: boolean;
+  /** A move to a cheaper plan that waits for the paid time to end. */
+  switchTo: { plan: PaidPlan; date: string } | null;
 };
 
 export type AccountSub = SubscriptionLike & { created?: number };
@@ -51,8 +53,11 @@ export function describeSub(sub: AccountSub, prices: BillingPrices, extra: { nex
   if (!parsed.ok) return null;
   const { plan, status, willRenew, currentPeriodEnd } = parsed.row;
   const ending = (status === "active" || status === "trialing") && !willRenew;
+  const waiting = ending ? null : waitingSwitch(sub);
+  const nextPlan = waiting && planForPrice(waiting.price, prices);
   return {
     plan, status, ending, ...extra,
+    switchTo: waiting && nextPlan ? { plan: nextPlan, date: new Date(waiting.at * 1000).toISOString() } : null,
     date: status === "paused" || status === "unpaid" ? null : (ending && sub.cancel_at ? new Date(sub.cancel_at * 1000).toISOString() : currentPeriodEnd),
     nextCents: ending ? null : extra.nextCents,
     // The founding price isn't for sale, so nobody is led away from it here.
@@ -80,6 +85,8 @@ export type PortalDeps = {
   settings(): Promise<PortalSettings | null>;
   /** Settings for a founder's general page: no plan switching (founderPortal.ts). */
   founderPage(): Promise<string>;
+  /** Settings for a free trial with no card: switches happen at once (founderPortal.ts). */
+  trialPage(): Promise<string>;
   open(params: Record<string, unknown>): Promise<string>;
 };
 export type PortalResult = { ok: true; url: string } | { ok: false; reason: "removed" | "nothing" | "plan_off" | "error" };
@@ -91,6 +98,8 @@ export type PortalResult = { ok: true; url: string } | { ok: false; reason: "rem
  * the moment someone switches plan and charges them that day. So it opens for
  * someone in their trial only when the settings say the trial carries on.
  * A founder never reaches a page that switches plans: they'd lose their price.
+ * A trial with no card switches at once instead of waiting, because a waiting
+ * switch makes Stripe forget that the trial pauses at its end.
  */
 export async function openPortal(deps: PortalDeps, input: { what: PortalFor; prices: BillingPrices; locale: string; returnUrl: string }): Promise<PortalResult> {
   try {
@@ -103,7 +112,9 @@ export async function openPortal(deps: PortalDeps, input: { what: PortalFor; pri
     if (input.what === "plan") {
       if (!settings?.planChanges || founder || (sub.status === "trialing" && !settings.keepsTrial)) return { ok: false, reason: "plan_off" };
     }
-    const base = { customer, locale: input.locale, return_url: input.returnUrl, ...(settings ? { configuration: settings.id } : {}) };
+    const noCard = sub.status === "trialing" && !sub.default_payment_method && !founder;
+    const configuration = noCard ? await deps.trialPage() : settings?.id;
+    const base = { customer, locale: input.locale, return_url: input.returnUrl, ...(configuration ? { configuration } : {}) };
     const after_completion = { type: "redirect", redirect: { return_url: input.returnUrl } };
     const flow_data =
       input.what === "card" ? { type: "payment_method_update", after_completion }
