@@ -478,19 +478,15 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 - **Needs Brittany:** switching it on is the launch decision.
 
 ### 1.5 Legal pages
-- **Done means:** `/terms` and `/privacy` carry Brittany's approved community, billing and age text (the final text she gives us; see the next line), plus D2.2's three weather-reminder changes to `/privacy` (Brittany, Nov 28, 2026: they go out with this update, not on their own). The post-deletion wording goes live only once 1.3 has.
-- **Which draft:** the November draft in `docs/legal/drafts` is out of date. The current drafts of the terms and the privacy policy, dated December 23, 2026, are in Brittany's Claude document. She'll give us the final text once it's approved.
+- **Status:** built with Brittany's final text (Jan 1, 2027), held for her OK on the screenshots and on the lines that don't match the app yet. That list went to her directly.
+- **Done means:** `/terms` and `/privacy` show her text word for word (`src/legal/terms.md`, `src/legal/privacy.md`), including the weather section. Delete your account matches it. People who already have an account see a one-time notice on Home, live at the same time as the pages: no 7-day wait and no separate email (Brittany, Jan 1, 2027).
+- **On the day it merges:** set `LEGAL_LIVE_DAY` (`src/lib/legalText.ts`) and the date on Delete your account (`deleteAccountPage.lastUpdated`, English and Dutch) to that day.
 - **Before it goes live:**
   - Confirm that our PostHog plan deletes events after a year, because the policy promises it.
-  - Keep the `save_errors` cleanup running even when error alerts are off. Today the daily error summary job deletes records after 90 days, and that stops if alerts are turned off (`SAVE_ERROR_ALERTS=off`). The policy will promise 90 days.
-- **For 2.14 (removing members; spec approved Dec 23, 2026):** the privacy policy and the Delete your account page say we keep a one-way coded version of a removed person's email address, and the terms' refund promise for removed members leaves out Apple and Google. Draft wording: [`docs/flock/specs/removing-members.md`](flock/specs/removing-members.md).
-- **When the full privacy policy goes live, correct two sentences.** Gift and membership emails don't have an unsubscribe link, so these aren't true of every email:
-  - Delete your account page (English and Dutch): "The unsubscribe link in any of our emails".
-  - Privacy policy: "every email we send includes an unsubscribe link".
+  - Keep the `save_errors` cleanup running even when error alerts are off. Today it stops if `SAVE_ERROR_ALERTS=off`, and the policy promises 90 days.
 - **Size:** M
-- **Depends on:** the final legal text, 1.3
 - **Overnight alone:** no
-- **Needs Brittany:** the legal text.
+- **Needs Brittany:** her OK to merge.
 
 ### 1.19 Content loading
 - **Done means:**

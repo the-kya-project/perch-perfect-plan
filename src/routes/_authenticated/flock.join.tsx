@@ -226,6 +226,7 @@ function FlockJoin() {
         </button>}
         {!access.has_membership && !rescueWaiting && billing.data?.enabled && !billing.data.trialUsed && <BetaCodeCard beta={billing.data.beta} />}
         <RescueCard rescue={rescue} hidden={rescueWaiting || (access.has_membership && !rescue?.status)} />
+        <TermsAndPrivacy />
       </main>
 
       {picking && regions && (
@@ -236,6 +237,18 @@ function FlockJoin() {
 }
 
 /** "Have a rescue code?", or where a sent code stands. */
+/** Both pages, under the button, named as on the membership cards. */
+function TermsAndPrivacy() {
+  const { t } = useTranslation();
+  const link = "inline-flex min-h-[44px] items-center text-[14px] underline underline-offset-4";
+  return (
+    <div data-testid="join-legal" className="flex flex-wrap justify-center gap-x-5" style={{ color: K.forest }}>
+      <Link to="/terms" className={link} style={{ color: K.forest }}>{t("flock.store.terms", "Terms of Use")}</Link>
+      <Link to="/privacy" className={link} style={{ color: K.forest }}>{t("flock.store.privacy", "Privacy Policy")}</Link>
+    </div>
+  );
+}
+
 function RescueCard({ rescue, hidden }: { rescue: MyRescue | null | undefined; hidden?: boolean }) {
   const { t } = useTranslation();
   const step = rescueStep(rescue);

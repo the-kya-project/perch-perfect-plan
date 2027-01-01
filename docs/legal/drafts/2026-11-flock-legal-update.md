@@ -1,6 +1,6 @@
 # Privacy policy and terms: the Flock and paid plans (draft, November 2026)
 
-**Out of date: don't use this draft.** The current drafts of the terms and the privacy policy, dated December 23, 2026, are in Brittany's Claude document. She'll give us the final text once it's approved.
+**Out of date: don't use this draft.** It's kept only as history. Brittany's approved text is in [`src/legal/terms.md`](../../../src/legal/terms.md) and [`src/legal/privacy.md`](../../../src/legal/privacy.md) (January 2027), and everything below is older than it.
 
 **Status: draft for review. Nothing here is live.** The live pages are `src/routes/privacy.tsx` (/privacy) and `src/routes/terms.tsx` (/terms). This file changes neither, and neither "last updated" date has been touched.
 

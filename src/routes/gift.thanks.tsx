@@ -10,7 +10,7 @@ import { getGiftBySession, type GiftForThanks } from "@/lib/gifts.functions";
 import { formatGiftDate } from "@/lib/gifts";
 import { giftPlanName, giftTiming } from "@/lib/giftCopy";
 import { K, SERIF, KyaCard, KyaHeading, KyaPrimaryButton } from "@/components/kya";
-import { FrontDoorBody, FrontDoorError, FrontDoorHeader, FrontDoorPage } from "@/components/frontDoor";
+import { FrontDoorBody, FrontDoorError, FrontDoorHeader, FrontDoorPage, LegalLinks } from "@/components/frontDoor";
 import { BrandLockup } from "@/components/BrandLogo";
 
 // After Stripe Checkout. Shows the gift code and a printable card once the
@@ -110,6 +110,7 @@ function GiftThanks() {
             </div>
           </>
         )}
+        <div className="mt-auto pt-2 print:hidden"><LegalLinks /></div>
       </FrontDoorBody>
     </FrontDoorPage>
   );
