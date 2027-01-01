@@ -7,7 +7,8 @@
 import type Stripe from "stripe";
 import type { StripeCancelOps } from "./accountBilling";
 import { paidForPeriod, type RefundedCharge } from "./billingRefunds";
-import { planForPrice, subscriptionRow, type BillingPrices, type SubscriptionLike } from "./billing";
+import { planForPrice, subscriptionRow, waitingSwitch, type BillingPrices, type SubscriptionLike } from "./billing";
+import type { ChargeMove } from "./freeTime";
 import type { MembershipPayment } from "./removalRefund";
 import { isYearly, lowerPrice, type ChargePreview, type FreshSubscription, type PreviewDiscount } from "./billingNotices";
 
@@ -176,16 +177,20 @@ export async function membershipPayments(stripe: Stripe, customerId: string, pri
 export function noticeOps(stripe: Stripe, prices: BillingPrices) {
   const opts = { timeout: 10_000, maxNetworkRetries: 1 };
   const read = async (id: string) => {
-    const sub = await stripe.subscriptions.retrieve(id, { expand: ["customer"] }, opts);
+    const sub = await stripe.subscriptions.retrieve(id, { expand: ["customer", "schedule"] }, opts);
+    const waiting = waitingSwitch(sub as unknown as SubscriptionLike);
     const parsed = subscriptionRow(sub as unknown as SubscriptionLike, prices);
     const customer = typeof sub.customer === "string" || sub.customer.deleted ? null : sub.customer;
-    return { sub, row: parsed.ok ? parsed.row : null, customer };
+    // What that day's charge is for: the plan they have, or the one it changes to.
+    const price = waiting?.price ?? sub.items.data[0]?.price.id;
+    return { sub, row: parsed.ok ? parsed.row : null, customer, price, nextPlan: planForPrice(price, prices) };
   };
   return {
     readSubscription: async (id: string): Promise<FreshSubscription> => {
-      const { sub, row, customer } = await read(id);
+      const { sub, row, customer, nextPlan } = await read(id);
       return {
         plan: row?.plan ?? null,
+        nextPlan,
         status: sub.status,
         chargeOn: row?.currentPeriodEnd ?? null,
         canceling: sub.cancel_at_period_end || !!sub.cancel_at,
@@ -197,13 +202,13 @@ export function noticeOps(stripe: Stripe, prices: BillingPrices) {
     /** Stripe's own preview of the next invoice, and of a regular one once
      *  every discount that ends has ended. */
     previewCharge: async (id: string): Promise<ChargePreview> => {
-      const { sub, row, customer } = await read(id);
+      const { sub, row, customer, price, nextPlan } = await read(id);
       const item = sub.items.data[0];
-      if (!row?.currentPeriodEnd || !customer) throw new Error("subscription can't be previewed");
+      if (!row?.currentPeriodEnd || !customer || !nextPlan) throw new Error("subscription can't be previewed");
       const next = await stripe.invoices.createPreview({ subscription: id, expand: ["discounts.source.coupon"] }, opts);
       // It has to be the charge the email is about: this plan, from that day.
       const starts = Date.parse(row.currentPeriodEnd) / 1000;
-      if (!next.lines.data.some((l) => l.period.start === starts && l.pricing?.price_details?.price === item.price.id)) {
+      if (!next.lines.data.some((l) => l.period.start === starts && l.pricing?.price_details?.price === price)) {
         throw new Error("Stripe's next invoice isn't for this plan and date");
       }
       const coupons = next.discounts.map((d) => {
@@ -215,7 +220,7 @@ export function noticeOps(stripe: Stripe, prices: BillingPrices) {
       const later = await stripe.invoices.createPreview({
         customer: customer.id,
         automatic_tax: { enabled: sub.automatic_tax.enabled },
-        subscription_details: { items: [{ price: item.price.id, quantity: item.quantity ?? 1 }] },
+        subscription_details: { items: [{ price, quantity: item.quantity ?? 1 }] },
         discounts: kept.length ? kept : "",
       }, opts);
       const discounts: PreviewDiscount[] = coupons.map((c) => ({
@@ -225,8 +230,43 @@ export function noticeOps(stripe: Stripe, prices: BillingPrices) {
         firstCents: next.amount_due,
         laterCents: later.total,
         currency: next.currency,
-        lower: lowerPrice({ dueCents: next.amount_due, totalCents: next.total }, later.total, discounts, row.currentPeriodEnd, isYearly(row.plan)),
+        lower: lowerPrice({ dueCents: next.amount_due, totalCents: next.total }, later.total, discounts, row.currentPeriodEnd, isYearly(nextPlan)),
       };
     },
   };
+}
+
+const idOf = (x: string | { id: string } | null | undefined) => (typeof x === "string" ? x : x?.id);
+
+/**
+ * Moves a membership's next charge (freeTime.ts). Stripe refuses that on a
+ * membership whose move to a cheaper plan is waiting, so there the waiting
+ * change moves with it: same plan until the new day, then the one they chose.
+ */
+export async function moveNextCharge(stripe: Stripe, id: string, change: ChargeMove): Promise<Stripe.Subscription> {
+  const before = await stripe.subscriptions.retrieve(id);
+  const scheduleId = idOf(before.schedule);
+  if (!scheduleId) return stripe.subscriptions.update(id, change);
+  const schedule = await stripe.subscriptionSchedules.retrieve(scheduleId);
+  const now = schedule.phases.findIndex((p) => p.start_date === schedule.current_phase?.start_date);
+  const [current, next, ...more] = now < 0 ? [] : schedule.phases.slice(now);
+  // Only the shape Stripe's own page makes. Anything else is for a person.
+  if (!current || !next || more.length) throw new Error("the waiting plan change isn't one we can move");
+  const keep = (p: Stripe.SubscriptionSchedule.Phase) => ({
+    items: p.items.map((i) => ({ price: idOf(i.price)!, quantity: i.quantity ?? 1 })),
+    discounts: p.discounts.flatMap((d): Stripe.SubscriptionScheduleUpdateParams.Phase.Discount[] => {
+      const discount = idOf(d.discount), coupon = idOf(d.coupon), promotion_code = idOf(d.promotion_code);
+      return discount ? [{ discount }] : promotion_code ? [{ promotion_code }] : coupon ? [{ coupon }] : [];
+    }),
+    proration_behavior: "none" as const,
+  });
+  await stripe.subscriptionSchedules.update(scheduleId, {
+    end_behavior: schedule.end_behavior === "cancel" ? "cancel" : "release",
+    proration_behavior: "none",
+    phases: [
+      { ...keep(current), start_date: current.start_date, end_date: change.trial_end, trial_end: change.trial_end },
+      { ...keep(next), end_date: change.trial_end + (next.end_date - next.start_date) },
+    ],
+  });
+  return change.metadata ? stripe.subscriptions.update(id, { metadata: change.metadata }) : stripe.subscriptions.retrieve(id);
 }

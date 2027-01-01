@@ -3534,6 +3534,7 @@
   "flock.account.cardEnding": "{{brand}} eindigend op {{last4}}",
   // Change plan
   "flock.account.changePlan": "Abonnement wijzigen",
+  "flock.account.switchesOn": "Verandert op {{date}} in {{plan}}",
   // To keep your account safe, this page closes after an hour. Nothing has changed. Sign in to open it again.
   "flock.account.endedLine": "Om je account veilig te houden, sluit deze pagina na een uur. Er is niets veranderd. Log in om de pagina weer te openen.",
   // Your membership ended on {{date}}. The care app is always free.

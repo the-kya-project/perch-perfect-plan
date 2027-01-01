@@ -1780,6 +1780,7 @@
   "flock.account.card": "Card",
   "flock.account.cardEnding": "{{brand}} ending in {{last4}}",
   "flock.account.changePlan": "Change plan",
+  "flock.account.switchesOn": "Changes to {{plan}} on {{date}}",
   "flock.account.endedLine": "To keep your account safe, this page closes after an hour. Nothing has changed. Sign in to open it again.",
   "flock.account.endedOn": "Your membership ended on {{date}}. The care app is always free.",
   "flock.account.endsOn": "Your membership ends on {{date}}. You won't be charged again.",

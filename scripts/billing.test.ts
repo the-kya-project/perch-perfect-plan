@@ -37,7 +37,7 @@ import {
   STRIPE_MAX_TRIAL_MS, trialEndFor, trialPlan, trialSubscriptionParams, type TrialSettings,
 } from "@/lib/billingTrials";
 import { runTrialReminders, type EndingTrial } from "@/lib/billingReminders";
-import { noticeOps, resumeAndCharge } from "@/lib/billingStripeOps";
+import { moveNextCharge, noticeOps, resumeAndCharge } from "@/lib/billingStripeOps";
 import { lowerPrice, noticeSkip, noticeTiming, runChargeNotices, type ChargePreview, type FreshSubscription, type NoticeDeps, type UpcomingCharge } from "@/lib/billingNotices";
 import { trialOfferFor } from "@/lib/joinSettings";
 import { joinOffer, runMembershipTrial, type StartTrialDeps, type TrialContext } from "@/lib/billingStart";
@@ -1155,6 +1155,38 @@ await check("Stripe's next invoice must be for this plan and date, or it counts 
   assert.deepEqual(await fake(start, "price_yearly").previewCharge("sub_n"), plain(30000));
   await assert.rejects(fake(start + 60, "price_yearly").previewCharge("sub_n"), /isn't for this plan and date/);
   await assert.rejects(fake(start, "price_monthly").previewCharge("sub_n"), /isn't for this plan and date/, "a switch to monthly is waiting");
+});
+
+await check("a waiting switch: the email before the charge is about the plan it changes to", async () => {
+  const start = Date.parse(RENEWS) / 1000;
+  const ops = noticeOps({
+    subscriptions: { retrieve: async () => ({ id: "sub_n", status: "active", customer: { id: "cus" }, automatic_tax: { enabled: false }, default_payment_method: "pm", items: { data: [{ current_period_end: start, price: { id: "price_yearly", product: "p" } }] },
+      schedule: { status: "active", phases: [{ start_date: start - 9, items: [{ price: "price_yearly" }] }, { start_date: start, items: [{ price: "price_monthly" }] }] } }) },
+    invoices: { createPreview: async () => ({ amount_due: 3000, total: 3000, currency: "usd", discounts: [], lines: { data: [{ period: { start }, pricing: { price_details: { price: "price_monthly" } } }] } }) },
+  } as unknown as Stripe, PRICES);
+  const sub = await ops.readSubscription("sub_n");
+  assert.deepEqual([sub.plan, sub.nextPlan], ["annual", "monthly"]);
+  assert.deepEqual(await ops.previewCharge("sub_n"), plain(3000));
+  const c = chargeNoticeCopy("yearly_renewal", { chargeOn: RENEWS, plan: "monthly", charge: plain(3000) });
+  assert.equal(c.subject, "Your membership changes to monthly on September 1, 2028");
+  assert.match(c.body[0], /^Your membership changes to the Flock, monthly, on September 1, 2028\. We'll charge \$30\.00 .* the same amount every month after that until you cancel\.$/);
+});
+await check("free time moves a waiting switch along with the charge, and leaves everyone else as before", async () => {
+  const calls: any[] = [];
+  const fake = (schedule: string | null, phases: any[] = []) => ({
+    subscriptions: { retrieve: async () => ({ id: "s", schedule }), update: async (_: string, p: any) => { calls.push(["sub", p]); return { id: "s" }; } },
+    subscriptionSchedules: { retrieve: async () => ({ end_behavior: "release", current_phase: { start_date: 10 }, phases }), update: async (_: string, p: any) => { calls.push(["schedule", p]); } },
+  }) as unknown as Stripe;
+  const phase = (start_date: number, end_date: number, price: string) => ({ start_date, end_date, items: [{ price, quantity: 1 }], discounts: [{ discount: "di_1", coupon: null, promotion_code: null }] });
+  const change = { trial_end: 500, proration_behavior: "none" as const, metadata: { beta_use: "u" } };
+  await moveNextCharge(fake(null), "s", change);
+  assert.deepEqual(calls.splice(0), [["sub", change]]);
+  await moveNextCharge(fake("sch", [phase(1, 10, "old"), phase(10, 100, "crew"), phase(100, 101, "flock")]), "s", change);
+  const [[, sent], meta] = calls.splice(0);
+  assert.deepEqual(sent.phases.map((p: any) => [p.items[0].price, p.start_date, p.end_date, p.trial_end, p.discounts]), [["crew", 10, 500, 500, [{ discount: "di_1" }]], ["flock", undefined, 501, undefined, [{ discount: "di_1" }]]]);
+  assert.deepEqual(meta, ["sub", { metadata: { beta_use: "u" } }]);
+  await assert.rejects(moveNextCharge(fake("sch", [phase(10, 100, "crew")]), "s", change));
+  assert.equal(calls.length, 0);
 });
 
 await check("resume after a pause pays the first invoice now; a declined card leaves it paused (found in the #628 walkthrough)", async () => {

@@ -97,8 +97,23 @@ export type SubscriptionLike = {
   default_payment_method?: string | { id: string } | null;
   /** Discounts on the subscription (ids, or objects when expanded). */
   discounts?: (string | { id: string })[] | null;
+  /** Set while a move to a cheaper plan waits for the paid time to end (an id,
+   *  or the object when expanded). */
+  schedule?: string | { status: string; phases: { start_date: number; items: { price: string | { id: string } }[] }[] } | null;
   items: { data: { current_period_end?: number | null; price: { id: string; product: string | { id: string } } }[] };
 };
+
+/** The price a waiting plan change moves to, and the day it does (seconds);
+ *  null without one. Needs `schedule` expanded. */
+export function waitingSwitch(sub: Pick<SubscriptionLike, "schedule" | "items">): { price: string; at: number } | null {
+  const s = sub.schedule;
+  const item = sub.items.data[0];
+  if (!s || typeof s === "string" || s.status !== "active" || !item?.current_period_end) return null;
+  const next = s.phases.find((p) => p.start_date >= item.current_period_end!);
+  const price = next?.items[0]?.price;
+  const id = typeof price === "string" ? price : price?.id;
+  return next && id && id !== item.price.id ? { price: id, at: next.start_date } : null;
+}
 
 export type SubscriptionRow = {
   customerId: string;

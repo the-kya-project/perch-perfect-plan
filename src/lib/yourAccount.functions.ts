@@ -26,7 +26,7 @@ const RECEIPTS = 24;
 
 async function subscriptions(customer: string): Promise<AccountSub[]> {
   const { getBillingStripe } = await import("./stripe.server");
-  return (await getBillingStripe().subscriptions.list({ customer, status: "all", limit: 100, expand: ["data.default_payment_method"] })).data as unknown as AccountSub[];
+  return (await getBillingStripe().subscriptions.list({ customer, status: "all", limit: 100, expand: ["data.default_payment_method", "data.schedule"] })).data as unknown as AccountSub[];
 }
 
 async function receiptsOf(customer: string): Promise<Receipt[]> {
@@ -116,7 +116,7 @@ export const openAccountPortal = createServerFn({ method: "POST" })
     const { getRequest } = await import("@tanstack/react-start/server");
     const { billingPrices, getBillingStripe } = await import("./stripe.server");
     const { ACCOUNT_PATH, openPortal } = await import("./yourAccount");
-    const { founderPortal } = await import("./founderPortal");
+    const { founderPortal, trialPortal } = await import("./founderPortal");
     const back = new URL(ACCOUNT_PATH, new URL(getRequest().url).origin);
     if (data.via === "app") back.searchParams.set("via", "app");
     back.searchParams.set("back", "1");
@@ -131,6 +131,7 @@ export const openAccountPortal = createServerFn({ method: "POST" })
         return c ? { id: c.id, planChanges: !!u?.enabled, keepsTrial: u?.trial_update_behavior === "continue_trial" } : null;
       },
       founderPage: () => founderPortal(portal.configurations),
+      trialPage: () => trialPortal(portal.configurations),
       open: async (params) => (await portal.sessions.create(params as never)).url,
     }, { what: data.what, prices: billingPrices(), locale: data.locale, returnUrl: back.toString() });
   });

@@ -219,6 +219,8 @@ function Paid({ paid, gift, busy, onOpen, onKeep }: { paid: PaidMembership; gift
   const { t, i18n } = useTranslation();
   const locale = pickLocale(i18n.language);
   const plan = usePlanName(paid.plan);
+  const nextName = usePlanName(paid.switchTo?.plan ?? paid.plan);
+  const switching = paid.switchTo ? nextName : null;
   const date = paid.date ? billingDay(paid.date, locale) : null;
   const trial = paid.status === "trialing";
   const stuck = paid.status === "past_due" || paid.status === "unpaid";
@@ -256,7 +258,8 @@ function Paid({ paid, gift, busy, onOpen, onKeep }: { paid: PaidMembership; gift
         </Notice>
       )}
       <dl className="m-0 border-b" style={{ borderColor: LINE }}>
-        <Row testid="account-plan" label={t("flock.account.membership", "Membership")} value={plan}
+        <Row testid="account-plan" label={t("flock.account.membership", "Membership")}
+          value={switching && paid.switchTo ? <>{plan}<span data-testid="account-switch" className="mt-0.5 block text-[15px] font-[400]" style={{ color: SOFT }}>{t("flock.account.switchesOn", "Changes to {{plan}} on {{date}}", { plan: switching, date: billingDay(paid.switchTo.date, locale) })}</span></> : plan}
           action={paid.canChangePlan && <button type="button" disabled={busy} data-testid="account-change-plan" onClick={() => onOpen("plan")} className={lineButton} style={bare}>{t("flock.account.changePlan", "Change plan")}</button>} />
         {!paid.ending && !stuck && !noCard && date && (
           <Row testid="account-next" label={next}

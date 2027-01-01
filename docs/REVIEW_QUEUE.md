@@ -21,6 +21,15 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### Branch `claude/scheduled-plan-switch-0101` · Moving to a cheaper plan waits for the paid time to end · **not merged yet**
+- **Where:** Your account, under the plan's name, while a switch is waiting
+  - After: "Changes to The Flock, yearly on Jun 28, 2027"
+  - Dutch (needs a native read): "Verandert op {{date}} in {{plan}}"
+- **Where:** the email 30 days before a yearly charge, only when the membership changes to monthly that day
+  - After (subject): "Your membership changes to monthly on September 1, 2028"
+  - After: "Your membership changes to the Flock, monthly, on September 1, 2028. We'll charge $30.00 to the card you have on file that day, and the same amount every month after that until you cancel."
+  - After: "If you'd like to update your card, change your plan, or cancel, you can do that in Membership and billing any time before September 1, 2028."
+
 ### Branch `claude/flock-first-time-flow` · The first-time flow
 Asked for by Brittany (Jan 1, 2027). Her own wording is used word for word and isn't repeated here. These lines are new; she approved them on Jan 1, 2027, with the gift page's words changed to hers. All the Dutch needs a native read.
 - **Where:** the account screen
