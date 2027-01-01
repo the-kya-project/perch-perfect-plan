@@ -97,6 +97,12 @@ function deps(prices: BillingPrices, users: Record<string, string>) {
     // Nobody in the walkthrough has been removed from the Flock (backlog 2.14).
     barred: async () => false,
     settleBarred: async () => {},
+    // Nobody here has a gift, and nothing is refunded (billing-refund-stripe.ts does that).
+    covered: async () => false,
+    readRefundedCharge: async () => { throw new Error("no refunds in the walkthrough"); },
+    latestPeriodInvoice: async () => { throw new Error("no refunds in the walkthrough"); },
+    cancelNow: async () => { throw new Error("no refunds in the walkthrough"); },
+    alertRefund: async () => { throw new Error("no refunds in the walkthrough"); },
     setupPaymentMethod: async (id) => { const s = await stripe.setupIntents.retrieve(id); return typeof s.payment_method === "string" ? s.payment_method : s.payment_method?.id ?? null; },
     liveSubscriptions: async (c) => ((await stripe.subscriptions.list({ customer: c, status: "all", limit: 20 })).data.filter((s) => s.status !== "canceled" && s.status !== "incomplete_expired")) as unknown as SubscriptionLike[],
     setCard: async (c, s, pm) => {
