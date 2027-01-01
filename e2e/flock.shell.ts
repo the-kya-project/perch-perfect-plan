@@ -4063,8 +4063,8 @@ test.describe("the founding members page (admin, phone)", () => {
 
 test.describe("welcome, setup, profiles and chapters (admin, phone)", () => {
   test("bird chips: signed photos show, a bird without one shows its initial, a failed resize falls back; selected and unselected styles", async ({ browser, baseURL }) => {
-    for (const path of ["/flock/setup", "/flock/you/edit"]) {
-      const { context, page } = await open(browser, baseURL!, { admin: true, setupDone: path !== "/flock/setup", storagePhotos: true });
+    for (const path of ["/flock/welcome", "/flock/you/edit"]) {
+      const { context, page } = await open(browser, baseURL!, { admin: true, setupDone: path !== "/flock/welcome", storagePhotos: true });
       await page.goto(path);
       const chip = (name: string) => page.locator("[data-bird-chip]", { hasText: name });
       await expect(page.locator("[data-bird-chip]")).toHaveCount(4);
@@ -4109,12 +4109,8 @@ test.describe("welcome, setup, profiles and chapters (admin, phone)", () => {
     await expect(welcome.getByText("Founding member · 7 of 50")).toBeVisible();
     await expect(welcome.getByRole("heading", { level: 1 })).toHaveText("Welcome to the Flock, Brittany");
     await expect(welcome.getByText("This is a place to learn alongside other bird people, share how your birds are doing, and do some good together.")).toBeVisible();
-    await expect(welcome.getByText("Takes about a minute")).toBeVisible();
     await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
-
-    await welcome.getByRole("button", { name: "Let's get you set up" }).click();
-    await expect(page).toHaveURL(/\/flock\/setup$/);
-    await expect(page.getByRole("progressbar", { name: "Setup progress" })).toBeVisible();
+    // An admin never sees the join step, so the chapter is here for them.
     await expect(page.getByTestId("setup-region")).toHaveText("Great Lakes · IL · IN · MI · OH");
     await expect(page.getByText("Members see your region, never your address.")).toBeVisible();
     await expect(page.getByText("Only their name, species, and photo. Care records stay private.")).toBeVisible();
@@ -5653,14 +5649,18 @@ test.describe("joining the Flock (members switch on, phone)", () => {
     await expect(page.getByTestId("join-guidelines-link")).toHaveAttribute("href", "/flock/guidelines");
 
     const submit = page.getByTestId("join-submit");
-    await expect(submit).toBeDisabled();
     await expect(submit).toHaveText("Continue");
+    const agreed = () => state.calls.some((c) => c.fn === "flock_agree" || c.fn === "flock_join");
+    await submit.click();
+    await expect(page.getByTestId("join-error")).toHaveText("Choose your chapter first.");
     await page.getByRole("button", { name: "Choose" }).click();
     await page.getByRole("dialog").getByText("Texas").click();
     await expect(page.getByTestId("join-region")).toContainText("Texas");
-    await expect(submit).toBeDisabled(); // 18+ still unchecked
+    await submit.click(); // 18+ still unchecked
+    await expect(page.getByTestId("join-not-adult")).toBeVisible();
+    expect(agreed(), "nothing saved without a chapter and 18+").toBe(false);
     await page.getByTestId("join-adult").check();
-    await expect(submit).toBeEnabled();
+    await expect(page.getByTestId("join-not-adult")).toHaveCount(0);
     await submit.click();
 
     await expect(page).toHaveURL(/\/flock\/welcome/);

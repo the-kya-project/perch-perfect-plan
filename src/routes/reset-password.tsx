@@ -7,6 +7,7 @@ import { K, KyaLabel, KyaLink } from "@/components/kya";
 import { FrontDoorBody, FrontDoorError, FrontDoorHeader, FrontDoorPage } from "@/components/frontDoor";
 import { authErrorMessage } from "@/lib/authErrorMessage";
 import { useTranslation } from "react-i18next";
+import { entrancePath } from "@/lib/entrance";
 import i18next from "i18next";
 
 export const Route = createFileRoute("/reset-password")({
@@ -19,6 +20,9 @@ export const Route = createFileRoute("/reset-password")({
   }),
   component: ResetPasswordPage,
 });
+
+/** The invite, gift or founding page they set out from (src/lib/entrance.ts). */
+const place = () => entrancePath(new URLSearchParams(window.location.search).get("next"));
 
 function ResetPasswordPage() {
   const { t } = useTranslation();
@@ -71,7 +75,7 @@ function ResetPasswordPage() {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
       toast.success(t("resetPassword.updated", "Password updated. You're signed in."));
-      navigate({ to: "/dashboard" });
+      navigate({ href: place() ?? "/dashboard" });
     } catch (err: any) {
       setError(authErrorMessage(err, t("resetPassword.couldNotUpdate", "Could not update password.")));
     } finally {
@@ -79,7 +83,10 @@ function ResetPasswordPage() {
     }
   }
 
-  const backToSignIn = () => navigate({ to: "/auth", search: { mode: "signin" } });
+  const backToSignIn = () => {
+    const back = place();
+    void navigate({ to: "/auth", search: { mode: "signin", ...(back ? { redirect: back } : {}) } });
+  };
 
   return (
     <FrontDoorPage duoForm>

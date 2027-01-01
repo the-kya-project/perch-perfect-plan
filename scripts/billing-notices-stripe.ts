@@ -62,7 +62,7 @@ type Case = {
 };
 const cases: Case[] = [
   { name: "flock-yearly-renewal", plan: "annual", kind: "yearly_renewal", want: "sent", cents: 30000 },
-  { name: "crew-yearly-renewal-with-a-lasting-discount", plan: "crew_annual", kind: "yearly_renewal", coupon: { percent_off: 10, duration: "forever" }, want: "sent", cents: 39960 },
+  { name: "crew-yearly-renewal-with-a-lasting-discount", plan: "crew_annual", kind: "yearly_renewal", coupon: { percent_off: 10, duration: "forever" }, want: "sent", cents: 39510 },
   { name: "yearly-set-to-cancel", plan: "annual", kind: "yearly_renewal", cancel: "at_end", want: "skipped" },
   { name: "yearly-too-late", plan: "annual", kind: "yearly_renewal", day: 14, want: "alerted" },
   { name: "founding-trial", plan: "founding", kind: "trial_card", trialDays: 10, want: "sent", cents: 1500 },

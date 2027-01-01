@@ -19,6 +19,7 @@ import { authErrorMessage } from "@/lib/authErrorMessage";
 import { existingAccountSignal } from "@/lib/signupExisting";
 import { useTranslation, Trans } from "react-i18next";
 import i18next from "i18next";
+import { arrivalFor, emailPlace, entrancePath, keptCode, signupCode, type Arrival } from "@/lib/entrance";
 import { safeInternalPath, stashReturnTo, takeReturnTo } from "@/lib/returnTo";
 
 const search = z.object({
@@ -44,6 +45,10 @@ function AuthPage() {
   const { mode, redirect } = Route.useSearch();
   const navigate = useNavigate();
   const returnTo = safeInternalPath(redirect);
+  // From an invite, a gift or a founding spot: its own words, and the place is
+  // kept through the confirmation email too (src/lib/entrance.ts).
+  const arrival = arrivalFor(returnTo);
+  const place = entrancePath(returnTo);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -144,10 +149,12 @@ function AuthPage() {
               // First-touch attribution → handle_new_user trigger writes it onto
               // the profile (works even when email confirmation defers the session).
               ...attributionMetadata(),
+              // Their invite or gift code, for when they confirm on another device.
+              ...signupCode(returnTo),
             },
             // Land confirmed owners on the one-time welcome (first sign-in),
             // which then routes returning owners straight to the dashboard.
-            emailRedirectTo: window.location.origin + "/welcome",
+            emailRedirectTo: confirmRedirectTo(place),
           },
         });
         // Already-registered email. With "Confirm email" on (production) this
@@ -182,7 +189,7 @@ function AuthPage() {
         // email in sessionStorage — it's personal data, so keep it out of the URL.
         if (!data.session) {
           try { window.sessionStorage.setItem(PENDING_EMAIL_KEY, email); } catch {}
-          navigate({ to: "/confirm-email" });
+          navigate({ to: "/confirm-email", search: place ? { next: place } : {} });
         } else {
           // New owner with a session → one-time welcome screen, then dashboard.
           navigate({ to: "/welcome" });
@@ -238,7 +245,7 @@ function AuthPage() {
     setBusy("reset");
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(trimmed, {
-        redirectTo: `${window.location.origin}/reset-password`,
+        redirectTo: window.location.origin + emailPlace("/reset-password", place),
       });
       if (error) throw error;
       setCooldown(cooldownKey, 60);
@@ -295,9 +302,11 @@ function AuthPage() {
   const forgot = view === "forgot";
   const title = forgot
     ? t("auth.resetTitle", "Reset your password")
+    : arrival && mode === "signup" ? t("auth.arrival.title", "Create your free Kya & Co. account")
     : mode === "signup" ? t("auth.signupTitle", "Create your account") : t("auth.signinTitle", "Welcome back");
   const line = forgot
     ? t("auth.resetLine", "We'll email you a link to set a new one.")
+    : arrival && mode === "signup" ? t("auth.arrival.line", "You'll use it for the Flock and the free care app.")
     : mode === "signup" ? t("auth.signupLine", "Free, and it takes a minute.") : t("auth.signinLine", "Sign in to pick up where you left off.");
   const linkCls = "inline-flex min-h-[44px] items-center font-[700]";
   const requiredLabel = t("setupUi.required", "Required");
@@ -305,16 +314,45 @@ function AuthPage() {
   // tap target, laid out inline so the sentence still reads as one line.
   const legalLinkCls = "inline-flex min-h-[44px] items-center px-0.5 align-middle font-[700] underline underline-offset-2";
 
+  // To the other form, with the place kept. Near the top for someone arriving
+  // from an invite or a gift, at the bottom for everyone else.
+  const otherWay = (
+    <p className={`m-0 text-center ${arrival ? "text-[14.5px]" : "text-[12.5px]"}`} style={{ color: K.quiet }}>
+      {mode === "signup" ? (
+        arrival ? (
+          <Trans
+            i18nKey="auth.arrival.haveApp"
+            defaults="Already use the Kya & Co. app? <go>Sign in</go>"
+            components={{ go: <Link to="/auth" search={{ mode: "signin", ...(returnTo ? { redirect: returnTo } : {}) }} onClick={() => { setError(null); setExistingEmail(null); }} className={linkCls} style={{ color: K.moss }} /> }}
+          />
+        ) : (
+          <Trans
+            i18nKey="auth.haveAccountSignIn"
+            defaults="Already have an account? <go>Sign in</go>"
+            components={{ go: <Link to="/auth" search={{ mode: "signin", ...(returnTo ? { redirect: returnTo } : {}) }} onClick={() => { setError(null); setExistingEmail(null); }} className={linkCls} style={{ color: K.moss }} /> }}
+          />
+        )
+      ) : (
+        <Trans
+          i18nKey="auth.newHereCreate"
+          defaults="New here? <go>Create an account</go>"
+          components={{ go: <Link to="/auth" search={{ mode: "signup", ...(returnTo ? { redirect: returnTo } : {}) }} onClick={() => { setError(null); setExistingEmail(null); }} className={linkCls} style={{ color: K.moss }} /> }}
+        />
+      )}
+    </p>
+  );
+
   return (
     <FrontDoorPage duoForm>
       <FrontDoorHeader
-        onBack={forgot ? backToSignInForm : () => navigate({ to: "/" })}
+        onBack={forgot ? backToSignInForm : () => navigate({ href: arrival && place ? withoutGo(place) : "/" })}
         title={title}
         line={line}
       />
       <FrontDoorBody>
         {error && <FrontDoorError>{error}</FrontDoorError>}
-        {existingEmail && !forgot && <ExistingAccountCard email={existingEmail} />}
+        {existingEmail && !forgot && <ExistingAccountCard email={existingEmail} place={place} />}
+        {arrival && !forgot && <ArrivalNote arrival={arrival} />}
         {confirmedNotice && !forgot && mode === "signin" && (
           <div role="status" className="rounded-[16px] border-[1.5px] bg-white px-4 py-3 text-[14.5px] font-[600] leading-[1.45]" style={{ borderColor: K.forest, color: K.forest }}>
             {t("auth.alreadyConfirmedSignIn", "Your email is already confirmed. Sign in to continue.")}
@@ -355,7 +393,9 @@ function AuthPage() {
                 owners see it. The provider round trip can't carry a deep link,
                 so /welcome picks it up from the stash and forwards there instead. */}
             {/* From an email link on an iPhone: offer the app first. */}
-            <OpenInAppBar variant="card" path={openInAppPath("/auth", returnTo ? `?redirect=${encodeURIComponent(returnTo)}` : "")} />
+            {/* Never for an invite, a gift or a founding spot: those are on the website only. */}
+            {!arrival && <OpenInAppBar variant="card" path={openInAppPath("/auth", returnTo ? `?redirect=${encodeURIComponent(returnTo)}` : "")} />}
+            {arrival && otherWay}
             <SocialSignInButtons
               redirectPath="/welcome"
               mode={mode}
@@ -469,21 +509,7 @@ function AuthPage() {
               )}
             </form>
 
-            <p className="m-0 text-center text-[12.5px]" style={{ color: K.quiet }}>
-              {mode === "signup" ? (
-                <Trans
-                  i18nKey="auth.haveAccountSignIn"
-                  defaults="Already have an account? <go>Sign in</go>"
-                  components={{ go: <Link to="/auth" search={{ mode: "signin", ...(returnTo ? { redirect: returnTo } : {}) }} onClick={() => { setError(null); setExistingEmail(null); }} className={linkCls} style={{ color: K.moss }} /> }}
-                />
-              ) : (
-                <Trans
-                  i18nKey="auth.newHereCreate"
-                  defaults="New here? <go>Create an account</go>"
-                  components={{ go: <Link to="/auth" search={{ mode: "signup", ...(returnTo ? { redirect: returnTo } : {}) }} onClick={() => { setError(null); setExistingEmail(null); }} className={linkCls} style={{ color: K.moss }} /> }}
-                />
-              )}
-            </p>
+            {!arrival && otherWay}
           </>
         )}
 
@@ -496,11 +522,29 @@ function AuthPage() {
 }
 
 
+/** Back from sign-in shows the page again, without using the code right away. */
+const withoutGo = (place: string) => place.replace(/([?&])go=1(&|$)/, "$1").replace(/[?&]$/, "");
+
+/** What's waiting for them once they're in. The code is read after mount. */
+function ArrivalNote({ arrival }: { arrival: Arrival }) {
+  const { t } = useTranslation();
+  const [saved, setSaved] = useState(false);
+  useEffect(() => setSaved(arrival === "founding" || !!keptCode(arrival)), [arrival]);
+  if (!saved) return null;
+  return (
+    <p role="status" data-testid="arrival-note" className="m-0 rounded-[16px] px-4 py-3 text-[15px] font-[600] leading-[1.45]" style={{ background: K.lime, color: K.forest }}>
+      {arrival === "invite" ? t("auth.arrival.invite", "Your invite is saved. Your free year is waiting for you.")
+        : arrival === "gift" ? t("auth.arrival.gift", "Your gift is saved. Your membership is waiting for you.")
+        : t("auth.arrival.founding", "Next, we'll bring you right back to claim your founding spot.")}
+    </p>
+  );
+}
+
 /** Shown when sign-up meets an email that already has an account. Supabase
  *  doesn't say whether that account is confirmed (it hides which emails are
  *  registered), so this offers both ways forward: resend the confirmation, or
  *  sign in on the form below. */
-function ExistingAccountCard({ email }: { email: string }) {
+function ExistingAccountCard({ email, place }: { email: string; place: string | null }) {
   const { t } = useTranslation();
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -522,7 +566,7 @@ function ExistingAccountCard({ email }: { email: string }) {
       const { error } = await supabase.auth.resend({
         type: "signup",
         email,
-        options: { emailRedirectTo: confirmRedirectTo() },
+        options: { emailRedirectTo: confirmRedirectTo(place) },
       });
       if (error) throw error;
       setSent(true);

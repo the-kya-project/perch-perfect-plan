@@ -21,6 +21,26 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### Branch `claude/flock-first-time-flow` · The first-time flow
+Asked for by Brittany (Jan 1, 2027). Her own wording is used word for word and isn't repeated here. These lines are new; she approved them on Jan 1, 2027, with the gift page's words changed to hers. All the Dutch needs a native read.
+- **Where:** the account screen
+  - After (gift): "Your gift is saved. Your membership is waiting for you."
+  - After (founding): "Next, we'll bring you right back to claim your founding spot."
+- **Where:** the invite page
+  - After (no code): "Enter the code from your invite." / "Have a gift? Redeem a gift"
+  - After (closed): "The Flock isn't open yet" / "Keep your invite and try it again once we're open. Until then, you can use Kya & Co., our free bird care app."
+  - After (a code that can't be used): "About your invite" / "Try another code"
+  - After (used during a trial, the date still moving): "Your code worked. You'll see your new date under Membership and billing within a few minutes."
+- **Where:** the gift page
+  - Before: "Redeem my gift" / "I have an account" / "There's nothing else you need to do."
+  - After: "Accept your gift" / "I have a Kya & Co. account" / open: "Next, join the Flock. You'll read our guidelines and choose your chapter." / closed: "The Flock isn't open yet. Your gift is saved to your account, and we'll email you when it opens."
+  - After (from a gift link): "Someone sent you a gift" / "It's a membership to the Flock, our community for people who love parrots."
+- **Where:** the welcome screen
+  - After (a card is saved, or it's set to end): "Your membership is free until {date}."
+  - After (gift): "Your membership is a gift, and it runs until {date}. There's nothing to pay."
+- **Where:** `/admin/codes` (English only)
+  - After: "Copy invite link" / "Link copied" / "That looks like a gift code. Choose one that doesn't start with KYA."
+
 ### Branch `claude/flock-beta-codes` · Beta invite codes
 Asked for by Brittany (Jan 1, 2027). All new, English and Dutch; the Dutch needs a native read.
 - **Where:** the card on the chapter step, under the membership cards, and on Membership during a free trial
@@ -659,6 +679,14 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 - **Branch `claude/live-billing-one-account`, live website billing for one account (Jan 1, 2027).** Its account is its own setting, `WEB_BILLING_ACCOUNT_ID`, not the iPhone test's, so merging can't turn it on and the two tests can use different accounts. The live site also needs a live Stripe key before anything shows, so a test key left there means "off", never test payments on the live site. Stripe messages about anyone else are answered and ignored, not refused, so Stripe doesn't keep retrying them. Deleting an account, or removing a member, can still cancel a live membership while billing is off.
 - **Branch `claude/pensive-sagan-ng9unz`, community names (Dec 29, 2026).** Someone whose stored community name is exactly the first part of their email is asked for a name once, on their next visit; typing the same name keeps it. "Exactly" includes capitals, so "Ana" for ana@… isn't asked. Merging also runs a one-time cleanup Brittany approved (`20261229175113_founder_names_from_email_cleanup.sql`): a founder whose unconfirmed name is exactly the first part of their email becomes "Founding member", and is still asked. "Member" and "Founding member" can't be chosen as names. A paused member isn't asked until the pause ends. Household lists that show a person's whole email address (Household, Who can see) are unchanged: the owner invited them by that address.
 
+### Branch `claude/flock-first-time-flow` · The first-time flow
+- The invite page is `/join`, because `/invite` links already open the iPhone app for household invites.
+- The account screen says the free year is waiting before the code is checked. It's checked right after they sign in, so nobody can test codes from outside.
+- Home's card is hidden from anyone who has already had a free trial, because "You can try it free" wouldn't be true for them.
+- "Do you have a bird at home?" and "Add your bird" don't show to someone who helps with a bird or whose bird has passed.
+- The chapter isn't asked again on the welcome screen; admins, who skip the join step, still see it there.
+- "We'll email you before then" shows only to someone on a website trial with no card, because the reminder emails go only to them.
+
 ### Branch `claude/flock-beta-codes` · Beta invite codes
 - Beta members start on the monthly plan ($30 a month after the year), as rescue adopters do; they can switch to yearly on Your account.
 - One beta code per account, ever. Someone who has been a member before can't use one.
@@ -810,8 +838,17 @@ Format:
 
 ## Held for Brittany
 
+### Branch `claude/flock-first-time-flow` · The first-time flow
+- Her OK on the wording above, and on one new database table (`closed_cards`), which goes live when this merges.
+- "We'll email you when it opens" on the gift page is a promise: someone has to send that email on opening day.
+- Merge after the pull requests for the apps switch and the beta codes, which this is built on.
+
 ### Branch `claude/flock-beta-codes` · Beta invite codes
 - Needs: a read of the new wording above, and her OK on the database change (it only adds, and merging applies it to production). Then she makes the real code herself on `/admin/codes`.
+### Branch `claude/flock-closed-in-apps` · The Flock stays closed in the iPhone and Android apps
+- **Why it's held:** it adds a database change, which applies to production on merge.
+- **Needs from you:** approve the database change (one new on/off setting, off to start; nothing existing changes), and your word to merge. **Merge it before you open the Flock.**
+- **No new wording.**
 
 ### Branch `claude/flock-closed-in-apps` · The Flock stays closed in the iPhone and Android apps
 - **Why it's held:** it adds a database change, which applies to production on merge.

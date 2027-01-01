@@ -3,6 +3,7 @@ import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { inviteLink, isGiftShaped } from "@/lib/entrance";
 import { K, KyaBackRow, KyaBody, KyaField, KyaHeader, KyaHeading, KyaPage, KyaPrimaryButton, KyaSheet, KyaSwitch, KyaTitle } from "@/components/kya";
 import { AdminOnly } from "@/components/flock/AdminOnly";
 import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
@@ -82,11 +83,22 @@ function CodeCard({ c, onEdit }: { c: BetaCode; onEdit: () => void }) {
       </p>
       <div className="flex gap-5">
         <button type="button" onClick={onEdit} className={link} style={{ color: K.moss }} data-testid="code-edit">{t("flock.rescueAdmin.edit", "Edit")}</button>
+        <CopyLink code={c.code} className={link} />
         {c.used > 0 && <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={link} style={{ color: K.moss }} data-testid="code-people">{open ? t("flock.codesAdmin.hide", "Hide people") : t("flock.codesAdmin.show", "See who used it")}</button>}
       </div>
       {open && <People codeId={c.code_id} />}
     </section>
   );
+}
+
+/** The link to send: the invite page with the code after the #. */
+function CopyLink({ code, className }: { code: string; className: string }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(inviteLink(code)); setCopied(true); } catch { window.prompt(t("flock.codesAdmin.copyByHand", "Copy this link"), inviteLink(code)); }
+  };
+  return <button type="button" onClick={() => void copy()} className={className} style={{ color: K.moss }} data-testid="code-link">{copied ? t("flock.codesAdmin.copied", "Link copied") : t("flock.codesAdmin.copyLink", "Copy invite link")}</button>;
 }
 
 function People({ codeId }: { codeId: string }) {
@@ -123,6 +135,7 @@ function CodeSheet({ draft, onClose }: { draft: Draft; onClose: () => void }) {
   const save = async () => {
     const limit = parseUseLimit(d.limit);
     const code = cleanCode(d.code);
+    if (isGiftShaped(code)) { setError(t("flock.codesAdmin.giftShaped", "That looks like a gift code. Choose one that doesn't start with KYA.")); return; }
     if (code.length < 4 || code.length > 30) { setError(t("flock.rescueAdmin.needCode", "Codes are 4 to 30 letters or numbers.")); return; }
     if (limit === "bad") { setError(t("flock.rescueAdmin.needLimit", "Leave the limit blank, or use a whole number.")); return; }
     setSaving(true); setError(null);

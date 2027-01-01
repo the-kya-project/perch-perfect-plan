@@ -20,7 +20,7 @@ const KEYS = {
 
 export default defineConfig({
   ...duo,
-  testMatch: /(beta\.screens|checkout\.screens|account\.screens|join\.screens|live-site\.screens)\.ts$/,
+  testMatch: /(entrance\.screens|beta\.screens|checkout\.screens|account\.screens|join\.screens|live-site\.screens)\.ts$/,
   projects: [{ name: "checkout", use: { browserName: "chromium" } }],
   webServer: [
     servers[0],

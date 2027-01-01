@@ -14,11 +14,13 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AppSigninReturnRouteImport } from './routes/app-signin-return'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as ConfirmRouteImport } from './routes/confirm'
 import { Route as ConfirmEmailRouteImport } from './routes/confirm-email'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as FoundingRouteImport } from './routes/founding'
 import { Route as GetRouteImport } from './routes/get'
 import { Route as GetAppRouteImport } from './routes/get-app'
+import { Route as JoinRouteImport } from './routes/join'
 import { Route as LinkExpiredRouteImport } from './routes/link-expired'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RedeemRouteImport } from './routes/redeem'
@@ -210,6 +212,11 @@ const CheckoutRoute = CheckoutRouteImport.update({
   path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConfirmRoute = ConfirmRouteImport.update({
+  id: '/confirm',
+  path: '/confirm',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConfirmEmailRoute = ConfirmEmailRouteImport.update({
   id: '/confirm-email',
   path: '/confirm-email',
@@ -233,6 +240,11 @@ const GetRoute = GetRouteImport.update({
 const GetAppRoute = GetAppRouteImport.update({
   id: '/get-app',
   path: '/get-app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinRoute = JoinRouteImport.update({
+  id: '/join',
+  path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LinkExpiredRoute = LinkExpiredRouteImport.update({
@@ -1183,11 +1195,13 @@ export interface FileRoutesByFullPath {
   '/app-signin-return': typeof AppSigninReturnRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
+  '/confirm': typeof ConfirmRoute
   '/confirm-email': typeof ConfirmEmailRoute
   '/delete-account': typeof DeleteAccountRoute
   '/founding': typeof FoundingRoute
   '/get': typeof GetRoute
   '/get-app': typeof GetAppRoute
+  '/join': typeof JoinRoute
   '/link-expired': typeof LinkExpiredRoute
   '/privacy': typeof PrivacyRoute
   '/redeem': typeof RedeemRoute
@@ -1360,11 +1374,13 @@ export interface FileRoutesByTo {
   '/app-signin-return': typeof AppSigninReturnRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
+  '/confirm': typeof ConfirmRoute
   '/confirm-email': typeof ConfirmEmailRoute
   '/delete-account': typeof DeleteAccountRoute
   '/founding': typeof FoundingRoute
   '/get': typeof GetRoute
   '/get-app': typeof GetAppRoute
+  '/join': typeof JoinRoute
   '/link-expired': typeof LinkExpiredRoute
   '/privacy': typeof PrivacyRoute
   '/redeem': typeof RedeemRoute
@@ -1532,11 +1548,13 @@ export interface FileRoutesById {
   '/app-signin-return': typeof AppSigninReturnRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
+  '/confirm': typeof ConfirmRoute
   '/confirm-email': typeof ConfirmEmailRoute
   '/delete-account': typeof DeleteAccountRoute
   '/founding': typeof FoundingRoute
   '/get': typeof GetRoute
   '/get-app': typeof GetAppRoute
+  '/join': typeof JoinRoute
   '/link-expired': typeof LinkExpiredRoute
   '/privacy': typeof PrivacyRoute
   '/redeem': typeof RedeemRoute
@@ -1711,11 +1729,13 @@ export interface FileRouteTypes {
     | '/app-signin-return'
     | '/auth'
     | '/checkout'
+    | '/confirm'
     | '/confirm-email'
     | '/delete-account'
     | '/founding'
     | '/get'
     | '/get-app'
+    | '/join'
     | '/link-expired'
     | '/privacy'
     | '/redeem'
@@ -1888,11 +1908,13 @@ export interface FileRouteTypes {
     | '/app-signin-return'
     | '/auth'
     | '/checkout'
+    | '/confirm'
     | '/confirm-email'
     | '/delete-account'
     | '/founding'
     | '/get'
     | '/get-app'
+    | '/join'
     | '/link-expired'
     | '/privacy'
     | '/redeem'
@@ -2059,11 +2081,13 @@ export interface FileRouteTypes {
     | '/app-signin-return'
     | '/auth'
     | '/checkout'
+    | '/confirm'
     | '/confirm-email'
     | '/delete-account'
     | '/founding'
     | '/get'
     | '/get-app'
+    | '/join'
     | '/link-expired'
     | '/privacy'
     | '/redeem'
@@ -2238,11 +2262,13 @@ export interface RootRouteChildren {
   AppSigninReturnRoute: typeof AppSigninReturnRoute
   AuthRoute: typeof AuthRoute
   CheckoutRoute: typeof CheckoutRoute
+  ConfirmRoute: typeof ConfirmRoute
   ConfirmEmailRoute: typeof ConfirmEmailRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
   FoundingRoute: typeof FoundingRoute
   GetRoute: typeof GetRoute
   GetAppRoute: typeof GetAppRoute
+  JoinRoute: typeof JoinRoute
   LinkExpiredRoute: typeof LinkExpiredRoute
   PrivacyRoute: typeof PrivacyRoute
   RedeemRoute: typeof RedeemRoute
@@ -2322,6 +2348,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/confirm': {
+      id: '/confirm'
+      path: '/confirm'
+      fullPath: '/confirm'
+      preLoaderRoute: typeof ConfirmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/confirm-email': {
       id: '/confirm-email'
       path: '/confirm-email'
@@ -2355,6 +2388,13 @@ declare module '@tanstack/react-router' {
       path: '/get-app'
       fullPath: '/get-app'
       preLoaderRoute: typeof GetAppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join': {
+      id: '/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof JoinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/link-expired': {
@@ -3891,11 +3931,13 @@ const rootRouteChildren: RootRouteChildren = {
   AppSigninReturnRoute: AppSigninReturnRoute,
   AuthRoute: AuthRoute,
   CheckoutRoute: CheckoutRoute,
+  ConfirmRoute: ConfirmRoute,
   ConfirmEmailRoute: ConfirmEmailRoute,
   DeleteAccountRoute: DeleteAccountRoute,
   FoundingRoute: FoundingRoute,
   GetRoute: GetRoute,
   GetAppRoute: GetAppRoute,
+  JoinRoute: JoinRoute,
   LinkExpiredRoute: LinkExpiredRoute,
   PrivacyRoute: PrivacyRoute,
   RedeemRoute: RedeemRoute,

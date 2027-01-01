@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Gift, Loader2, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { K, KyaHeading, KyaLink } from "@/components/kya";
+import { K, KyaHeading, KyaLink, KyaSecondaryButton } from "@/components/kya";
 import { FlockSection, RegionSheet } from "@/components/flock/FlockPeople";
 import { chapterLine, FLOCK_DESK_PAGE } from "@/lib/flockNav";
 import { defaultDisplayName, memberNameProblem } from "@/lib/flockProfile";
@@ -80,6 +80,8 @@ function FlockJoin() {
   const [adult, setAdult] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Continued without "I'm 18 or older". Only ever on this screen: nothing is saved or sent.
+  const [notAdult, setNotAdult] = useState(false);
   // On the way out, so nothing half-updated shows for a moment.
   const [leaving, setLeaving] = useState(false);
 
@@ -104,7 +106,6 @@ function FlockJoin() {
   // Their free months start once the code is approved, so they can't join yet.
   const rescueWaiting = rescueStep(rescue) === "pending" && !access?.has_membership;
   const r = regions?.find((x) => x.slug === region);
-  const ready = !!region && adult && !saving && (!askName || !memberNameProblem(name));
 
   // Read access again, then go where it says. A membership that starts on
   // opening day stays here, on the waiting screen.
@@ -118,7 +119,8 @@ function FlockJoin() {
 
   const join = async () => {
     if (!region) { setError(t("flock.join.needRegion", "Choose your chapter first.")); return; }
-    if (!adult) { setError(t("flock.join.needAdult", "Please confirm you're 18 or older.")); return; }
+    if (askName && memberNameProblem(name)) { setError(t("flock.name.needed", "Enter the name you'd like members to see.")); return; }
+    if (!adult) { setError(null); setNotAdult(true); return; }
     setSaving(true);
     setError(null);
     try {
@@ -192,7 +194,7 @@ function FlockJoin() {
 
         <div className="flex flex-col gap-2 rounded-[20px] bg-white px-4 py-3">
           <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-[15.5px] font-[700]" style={{ color: K.forest }}>
-            <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} data-testid="join-adult"
+            <input type="checkbox" checked={adult} onChange={(e) => { setAdult(e.target.checked); setNotAdult(false); }} data-testid="join-adult"
               className="size-5 shrink-0" style={{ accentColor: K.forest }} />
             {t("flock.join.adult", "I'm 18 or older")}
           </label>
@@ -202,11 +204,19 @@ function FlockJoin() {
           {t("flock.join.readGuidelines", "Read the community guidelines →")}
         </Link>
 
+        {notAdult && (
+          <section role="status" data-testid="join-not-adult" className="flex flex-col gap-4 rounded-[20px] p-5" style={{ background: K.lime, color: K.forest }}>
+            <p className="m-0 text-[15.5px] leading-[1.5]">
+              {t("flock.join.notAdult", "The Flock is for adults right now, but we're working on a way for teens to join. You can use the free Kya & Co. care app with your bird today. And if a parent or guardian joins, they can share your bird's journey with the Flock.")}
+            </p>
+            <KyaSecondaryButton onClick={() => void navigate({ to: "/dashboard" })}>{t("founding.toApp", "Go to Kya & Co.")}</KyaSecondaryButton>
+          </section>
+        )}
         {(error ?? stuck) && <p role="alert" data-testid="join-error" className="m-0 text-[15px]" style={{ color: K.red }}>{error ?? stuck}</p>}
         {rescueWaiting ? <RescueWait state="pending" months={rescue?.months} returning={rescue?.added_to === "membership"} /> : <button
           type="button"
           onClick={() => void join()}
-          disabled={!ready}
+          disabled={saving || (askName && !!memberNameProblem(name))}
           data-testid="join-submit"
           className="inline-flex min-h-[52px] w-full items-center justify-center rounded-full border-2 px-6 text-[16px] font-[700] active:scale-[0.99] disabled:opacity-50"
           style={{ background: K.sunflower, borderColor: K.forest, color: K.forest }}

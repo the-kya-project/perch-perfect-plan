@@ -9,6 +9,7 @@ import { track } from "@/lib/analytics";
 import { authErrorMessage } from "@/lib/authErrorMessage";
 import { getConfirmationStatus } from "@/lib/confirmation.functions";
 import { CONFIRM_RESEND_COOLDOWN_S, confirmRedirectTo, stashSignInPrefill } from "@/lib/confirmResend";
+import { entrancePath } from "@/lib/entrance";
 import { K, KyaLabel, KyaPrimaryButton } from "@/components/kya";
 import { FrontDoorBody, FrontDoorError, FrontDoorHeader, FrontDoorPage, LegalLinks } from "@/components/frontDoor";
 import { ConfirmationWaitNote, NewestLinkSent } from "@/components/CheckEmailView";
@@ -27,7 +28,7 @@ import { PENDING_EMAIL_KEY } from "./confirm-email";
 // with an empty field.
 export const Route = createFileRoute("/link-expired")({
   ssr: false,
-  validateSearch: z.object({ reason: z.string().max(64).optional() }),
+  validateSearch: z.object({ reason: z.string().max(64).optional(), next: z.string().max(300).optional() }),
   head: () => ({
     meta: [
       { title: i18next.t("linkExpired.pageTitle", "Link expired — Kya & Co.") },
@@ -44,7 +45,9 @@ function readPendingEmail(): string {
 function LinkExpired() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { reason } = Route.useSearch();
+  const { reason, next } = Route.useSearch();
+  const place = entrancePath(next);
+  const back = place ? { redirect: place } : {};
   const [email, setEmail] = useState("");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -57,7 +60,7 @@ function LinkExpired() {
     left.current = true;
     stashSignInPrefill(address);
     try { window.sessionStorage.removeItem(PENDING_EMAIL_KEY); } catch { /* storage blocked */ }
-    navigate({ to: "/auth", search: { mode: "signin" as const }, replace: true });
+    navigate({ to: "/auth", search: { mode: "signin" as const, ...back }, replace: true });
   }
 
   useEffect(() => {
@@ -71,7 +74,7 @@ function LinkExpired() {
       if (cancelled) return;
       if (data.session) {
         left.current = true;
-        navigate({ to: "/dashboard", replace: true });
+        navigate({ href: place ?? "/dashboard", replace: true });
         return;
       }
       if (!stored) return;
@@ -108,7 +111,7 @@ function LinkExpired() {
       const { error } = await supabase.auth.resend({
         type: "signup",
         email: address,
-        options: { emailRedirectTo: confirmRedirectTo() },
+        options: { emailRedirectTo: confirmRedirectTo(place) },
       });
       if (error) throw error;
       try { window.sessionStorage.setItem(PENDING_EMAIL_KEY, address); } catch { /* storage blocked */ }
@@ -167,7 +170,7 @@ function LinkExpired() {
         </div>
         <p className="m-0 text-center text-[12.5px]" style={{ color: K.quiet }}>
           {t("linkExpired.alreadyConfirmed", "Already confirmed?")}{" "}
-          <Link to="/auth" search={{ mode: "signin" as const }} className="inline-flex min-h-[44px] items-center font-[700]" style={{ color: K.moss }}>
+          <Link to="/auth" search={{ mode: "signin" as const, ...back }} className="inline-flex min-h-[44px] items-center font-[700]" style={{ color: K.moss }}>
             {t("linkExpired.signIn", "Sign in")}
           </Link>
         </p>

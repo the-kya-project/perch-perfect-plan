@@ -1,4 +1,4 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { pickUtms } from "@/lib/utmCarry";
 import { useEffect } from "react";
 import { hasStoredSession, getReadySession } from "@/lib/authReady";
@@ -6,9 +6,10 @@ import { track } from "@/lib/analytics";
 import { BrandLockup } from "@/components/BrandLogo";
 import { K, KyaHeading, KyaPrimaryButton } from "@/components/kya";
 import { FrontDoorPage, OnForestOutlineButton } from "@/components/frontDoor";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import i18next from "i18next";
 import { useDuoMode } from "@/lib/duo";
+import { useOpenToVisitors } from "@/lib/useFlockDoor";
 import { HERO_SRC, SignedOutDuoChrome } from "@/components/duo/SignedOutDuo";
 
 export const Route = createFileRoute("/")({
@@ -106,6 +107,7 @@ function Welcome() {
             {t("landing.alreadyHaveAccountButton", "I already have an account")}
           </OnForestOutlineButton>
         </div>
+        <FlockLine />
 
         <p className="m-0 mt-5 text-center text-[12.5px] leading-[1.45]" style={{ color: K.paleGreen }}>
           {t("landing.invitedHintV2", "Invited by someone? Open the link they sent you.")}
@@ -115,6 +117,21 @@ function Welcome() {
         </p>
       </main>
     </FrontDoorPage>
+  );
+}
+
+/** The community's one line here, only while someone could join on the website. */
+function FlockLine() {
+  const open = useOpenToVisitors();
+  if (!open) return null;
+  return (
+    <p data-testid="landing-flock" className="m-0 mt-3 text-center text-[14px] leading-[1.45] text-white">
+      <Trans
+        i18nKey="landing.flockLine"
+        defaults="Have a Flock invite or gift? <go>Start here</go>"
+        components={{ go: <Link to="/join" className="inline-flex min-h-[44px] items-center font-[700] text-white underline underline-offset-4" /> }}
+      />
+    </p>
   );
 }
 
@@ -154,6 +171,7 @@ function DuoLanding({ onSignUp, onSignIn }: { onSignUp: () => void; onSignIn: ()
             <KyaPrimaryButton onClick={onSignUp}>{t("landing.addYourFirstBird", "Add your first bird")}</KyaPrimaryButton>
             <WhiteOutlineButton onClick={onSignIn}>{t("landing.alreadyHaveAccountButton", "I already have an account")}</WhiteOutlineButton>
           </div>
+          <FlockLine />
         </section>
       </div>
       <SignedOutDuoChrome />

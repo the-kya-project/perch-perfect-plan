@@ -148,12 +148,13 @@ function FlockEditProfile() {
         </div>
       </FlockSection>
 
-      <div id="birds">
+      {/* Nobody to choose from without a bird. */}
+      {(birds ?? []).length > 0 && <div id="birds">
         <FlockSection title={t("flock.setup.birds", "Which birds should members meet?")} hint={t("flock.setup.birdsHint", "Only their name, species, and photo. Care records stay private.")}>
           <BirdChips birds={birds ?? []} photos={birdPhotos} selected={shown}
             onToggle={(id) => setShown((m) => new Map(m).set(id, !(m.get(id) ?? true)))} />
         </FlockSection>
-      </div>
+      </div>}
 
       <FoundersPageToggle />
       <BadgesToggle />

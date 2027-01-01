@@ -9,7 +9,7 @@ import i18next from "i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { getReadySession } from "@/lib/authReady";
 import { track } from "@/lib/analytics";
-import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
+import { useFlockDoor } from "@/lib/useFlockDoor";
 import { claimFoundingSpot, getFoundingStatus, type ClaimRefusal } from "@/lib/founding.functions";
 import { K, SERIF, KyaCard, KyaHeading, KyaPrimaryButton, KyaSecondaryButton } from "@/components/kya";
 import { CheckListCard, FrontDoorBody, FrontDoorError, FrontDoorHeader, FrontDoorPage, LegalLinks } from "@/components/frontDoor";
@@ -384,24 +384,9 @@ function RegionStep({ source, onBack, onClaimed, onRefused }: {
 function Confirmation({ spotNumber, cap }: { spotNumber: number; cap: number }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const ref = useRef<HTMLParagraphElement>(null);
-  // Can this person join right now, and are they already in? The join step's
-  // own rule (foundingDoor). Asked only once the Flock is open to them.
-  const { data: enabled } = useQuery(FLOCK_ENABLED_QUERY);
-  const { data: door = "closed" } = useQuery({
-    queryKey: ["founding-door"],
-    enabled: enabled === true,
-    queryFn: async () => {
-      const [{ FLOCK_ACCESS_QUERY, foundingDoor }, { getBillingState }] = await Promise.all([import("@/lib/flockJoin"), import("@/lib/billing.functions")]);
-      const [access, billing] = await Promise.all([
-        queryClient.fetchQuery(FLOCK_ACCESS_QUERY),
-        // Couldn't be read: the join page says so, with a way to try again.
-        getBillingState().catch(() => null),
-      ]);
-      return foundingDoor(access, billing);
-    },
-  });
+  // Can this person join right now, and are they already in?
+  const door = useFlockDoor() ?? "closed";
   useEffect(() => { ref.current?.focus(); }, []);
   return (
     <>

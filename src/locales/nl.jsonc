@@ -298,6 +298,12 @@
   // Apple sign-in isn't working in this version of the app. Please sign in with email for now, or update the app.
   "auth.appleUnavailableInApp": "Inloggen met Apple werkt niet in deze versie van de app. Log voorlopig in met je e-mailadres, of werk de app bij.",
   // Back to sign in
+  "auth.arrival.founding": "Daarna brengen we je meteen terug om je founding-plek te claimen.",
+  "auth.arrival.gift": "Je cadeau is bewaard. Je lidmaatschap staat voor je klaar.",
+  "auth.arrival.haveApp": "Gebruik je de app Kya & Co. al? <go>Log in</go>",
+  "auth.arrival.invite": "Je uitnodiging is bewaard. Je gratis jaar staat voor je klaar.",
+  "auth.arrival.line": "Je gebruikt het voor de Flock en voor de gratis zorgapp.",
+  "auth.arrival.title": "Maak je gratis Kya & Co.-account aan",
   "auth.backToSignIn": "Terug naar inloggen",
   // Continue with Apple
   "auth.continueWithApple": "Doorgaan met Apple",
@@ -2648,6 +2654,7 @@
   // Toys & foraging
   "clipSlot.toysForaging": "Speelgoed & foerageren",
   // Back
+  "common.close": "Sluiten",
   "concernFlow.back": "Terug",
   // Call {{ownerName}}
   "concernFlow.callOwner": "Bel {{ownerName}}",
@@ -2874,6 +2881,9 @@
   // Start their living record — care plan, weight, moments, and more.
   "dashboard.emptyHomeBodyNoArrow": "Begin hun levende dossier — verzorgingsplan, gewicht, momenten en meer.",
   // Grab a weight and a quick once-over of your birds.
+  "dashboard.flockCard.cta": "Bekijk de Flock",
+  "dashboard.flockCard.line": "De Flock is onze community, en je vindt die gewoon hier in de app. Je kunt het gratis proberen, en het zorgplan van {{name}} blijft hoe dan ook gratis.",
+  "dashboard.flockCard.title": "Ontmoet andere vogelmensen",
   "dashboard.flockCheckBody": "Even wegen en snel een blik op je vogels.",
   // Weigh & check your flock
   "dashboard.flockCheckCta": "Weeg & check je vogels",
@@ -3284,6 +3294,27 @@
   // Your phone
   "emergencySetup.yourPhone": "Je telefoon",
   // Coming soon
+  "entrance.acceptGift": "Neem je cadeau aan",
+  "entrance.acceptInvite": "Neem je uitnodiging aan",
+  "entrance.cantTitle": "Over je uitnodiging",
+  "entrance.chapter": "Vind je regiogroep",
+  "entrance.chapterLine": "Ontmoet mensen bij jou in de buurt.",
+  "entrance.closedLine": "Bewaar je uitnodiging en probeer het opnieuw zodra we open zijn. Tot die tijd kun je Kya & Co. gebruiken, onze gratis app voor vogelzorg.",
+  "entrance.closedTitle": "De Flock is nog niet open",
+  "entrance.doneSoon": "Je code werkt. Binnen een paar minuten zie je je nieuwe datum bij Lidmaatschap en betaling.",
+  "entrance.giftLine": "Het is een lidmaatschap van de Flock, onze community voor mensen die van papegaaien houden.",
+  "entrance.giftTitle": "Iemand heeft je een cadeau gestuurd",
+  "entrance.haveGift": "Heb je een cadeau gekregen?",
+  "entrance.inviteLine": "Het is onze community voor mensen die van papegaaien houden, en je eerste jaar is gratis.",
+  "entrance.inviteTitle": "Je bent uitgenodigd voor de Flock",
+  "entrance.journeys": "Volg trajecten van anderen",
+  "entrance.journeysLine": "Bekijk trainings- en zorgdoelen, stap voor stap.",
+  "entrance.lives": "De Flock zit in Kya & Co., onze gratis app voor vogelzorg. Met één gratis account heb je allebei.",
+  "entrance.needCode": "Vul de code uit je uitnodiging in.",
+  "entrance.next": "Hierna log je in of maak je een gratis Kya & Co.-account aan. Je hebt geen betaalkaart nodig.",
+  "entrance.talk": "Praat met andere vogelmensen",
+  "entrance.talkLine": "Stel vragen en vertel hoe het met je vogels gaat.",
+  "entrance.tryAnother": "Probeer een andere code",
   "explore.comingSoonTag": "Binnenkort",
   // Latest from the blog
   "explore.latestFromTheBlog": "Nieuw op de blog",
@@ -4965,7 +4996,6 @@
   // Loading
   "flock.join.loading": "Laden",
   // Please confirm you're 18 or older.
-  "flock.join.needAdult": "Bevestig dat je 18 jaar of ouder bent.",
   // Choose your chapter first.
   "flock.join.needRegion": "Kies eerst je afdeling.",
   // Continue
@@ -4973,6 +5003,7 @@
   // Not chosen yet
   "flock.join.noRegion": "Nog niet gekozen",
   // The Flock isn't open to new members yet.
+  "flock.join.notAdult": "De Flock is nu alleen voor volwassenen, maar we werken aan een manier waarop tieners mee kunnen doen. Je kunt vandaag al de gratis zorgapp Kya & Co. gebruiken met je vogel. En als een ouder of voogd lid wordt, kan die het traject van je vogel met de Flock delen.",
   "flock.join.notOpen": "De Flock is nog niet open voor nieuwe leden.",
   // The guidelines have just changed. Reload the page to read the new version.
   "flock.join.outdated": "De richtlijnen zijn net gewijzigd. Laad de pagina opnieuw om de nieuwe versie te lezen.",
@@ -6005,6 +6036,9 @@
   // Library
   "flock.nav.library": "Bibliotheek",
   // {{bird}} clip
+  "flock.noBird.add": "Mijn vogel toevoegen",
+  "flock.noBird.line": "Maak een gratis zorgplan en stel je vogel voor aan de Flock als je wilt.",
+  "flock.noBird.title": "Voeg je vogel toe",
   "flock.notif.aboutClip": "{{bird}} clip",
   // your comment
   "flock.notif.aboutComment": "je reactie",
@@ -6987,13 +7021,10 @@
   // We couldn't save that. Check your connection and try again.
   "flock.setup.error": "We konden dat niet opslaan. Controleer je verbinding en probeer het opnieuw.",
   // Two quick choices, and you can change both any time.
-  "flock.setup.line": "Twee snelle keuzes, en je kunt ze allebei altijd wijzigen.",
   // Setup progress
-  "flock.setup.progressAria": "Voortgang van het instellen",
   // Saving…
   "flock.setup.saving": "Opslaan…",
   // A minute to set up
-  "flock.setup.title": "Even instellen",
   // Profile, membership, settings
   "flock.sidebar.accountLine": "Profiel, lidmaatschap, instellingen",
   // Add
@@ -7795,15 +7826,21 @@
   // Health questions go to your vet
   "flock.walkthrough.two.vetTitle": "Met gezondheidsvragen ga je naar je dierenarts",
   // Let's get you set up
-  "flock.welcome.cta": "Laten we beginnen",
   // Founding member · {{n}} of 50
+  "flock.welcome.birdHealth": "Merk kleine veranderingen in de gezondheid vroeg op.",
+  "flock.welcome.birdLater": "Je kunt altijd nog een vogel toevoegen.",
+  "flock.welcome.birdLine": "Kya & Co. is ook een gratis zorgapp, en je kunt die gebruiken zolang je wilt.",
+  "flock.welcome.birdRoutine": "Bewaar routine, voeding en gewicht op één plek.",
+  "flock.welcome.birdShare": "Deel de zorg met een oppas of je familie.",
+  "flock.welcome.birdTitle": "Heb je thuis een vogel?",
   "flock.welcome.founding": "Oprichtend lid · {{n}} van 50",
   // This is a place to learn alongside other bird people, share how your birds are doing, and do some good together.
+  "flock.welcome.freeUntil": "Je lidmaatschap is gratis tot {{date}}. Je hoeft niets te betalen, en we mailen je voor die tijd.",
+  "flock.welcome.freeUntilCard": "Je lidmaatschap is gratis tot {{date}}.",
+  "flock.welcome.gift": "Je lidmaatschap is een cadeau en loopt tot {{date}}. Je hoeft niets te betalen.",
   "flock.welcome.line": "Hier leer je samen met andere vogelmensen, deel je hoe het met je vogels gaat en doen we samen iets goeds.",
   // Member
-  "flock.welcome.member": "Lid",
   // Takes about a minute
-  "flock.welcome.time": "Duurt ongeveer een minuut",
   // Welcome to the Flock, {{name}}
   "flock.welcome.title": "Welkom in de Flock, {{name}}",
   // Welcome to the Flock
@@ -9313,6 +9350,7 @@
   // I already have an account
   "landing.alreadyHaveAccountButton": "Ik heb al een account",
   // Everything it takes to care for your parrots, in one place you can share
+  "landing.flockLine": "Heb je een uitnodiging of cadeau voor de Flock? <go>Begin hier</go>",
   "landing.headlineV2": "Alles wat de zorg voor je papegaaien vraagt, op één plek die je kunt delen",
   // Invited by someone? Open the link they sent you.
   "landing.invitedHintV2": "Uitgenodigd door iemand? Open de link die je hebt gekregen.",
@@ -10117,13 +10155,11 @@
   // Gift code
   "redeem.codeLabel": "Cadeaucode",
   // Create a free account
-  "redeem.createAccount": "Maak een gratis account aan",
   // A year in the Flock is yours.
   "redeem.doneFlock": "Een jaar in de Flock is van jou.",
   // Six months in the Flock are yours.
   "redeem.doneFlockHalf": "Zes maanden in de Flock zijn van jou.",
   // There's nothing else you need to do.
-  "redeem.doneNext": "Verder hoef je niets te doen.",
   // Your gift is saved.
   "redeem.doneTitle": "Je cadeau is opgeslagen.",
   // Enter the gift code from your card or email.
@@ -10131,29 +10167,27 @@
   // We couldn't redeem that just now. Please try again.
   "redeem.error": "We konden dat nu niet inwisselen. Probeer het opnieuw.",
   // That code didn't work. Check it against your card or email and try again.
+  "redeem.haveAccount": "Ik heb een Kya & Co.-account",
   "redeem.invalid": "Die code werkte niet. Vergelijk hem met je kaart of e-mail en probeer het opnieuw.",
   // Someone gave you a membership in the Flock. Enter your code to save it to your account.
   "redeem.line": "Iemand heeft je een lidmaatschap van de Flock gegeven. Vul je code in om het op je account op te slaan.",
   // Loading
   "redeem.loading": "Laden",
   // Redeem a gift — The Kya Project
+  "redeem.nextClosed": "De Flock is nog niet open. Je cadeau is bewaard bij je account, en we mailen je zodra we opengaan.",
+  "redeem.nextJoin": "Hierna kun je lid worden van de Flock. Je leest onze richtlijnen en kiest je regiogroep.",
   "redeem.pageTitle": "Een cadeau inwisselen — The Kya Project",
   // That's a lot of tries in a short time. Please wait an hour, then try again.
   "redeem.rateLimited": "Dat zijn veel pogingen in korte tijd. Wacht een uur en probeer het dan opnieuw.",
   // Redeeming…
-  "redeem.redeeming": "Inwisselen…",
   // I have an account
-  "redeem.signIn": "Ik heb een account",
   // Your gift is saved to your Kya & Co. account. Creating one is free and takes a minute, and you'll come straight back here.
-  "redeem.signInBody": "Je cadeau wordt opgeslagen op je Kya & Co.-account. Een account aanmaken is gratis en duurt een minuut, en daarna kom je meteen hier terug.",
   // Sign in to redeem
-  "redeem.signInTitle": "Log in om in te wisselen",
   // It starts when the time you already have ends, so none of it goes unused.
   "redeem.startsAfter": "Het begint als de tijd die je al hebt afloopt, zodat er niets verloren gaat.",
   // It starts today.
   "redeem.startsToday": "Het begint vandaag.",
   // Redeem my gift
-  "redeem.submit": "Mijn cadeau inwisselen",
   // Redeem a gift
   "redeem.title": "Een cadeau inwisselen",
   // Go to Kya & Co.
