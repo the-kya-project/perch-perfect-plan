@@ -1,12 +1,14 @@
-# Testing live website billing with one account
+# Live website billing
 
-Website membership billing on the live site, with real payments, for **one account only**. Everyone else, other admins included, sees exactly what they see today. It doesn't open the Flock.
+**Since Jan 1, 2027, website billing on the live site is on for everyone.** These steps were first used to test it with one account. Brittany's live test passed that day: joining, the free trial, saving a card, a $30 charge and canceling at the end of the period, with every webhook delivery answered 200. **A live refund hasn't been tested yet** (step 5, number 6).
 
-**Merging the code turns nothing on.** It starts only when all of the settings in step 4 are in place. Brittany does every step in Stripe and Vercel.
+- **It doesn't open the Flock.** Until Brittany opens it, only admins can see membership prices in the app, join or pay. The public founding members and gift pages show their own prices, as they always have.
+- **`WEB_BILLING_ACCOUNT_ID` does nothing now.** It can stay in Vercel or be deleted; the site works the same either way.
+- Steps 2 to 4 are the record of how live Stripe is set up. Brittany does every step in Stripe and Vercel.
 
 **What it costs:** real money on your own card. Your first membership starts with a 14-day free trial, so nothing is charged on day one. You can refund it, but Stripe may keep its processing fee.
 
-## 1. Pick the account
+## 1. Pick an account to test with
 
 Use an admin account with no founding spot and no Apple membership. Canceling a founding membership gives up the $15 price for good, and the website won't sell to someone who already pays through Apple.
 
@@ -60,7 +62,24 @@ Make sure you're in the **live** account, not the sandbox.
 
 `STRIPE_SECRET_KEY` is already in Production, and **gifts use it too**. Look at how it starts:
 
-- `sk_live_` or `rk_live_`: leave it alone.
+- `sk_live_`: it can do everything memberships need. Leave it alone.
+- `rk_live_`: this is a **restricted key**, and it works only if it has every permission below. A missing one doesn't show up until that step is tried, as an error for the member or a failed webhook. In Stripe, open Developers → API keys, edit that key, and check each line:
+
+  | In Stripe | Needs | What it's for |
+  |---|---|---|
+  | Customers | Write | joining |
+  | Subscriptions | Write | starting, changing and ending memberships |
+  | Checkout Sessions | Write | adding a card; gifts |
+  | Setup Intents | Write | checking a card on our checkout page |
+  | Payment Intents | Read | paying on the day; working out a refund |
+  | Payment Methods | Read | showing which card is saved |
+  | Invoices (with invoice payments) | Write | receipts, the next amount, and charging when a paused membership starts again |
+  | Charges and Refunds | Read | noticing a refund |
+  | Prices and Products | Read | every price on the site |
+  | Coupons and Promotion Codes | Read | discount codes |
+  | Customer portal | Write | changing a card or plan, canceling, and the founders' own page |
+
+  Stripe groups and names some of these a little differently from time to time. The live test on Jan 1, 2027 covered joining, adding a card, one charge and canceling. It didn't cover refunds, discount codes, a founder's page or a paused membership starting again.
 - `sk_test_`: **stop and tell Claude.** Swapping it also switches gifts to real payments, and gifts then need their own live prices and webhook secret at the same moment.
 
 ## 4. Add the settings in Vercel
@@ -73,9 +92,8 @@ Project `pet-sitter` → Settings → Environment Variables. Tick **Production o
 | `STRIPE_PUBLISHABLE_KEY` | the live publishable key (`pk_live_…`) |
 | `STRIPE_BILLING_WEBHOOK_SECRET` | the new webhook's signing secret |
 | `JOIN_WEB_CARDS` | `on` |
-| `WEB_BILLING_ACCOUNT_ID` | the account ID from step 1. **Add this one last: it's what turns billing on** |
 
-`BILLING_ENABLED` is already there; check that it says `true`. Then redeploy Production, because new settings only count from the next deployment.
+`BILLING_ENABLED` must say `true`: it's the switch for all of website billing. Then redeploy Production, because new settings only count from the next deployment.
 
 ## 5. Test it
 
@@ -89,15 +107,18 @@ On a computer, signed in to that account at `app.thekyaproject.com`:
 6. Refund the payment in full in Stripe. The subscription should become **Canceled** within a minute or so (`docs/flock/refunds.md`).
 7. In Stripe, open the webhook and check that its deliveries succeeded (200).
 
-Then sign in with a **different** admin account: Membership should look as it does today, with no cards.
+Then sign in with an account that **isn't** an admin. While the Flock is closed, `/flock/you/membership` and `/checkout` should both go to Home.
 
 The free trial happens once per account. If this account joins again, it's charged the same day.
 
 ## 6. Turning it off
 
-1. **First cancel the test subscription in Stripe.** Turning billing off in the app doesn't stop Stripe from charging.
-2. Delete `WEB_BILLING_ACCOUNT_ID` in Vercel and redeploy.
+In Vercel, set `BILLING_ENABLED` to `false` (Production) and redeploy. That turns off all website billing, for everyone.
 
-## Before anyone else can pay
+**It doesn't stop Stripe from charging people who already joined,** and while it's off they can't change their card or cancel in the app, and Stripe's messages aren't recorded until it's back on. So use it for an emergency, and cancel any test membership in Stripe first.
 
-Opening to members is a separate code change Brittany approves (`WEB_BILLING_ONE_ACCOUNT` in `src/lib/webBillingAccess.ts`). The list is in `docs/BACKLOG.md`, "Before billing opens": sales tax, the legal text, trial settings and the rest still apply.
+To stop new people joining without touching anyone's billing, close the Flock instead (`select public.admin_set_flock_members_open(false);`).
+
+## Before members can join
+
+Billing being on is only half of it: members can join once Brittany opens the Flock. What's left is in `docs/BACKLOG.md`, "Before billing opens" and "When Brittany says we're opening".
