@@ -23,6 +23,8 @@ const paid = (n: number, iso: string, cents: number) => ({ id: `in_${n}`, object
 const row = (source: string) => [{ user_id: USER, source, status: "active", plan: "annual", current_period_end: "2099-01-01T00:00:00Z", starts_at: "2026-01-01T00:00:00Z", created_at: "2026-01-01T00:00:00Z" }];
 const page_ = (p: Page) => p.getByTestId("your-account");
 const app = "/your-account?via=app";
+/** A move to a cheaper plan that waits for the paid time to end. */
+const waiting = (to: string) => ({ id: "sub_sched_1", status: "active", phases: [{ start_date: at("2026-06-28T16:00:00Z"), items: [{ price: "price_crew_annual" }] }, { start_date: at("2027-06-28T16:00:00Z"), items: [{ price: to }] }] });
 const portal = async () => (await calls("/v1/billing_portal/sessions")).map((c) => c.body);
 
 test("in a free trial: what's next, the card, and Stripe's page for each change", async ({ browser, baseURL }) => {
@@ -530,4 +532,15 @@ test("a rescue adopter: Membership says to wait, then to join, and never asks fo
   await expect(ready.getByTestId("rescue-wait")).toContainText("Your adoption adds 6 months to your free trial. It all starts the day you join.");
   await expect(ready.getByRole("button", { name: "Start my free trial" })).toBeVisible();
   await shot(ready, "r2-phone-approved", false);
+});
+
+test("a move to a cheaper plan that's waiting: the plan they have, what it changes to, and when", async ({ browser, baseURL }) => {
+  for (const desktop of [false, true]) {
+    const page = await visit(browser, baseURL!, "/your-account", { desktop, signedIn: true, noPass: true, subs: [sub({ status: "active", trial_end: null, schedule: waiting("price_annual") }, "price_crew_annual")], invoices: [paid(1, "2026-06-28T16:00:00Z", 43900)] });
+    await expect(page.getByTestId("account-plan")).toContainText("Kya's Crew, yearly");
+    await expect(page.getByTestId("account-switch")).toHaveText("Switches to the Flock, yearly, on Jun 28, 2027");
+    await expect(page.getByTestId("account-change-plan")).toBeVisible();
+    await shot(page, `w1-${desktop ? "computer" : "phone"}-switch-waiting`);
+    await page.context().close();
+  }
 });

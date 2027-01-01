@@ -46,6 +46,7 @@ Make sure you're in the **live** account, not the sandbox.
 - Pausing: off.
 - Switching plans: on, with only the four regular prices. **Never the $15 one.**
 - When someone switches plan during a free trial: **keep the trial**. If it isn't set, the app refuses plan changes.
+- Moving to a cheaper plan (Stripe calls it **Manage downgrades**): **at the end of the billing period**, for both a lower price and a shorter period. Stripe's own setting is "Update immediately". Change it only once the app's fix for waiting switches is live (branch `claude/scheduled-plan-switch-0101`): before that, a trial with no card stops pausing, and gifts can't move the next charge.
 
 **Webhook** (Developers → Webhooks), a new endpoint, separate from the gift one:
 
@@ -68,7 +69,7 @@ Make sure you're in the **live** account, not the sandbox.
   | In Stripe | Needs | What it's for |
   |---|---|---|
   | Customers | Write | joining |
-  | Subscriptions | Write | starting, changing and ending memberships |
+  | Subscriptions | Write | starting, changing and ending memberships, and reading and moving a plan change that's waiting. Stripe calls that a subscription schedule, and it has no permission of its own |
   | Checkout Sessions | Write | adding a card; gifts |
   | Setup Intents | Write | checking a card on our checkout page |
   | Payment Intents | Read | paying on the day; working out a refund |
@@ -78,6 +79,8 @@ Make sure you're in the **live** account, not the sandbox.
   | Prices and Products | Read | every price on the site |
   | Coupons and Promotion Codes | Read | discount codes |
   | Customer portal | Write | changing a card or plan, canceling, and the founders' own page |
+
+  Stripe's own list of what each request needs: https://docs.stripe.com/keys/permissions-reference. All of the app's requests were checked against it on Jan 1, 2027. To try a test key with only these permissions: `npx --yes vite-node scripts/limited-key-stripe.ts`. If Stripe ever refuses to show a waiting plan change, Your account leaves out that line, the emails before a charge still go out, and an error report (`WaitingSwitchUnread`) is sent.
 
   Stripe groups and names some of these a little differently from time to time. The live test on Jan 1, 2027 covered joining, adding a card, one charge and canceling. It didn't cover refunds, discount codes, a founder's page or a paused membership starting again.
 - `sk_test_`: **stop and tell Claude.** Swapping it also switches gifts to real payments, and gifts then need their own live prices and webhook secret at the same moment.

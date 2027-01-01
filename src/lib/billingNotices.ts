@@ -32,6 +32,8 @@ export type UpcomingCharge = { user_id: string; subscription_id: string; kind: N
 /** The subscription as Stripe has it now. */
 export type FreshSubscription = {
   plan: PaidPlan | null;
+  /** The plan that day's charge is for, when a change of plan is waiting for it. */
+  nextPlan?: PaidPlan | null;
   status: string;
   /** The trial's end while trialing, the paid period's end otherwise. */
   chargeOn: string | null;
@@ -184,7 +186,7 @@ async function one(item: UpcomingCharge, deps: NoticeDeps): Promise<"sent" | "al
   try {
     let reason: NoticeAlertReason | null = late ? "late" : null;
     if (!reason) {
-      const r = await deps.send(item, sub.plan!, charge!);
+      const r = await deps.send(item, sub.nextPlan ?? sub.plan!, charge!);
       if (r === "sent") done = "sent";
       if (r === "unreachable") reason = "unreachable";
     }

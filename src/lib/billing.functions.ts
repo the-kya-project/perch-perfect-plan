@@ -480,7 +480,11 @@ export const openBillingPortal = createServerFn({ method: "POST" })
       const { data } = await (supabaseAdmin as any).from("billing_customers").select("stripe_customer_id").eq("user_id", ctx.userId).maybeSingle();
       if (!data?.stripe_customer_id) return { ok: false, reason: "unavailable" };
       const { getBillingStripe } = await import("./stripe.server");
-      const portal = await getBillingStripe().billingPortal.sessions.create({
+      const stripe = getBillingStripe();
+      // A trial with no card: see trialPortal.
+      const noCard = (await stripeRows(ctx.userId)).some((r) => r.status === "trialing" && !r.has_payment_method);
+      const portal = await stripe.billingPortal.sessions.create({
+        ...(noCard ? { configuration: await (await import("./founderPortal")).trialPortal(stripe.billingPortal.configurations) } : {}),
         customer: data.stripe_customer_id,
         locale: input.locale,
         return_url: `${await origin()}/flock/you/membership`,
