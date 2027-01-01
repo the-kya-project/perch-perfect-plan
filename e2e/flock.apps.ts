@@ -41,6 +41,8 @@ async function open(browser: Browser, baseURL: string, path: string, o: Who): Pr
   await page.goto(path);
   return { page, asked };
 }
+// The stand-in server keeps a test's answers, and flock.shell.ts runs next on it.
+test.afterAll(async () => { await fetch(`${MOCK}/__override`, { method: "PUT", body: "{}" }); });
 const tab = (page: Page) => page.locator('[data-coach="owner-tab-flock"]');
 
 for (const app of ["ios", "android"] as const) {
