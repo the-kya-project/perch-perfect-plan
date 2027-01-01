@@ -171,6 +171,13 @@ jobs:
           npm run test:flock-analytics
           npx playwright test -c e2e/flock.config.ts
 
+      # Website billing as the live site runs it (on for everyone), with the
+      # Flock closed: someone who isn't an admin can't see a price, start a
+      # trial, open checkout or be charged on any path, or by calling the server
+      # directly. Stripe and Supabase are stand-ins; every key is made up.
+      - name: Website billing while the Flock is closed
+        run: npx playwright test -c e2e/checkout.config.ts live-site
+
       - name: Upload the report (screenshots and traces of failures)
         if: failure()
         uses: actions/upload-artifact@v4

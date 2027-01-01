@@ -1,6 +1,6 @@
 // Our own checkout page's server functions (/checkout, backlog 1.25 step 3).
-// Switched off with web billing: unless it's on for this person (one account
-// only on the live site, webBillingAccess.ts) and they may see the Flock, each answers "off" before reading anything.
+// Switched off with web billing: unless it's on (webBillingAccess.ts) and this
+// person may see the Flock, each answers "off" before reading anything.
 //
 // Card details never come here. Stripe's own fields send them straight to
 // Stripe; this only asks Stripe to start and finish a membership. The rules

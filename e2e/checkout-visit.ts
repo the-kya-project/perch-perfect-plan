@@ -26,6 +26,8 @@ export type Setup = {
   wallets?: ("apple" | "google")[];
   pick?: { membership: "flock" | "crew"; period: "yearly" | "monthly" };
   rescuePending?: boolean; dutch?: boolean; noPass?: boolean; past?: boolean; rpc?: Record<string, unknown>; entitlements?: Record<string, unknown>[];
+  /** Their founding spot, as the public founding page reads it. */
+  claim?: Record<string, unknown>;
 };
 export async function visit(browser: Browser, baseURL: string, path: string, o: Setup = {}): Promise<Page> {
   const pass = o.noPass ? [] : [{ user_id: USER, membership: o.pick?.membership ?? "flock", period: o.pick?.period ?? "monthly" }];
@@ -40,6 +42,7 @@ export async function visit(browser: Browser, baseURL: string, path: string, o: 
   if (o.signedIn) {
     const fx = duoFixture(baseURL, Date.now(), "base");
     if (o.entitlements) (fx.tables as Record<string, unknown[]>).entitlements = o.entitlements;
+    if (o.claim) (fx.tables as Record<string, unknown[]>).founding_claims = [{ user_id: USER, ...o.claim }];
     // The switch is off for the browser too, and for someone who isn't an admin.
     if (o.rpc?.flock_enabled === false) Object.assign(fx.rpc, { flock_enabled: false, is_admin: false, flock_my_access: [] });
     await mockDuo(context, fx);

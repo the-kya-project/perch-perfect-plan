@@ -2,8 +2,10 @@
 // (/flock/you/membership). Trial-first (Nov 30, 2026): joining starts a
 // Stripe subscription at once, trialing with no card, and a trial that ends
 // with no card pauses. Switched off: with BILLING_ENABLED unset every one of
-// these returns "off" before reading anything. On the live site it's on for one
-// account only (webBillingAccess.ts); previews use Stripe's test mode.
+// these returns "off" before reading anything. With it on (webBillingAccess.ts), the
+// ones that show a price or start a membership also need flock_enabled(), so
+// they stay "off" for everyone but admins until the Flock opens. Previews use
+// Stripe's test mode.
 //
 // startMembershipTrial writes the member's row straight away from the
 // subscription it just created (the same service-role function the webhook
