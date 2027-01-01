@@ -92,7 +92,7 @@ Nothing right now.
 - [x] ~~Answer the Apple checkout question~~: answered by Brittany (Dec 23, 2026). iPhone sign-ups use Apple's own free trial, as #638 is built, and the apps never link to web checkout (changed for US iPhones on Dec 27, 2026: see 1.25). Details in `docs/REVIEW_QUEUE.md`, "Decisions agents made", #628.
 - [ ] Set the trial settings at opening (`admin_set_billing_trials`: rolling or fixed, the season's length or end, the standard trial, Kya's Crew in the season).
 - [x] ~~Add `charge.refunded` to the billing webhook's events in Stripe.~~ Done in live Stripe (Brittany, Jan 1, 2027).
-- [ ] **Test one live refund.** Not part of the Jan 1, 2027 live test. Refund a real payment in full in live Stripe, and check that the membership becomes Canceled within a minute or so and Flock access ends (`docs/flock/refunds.md`).
+- [ ] **Test one live refund.** Skipped for now (Brittany, Jan 1, 2027), so it doesn't hold up opening. Not part of the Jan 1, 2027 live test. Refund a real payment in full in live Stripe, and check that the membership becomes Canceled within a minute or so and Flock access ends (`docs/flock/refunds.md`).
 - [ ] **Required:** one real removal in Stripe's test mode (2.14, [#680](https://github.com/the-kya-project/perch-perfect-plan/pull/680)): remove a test member who has a paid membership, and check that Stripe cancels it and that Brittany's refund email has the right amount. It needs a Stripe test key. So far it's only been tested with a stand-in for Stripe.
 - [x] ~~Switch the Stripe Dashboard links in Brittany's billing emails from test to live.~~ Done (branch `claude/live-billing-one-account`): every link follows the server's Stripe key (`stripeDashboardUrl`), live on the live site and test in previews.
 - [x] ~~Add `payment_method.attached` to the billing webhook's events in Stripe.~~ Done in live Stripe (Brittany, Jan 1, 2027). Without it, the app doesn't know about a card added in the Customer Portal, so that member never gets the email before their trial ends and they're charged ([#667](https://github.com/the-kya-project/perch-perfect-plan/pull/667)). Keep Stripe's own 7-day trial email off (Brittany, Nov 30).
@@ -512,6 +512,8 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 ---
 
 ## When Brittany says we're opening
+
+**Already decided or done (Brittany, Jan 1, 2027):** `BILLING_ENABLED` and `JOIN_WEB_CARDS` are set in Production; the live gift prices ($150 and $300) are checked; the live refund test is skipped for now; and the legal pages (1.5) go out without another lawyer review.
 
 1. Brittany picks **opening day** and the **free season's end**, and sets the **payments timeline** (when cards are asked for, when billing starts, when the iPhone paywall appears). Then update `docs/flock/payments-plan.md` to match.
 2. Fill in both settings on production in one step (Brittany, in the Supabase SQL editor):
