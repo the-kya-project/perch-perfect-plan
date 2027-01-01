@@ -1,4 +1,5 @@
--- Verification for 20261108130000_flock_chapter_events.
+-- Verification for 20261108130000_flock_chapter_events and
+-- 20270101221000_events_outlive_account.
 --
 -- Self-contained and leaves nothing behind: an admin; Flock members in Great
 -- Lakes (m1, m2, m3) and Texas (m4); a free user. Checks who sees events,
@@ -200,6 +201,56 @@ begin
   -- 9) Today's idea follows Eastern time.
   if private.flock_today() = (now() at time zone 'America/New_York')::date then passed := passed + 1;
   else failed := array_append(failed, 'Today is Eastern time'); end if;
+
+  -- 10) Someone who made events deletes their account: what's on the calendar
+  --     stays with no name, link, photo or contact details; suggestions go; the
+  --     coming events left with no host come back, for the alert.
+  insert into public.flock_events (region_slug, title, description, starts_at, mode, place_name, address, online_url, status, host_id, created_by, photo_path) values
+    ('great-lakes', 'Alex R.''s toy night', 'Call Alex R. on (555) 123-4567 or alex@example.com. Link: https://zoom.us/j/1', now() + interval '3 days', 'online', null, null, 'https://zoom.us/j/1', 'live', m2, m2, m2::text || '/x.jpg')
+  returning id into e_sug;
+  insert into public.flock_events (region_slug, title, starts_at, mode, place_name, address, status, host_id, created_by)
+  values ('great-lakes', 'Last month''s picnic', now() - interval '30 days', 'in_person', 'Fort Wayne park', '1 Main St', 'live', m2, m2) returning id into e_sug2;
+  insert into public.flock_events (region_slug, title, starts_at, mode, place_name, status, host_id, created_by)
+  values ('great-lakes', 'Admin made, Alex hosts', now() + interval '4 days', 'in_person', 'Library', 'live', m2, ad) returning id into e_online;
+  insert into public.flock_events (region_slug, title, starts_at, mode, status, host_id, created_by)
+  values ('great-lakes', 'Only a suggestion', now() + interval '4 days', 'online', 'pending', m2, m2);
+  insert into public.flock_event_rsvps (event_id, user_id, answer) values (e_sug, m1, 'going'), (e_sug, m2, 'going');
+  select count(*) into n from public.flock_release_events(m2) x
+  where (x.event_id = e_sug and x.title = 'The host''s toy night' and x.online and x.going = 1 and x.region_name = 'Great Lakes') or x.event_id = e_online;
+  ok := n = 2;
+  delete from auth.users where id = m2;
+  ok := ok and exists (select 1 from public.flock_events where id = e_sug and created_by is null and host_id is null and online_url is null and photo_path is null
+                         and status = 'live' and description !~* 'alex|555|zoom|@')
+    and exists (select 1 from public.flock_events where id = e_sug2 and address is null and place_name = 'Fort Wayne park')
+    and exists (select 1 from public.flock_events where id = e_online and created_by = ad and host_id is null)
+    and not exists (select 1 from public.flock_events where title = 'Only a suggestion')
+    and exists (select 1 from public.flock_event_rsvps where event_id = e_sug and user_id = m1);
+  -- Members still see it, with no host; an admin can take it over, once.
+  perform set_config('request.jwt.claims', json_build_object('sub', m1, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  ok := ok and exists (select 1 from public.flock_event(e_sug) where host_name is null and online_url is null and is_mine is not true)
+    and exists (select 1 from public.flock_chapter_events('upcoming') where event_id = e_sug);
+  denied := false; begin perform public.flock_event_take_host(e_sug); exception when insufficient_privilege then denied := true; end; ok := ok and denied;
+  denied := false; begin perform * from public.flock_release_events(m1); exception when insufficient_privilege then denied := true; end; ok := ok and denied;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', ad, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  perform public.flock_event_take_host(e_sug);
+  ok := ok and (select host_name from public.flock_event(e_sug)) = 'Brittany K.';
+  denied := false; begin perform public.flock_event_take_host(e_sug); exception when raise_exception then denied := true; end; ok := ok and denied;
+  reset role;
+  if ok then passed := passed + 1; else failed := array_append(failed, 'events outlive the account, with nothing personal'); end if;
+
+  -- 11) An account deleted some other way: still kept, still no link or photo,
+  --     and its suggestions still go.
+  insert into public.flock_events (region_slug, title, starts_at, mode, online_url, status, host_id, created_by, photo_path)
+  values ('great-lakes', 'Call 555 123 4567 x', now() + interval '3 days', 'online', 'https://zoom.us/j/2', 'live', m3, m3, m3::text || '/y.jpg') returning id into e_sug;
+  insert into public.flock_events (region_slug, title, starts_at, mode, status, host_id, created_by)
+  values ('great-lakes', 'Another suggestion', now() + interval '4 days', 'online', 'changes_requested', m3, m3);
+  delete from auth.users where id = m3;
+  if exists (select 1 from public.flock_events where id = e_sug and created_by is null and host_id is null and online_url is null and photo_path is null and title !~ '555')
+     and not exists (select 1 from public.flock_events where title = 'Another suggestion')
+  then passed := passed + 1; else failed := array_append(failed, 'deleted another way: same result'); end if;
 
   raise exception 'FLOCK EVENTS CHECKS: % passed, % failed%', passed, coalesce(array_length(failed, 1), 0),
     case when array_length(failed, 1) > 0 then ': ' || array_to_string(failed, ', ') else '' end;

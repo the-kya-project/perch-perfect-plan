@@ -198,14 +198,15 @@ begin
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', ad, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  perform public.flock_resolve_report('journey', sk, 'remove', null);
+  perform public.flock_remove_reported('journey', sk, 'other', 'It says to hold back food.');
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', m3, 'role', 'authenticated')::text, true);
   set local role authenticated;
   ok := ok and not exists (select 1 from public.journey_member_skills(null, 60))
     and not exists (select 1 from public.journey_view(sk));
   reset role;
-  ok := ok and exists (select 1 from public.flock_moderation where subject_type = 'journey' and subject_id = sk and state = 'removed');
+  ok := ok and exists (select 1 from public.flock_moderation where subject_type = 'journey' and subject_id = sk and state = 'removed')
+    and exists (select 1 from public.flock_notifications where user_id = m1 and kind = 'notice' and subject_id = sk and detail = 'removed:other' and note = 'It says to hold back food.');
   if ok then passed := passed + 1; else failed := array_append(failed, 'review queue for member skills'); end if;
 
   -- 8) A lapsed membership takes the skill out of the Flock; template
