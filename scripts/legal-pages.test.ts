@@ -7,6 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { UNSUB_COLUMN, unsubSigValid, unsubUrl } from "@/lib/unsubscribe";
 import { hadAccountBefore, LEGAL_LIVE_DAY, legalDay, parseLegal, type LegalBlock } from "@/lib/legalText";
 
 let passed = 0;
@@ -61,6 +62,26 @@ check("sign-up, join, checkout and gift screens lead to both pages", () => {
   for (const f of ["src/routes/auth.tsx", "src/routes/_authenticated/flock.join.tsx", "src/components/checkout/CheckoutForm.tsx", "src/components/flock/JoinConfirm.tsx", "src/components/flock/MembershipCards.tsx", "src/components/flock/AppleJoin.tsx", "src/components/LegalNotice.tsx"]) {
     const s = read(f);
     for (const p of ["/terms", "/privacy"]) assert.ok(s.includes(`"${p}"`), `${f} ${p}`);
+  }
+});
+check("the getting-started emails and The Flock Report: named in the policy, each with a working unsubscribe link", () => {
+  const privacy = readFileSync("src/legal/privacy.md", "utf8");
+  assert.ok(privacy.includes("We send promotional emails only if you opt in, for example when you sign up. When you create an account, we also send a short series to help you get started, and The Flock Report, our monthly letter about your birds and the app."));
+  assert.ok(privacy.includes("reviewing reports, the getting-started emails, and The Flock Report."));
+  process.env.CARE_PLAN_REMINDER_SECRET ||= "test";
+  const id = "00000000-0000-4000-8000-000000000001";
+  for (const [category, column, files] of [
+    ["monthly", "notify_monthly_letter", ["src/routes/api/public/hooks/monthly-letter.ts"]],
+    ["onboarding", "notify_onboarding", ["src/routes/api/public/hooks/onboarding-emails.ts", "src/lib/onboardingWelcome.server.ts"]],
+  ] as const) {
+    const sig = unsubUrl("https://example.com", id, category).split("/").pop()!;
+    assert.ok(unsubSigValid(id, category, sig) && !unsubSigValid(id, category === "monthly" ? "onboarding" : "monthly", sig));
+    assert.equal(UNSUB_COLUMN[category], column);
+    for (const f of files) {
+      const code = readFileSync(f, "utf8");
+      assert.match(code, new RegExp(`unsubUrl\\(\\w+, [\\w.]+, "${category}"\\)`), `${f}: the link in the email`);
+      assert.match(code, new RegExp(`unsubHeaders\\(\\w+, [\\w.]+, "${category}"\\)`), `${f}: the mail app's own button`);
+    }
   }
 });
 check("no page says every email has an unsubscribe link", () => {

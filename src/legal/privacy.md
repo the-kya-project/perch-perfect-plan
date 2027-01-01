@@ -82,7 +82,7 @@ Data protection law asks us to have a reason for everything we do with your data
 
 - **We provide the service you asked for.** This covers your account, care plans, and sits, the Flock, memberships and gifts, the emails about them, and the notifications you turn on.
 - **You gave your consent.** This covers marketing and community emails, and you can withdraw it any time.
-- **We have a legitimate interest** in keeping the app and the community working, safe, and getting better. This covers analytics, security, fixing problems, and reviewing reports. You can object to this.
+- **We have a legitimate interest** in keeping the app and the community working, safe, and getting better. This covers analytics, security, fixing problems, reviewing reports, the getting-started emails, and The Flock Report. You can object to this.
 - **The law requires it.** This covers keeping payment records for tax.
 
 ### Services that help us run Kya & Co.
@@ -113,7 +113,7 @@ Our database and files are stored in the eastern US, and most of our providers a
 
 ### Marketing
 
-We send marketing emails only if you opt in, for example when you sign up. If you join the waitlist or claim a founding spot, we’ll email you before the Flock opens. You can opt out with the unsubscribe link in any of them, or by emailing brittany@thekyaproject.com. We’ll still email you about your account, sits, gifts, and membership, because those emails aren’t marketing.
+We send promotional emails only if you opt in, for example when you sign up. When you create an account, we also send a short series to help you get started, and The Flock Report, our monthly letter about your birds and the app. If you join the waitlist or claim a founding spot, we’ll email you before the Flock opens. You can opt out with the unsubscribe link in any of them, or by emailing brittany@thekyaproject.com. We’ll still email you about your account, sits, gifts, and membership, because those emails aren’t marketing.
 
 ### Deleting what you share
 

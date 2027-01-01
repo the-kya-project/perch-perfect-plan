@@ -114,7 +114,7 @@ function DeleteAccountPage() {
         <li>{t("deleteAccountPage.whatDefaults", "Your saved emergency contact defaults, and your archive of past birds.")}</li>
         <li>{t("deleteAccountPage.whatPush", "Push-notification subscriptions and your notification and email history.")}</li>
         <li>{t("deleteAccountPage.whatFiles", "Every file you uploaded — bird photos, journal photos, health-check photos and PDF attachments — together with any care-plan video clips held by our video provider.")}</li>
-        <li>{t("deleteAccountPage.whatFlock", "Everything you shared in the Flock, our community: your profile, posts, comments, photos, reactions, votes, journeys and their clips, and the chapter events you created. This includes posts and comments you had already deleted.")}</li>
+        <li>{t("deleteAccountPage.whatFlock", "Everything you shared in the Flock, our community: your profile, posts, comments, photos, reactions, votes, and journeys and their clips. This includes posts and comments you had already deleted.")}</li>
         <li>{t("deleteAccountPage.whatAnalytics", "The analytics and error reports our analytics provider holds about your account.")}</li>
       </ul>
 
@@ -163,7 +163,7 @@ function DeleteAccountPage() {
         <li>
           <Trans
             i18nKey="deleteAccountPage.keepPlaces"
-            defaults="<b>Places you suggested to your chapter.</b> Vets, rescues and shops you suggested stay listed, without your name."
+            defaults="<b>Chapter events you created and places you suggested.</b> They stay for your chapter, without your name. We take out any online meeting link you added."
             components={{ b }}
           />
         </li>
