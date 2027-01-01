@@ -12,6 +12,7 @@ import {
   CardStepAfterSeason, FoundingPriceMissing, CardStepTrialFounder, CardStepTrialMember, ErrorLine, TrialReminderBanner, type MembershipSub,
 } from "@/components/flock/BillingScreens";
 import { applyMembershipPromo, getBillingState, openBillingPortal, startAddCardCheckout, startPaidCheckout } from "@/lib/billing.functions";
+import { openAccountPortal } from "@/lib/yourAccount.functions";
 import { billingDay, billingScreen, foundingPriceMissing, CONFIRM_WAIT_MS, cardStep, isYearlyPlan, type CheckoutChoice } from "@/lib/billing";
 import { cardPrompt } from "@/lib/billingTrials";
 import { GiftNote } from "@/components/flock/GiftNote";
@@ -66,6 +67,7 @@ export function BillingCardStep({ returned, page, soon, join }: {
   const cardFn = useServerFn(startAddCardCheckout);
   const promoFn = useServerFn(applyMembershipPromo);
   const portalFn = useServerFn(openBillingPortal);
+  const accountPortalFn = useServerFn(openAccountPortal);
   const qc = useQueryClient();
   const [promoState, setPromoState] = useState<"idle" | "applied" | "bad">("idle");
   const { data } = useQuery({
@@ -126,6 +128,8 @@ export function BillingCardStep({ returned, page, soon, join }: {
   const paid = (choice: CheckoutChoice) => go(() => paidFn({ data: { choice, locale } }));
   const addCard = () => go(() => cardFn({ data: { locale } }));
   const manage = () => go(() => portalFn({ data: { locale } }));
+  // A founder's late payment goes straight to changing the card.
+  const founderCard = () => go(() => accountPortalFn({ data: { via: "account", what: "card", locale } }));
   const promo = async (code: string) => {
     setBusy(true);
     const res = await promoFn({ data: { code } }).catch(() => ({ ok: false as const }));
@@ -213,7 +217,7 @@ export function BillingCardStep({ returned, page, soon, join }: {
       />
     );
   }
-  if (screen === "past_due") return <BillingPastDue sub={sub} busy={busy} failed={failed} onManage={manage} />;
+  if (screen === "past_due") return <BillingPastDue sub={sub} busy={busy} failed={failed} onManage={sub.plan === "founding" ? founderCard : manage} />;
   return <BillingMembership sub={sub} busy={busy} failed={failed} onManage={manage} />;
 }
 

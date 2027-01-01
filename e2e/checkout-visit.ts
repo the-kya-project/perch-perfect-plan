@@ -20,6 +20,8 @@ const PAST = [{ id: "sub_old", object: "subscription", customer: "cus_e2e", stat
 
 export type Setup = {
   subs?: Record<string, unknown>[]; invoices?: Record<string, unknown>[]; keepsTrial?: boolean; missingPrices?: string[];
+  /** Stripe turns down its direct links to a card or a cancellation. */
+  noShortcuts?: boolean;
   desktop?: boolean; chrome?: boolean; locale?: string; signedIn?: boolean;
   wallets?: ("apple" | "google")[];
   pick?: { membership: "flock" | "crew"; period: "yearly" | "monthly" };
@@ -31,13 +33,15 @@ export async function visit(browser: Browser, baseURL: string, path: string, o: 
     rpc: { flock_enabled: true, billing_trial_config: SEASON, billing_trial_context: CLEAR, web_signin_use: pass, web_signin_pass: pass, ...o.rpc },
     tables: { entitlements: o.entitlements ?? [], billing_customers: [{ user_id: USER, stripe_customer_id: "cus_e2e" }], ...(o.rescuePending ? { rescue_redemptions: [{ id: "r1", user_id: USER, status: "pending" }] } : {}), ...(o.dutch ? { profiles: [{ id: USER, locale: "nl" }] } : {}), flock_profiles: [{ user_id: USER, display_name: "Robin", photo_path: null }] },
   }) });
-  await fetch(`${STRIPE}/__reset`, { method: "PUT", body: JSON.stringify({ subscriptions: o.subs ?? (o.past ? PAST : []), invoices: o.invoices ?? [], keepsTrial: o.keepsTrial ?? true, missingPrices: o.missingPrices ?? [] }) });
+  await fetch(`${STRIPE}/__reset`, { method: "PUT", body: JSON.stringify({ subscriptions: o.subs ?? (o.past ? PAST : []), invoices: o.invoices ?? [], keepsTrial: o.keepsTrial ?? true, missingPrices: o.missingPrices ?? [], noShortcuts: !!o.noShortcuts }) });
   const context = await browser.newContext(o.desktop
     ? { baseURL, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: o.locale ?? "en-US" }
     : { ...IPHONE, ...(o.chrome ? { userAgent: CHROME_IPHONE } : {}), baseURL, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: o.locale ?? "en-US" });
   if (o.signedIn) {
     const fx = duoFixture(baseURL, Date.now(), "base");
     if (o.entitlements) (fx.tables as Record<string, unknown[]>).entitlements = o.entitlements;
+    // The switch is off for the browser too, and for someone who isn't an admin.
+    if (o.rpc?.flock_enabled === false) Object.assign(fx.rpc, { flock_enabled: false, is_admin: false, flock_my_access: [] });
     await mockDuo(context, fx);
   }
   await context.addInitScript(([port, wallets]) => Object.assign(window, { __stripePort: port, __wallets: wallets }), [PORT, o.wallets ?? []] as const);

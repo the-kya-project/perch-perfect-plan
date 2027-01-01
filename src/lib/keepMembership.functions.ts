@@ -28,8 +28,8 @@ async function depsFor(userId: string): Promise<KeepDeps> {
 export const getKeepOffer = createServerFn({ method: "POST" })
   .inputValidator(input)
   .handler(async ({ data }): Promise<KeepLook> => {
-    const { person } = await import("./checkoutPerson.server");
-    const p = await person(data.via);
+    const { member } = await import("./checkoutPerson.server");
+    const p = await member(data.via);
     if (typeof p === "string") return { kind: "error" };
     const { billingPrices } = await import("./stripe.server");
     const { lookToKeep } = await import("./keepMembership");
@@ -39,8 +39,8 @@ export const getKeepOffer = createServerFn({ method: "POST" })
 export const keepMyMembership = createServerFn({ method: "POST" })
   .inputValidator(input)
   .handler(async ({ data }): Promise<KeepResult> => {
-    const { person } = await import("./checkoutPerson.server");
-    const p = await person(data.via);
+    const { member } = await import("./checkoutPerson.server");
+    const p = await member(data.via);
     if (typeof p === "string") return { ok: false, reason: "error" };
     const { billingPrices } = await import("./stripe.server");
     const { keepMembership } = await import("./keepMembership");

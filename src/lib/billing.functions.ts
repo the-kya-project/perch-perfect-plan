@@ -13,7 +13,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { CHECKOUT_CHOICES, DUPLICATE_KIND, billingDay, checkoutDesign, checkoutNote, liveSubscription, promotionCodesAllowed, subscriptionRow, webBillingEnabled, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
+import { CHECKOUT_CHOICES, DUPLICATE_KIND, billingDay, checkoutDesign, checkoutNote, keepsFoundingPrice, liveSubscription, promotionCodesAllowed, subscriptionRow, webBillingEnabled, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
 import { foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSettingsFrom, type TrialSettings } from "./billingTrials";
 import type { JoinOfferResult, StartTrialDeps, TrialResult } from "./billingStart";
 
@@ -25,6 +25,14 @@ async function allowed(context: Ctx): Promise<boolean> {
   if (!webBillingEnabled(process.env)) return false;
   const { data, error } = await context.supabase.rpc("flock_enabled");
   return !error && data === true;
+}
+
+/** Billing is on, and it's their own membership or the Flock is open to them.
+ *  For managing a membership, never for starting one: closing the Flock must not
+ *  keep anyone from their card or from canceling. */
+async function mayManage(context: Ctx): Promise<boolean> {
+  if (!webBillingEnabled(process.env)) return false;
+  return (await stripeRows(context.userId)).some((r) => r.status !== "canceled") || allowed(context);
 }
 
 /** Removed from the Flock, or using a removed person's address (backlog 2.14):
@@ -310,8 +318,8 @@ export const startAddCardCheckout = createServerFn({ method: "POST" })
   .inputValidator((d: { locale?: string }) => z.object({ locale: z.enum(["en", "nl"]).default("en") }).parse(d))
   .handler(async ({ data, context }): Promise<BillingCheckoutResult> => {
     const ctx = context as Ctx;
-    if (!(await allowed(ctx))) return { ok: false, reason: "off" };
     try {
+      if (!(await mayManage(ctx))) return { ok: false, reason: "off" };
       if (await barred(ctx.userId, "add_card")) return { ok: false, reason: "removed" };
       if (await storeChannel(ctx.userId)) return { ok: false, reason: "store_member" };
       const rows = await stripeRows(ctx.userId);
@@ -435,10 +443,17 @@ export const openBillingPortal = createServerFn({ method: "POST" })
   .inputValidator((d: { locale?: string }) => z.object({ locale: z.enum(["en", "nl"]).default("en") }).parse(d))
   .handler(async ({ data: input, context }): Promise<BillingCheckoutResult> => {
     const ctx = context as Ctx;
-    if (!(await allowed(ctx))) return { ok: false, reason: "off" };
     try {
+      if (!(await mayManage(ctx))) return { ok: false, reason: "off" };
       // The portal can restart a canceled membership.
       if (await barred(ctx.userId, "checkout")) return { ok: false, reason: "removed" };
+      // Stripe's general page switches plans, and a founder who switched could
+      // never get the founding price back themselves. Your account has
+      // everything else they need, and never offers a switch.
+      if (keepsFoundingPrice(await stripeRows(ctx.userId))) {
+        const { ACCOUNT_PATH } = await import("./yourAccount");
+        return { ok: true, url: `${await origin()}${ACCOUNT_PATH}` };
+      }
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data } = await (supabaseAdmin as any).from("billing_customers").select("stripe_customer_id").eq("user_id", ctx.userId).maybeSingle();
       if (!data?.stripe_customer_id) return { ok: false, reason: "unavailable" };

@@ -12,6 +12,8 @@ import { applePayRecurring, checkoutLink, checkoutMode, codeFromHash, payProblem
 import { finishCheckout, hasBeenMember, prepareCheckout, quote, type CheckoutDeps, type FoundPromo, type SetupLike, type StripeSub } from "@/lib/checkoutStart";
 import { DEFAULT_TRIAL_SETTINGS } from "@/lib/billingTrials";
 import { buildJoinedEmail } from "@/lib/billingEmails";
+import { keepsFoundingPrice } from "@/lib/billing";
+import { founderPortal } from "@/lib/founderPortal";
 import { webJoinCards } from "@/lib/joinCards";
 import { keepChange, keepMembership, lookToKeep, type KeepDeps } from "@/lib/keepMembership";
 import { cardBrand, currentSub, describeSub, endedOn, openPortal, type AccountSub, type PortalDeps } from "@/lib/yourAccount";
@@ -285,7 +287,7 @@ await check("canceled: no next payment and no plan change, just the day it ends"
 const opened: any[] = [];
 const portal = (over: Partial<PortalDeps> = {}): PortalDeps => {
   opened.length = 0;
-  return { barred: async () => false, existingCustomer: async () => "cus_1", customerSubscriptions: async () => [asub()], settings: async () => ({ id: "bpc_1", planChanges: true, keepsTrial: true }), open: async (p) => { opened.push(p); return "https://stripe"; }, ...over };
+  return { barred: async () => false, existingCustomer: async () => "cus_1", customerSubscriptions: async () => [asub()], settings: async () => ({ id: "bpc_1", planChanges: true, keepsTrial: true }), founderPage: async () => "bpc_founders", open: async (p) => { opened.push(p); return "https://stripe"; }, ...over };
 };
 const go = (d: PortalDeps, what: "card" | "plan" | "cancel") => openPortal(d, { what, prices: PRICES, locale: "en", returnUrl: "https://app/your-account?back=1" });
 await check("changing plan never ends a free trial early", async () => {
@@ -310,6 +312,45 @@ await check("canceling and changing a card always open, even if Stripe turns the
   assert.deepEqual(await go(portal({ customerSubscriptions: async () => [] }), "cancel"), { ok: false, reason: "nothing" });
   assert.deepEqual(await go(portal({ barred: async () => true }), "card"), { ok: false, reason: "removed" });
   assert.equal(cardBrand("amex"), "American Express");
+});
+
+await check("a founder never reaches a page that switches plans, even when Stripe turns the shortcut down", async () => {
+  const founder = async () => [asub({}, "price_f")];
+  for (const what of ["cancel", "card"] as const) {
+    const refuse = (over: Partial<PortalDeps> = {}) => portal({ customerSubscriptions: founder, open: async (p) => { opened.push(p); if (p.flow_data) throw new Error("no such flow"); return "https://stripe"; }, ...over });
+    assert.ok((await go(refuse(), what)).ok, what);
+    assert.deepEqual(opened.map((o) => [!!o.flow_data, o.configuration]), [[true, "bpc_1"], [false, "bpc_founders"]]);
+    // Without the founders' page, an error they can retry: never the usual page.
+    assert.deepEqual(await go(refuse({ founderPage: async () => { throw new Error("down"); } }), what), { ok: false, reason: "error" });
+    assert.equal(opened.filter((o) => !o.flow_data).length, 0);
+  }
+});
+const features = (over: object = {}) => ({
+  customer_update: { enabled: false, allowed_updates: [] }, invoice_history: { enabled: true }, payment_method_update: { enabled: true },
+  subscription_cancel: { enabled: true, mode: "at_period_end", proration_behavior: "none", cancellation_reason: { enabled: true, options: ["other"] } },
+  subscription_update: { enabled: true, products: [{ product: "prod_1", prices: ["price_m"] }] }, ...over,
+});
+const USUAL = { id: "bpc_1", is_default: true, metadata: {}, features: features() };
+const configurations = (data: any[]) => {
+  const asked: any[] = [];
+  const saved = (id: string, p: any) => { asked.push([id, p]); return { id, features: p.features }; };
+  return { asked, api: { list: async () => ({ data }), create: async (p: any) => saved("bpc_new", p), update: async (id: string, p: any) => saved(id, p) } as any };
+};
+await check("the founders' page: the usual one without plan switching, made once and then kept in step", async () => {
+  const first = configurations([USUAL]);
+  assert.equal(await founderPortal(first.api), "bpc_new");
+  const made = first.asked[0][1];
+  assert.deepEqual(made.features.subscription_update, { enabled: false });
+  assert.deepEqual([made.features.subscription_cancel.mode, made.features.payment_method_update.enabled], ["at_period_end", true], "canceling and cards work as on the usual page");
+  const again = configurations([{ id: "bpc_ours", is_default: false, metadata: made.metadata, features: made.features }, USUAL]);
+  assert.equal(await founderPortal(again.api), "bpc_ours");
+  assert.equal(again.asked.length, 1);
+  await assert.rejects(founderPortal(configurations([]).api));
+});
+await check("who keeps the founding price: any founding membership that isn't canceled", () => {
+  for (const status of ["trialing", "active", "past_due", "paused", "unpaid"]) assert.ok(keepsFoundingPrice([{ plan: "founding", status }]), status);
+  assert.ok(!keepsFoundingPrice([{ plan: "founding", status: "canceled" }, { plan: "monthly", status: "active" }]));
+  assert.ok(!keepsFoundingPrice([]));
 });
 
 console.log("keep my membership");

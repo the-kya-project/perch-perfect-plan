@@ -209,6 +209,11 @@ export function discountsToRemove(plan: PaidPlan, sub: Pick<SubscriptionLike, "d
   return (sub.discounts ?? []).map((d) => (typeof d === "string" ? d : d.id)).filter(Boolean);
 }
 
+/** They pay the founding price, or would once their trial or pause is over.
+ *  Any founding membership that isn't canceled counts, a late payment too. */
+export const keepsFoundingPrice = (rows: { plan: string; status: string }[]): boolean =>
+  rows.some((r) => r.plan === "founding" && r.status !== "canceled");
+
 /** A Stripe row that still counts: anything but an ended one. */
 export function liveSubscription<T extends { status: string; current_period_end: string | null }>(
   rows: T[],

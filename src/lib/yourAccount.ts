@@ -78,6 +78,8 @@ export type PortalDeps = {
   existingCustomer(): Promise<string | null>;
   customerSubscriptions(customer: string): Promise<AccountSub[]>;
   settings(): Promise<PortalSettings | null>;
+  /** Settings for a founder's general page: no plan switching (founderPortal.ts). */
+  founderPage(): Promise<string>;
   open(params: Record<string, unknown>): Promise<string>;
 };
 export type PortalResult = { ok: true; url: string } | { ok: false; reason: "removed" | "nothing" | "plan_off" | "error" };
@@ -88,6 +90,7 @@ export type PortalResult = { ok: true; url: string } | { ok: false; reason: "rem
  * Changing plan has a guard. Out of the box, Stripe's page ends a free trial
  * the moment someone switches plan and charges them that day. So it opens for
  * someone in their trial only when the settings say the trial carries on.
+ * A founder never reaches a page that switches plans: they'd lose their price.
  */
 export async function openPortal(deps: PortalDeps, input: { what: PortalFor; prices: BillingPrices; locale: string; returnUrl: string }): Promise<PortalResult> {
   try {
@@ -96,9 +99,9 @@ export async function openPortal(deps: PortalDeps, input: { what: PortalFor; pri
     const sub = customer ? currentSub(await deps.customerSubscriptions(customer), input.prices) : null;
     if (!customer || !sub) return { ok: false, reason: "nothing" };
     const settings = await deps.settings();
+    const founder = planForPrice(sub.items.data[0]?.price.id, input.prices) === "founding";
     if (input.what === "plan") {
-      const plan = planForPrice(sub.items.data[0]?.price.id, input.prices);
-      if (!settings?.planChanges || plan === "founding" || (sub.status === "trialing" && !settings.keepsTrial)) return { ok: false, reason: "plan_off" };
+      if (!settings?.planChanges || founder || (sub.status === "trialing" && !settings.keepsTrial)) return { ok: false, reason: "plan_off" };
     }
     const base = { customer, locale: input.locale, return_url: input.returnUrl, ...(settings ? { configuration: settings.id } : {}) };
     const after_completion = { type: "redirect", redirect: { return_url: input.returnUrl } };
@@ -112,7 +115,7 @@ export async function openPortal(deps: PortalDeps, input: { what: PortalFor; pri
       if (input.what === "plan") throw err;
       // Never a dead end for a card or a cancellation: Stripe's main page has both.
       console.error("[your account] opening Stripe's main page instead", err instanceof Error ? err.message : err);
-      return { ok: true, url: await deps.open(base) };
+      return { ok: true, url: await deps.open(founder ? { ...base, configuration: await deps.founderPage() } : base) };
     }
   } catch (err) {
     console.error("[your account] portal failed", err instanceof Error ? err.message : err);

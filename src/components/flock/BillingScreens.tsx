@@ -513,6 +513,7 @@ export function BillingMembership({ sub, busy, failed, onManage }: { sub: Member
   const card = useCardValue(sub.last4);
   const day = chargeDay(sub);
   const date = day ? billingDay(day, pickLocale(i18n.language)) : null;
+  const founder = sub.plan === "founding";
   const line = coveredByGift(sub) ? t("flock.gift.set", "You're all set for after your gift.")
     : sub.status === "trialing"
       ? t("flock.billing.trialSet", "Free trial · you're all set for after")
@@ -539,9 +540,12 @@ export function BillingMembership({ sub, busy, failed, onManage }: { sub: Member
         </div>
         <button type="button" disabled={busy} onClick={onManage} style={{ marginTop: 10, width: "100%", minHeight: 48, borderRadius: 999, border: `2px solid ${K.forest}`, background: "#fff", color: K.forest, fontSize: 15, fontWeight: 700, opacity: busy ? 0.6 : 1 }}>{t("flock.billing.manage", "Manage billing")}</button>
         {failed && <div style={{ marginTop: 10 }}><ErrorLine /></div>}
-        <p style={{ margin: "10px 0 0", textAlign: "center", fontSize: 13, lineHeight: 1.45, color: K.quiet }}>{t("flock.billing.manageLine", "Change your card or plan, or cancel, any time.")}</p>
+        <p style={{ margin: "10px 0 0", textAlign: "center", fontSize: 13, lineHeight: 1.45, color: K.quiet }}>{founder
+          ? t("flock.billing.accountLine", "Cancel your membership, or see your card and receipts.")
+          : t("flock.billing.manageLine", "Change your card or plan, or cancel, any time.")}</p>
       </section>
-      <AccountLink />
+      {/* A founder's Manage billing already opens Your account: no plan to switch to. */}
+      {!founder && <AccountLink />}
       <section style={{ display: "flex", gap: 12, alignItems: "center", padding: 16, borderRadius: 18, background: K.amberBg }}>
         <span style={{ ...grid, width: 36, height: 36, flexShrink: 0, borderRadius: 999, background: K.forest, color: K.sunflower }}><Heart /></span>
         <span style={{ fontSize: 14, lineHeight: 1.4, color: K.amberText }}>

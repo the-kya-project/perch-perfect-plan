@@ -149,7 +149,7 @@ function YourAccount() {
   return (
     <CheckoutFrame me={state.me}>
       <Page me={state.me} busy={busy} problem={problem} onSignOut={() => void signOut()}
-        onward={<OnwardButton via={via} second={state.kind === "none"} />}>
+        onward={<OnwardButton via={via} second={state.kind === "none"} closed={"open" in state && !state.open} />}>
         {state.kind === "paid" ? <Paid paid={state.paid} gift={state.gift} busy={busy} onOpen={(w) => void open(w)} onKeep={() => setKeeping(true)} /> : <Other state={state} via={via} />}
       </Page>
       {keeping && <KeepMembershipSheet via={via} onClose={(changed) => { setKeeping(false); if (changed) void load(false, true); }} />}
