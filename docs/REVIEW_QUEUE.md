@@ -850,6 +850,11 @@ Format:
 - **Needs from you:** approve the database change (one new on/off setting, off to start; nothing existing changes), and your word to merge. **Merge it before you open the Flock.**
 - **No new wording.**
 
+### Branch `claude/flock-closed-in-apps` · The Flock stays closed in the iPhone and Android apps
+- **Why it's held:** it adds a database change, which applies to production on merge.
+- **Needs from you:** approve the database change (one new on/off setting, off to start; nothing existing changes), and your word to merge. **Merge it before you open the Flock.**
+- **No new wording.**
+
 ### Branch `claude/friendly-newton-d1f9vn` · Website billing on for everyone
 - **Why it's held:** merging lets every account the Flock is open to use real Stripe: admins today, members once you open it. It doesn't open the Flock.
 - **Needs from you:** your word to merge, and your OK for read-only counts on the live database ([how to check for test-mode customers](release/test-mode-customers.md)).
