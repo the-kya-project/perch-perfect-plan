@@ -1,7 +1,6 @@
 // Our own checkout page's server functions (/checkout, backlog 1.25 step 3).
-// Switched off with web billing: unless BILLING_ENABLED is on (never in
-// Production while billing is test mode only) and the person may see the
-// Flock, each answers "off" before reading anything.
+// Switched off with web billing: unless it's on for this person (one account
+// only on the live site, webBillingAccess.ts) and they may see the Flock, each answers "off" before reading anything.
 //
 // Card details never come here. Stripe's own fields send them straight to
 // Stripe; this only asks Stripe to start and finish a membership. The rules
@@ -9,7 +8,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { planForPrice, webBillingEnabled, type SubscriptionLike } from "./billing";
+import { planForPrice, type SubscriptionLike } from "./billing";
+import { stripeKeysMatch, webBillingEnabled, webBillingFor } from "./webBillingAccess";
 import { planFor, type CheckoutVia, type Discount } from "./checkout";
 import type { CheckoutDeps, FinishResult, FoundPromo, PrepareResult, StripeSub } from "./checkoutStart";
 import type { Membership, Period, TrialOffer } from "./joinSettings";
@@ -113,7 +113,7 @@ export const createCheckoutLink = createServerFn({ method: "POST" })
   .inputValidator((d: { membership: Membership; period: Period }) => z.object({ membership, period }).parse(d))
   .handler(async ({ data, context }): Promise<{ ok: true; code: string } | { ok: false; reason: "off" | "rate_limited" | "blocked" | "error" }> => {
     const ctx = context as { supabase: any; userId: string };
-    if (!webBillingEnabled(process.env)) return { ok: false, reason: "off" };
+    if (!webBillingFor(process.env, ctx.userId)) return { ok: false, reason: "off" };
     const enabled = await ctx.supabase.rpc("flock_enabled");
     if (enabled.error || enabled.data !== true) return { ok: false, reason: "off" };
     try {
@@ -134,7 +134,7 @@ export const openCheckoutLink = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<{ ok: boolean }> => {
     if (!webBillingEnabled(process.env)) return { ok: false };
     const { openPass } = await import("./webSignin.server");
-    return { ok: (await openPass(data.code)) !== null };
+    return { ok: webBillingFor(process.env, (await openPass(data.code))?.userId) };
   });
 
 export const getCheckout = createServerFn({ method: "POST" })
@@ -159,9 +159,8 @@ export const getCheckout = createServerFn({ method: "POST" })
     const pick = p.pick ?? { membership: data.membership ?? "flock", period: data.period ?? "monthly" };
     const publishableKey = process.env.STRIPE_PUBLISHABLE_KEY ?? "";
     const [yearly, monthly] = await Promise.all((["yearly", "monthly"] as const).map((x) => quote(d, { plan: planFor(pick.membership, x), code: null, returning, customer })));
-    // Test mode only, like the secret key (getBillingStripe).
-    if (!publishableKey.startsWith("pk_test_") || !yearly.ok || !monthly.ok) {
-      console.error("[checkout] not set up here: needs STRIPE_PUBLISHABLE_KEY (test) and both prices");
+    if (!stripeKeysMatch(publishableKey, process.env.STRIPE_SECRET_KEY) || !yearly.ok || !monthly.ok) {
+      console.error("[checkout] not set up here: needs both prices, and a STRIPE_PUBLISHABLE_KEY that matches the secret key (live or test)");
       return { kind: "unavailable", me };
     }
     const option = (q: typeof yearly & { ok: true }): CheckoutOption => ({ priceCents: q.terms.priceCents, trial: q.terms.trial, trialEnd: q.trialEnd });

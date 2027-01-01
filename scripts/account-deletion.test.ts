@@ -251,7 +251,7 @@ await check("a payment page that won't close stops the deletion, still cancels t
   assert.equal((await deleteWith(deps)).deleted, true);
 });
 
-await check("deleteMyAccount cancels before anything is deleted, in test mode only, and the message is translated", () => {
+await check("deleteMyAccount cancels before anything is deleted, through the guarded Stripe client, and the message is translated", () => {
   const src = readFileSync(new URL("../src/lib/account.functions.ts", import.meta.url), "utf8");
   const cancel = src.indexOf("await cancelMembershipForDeletion(");
   assert.ok(cancel > 0);
@@ -259,7 +259,7 @@ await check("deleteMyAccount cancels before anything is deleted, in test mode on
     assert.ok(src.indexOf(later) > cancel, `${later} must come after the cancellation`);
   }
   assert.match(src, /getBillingStripe\(\)/);
-  assert.doesNotMatch(src, /\bgetStripe\(\)|^import .*stripe/im, "never the live-capable client, never loaded up front");
+  assert.doesNotMatch(src, /\bgetStripe\(\)|^import .*stripe/im, "never the unguarded client, never loaded up front");
   const t = ((_k: string, d: string) => `nl:${d}`) as never;
   assert.equal(translateServerError(MEMBERSHIP_CANCEL_FAILED, t), `nl:${MEMBERSHIP_CANCEL_FAILED}`);
 });

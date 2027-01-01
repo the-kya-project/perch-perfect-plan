@@ -17,6 +17,7 @@
  * written here, not in emails.en.jsonc, so the review can change it in one
  * place; it moves to the email strings with the Dutch pass.
  */
+import { stripeDashboardUrl } from "./webBillingAccess";
 import { flockShell, type FlockBlock } from "./flockClub";
 import { escapeHtml, type BuiltEmail } from "./emailTemplates";
 import type { ReminderKind } from "./billingTrials";
@@ -238,7 +239,7 @@ export function buildNoticeAlertEmail(input: { item: UpcomingCharge; reason: Not
       ? `${what}, and the member hasn't had the email about it. There are fewer than ${yearly ? 15 : 3} days left, so it wasn't sent.${yearly ? "" : " This can simply mean they added their card in the last few days."}`
       : `${what}, and the email about it can't reach the member: there's no address on the account, or our email service won't deliver to it (an earlier bounce, complaint or unsubscribe).`,
     "They'll still be charged on that day unless they cancel. You can write to them yourself, or change the subscription in Stripe. You won't get another email about this one.",
-    `Subscription: https://dashboard.stripe.com/test/subscriptions/${encodeURIComponent(item.subscription_id)}`,
+    `Subscription: ${stripeDashboardUrl(`subscriptions/${encodeURIComponent(item.subscription_id)}`)}`,
   ];
   const html = `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a3d2e">${
     input.test ? '<p style="display:inline-block;padding:4px 10px;border-radius:999px;background:#fde68a;font-weight:700">TEST</p>' : ""
@@ -254,7 +255,7 @@ export function buildFreeTimeAlertEmail(input: { subscriptionId: string; chargeO
   const lines = [
     `A member has a gift, or free months to add for a rescue adoption, and moving their next charge in Stripe didn't work. If it isn't moved, their card is charged on ${date}.`,
     "The app tries again every 15 minutes, so this may already be fixed. You'll get this once a day until it is.",
-    `Subscription: https://dashboard.stripe.com/test/subscriptions/${encodeURIComponent(input.subscriptionId)}`,
+    `Subscription: ${stripeDashboardUrl(`subscriptions/${encodeURIComponent(input.subscriptionId)}`)}`,
   ];
   const html = `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a3d2e">${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}</div>`;
   return { subject, html, text: lines.join("\n\n") };
@@ -265,8 +266,8 @@ export function buildFoundingFailureEmail(input: { invoiceId: string; subscripti
   const tag = input.test ? "TEST · " : "";
   const subject = `${tag}A founding member's payment didn't go through`;
   const who = input.memberEmail ?? "(no email on the account)";
-  const invoice = `https://dashboard.stripe.com/test/invoices/${encodeURIComponent(input.invoiceId)}`;
-  const sub = `https://dashboard.stripe.com/test/subscriptions/${encodeURIComponent(input.subscriptionId)}`;
+  const invoice = `${stripeDashboardUrl(`invoices/${encodeURIComponent(input.invoiceId)}`)}`;
+  const sub = `${stripeDashboardUrl(`subscriptions/${encodeURIComponent(input.subscriptionId)}`)}`;
   const lines = [
     "A payment on a founding membership failed. Stripe will retry it on its usual schedule; nothing in the app changes until the subscription's status does.",
     `Member: ${who}`,
@@ -286,7 +287,7 @@ export function buildRefundKeptEmail(input: Omit<RefundAlert, "userId"> & { test
   const money = (cents: number) => refundMoney(cents, input.currency);
   const active = ["active", "trialing", "past_due"].includes(input.subscriptionStatus);
   const subject = `${input.test ? "TEST · " : ""}A refund went through, and the membership is still ${active ? "active" : "there"}`;
-  const dash = (kind: string, id: string) => `https://dashboard.stripe.com/test/${kind}/${encodeURIComponent(id)}`;
+  const dash = (kind: string, id: string) => stripeDashboardUrl(`${kind}/${encodeURIComponent(id)}`);
   const lines = [
     input.why === "partial"
       ? `${money(input.refundCents)} was refunded on a ${money(input.chargeCents)} membership payment (${money(input.chargeRefundedCents)} refunded so far). It was only part of the payment, so the membership wasn't canceled.`

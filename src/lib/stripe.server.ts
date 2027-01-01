@@ -15,6 +15,7 @@
 import Stripe from "stripe";
 import type { GiftPlan } from "./gifts";
 import type { BillingPrices, PaidPlan } from "./billing";
+import { stripeMode } from "./webBillingAccess";
 
 let client: Stripe | null = null;
 
@@ -50,6 +51,8 @@ export function giftPriceId(plan: GiftPlan): string {
 // ── Flock billing (backlog 1.14), switched off ──────────────────────────────
 // Environment (Vercel, server only):
 //   BILLING_ENABLED                 "true" turns it on; anything else is off
+//   WEB_BILLING_ACCOUNT_ID          Production: the one account it's on for
+//   STRIPE_PUBLISHABLE_KEY          pk_…, the same mode as the secret key
 //   STRIPE_BILLING_WEBHOOK_SECRET   whsec_… for /api/public/stripe/billing
 //   STRIPE_PRICE_FLOCK_FOUNDING     Founding $15/month (never edited: that's the lock)
 //   STRIPE_PRICE_FLOCK_MONTHLY      Regular $30/month
@@ -59,13 +62,15 @@ export function giftPriceId(plan: GiftPlan): string {
 //   STRIPE_PRICE_CREW_YEARLY_OLD    the $439.99 and $444/year prices it replaced (separate
 //                                   with commas). Set it before changing the one above
 
-/** Billing is test mode only until Brittany approves going live: any key
- *  that isn't a test key is refused here, in every deployment. Going live is
- *  a deliberate code change, not a setting. */
+/** Stripe for memberships: live only on the live site, test anywhere else. Who
+ *  may use it is decided before this (webBillingAccess.ts). Ending a membership
+ *  (deleting an account, removing a member) has to work even with billing
+ *  switched off, so it isn't refused here. */
 export function getBillingStripe(): Stripe {
-  const key = process.env.STRIPE_SECRET_KEY ?? "";
-  if (!key.startsWith("sk_test_") && !key.startsWith("rk_test_")) {
-    throw new StripeNotConfigured("billing runs in Stripe test mode only");
+  const mode = stripeMode(process.env.STRIPE_SECRET_KEY);
+  if (!mode) throw new StripeNotConfigured("no usable STRIPE_SECRET_KEY");
+  if (mode === "live" && process.env.VERCEL_ENV !== "production") {
+    throw new StripeNotConfigured("live Stripe billing runs on the live site only");
   }
   return getStripe();
 }

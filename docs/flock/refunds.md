@@ -2,7 +2,7 @@
 
 For memberships bought on the website. You do the refund in the Stripe Dashboard, and the app follows.
 
-**While billing is in test mode**, use the Dashboard's test mode or sandbox. While billing is switched off, the app doesn't react to refunds at all.
+**On a preview**, use the Dashboard's sandbox; on the live site, the live Dashboard. While billing is switched off, the app doesn't react to refunds at all.
 
 ## What the app does by itself
 

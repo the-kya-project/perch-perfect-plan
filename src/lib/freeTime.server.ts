@@ -1,11 +1,15 @@
-/** The real Stripe, database and email behind freeTime.ts. Test mode only,
- *  through getBillingStripe(). Logs carry Stripe ids only. */
-import { webBillingEnabled, type SubscriptionLike } from "./billing";
+/** The real Stripe, database and email behind freeTime.ts. On the live
+ *  site, for one account only (webBillingAccess.ts). Logs carry Stripe ids only. */
+import type { SubscriptionLike } from "./billing";
+import { webBillingAccount, webBillingEnabled, webBillingFor } from "./webBillingAccess";
 import { applyFreeTime, type FreeTimeResult } from "./freeTime";
 
 /** For one person, or everyone owed something (the 15-minute job). */
-export async function settleFreeTime(userId: string | null): Promise<FreeTimeResult> {
-  if (!webBillingEnabled(process.env)) return { moved: 0, skipped: 0, failed: 0 };
+export async function settleFreeTime(person: string | null): Promise<FreeTimeResult> {
+  const on = person ? webBillingFor(process.env, person) : webBillingEnabled(process.env);
+  if (!on) return { moved: 0, skipped: 0, failed: 0 };
+  // "Everyone" on the live site is the one account, for now.
+  const userId = person ?? webBillingAccount(process.env);
   const { getBillingStripe, billingPrices } = await import("./stripe.server");
   const { recordRow } = await import("./billing.functions");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

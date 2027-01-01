@@ -2,8 +2,8 @@
 // (/flock/you/membership). Trial-first (Nov 30, 2026): joining starts a
 // Stripe subscription at once, trialing with no card, and a trial that ends
 // with no card pauses. Switched off: with BILLING_ENABLED unset every one of
-// these returns "off" before reading anything. Stripe test mode only
-// (stripe.server.ts, getBillingStripe).
+// these returns "off" before reading anything. On the live site it's on for one
+// account only (webBillingAccess.ts); previews use Stripe's test mode.
 //
 // startMembershipTrial writes the member's row straight away from the
 // subscription it just created (the same service-role function the webhook
@@ -13,8 +13,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { CHECKOUT_CHOICES, DUPLICATE_KIND, billingDay, checkoutDesign, checkoutNote, keepsFoundingPrice, liveSubscription, promotionCodesAllowed, subscriptionRow, webBillingEnabled, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
+import { CHECKOUT_CHOICES, DUPLICATE_KIND, billingDay, checkoutDesign, checkoutNote, keepsFoundingPrice, liveSubscription, promotionCodesAllowed, subscriptionRow, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
 import { foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSettingsFrom, type TrialSettings } from "./billingTrials";
+import { webBillingFor } from "./webBillingAccess";
 import type { JoinOfferResult, StartTrialDeps, TrialResult } from "./billingStart";
 
 type Ctx = { supabase: any; userId: string; claims: { email?: string } };
@@ -22,7 +23,7 @@ type Ctx = { supabase: any; userId: string; claims: { email?: string } };
 /** Billing is on, and the caller may see the Flock (flock_enabled(): admins
  *  only today). */
 async function allowed(context: Ctx): Promise<boolean> {
-  if (!webBillingEnabled(process.env)) return false;
+  if (!webBillingFor(process.env, context.userId)) return false;
   const { data, error } = await context.supabase.rpc("flock_enabled");
   return !error && data === true;
 }
@@ -31,7 +32,7 @@ async function allowed(context: Ctx): Promise<boolean> {
  *  For managing a membership, never for starting one: closing the Flock must not
  *  keep anyone from their card or from canceling. */
 async function mayManage(context: Ctx): Promise<boolean> {
-  if (!webBillingEnabled(process.env)) return false;
+  if (!webBillingFor(process.env, context.userId)) return false;
   return (await stripeRows(context.userId)).some((r) => r.status !== "canceled") || allowed(context);
 }
 

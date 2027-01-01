@@ -13,7 +13,8 @@
  * Neither part stops the other: a part that breaks is reported (500) after both
  * have run.
  *
- * Does nothing unless BILLING_ENABLED is exactly "true". Previews never email
+ * Does nothing unless website billing is on, and on the live site only for the
+ * one account it's on for (webBillingAccess.ts). Previews never email
  * (brevoEmail.server.ts).
  *
  * Auth: `Authorization: Bearer <cron_hook_token>`, the Vault secret pg_cron sends
@@ -23,7 +24,7 @@ import { withErrorTelemetry } from "@/lib/errorTelemetry";
 import { createFileRoute } from "@tanstack/react-router";
 import { withCronTelemetry } from "@/lib/cronTelemetry";
 import { cronAuthFailure } from "@/lib/cronAuth";
-import { webBillingEnabled } from "@/lib/billing";
+import { webBillingEnabled, webBillingFor } from "@/lib/webBillingAccess";
 import { runTrialReminders, type EndingTrial } from "@/lib/billingReminders";
 
 export const Route = createFileRoute("/api/public/hooks/trial-reminders")({
@@ -46,7 +47,7 @@ export const Route = createFileRoute("/api/public/hooks/trial-reminders")({
             ending: async () => {
               const { data, error } = await sb.rpc("billing_trials_ending", { p_within_days: 31 });
               if (error) throw new Error(`billing_trials_ending: ${error.message}`);
-              const ending = (data ?? []) as EndingTrial[];
+              const ending = ((data ?? []) as EndingTrial[]).filter((t) => webBillingFor(process.env, t.user_id));
               if (!ending.length) return ending;
               // Someone who has canceled isn't reminded to add a card.
               const { data: rows, error: rowsError } = await sb.from("entitlements").select("external_ref")

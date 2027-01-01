@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import Stripe from "stripe";
 import {
-  BILLING_CHOICES, billingEnabled, webBillingEnabled, WEB_BILLING_TEST_ONLY, cardStep, foundingPriceMissing, CHECKOUT_CHOICES, checkoutPlan, discountsToRemove, entitlementStatus, givingRate, isCrewPlan,
+  BILLING_CHOICES, billingEnabled, cardStep, foundingPriceMissing, CHECKOUT_CHOICES, checkoutPlan, discountsToRemove, entitlementStatus, givingRate, isCrewPlan,
   liveSubscription, planForPrice, promotionCodesAllowed, subscriptionRow,
   type BillingPrices, type BillingState, type SubscriptionLike, type SubscriptionRow,
   billingDay,
@@ -29,6 +29,7 @@ import {
   yearlyPerMonthCents,
   yearlySavingCents,
 } from "@/lib/billing";
+import { stripeDashboardUrl, stripeKeysMatch, stripeMode, WEB_BILLING_ONE_ACCOUNT, webBillingAccount, webBillingEnabled, webBillingFor } from "@/lib/webBillingAccess";
 import { applyFreeTime, giftCover, type ChargeMove, type FreeTimeDeps, type GiftMove, type Hold, type RescueMove } from "@/lib/freeTime";
 import { cardAdded, handleBillingEvent, subscriptionIdOf, type BillingDeps, type BillingEventLike } from "@/lib/billingWebhook";
 import {
@@ -87,17 +88,96 @@ await check("billing is off unless BILLING_ENABLED is exactly \"true\"", () => {
   assert.equal(billingEnabled("on"), false);
   assert.equal(billingEnabled("true"), true);
 });
-await check("in Production, BILLING_ENABLED on its own never opens web billing while it's test mode only; previews are unchanged", () => {
-  assert.equal(WEB_BILLING_TEST_ONLY, true, "going live is a code change Brittany approves");
-  assert.equal(webBillingEnabled({ BILLING_ENABLED: "true", VERCEL_ENV: "production" }), false);
-  assert.equal(webBillingEnabled({ BILLING_ENABLED: "true", VERCEL_ENV: "preview" }), true);
-  assert.equal(webBillingEnabled({ BILLING_ENABLED: "true" }), true);
+const HER = "0f0f0f0f-1111-4222-8333-444444444444";
+const OTHER = "0f0f0f0f-1111-4222-8333-555555555555";
+const live = (o: Record<string, string | undefined> = {}) => ({ BILLING_ENABLED: "true", VERCEL_ENV: "production", STRIPE_SECRET_KEY: "sk_live_x", WEB_BILLING_ACCOUNT_ID: HER, ...o });
+await check("on the live site, web billing is on for exactly one account and nobody else", () => {
+  assert.equal(WEB_BILLING_ONE_ACCOUNT, true, "opening to members is a code change Brittany approves");
+  assert.equal(webBillingEnabled(live()), true);
+  assert.equal(webBillingFor(live(), HER), true);
+  assert.equal(webBillingFor(live({ WEB_BILLING_ACCOUNT_ID: ` ${HER.toUpperCase()} ` }), HER), true);
+  for (const who of [OTHER, "", null, undefined]) assert.equal(webBillingFor(live(), who), false, String(who));
+  assert.equal(webBillingAccount(live()), HER);
+});
+await check("on the live site, anything missing or wrong means nobody, so merging this changes nothing", () => {
+  for (const o of [
+    { WEB_BILLING_ACCOUNT_ID: undefined }, { WEB_BILLING_ACCOUNT_ID: "" }, { WEB_BILLING_ACCOUNT_ID: "brittany" }, { WEB_BILLING_ACCOUNT_ID: `${HER},${OTHER}` },
+    { BILLING_ENABLED: undefined }, { BILLING_ENABLED: "false" },
+    { STRIPE_SECRET_KEY: undefined }, { STRIPE_SECRET_KEY: "sk_test_x" }, { STRIPE_SECRET_KEY: "pk" },
+  ]) {
+    assert.equal(webBillingEnabled(live(o)), false, JSON.stringify(o));
+    for (const who of [HER, OTHER]) assert.equal(webBillingFor(live(o), who), false, JSON.stringify(o));
+  }
+  // The iPhone test's own setting never opens this one.
+  assert.equal(webBillingEnabled({ ...live({ WEB_BILLING_ACCOUNT_ID: undefined }), IAP_TEST_ACCOUNT_ID: HER } as never), false);
+});
+await check("previews and local runs are as before: on with the switch, for everyone", () => {
+  for (const env of [{ BILLING_ENABLED: "true", VERCEL_ENV: "preview" }, { BILLING_ENABLED: "true" }]) {
+    assert.equal(webBillingEnabled(env), true);
+    assert.equal(webBillingFor(env, OTHER), true);
+    assert.equal(webBillingFor(env, null), false);
+    assert.equal(webBillingAccount({ ...env, WEB_BILLING_ACCOUNT_ID: HER }), null, "no limit to one person there");
+  }
   assert.equal(webBillingEnabled({ VERCEL_ENV: "preview" }), false);
-  // Every web billing entry point asks this, never the bare switch.
-  for (const f of ["src/lib/billing.functions.ts", "src/routes/api/public/stripe/billing.ts", "src/routes/api/public/hooks/trial-reminders.ts"]) {
-    const s = readFileSync(f, "utf8");
-    assert.match(s, /webBillingEnabled\(process\.env\)/, f);
-    assert.doesNotMatch(s, /BILLING_ENABLED\)/, `${f} must not read the bare switch`);
+});
+/** Runs with these settings, then puts the old ones back. */
+async function withEnv(env: Record<string, string | undefined>, fn: () => unknown) {
+  const before = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+  const set = (e: Record<string, string | undefined>) => { for (const [k, v] of Object.entries(e)) if (v === undefined) delete process.env[k]; else process.env[k] = v; };
+  set(env);
+  try { await fn(); } finally { set(before); }
+}
+await check("a live key works on the live site only, and a test key anywhere", async () => {
+  // A fresh copy each time: getStripe() keeps its first client.
+  for (const [VERCEL_ENV, key, ok] of [
+    ["production", "sk_live_x", true], ["production", "rk_live_x", true], ["production", "sk_test_x", true],
+    ["preview", "sk_test_x", true], [undefined, "sk_test_x", true],
+    ["preview", "sk_live_x", false], [undefined, "sk_live_x", false], ["development", "rk_live_x", false],
+    ["production", undefined, false], ["production", "whsec_x", false],
+  ] as const) {
+    await withEnv({ VERCEL_ENV, STRIPE_SECRET_KEY: key }, async () => {
+      const { getBillingStripe } = await import("@/lib/stripe.server");
+      if (ok) assert.ok(getBillingStripe(), `${VERCEL_ENV} ${key}`);
+      else assert.throws(() => getBillingStripe(), /Stripe is not configured/, `${VERCEL_ENV} ${key}`);
+    });
+  }
+});
+await check("checkout needs both keys from the same Stripe", () => {
+  assert.equal(stripeKeysMatch("pk_live_a", "sk_live_a"), true);
+  assert.equal(stripeKeysMatch("pk_test_a", "rk_test_a"), true);
+  for (const [pub, secret] of [["pk_test_a", "sk_live_a"], ["pk_live_a", "sk_test_a"], ["sk_live_a", "sk_live_a"], ["", "sk_live_a"], [undefined, undefined], ["pk_live_a", ""]]) assert.equal(stripeKeysMatch(pub, secret), false, `${pub} ${secret}`);
+});
+await check("links to Stripe open the same Stripe as the key: live or test", async () => {
+  assert.equal(stripeDashboardUrl("subscriptions/sub_1", "live"), "https://dashboard.stripe.com/subscriptions/sub_1");
+  assert.equal(stripeDashboardUrl("subscriptions/sub_1", "test"), "https://dashboard.stripe.com/test/subscriptions/sub_1");
+  assert.deepEqual(["sk_live_a", "rk_test_a", "pk_live_a", "whsec_a", "", undefined].map(stripeMode), ["live", "test", "live", null, null, null]);
+  for (const [key, want, not] of [["sk_live_x", /dashboard\.stripe\.com\/invoices\/in_a/, /\/test\//], ["sk_test_x", /dashboard\.stripe\.com\/test\/invoices\/in_a/, /stripe\.com\/invoices/]] as const) {
+    await withEnv({ STRIPE_SECRET_KEY: key }, () => {
+      const mail = buildFoundingFailureEmail({ invoiceId: "in_a", subscriptionId: "sub_a", memberEmail: null });
+      assert.match(mail.text, want); assert.doesNotMatch(mail.text, not);
+      assert.match(mail.html, want); assert.doesNotMatch(mail.html, not);
+    });
+  }
+  for (const f of ["src/lib/billingEmails.ts", "src/lib/flockStandingEmails.ts", "src/routes/_authenticated/admin.members.tsx"]) {
+    assert.doesNotMatch(readFileSync(f, "utf8"), /dashboard\.stripe\.com/, `${f} uses stripeDashboardUrl`);
+  }
+});
+await check("every way into web billing asks whether it's on for that person", () => {
+  const src = (f: string) => readFileSync(f, "utf8");
+  const has = (f: string, re: RegExp, n = 1) => assert.equal(src(f).match(new RegExp(re.source, "g"))?.length, n, `${f}: ${re}`);
+  has("src/lib/billing.functions.ts", /if \(!webBillingFor\(process\.env, context\.userId\)\) return false;/, 2);
+  has("src/lib/checkoutPerson.server.ts", /webBillingFor\(process\.env, p\.userId\) \? p : "off"/);
+  has("src/lib/checkout.functions.ts", /if \(!webBillingFor\(process\.env, ctx\.userId\)\) return \{ ok: false, reason: "off" \}/);
+  has("src/lib/checkout.functions.ts", /webBillingFor\(process\.env, \(await openPass\(data\.code\)\)\?\.userId\)/);
+  has("src/lib/freeTime.server.ts", /person \? webBillingFor\(process\.env, person\) : webBillingEnabled\(process\.env\)/);
+  has("src/lib/freeTime.server.ts", /person \?\? webBillingAccount\(process\.env\)/);
+  has("src/lib/billingNotices.server.ts", /\.filter\(\(c\) => webBillingFor\(process\.env, c\.user_id\)\)/);
+  has("src/routes/api/public/hooks/trial-reminders.ts", /\.filter\(\(t\) => webBillingFor\(process\.env, t\.user_id\)\)/);
+  has("src/lib/billingWebhook.server.ts", /if \(data && !webBillingFor\(process\.env, data\.user_id\)\)/);
+  has("src/routes/api/public/stripe/billing.ts", /if \(!webBillingEnabled\(process\.env\)\)/);
+  // Never the bare switch.
+  for (const f of ["src/lib/billing.functions.ts", "src/lib/checkout.functions.ts", "src/routes/api/public/stripe/billing.ts", "src/routes/api/public/hooks/trial-reminders.ts"]) {
+    assert.doesNotMatch(src(f), /BILLING_ENABLED\)/, `${f} must not read the bare switch`);
   }
   // Membership's server function answers "off" before it can reach Stripe.
   const fns = readFileSync("src/lib/billing.functions.ts", "utf8");
@@ -133,10 +213,7 @@ await check("the route returns 503 while billing is off or the secret is missing
   assert.match(src.slice(off, secret + 200), /503/);
   assert.doesNotMatch(src, /STRIPE_WEBHOOK_SECRET\b/, "never the gift webhook's secret");
 });
-await check("billing uses Stripe test mode only", () => {
-  const src = readFileSync("src/lib/stripe.server.ts", "utf8");
-  const fn = src.slice(src.indexOf("export function getBillingStripe"));
-  assert.match(fn.slice(0, 400), /sk_test_/);
+await check("billing only ever uses its own guarded Stripe client", () => {
   for (const f of ["src/lib/billing.functions.ts", "src/lib/billingWebhook.server.ts", "src/routes/api/public/stripe/billing.ts"]) {
     const s = readFileSync(f, "utf8");
     assert.doesNotMatch(s, /\bgetStripe\(\)/, `${f} must use getBillingStripe()`);

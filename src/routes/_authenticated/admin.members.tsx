@@ -10,6 +10,8 @@ import { FlockChips } from "@/components/flock/FlockChips";
 import { Amber, standingFailure, StandingUndoSheet, storeName } from "@/components/flock/StandingAdmin";
 import { FromTheTeam } from "@/components/flock/StandingParts";
 import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
+import { DEPLOY_ENV } from "@/lib/deployEnv";
+import { stripeDashboardUrl } from "@/lib/webBillingAccess";
 import {
   findRemovedEmail, historyHasMore, letEmailBackIn, olderHistory, refundTotal, standingDay, standingTime, useInvalidateStanding,
   useStandingHistory, useStandingList, type FoundEmail, type HistoryRow, type StandingRow,
@@ -80,8 +82,8 @@ function AdminMembers() {
 
 function StripeLink({ id }: { id: string | null | undefined }) {
   const { t } = useTranslation();
-  // Test mode, like every Stripe link in the app until billing goes live.
-  return id ? <a href={`https://dashboard.stripe.com/test/customers/${encodeURIComponent(id)}`} target="_blank" rel="noreferrer" className="font-[700] underline underline-offset-4" style={{ color: K.forest }}>{t("flock.standingAdmin.openStripe", "Open in Stripe")}</a> : null;
+  // The live site uses live Stripe; previews use test mode.
+  return id ? <a href={stripeDashboardUrl(`customers/${encodeURIComponent(id)}`, DEPLOY_ENV === "production" ? "live" : "test")} target="_blank" rel="noreferrer" className="font-[700] underline underline-offset-4" style={{ color: K.forest }}>{t("flock.standingAdmin.openStripe", "Open in Stripe")}</a> : null;
 }
 
 function PersonCard({ r, onUndo }: { r: StandingRow; onUndo: () => void }) {
