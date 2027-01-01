@@ -107,9 +107,9 @@ test("US App Store: both cards, opening on the yearly plan, Apple as a small lin
   const page = await open(browser, baseURL!, {});
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Find your place in the flock");
   await expect(price(flock(page))).toHaveText("$25 a month");
-  await expect(price(crew(page))).toHaveText("$36.67 a month");
+  await expect(price(crew(page))).toHaveText("$36.58 a month");
   await expect(flock(page).getByTestId("join-billed")).toHaveText("$300 billed yearly after your trial");
-  await expect(crew(page).getByTestId("join-billed")).toHaveText("$439.99 billed yearly after your trial");
+  await expect(crew(page).getByTestId("join-billed")).toHaveText("$439 billed yearly after your trial");
   for (const card of [flock(page), crew(page)]) {
     await expect(card.getByTestId("join-trial")).toHaveText("Starts with a free trial");
     await expect(yearly(card)).toHaveText("Pay yearly (2 months free)");
@@ -135,7 +135,7 @@ test("US App Store: both cards, opening on the yearly plan, Apple as a small lin
   await yearly(flock(page)).click();
   await expect(price(flock(page))).toHaveText("$30 a month");
   await expect(flock(page).getByTestId("join-billed")).toHaveText("Billed monthly after your trial");
-  await expect(price(crew(page)), "each card has its own switch").toHaveText("$36.67 a month");
+  await expect(price(crew(page)), "each card has its own switch").toHaveText("$36.58 a month");
   await shot(page, "us-1-flock-monthly");
   await page.getByTestId("join-cards").evaluate((el) => { el.scrollLeft = el.scrollWidth; });
   await shot(page, "us-2-crew");

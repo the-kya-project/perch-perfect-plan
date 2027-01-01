@@ -55,8 +55,8 @@ export function giftPriceId(plan: GiftPlan): string {
 //   STRIPE_PRICE_FLOCK_MONTHLY      Regular $30/month
 //   STRIPE_PRICE_FLOCK_YEARLY       Regular $300/year
 //   STRIPE_PRICE_CREW_MONTHLY       Kya's Crew $45/month (backlog 1.15)
-//   STRIPE_PRICE_CREW_YEARLY        Kya's Crew $439.99/year
-//   STRIPE_PRICE_CREW_YEARLY_OLD    the $444/year price it replaced (several: separate
+//   STRIPE_PRICE_CREW_YEARLY        Kya's Crew $439/year
+//   STRIPE_PRICE_CREW_YEARLY_OLD    the $439.99 and $444/year prices it replaced (separate
 //                                   with commas). Set it before changing the one above
 
 /** Billing is test mode only until Brittany approves going live: any key

@@ -665,11 +665,12 @@ await check("every failed payment on a founding membership alerts Brittany; othe
 
 // ── Kya's Crew on the card step (backlog 1.15a) ───────────────────────────
 await check("1.15a: Crew yearly's badge is the saving on twelve Crew months, and only ever true", () => {
-  assert.equal(yearlySavingCents(43999, 4500), 10000);
-  assert.equal(yearlyPerMonthCents(43999), 3667);
+  assert.equal(yearlySavingCents(43900, 4500), 10100);
+  assert.equal(yearlyPerMonthCents(43900), 3658);
+  assert.equal(yearlySavingCents(43999, 4500), 10000, "cents are dropped, never rounded up");
   assert.equal(yearlySavingCents(54000, 4500), null);
   assert.equal(yearlySavingCents(60000, 4500), null);
-  assert.equal(yearlySavingCents(43999, 0), null);
+  assert.equal(yearlySavingCents(43900, 0), null);
 });
 await check("1.15a: the card step offers Crew only when both its prices are set, and checks out with the Crew plan", () => {
   const src = readFileSync("src/components/flock/BillingScreens.tsx", "utf8");
@@ -1019,10 +1020,10 @@ await check("how long a lower price lasts", () => {
   assert.deepEqual(lowerPrice({ dueCents: 1000, totalCents: 3000 }, 3000, [], on, false), { why: "credit" });
 });
 await check("Email A says what Brittany wrote, for the Flock and Kya's Crew", () => {
-  const c = chargeNoticeCopy("yearly_renewal", { chargeOn: RENEWS, plan: "crew_annual", charge: plain(43999) });
+  const c = chargeNoticeCopy("yearly_renewal", { chargeOn: RENEWS, plan: "crew_annual", charge: plain(43900) });
   assert.equal(c.subject, "Your yearly membership renews on September 1, 2028");
   assert.deepEqual(c.body, [
-    "Your yearly Kya's Crew membership renews on September 1, 2028. We'll charge $439.99 to the card you have on file, and you'll have another year in the Flock.",
+    "Your yearly Kya's Crew membership renews on September 1, 2028. We'll charge $439.00 to the card you have on file, and you'll have another year in the Flock.",
     "If you'd like to stay, there's nothing you need to do. If you'd like to update your card, change your plan, or cancel, you can do that in Membership and billing any time before September 1, 2028.",
     "If you change your mind after it renews, let us know within 14 days and we'll refund that payment in full. Your birds and the care app stay free either way.",
   ]);
@@ -1117,7 +1118,7 @@ function trialDeps(over: Partial<StartTrialDeps> = {}) {
     priceId: (plan) => ({ founding: "price_founding", monthly: "price_monthly", annual: "price_yearly", crew_monthly: "price_crew_monthly", crew_annual: "price_crew_yearly" })[plan],
     customerFor: async () => "cus_join",
     customerSubscriptions: async () => [],
-    priceCents: async (id) => ({ price_founding: 1500, price_monthly: 3000, price_yearly: 30000, price_crew_monthly: 4500, price_crew_yearly: 43999 })[id] ?? null,
+    priceCents: async (id) => ({ price_founding: 1500, price_monthly: 3000, price_yearly: 30000, price_crew_monthly: 4500, price_crew_yearly: 43900 })[id] ?? null,
     cancelSubscription: async () => {},
     dropDuplicate: async () => {},
     createSubscription: async (params, key) => {
@@ -1156,7 +1157,7 @@ await check("a founder with no founding price set: refused before Stripe, never 
 await check("the confirmation says what then starts: the same plan, price, length and end date", async () => {
   const w = trialDeps();
   const o = await joinOffer(w.deps, { choice: "crew_annual" });
-  assert.deepEqual(o, { ok: true, offer: { plan: "crew_annual", cents: 43999, trialEnd: "2027-09-01T15:00:00.000Z", length: { kind: "months", count: 6 }, rescue: null, promo: null } });
+  assert.deepEqual(o, { ok: true, offer: { plan: "crew_annual", cents: 43900, trialEnd: "2027-09-01T15:00:00.000Z", length: { kind: "months", count: 6 }, rescue: null, promo: null } });
   assert.equal(w.created.length + w.recorded.length, 0, "reading it starts nothing");
   if (!o.ok) return;
   // Confirmed a few minutes later, in another minute: still the date they read.

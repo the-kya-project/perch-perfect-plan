@@ -88,7 +88,7 @@ test("canceled in a free trial with no card: Membership says the same day as You
   await shot(page, "a10-phone-membership-canceled");
   await box.getByRole("button", { name: "Keep my membership" }).click();
   await expect(page.getByRole("heading", { name: "Keep Kya's Crew?" })).toBeVisible();
-  await expect(page.getByTestId("keep-line")).toHaveText("Your free trial still ends June 28, 2027, and nothing is due today. To continue after that at $439.99 a year, add a card before your trial ends. Without one, your membership will pause.");
+  await expect(page.getByTestId("keep-line")).toHaveText("Your free trial still ends June 28, 2027, and nothing is due today. To continue after that at $439 a year, add a card before your trial ends. Without one, your membership will pause.");
   await shot(page, "k2-phone-keep-no-card", false);
   await fetch(`${STRIPE}/__sub`, { method: "POST", body: JSON.stringify({ id: "sub_1", refuses: true }) });
   await page.getByTestId("keep-confirm").click();
@@ -110,7 +110,7 @@ const mine = (plan: string, o: Record<string, unknown> = {}) => ({ ...row("strip
 const NO_CARD: { who: string; plan: string; price: string; amount: string; also?: Record<string, unknown>[]; rescuePending?: boolean }[] = [
   { who: "a founder", plan: "founding", price: "price_founding", amount: "$15 a month" },
   { who: "a Flock member", plan: "monthly", price: "price_monthly", amount: "$30 a month" },
-  { who: "a Kya's Crew member", plan: "crew_annual", price: "price_crew_annual", amount: "$439.99 a year" },
+  { who: "a Kya's Crew member", plan: "crew_annual", price: "price_crew_annual", amount: "$439 a year" },
   { who: "someone with a gift", plan: "monthly", price: "price_monthly", amount: "$30 a month", also: [{ ...row("gift")[0], current_period_end: ENDS }] },
   { who: "a rescue adopter", plan: "monthly", price: "price_monthly", amount: "$30 a month", rescuePending: true },
 ];
@@ -199,7 +199,7 @@ test("a plan change that would end the free trial is never opened", async ({ bro
 test("a paying Crew member, on a computer: next payment, receipts, and the keyboard", async ({ browser, baseURL }) => {
   const page = await visit(browser, baseURL!, "/your-account", {
     desktop: true, signedIn: true, noPass: true, subs: [sub({ status: "active", trial_end: null, next: 41999 }, "price_crew_annual")],
-    invoices: [paid(2, "2026-06-28T16:00:00Z", 43999), paid(1, "2025-06-28T16:00:00Z", 43999), paid(0, "2024-12-28T16:00:00Z", 0)],
+    invoices: [paid(2, "2026-06-28T16:00:00Z", 43900), paid(1, "2025-06-28T16:00:00Z", 43900), paid(0, "2024-12-28T16:00:00Z", 0)],
   });
   await expect(page.getByTestId("account-plan")).toContainText("Kya's Crew, yearly");
   await expect(page.getByTestId("account-next")).toContainText("Next payment");
@@ -305,7 +305,7 @@ test.describe("the membership cards in a browser", () => {
     const page = await visit(browser, web(baseURL!), "/flock/you/membership", { desktop: true, signedIn: true, noPass: true });
     const [flock, crew] = [page.getByTestId("join-card-flock"), page.getByTestId("join-card-crew")];
     await expect(flock.getByTestId("join-price")).toHaveText("$25 a month");
-    await expect(crew.getByTestId("join-price")).toHaveText("$36.67 a month");
+    await expect(crew.getByTestId("join-price")).toHaveText("$36.58 a month");
     const [a, b] = [(await flock.boundingBox())!, (await crew.boundingBox())!];
     expect(Math.abs(a.y - b.y)).toBeLessThan(1);
     expect(Math.abs(a.width - b.width)).toBeLessThan(1);

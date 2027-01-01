@@ -158,9 +158,9 @@ YR = '<span style="font-family: \'DM Sans\', sans-serif; font-size: 14px; font-w
 APPLE_TILES = [
     ("$25" + MO, "€299.99" + YR), ("$300 once a year", "That's about €25 a month."),
     ("$30" + MO, "€29.99" + MO),
-    ("$36.67" + MO, "€449.99" + YR), ("$439.99 once a year", "That's about €37.50 a month."),
+    ("$36.58" + MO, "€449.99" + YR), ("$439 once a year", "That's about €37.50 a month."),
     ("$45" + MO, "€44.99" + MO),
-    (">Save $100<", ">Save €90<"),
+    (">Save $101<", ">Save €90<"),
 ]
 APPLE_NOTE = ('You\'ll pay with your Apple ID.<br><a href="#">Restore purchases</a> · '
               '<a href="#">Terms of Use</a> · <a href="#">Privacy Policy</a>')

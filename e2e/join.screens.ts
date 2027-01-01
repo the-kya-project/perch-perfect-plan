@@ -57,7 +57,7 @@ for (const desktop of [false, true]) {
     await expect(flock.getByTestId("join-price")).toHaveText("$25 a month");
     await expect(flock.getByTestId("join-trial")).toHaveText("Starts with a free trial");
     await expect(flock.getByTestId("join-billed")).toHaveText("$300 billed yearly after your trial");
-    await expect(crew.getByTestId("join-billed")).toHaveText("$439.99 billed yearly after your trial");
+    await expect(crew.getByTestId("join-billed")).toHaveText("$439 billed yearly after your trial");
     await expect(page.getByTestId("join-rescue"), "still here for an adopter").toBeVisible();
     await shot(page, `j2-${size}-cards`, desktop);
     await flock.getByTestId("join-yearly").click();
@@ -99,7 +99,7 @@ test("Kya's Crew, yearly, with 14 days: the confirmation says so", async ({ brow
   await page.getByTestId("join-card-crew").getByTestId("join-button").click();
   await expect(page.getByTestId("join-confirm-plan")).toHaveText("Kya's Crew, yearly · 14 days free");
   await expect(page.getByTestId("join-confirm-line")).toContainText("Kya's Crew is free until ");
-  await expect(page.getByTestId("join-confirm-line")).toContainText("at $439.99 a year");
+  await expect(page.getByTestId("join-confirm-line")).toContainText("at $439 a year");
   await shot(page, "j5-phone-confirm-crew-14-days", false);
 });
 
@@ -186,7 +186,7 @@ test("the cards on Membership send someone with no chapter to choose one first, 
   await expect(page).toHaveURL(/\/flock\/join\?plan=crew_annual/);
   expect(await made()).toHaveLength(0);
   await chapter(page);
-  await expect(page.getByTestId("join-confirm-line")).toContainText("at $439.99 a year");
+  await expect(page.getByTestId("join-confirm-line")).toContainText("at $439 a year");
 });
 
 test("the chapter check won't load: a message with Try again, and no trial can start", async ({ browser, baseURL }) => {

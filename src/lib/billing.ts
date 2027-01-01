@@ -16,7 +16,7 @@ export const PAID_PLANS = ["founding", "monthly", "annual", "crew_monthly", "cre
 export const BILLING_CHOICES = ["monthly", "annual"] as const;
 export type BillingChoice = (typeof BILLING_CHOICES)[number];
 
-/** Kya's Crew: $45 a month or $439.99 a year (prices come from Stripe). The card
+/** Kya's Crew: $45 a month or $439 a year (prices come from Stripe). The card
  *  step offers it under the Flock tiles when its prices are set (backlog 1.15a). */
 export const CREW_CHOICES = ["crew_monthly", "crew_annual"] as const;
 export type CrewChoice = (typeof CREW_CHOICES)[number];
@@ -39,7 +39,7 @@ export type EntitlementStatus = "active" | "trialing" | "past_due" | "canceled" 
 /** Stripe price ids for each plan (Vercel: STRIPE_PRICE_FLOCK_FOUNDING,
  *  STRIPE_PRICE_FLOCK_MONTHLY, STRIPE_PRICE_FLOCK_YEARLY). */
 export type BillingPrices = Partial<Record<PaidPlan, string>> & {
-  /** Kya's Crew yearly prices no longer sold ($444, until Dec 2026). Never
+  /** Kya's Crew yearly prices no longer sold ($444 and $439.99). Never
    *  offered, but still known, so a member on one keeps their plan and price. */
   retiredCrewAnnual?: string[];
 };
@@ -341,7 +341,7 @@ export function monthsFree(annualCents: number, monthlyCents: number): number | 
 }
 
 /** What a yearly plan saves on twelve months of its monthly one, for its "Save"
- *  badge, in whole dollars (12 × $45 − $439.99 is $100.01, said as $100).
+ *  badge, in whole dollars (12 × $45 − $439 is $101; cents are dropped).
  *  Null when it saves nothing. */
 export function yearlySavingCents(annualCents: number, monthlyCents: number): number | null {
   const saving = Math.floor((monthlyCents * 12 - annualCents) / 100) * 100;

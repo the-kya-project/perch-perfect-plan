@@ -46,7 +46,7 @@ async function ensurePrices(): Promise<BillingPrices> {
     monthly: { amount: 3000, interval: "month", product: "flock" },
     annual: { amount: 30000, interval: "year", product: "flock" },
     crew_monthly: { amount: 4500, interval: "month", product: "crew" },
-    crew_annual: { amount: 43999, interval: "year", product: "crew" },
+    crew_annual: { amount: 43900, interval: "year", product: "crew" },
   };
   const lookup = (p: PaidPlan) => `kya_walkthrough_${p}`;
   const existing = await stripe.prices.list({ lookup_keys: Object.keys(want).map((p) => lookup(p as PaidPlan)), limit: 10 });

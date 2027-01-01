@@ -2,9 +2,9 @@
  * The one place for what the membership join pages say about prices, the free
  * trial, giving and layout (Brittany, Dec 27, 2026; backlog 1.25).
  *
- *  - Prices are the US ones. Stripe and the App Store hold what is really
- *    charged; outside the US, and for anything Apple sells, the pages show
- *    Apple's own price instead of these.
+ *  - Prices are our website's, in the US. Stripe and the App Store hold what
+ *    is really charged, and Apple's Kya's Crew yearly is $439.99. Outside the
+ *    US, and for anything Apple sells, the pages show Apple's own price.
  *  - The trial isn't here: it follows public.billing_trial_settings
  *    (src/lib/billingTrials.ts), and the wording follows it (trialOfferFor).
  *  - The two layout switches can be changed without a new App Store version:
@@ -22,7 +22,7 @@ export type Period = "yearly" | "monthly";
 /** US prices, in cents. */
 export const JOIN_PRICES_USD: Record<Membership, Record<Period, number>> = {
   flock: { yearly: 30000, monthly: 3000 },
-  crew: { yearly: 43999, monthly: 4500 },
+  crew: { yearly: 43900, monthly: 4500 },
 };
 
 export const JOIN_PLANS: Record<Membership, Record<Period, Exclude<PaidPlan, "founding">>> = {
@@ -54,7 +54,7 @@ export function joinLayout(env: { JOIN_APPLE_OPTION?: string; JOIN_US_LEAD_PRICE
   };
 }
 
-/** "300" → "$300", "36.67" → "$36.67": whole amounts drop the zeros. */
+/** "300" → "$300", "36.58" → "$36.58": whole amounts drop the zeros. */
 export function money(amount: number, currency = "USD", locale = "en-US"): string {
   const whole = Math.abs(amount - Math.round(amount)) < 0.005;
   return new Intl.NumberFormat(locale, { style: "currency", currency, ...(whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}) }).format(amount);

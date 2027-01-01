@@ -21,6 +21,19 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### Branch `claude/crew-yearly-439` · Kya's Crew yearly is $439 on the website
+Asked for by Brittany (Jan 1, 2027). Only amounts change, no sentences, so there's no new Dutch.
+- **Where:** the join cards (and the same cards in the iPhone app in the US, where Join opens our website)
+  - Before: "$36.67 a month", "$439.99 billed yearly after your trial"
+  - After: "$36.58 a month", "$439 billed yearly after your trial"
+- **Where:** checkout
+  - Before: "$439.99 billed yearly. Save $100."
+  - After: "$439 billed yearly. Save $101."
+- **Where:** the confirmation page, Your account, Membership and the renewal emails
+  - Before: $439.99 a year
+  - After: $439 a year (totals in checkout and emails are written $439.00, like every other amount there)
+- **The App Store and Google Play stay at $439.99,** so the legal text needs a line again saying the price in the apps can differ from the website's. That's for the final legal text (1.5).
+
 ### Branch `claude/founding-join-store-chapter` · 1.25 Last fixes after staging testing
 - **No new wording in the app.** Two approved messages now show in more places:
   - **Founding confirmation:** "The Flock is open, so you can join now. …" and Join the Flock show whenever the join page would let that person join, even with opening day still ahead. Everyone else still sees "We'll email you before the Flock opens. …"

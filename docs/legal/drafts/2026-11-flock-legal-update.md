@@ -4,7 +4,7 @@
 
 **Status: draft for review. Nothing here is live.** The live pages are `src/routes/privacy.tsx` (/privacy) and `src/routes/terms.tsx` (/terms). This file changes neither, and neither "last updated" date has been touched.
 
-**Updated Nov 19, 2026** with Brittany's decisions on every open item (section 5) and the pricing and plan changes made since the first draft: the Flock opens Mon, Jan 4, 2027 and is free for everyone until Tue, Jul 6, 2027; $25 a month billed annually ($300 a year) or $30 month to month; Kya's Crew at $36.67 a month billed annually ($439.99 a year) or $45 month to month; app Premium removed (the care app is free, and the journeys it would have included come with Flock membership); founding with no closing date; giving of 20% of every membership (25% for Kya's Crew).
+**Updated Nov 19, 2026** with Brittany's decisions on every open item (section 5) and the pricing and plan changes made since the first draft: the Flock opens Mon, Jan 4, 2027 and is free for everyone until Tue, Jul 6, 2027; $25 a month billed annually ($300 a year) or $30 month to month; Kya's Crew at $36.58 a month billed annually ($439 a year) or $45 month to month; app Premium removed (the care app is free, and the journeys it would have included come with Flock membership); founding with no closing date; giving of 20% of every membership (25% for Kya's Crew).
 
 What's still open is marked `[DECISION NEEDED LATER: …]`, `[NOTE FOR BRITTANY: …]`, `[NOTE FOR THE LAWYER: …]` or `[ADD WHEN …]`. Have a lawyer review both pages before they go live, especially the paid-plan, refund, age and governing-law sections.
 
@@ -135,7 +135,7 @@ Read from the code on `main` as of #475. Everything below is stored in Supabase 
 
 - The Flock opens Mon, Jan 4, 2027. It's free for everyone until Tue, Jul 6, 2027; billing starts after that.
 - The Flock: $25 a month billed annually ($300 a year), or $30 month to month.
-- Kya's Crew: $36.67 a month billed annually ($439.99 a year), or $45 month to month, and it includes everything in a Flock membership. 25% of each Crew membership goes to rescue and conservation partners, and Crew memberships help support free Flock access for rescue adopters.
+- Kya's Crew: $36.58 a month billed annually ($439 a year), or $45 month to month, and it includes everything in a Flock membership. 25% of each Crew membership goes to rescue and conservation partners, and Crew memberships help support free Flock access for rescue adopters.
 - No app Premium. The care app is free, and the journeys Premium would have included come with Flock membership.
 - Founding: $15 a month for as long as they stay a member, the first 50 people, no closing date. Founders add a card by Jul 6, 2027 to keep the spot and price. If a founding membership pauses, the price waits for them. It ends only if the membership is canceled and runs out.
 - Rescue adopters: six free months for people who apply through a partner rescue within 60 days of adopting, starting after Jul 6, 2027.
@@ -397,7 +397,7 @@ We never feature your Flock posts, photos or journeys outside the Flock, in our 
 | Plan | Price |
 |---|---|
 | Flock membership | $25 a month billed annually ($300 a year), or $30 month to month |
-| Kya's Crew | $36.67 a month billed annually ($439.99 a year), or $45 month to month. 25% of each Crew membership goes to rescue and conservation partners, and Crew memberships help support free Flock access for rescue adopters. It includes everything in a Flock membership. |
+| Kya's Crew | $36.58 a month billed annually ($439 a year), or $45 month to month. 25% of each Crew membership goes to rescue and conservation partners, and Crew memberships help support free Flock access for rescue adopters. It includes everything in a Flock membership. |
 
 Nobody is charged before July 6, 2027. Kya's Crew goes on sale when billing starts after that date. The care app itself is free.
 
