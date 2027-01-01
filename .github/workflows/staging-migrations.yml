@@ -71,9 +71,12 @@ jobs:
 
       - uses: actions/checkout@v4
 
+      # A fixed version, the same as db-checks.yml. "latest" looks the version up
+      # on GitHub every run, and that lookup is sometimes refused ("rate limit
+      # exceeded"), which failed this job for #559 and #686. Update both together.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.108.0
 
       # --include-all also applies a migration whose timestamp is older than
       # the newest one staging already has (PRs merge out of order).
