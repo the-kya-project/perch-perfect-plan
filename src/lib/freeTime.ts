@@ -27,17 +27,26 @@ export type RescueMove = {
   /** Set when a gift has already moved this charge. */
   own_end: string | null;
 };
+/** A beta code used during the free trial: the trial's end moves to the code's
+ *  months from the day they joined (billing_beta_time_due). */
+export type BetaMove = {
+  user_id: string; use_id: string; subscription_id: string; period_end: string; move_to: string;
+  /** A gift already moved this charge: what's noted about it now, and after. */
+  held: boolean; own_end: string; added: string; new_own_end: string; new_added: string;
+};
 export type Hold = { userId: string; subscriptionId: string; ownEnd: string; extendedTo: string; added: string };
 
 export type FreeTimeDeps = {
   prices: BillingPrices;
   giftMoves(): Promise<GiftMove[]>;
   rescueMoves(): Promise<RescueMove[]>;
+  betaMoves(): Promise<BetaMove[]>;
   read(subscriptionId: string): Promise<SubscriptionLike>;
   moveCharge(subscriptionId: string, change: ChargeMove): Promise<SubscriptionLike>;
   saveHold(hold: Hold): Promise<void>;
   record(userId: string, sub: SubscriptionLike): Promise<void>;
   linkRescue(redemptionId: string, subscriptionId: string): Promise<void>;
+  betaMoved(useId: string): Promise<void>;
   /** Tells Brittany, at most once a day for each membership. Never throws. */
   alert(subscriptionId: string, chargeOn: string): Promise<void>;
 };
@@ -50,7 +59,7 @@ const at = (iso: string) => Math.floor(new Date(iso).getTime() / 1000);
 /** The same moment, give or take the seconds Stripe drops. */
 const same = (a: string, b: string) => Math.abs(at(a) - at(b)) <= 60;
 
-type Move = { userId: string; subscriptionId: string; periodEnd: string; moveTo: string; hold: Hold | null; undo: Hold; metadata?: Record<string, string> };
+type Move = { userId: string; subscriptionId: string; periodEnd: string; moveTo: string; hold: Hold | null; undo: Hold | null; metadata?: Record<string, string> };
 
 async function move(deps: FreeTimeDeps, m: Move): Promise<"moved" | "skipped"> {
   const sub = await deps.read(m.subscriptionId);
@@ -72,7 +81,7 @@ async function move(deps: FreeTimeDeps, m: Move): Promise<"moved" | "skipped"> {
     // No answer isn't a no: ask before undoing.
     const now = await deps.read(m.subscriptionId);
     if (now.trial_end !== at(m.moveTo)) {
-      await deps.saveHold(m.undo);
+      if (m.undo) await deps.saveHold(m.undo);
       throw err;
     }
     after = now;
@@ -93,7 +102,26 @@ export async function applyFreeTime(deps: FreeTimeDeps): Promise<FreeTimeResult>
     }
   };
 
-  // Rescue months first: they lengthen the member's own free time, and a gift
+  // A beta code first: it sets how long the trial itself is.
+  for (const b of await deps.betaMoves()) {
+    await attempt(b.subscription_id, b.period_end, async () => {
+      let outcome: "moved" | "skipped" = "moved";
+      // Stripe already has it: only our note is missing. Never moved twice.
+      const done = same(b.move_to, b.period_end) || (await deps.read(b.subscription_id)).metadata?.beta_use === b.use_id;
+      if (!done) {
+        const hold = (ownEnd: string, extendedTo: string, added: string): Hold => ({ userId: b.user_id, subscriptionId: b.subscription_id, ownEnd, extendedTo, added });
+        outcome = await move(deps, {
+          userId: b.user_id, subscriptionId: b.subscription_id, periodEnd: b.period_end, moveTo: b.move_to,
+          hold: b.held ? hold(b.new_own_end, b.move_to, b.new_added) : null, undo: b.held ? hold(b.own_end, b.period_end, b.added) : null,
+          metadata: { beta_use: b.use_id },
+        });
+      }
+      if (outcome === "moved") await deps.betaMoved(b.use_id);
+      return outcome;
+    });
+  }
+
+  // Then rescue months: they lengthen the member's own free time, and a gift
   // goes after that.
   for (const r of await deps.rescueMoves()) {
     await attempt(r.subscription_id, r.period_end, async () => {

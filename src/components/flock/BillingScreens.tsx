@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Trans, useTranslation } from "react-i18next";
 import { K, SERIF } from "@/components/kya";
+import { FlockSubPage } from "@/components/flock/FlockSubPage";
 import { RescueWait } from "@/components/flock/RescueWait";
 import { GiftNote } from "@/components/flock/GiftNote";
 import type { GiftCover } from "@/lib/freeTime";
@@ -249,7 +250,7 @@ function useCrewPerk() {
  *  card. Yearly is picked by default. Kya's Crew, when its prices are set, sits
  *  under the Flock tiles (CrewCardStep mockup). Trial-first wording is a draft
  *  (docs/REVIEW_QUEUE.md). */
-export function CardStepTrialMember({ prices, date, busy, failed, onCheckout, initialChoice }: CardProps & { date: string; initialChoice?: CheckoutChoice }) {
+export function CardStepTrialMember({ prices, date, busy, failed, onCheckout, initialChoice, notice }: CardProps & { date: string; initialChoice?: CheckoutChoice; notice?: ReactNode }) {
   const { t } = useTranslation();
   const perks = useMemberPerks();
   const crewPerk = useCrewPerk();
@@ -278,6 +279,7 @@ export function CardStepTrialMember({ prices, date, busy, failed, onCheckout, in
           {failed && <ErrorLine />}
           <Secure>{t("flock.billing.noCardNeeded", "No card needed · Cancel anytime")}</Secure>
         </div>
+        {notice}
       </Sheet>
     </Screen>
   );
@@ -285,7 +287,7 @@ export function CardStepTrialMember({ prices, date, busy, failed, onCheckout, in
 
 /** CardStepTrialFounder (was CardStepSeasonFounder): the founding price card
  *  instead of plan tiles; the trial runs on the founding price. */
-export function CardStepTrialFounder({ prices, date, spot, busy, failed, onCheckout }: CardProps & { date: string; spot: number | null }) {
+export function CardStepTrialFounder({ prices, date, spot, busy, failed, onCheckout, notice }: CardProps & { date: string; spot: number | null; notice?: ReactNode }) {
   const { t } = useTranslation();
   const price = prices.founding == null ? "" : formatCents(prices.founding);
   return (
@@ -315,6 +317,7 @@ export function CardStepTrialFounder({ prices, date, spot, busy, failed, onCheck
           {failed && <ErrorLine />}
           <Secure>{t("flock.billing.noCardNeeded", "No card needed · Cancel anytime")}</Secure>
         </div>
+        {notice}
       </Sheet>
     </Screen>
   );
@@ -632,8 +635,10 @@ function reminderLine(t: ReturnType<typeof useTranslation>["t"], prompt: Extract
 }
 
 /** BillingTrial: trialing with no card. */
-export function BillingTrial({ sub, prompt, busy, failed, onAddCard, onPromo, promoState }: {
+export function BillingTrial({ sub, prompt, busy, failed, onAddCard, onPromo, promoState, notice }: {
   sub: MembershipSub;
+  /** "Have an invite code?" */
+  notice?: ReactNode;
   prompt: CardPrompt;
   busy: boolean;
   failed: boolean;
@@ -676,6 +681,7 @@ export function BillingTrial({ sub, prompt, busy, failed, onAddCard, onPromo, pr
         </p>
       </section>
       <AccountLink />
+      {notice}
       {onPromo && (
         <section style={{ background: "#fff", borderRadius: 20, padding: 20, display: "flex", flexDirection: "column", gap: 10 }}>
           <label htmlFor="billing-promo" style={{ fontSize: 15, fontWeight: 700 }}>{t("flock.billing.promoLabel", "Have a promotion code?")}</label>
@@ -688,6 +694,16 @@ export function BillingTrial({ sub, prompt, busy, failed, onAddCard, onPromo, pr
         </section>
       )}
     </MembershipFrame>
+  );
+}
+
+/** A beta code is saved: the year they're about to start, and what happens after. */
+export function BillingBeta({ onBack, children }: { onBack?: () => void; children: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <FlockSubPage title={<span className="block text-balance">{t("flock.beta.startTitle", "Your first year in the Flock is free")}</span>} fallback="/flock/you" onBack={onBack}>
+      <section data-testid="billing-beta" className="rounded-[20px] bg-white p-5">{children}</section>
+    </FlockSubPage>
   );
 }
 

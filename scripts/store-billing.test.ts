@@ -485,7 +485,7 @@ await check("nothing but the US cards offers our website: the purchase screen ne
   assert.match(card, /if \(native === true\) return <StoreMembership/);
   const join = readFileSync("src/routes/_authenticated/flock.join.tsx", "utf8");
   assert.match(join, /const toMembership = choosing && !leaving && \(native === true \|\|/, "the apps go to Membership, never a Stripe trial");
-  assert.match(join, /enabled: choosing && native === false/, "and never ask about website billing");
+  assert.match(join, /enabled: !!access && !access\.has_membership && native === false/, "and never ask about website billing");
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);

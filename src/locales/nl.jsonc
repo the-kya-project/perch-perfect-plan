@@ -3688,6 +3688,33 @@
   // Show my badges on my profile.
   "flock.badges.toggleLabel": "Toon mijn badges op mijn profiel.",
   // Access until
+  "flock.beta.about": "Hiermee is je eerste jaar in de Flock gratis.",
+  "flock.beta.alreadyUsed": "Je hebt op dit account al een uitnodigingscode gebruikt.",
+  "flock.beta.checking": "Controleren…",
+  "flock.beta.crew": "Deze uitnodiging is voor het Flock-lidmaatschap en kan niet bij Kya's Crew worden gebruikt.",
+  "flock.beta.done": "Je lidmaatschap is nu gratis tot {{date}}.",
+  "flock.beta.doneSoon": "Je code werkt. Je nieuwe datum staat binnen een paar minuten op deze pagina.",
+  "flock.beta.doneTitle": "Je gratis jaar staat klaar",
+  "flock.beta.ended": "Deze uitnodiging is afgelopen.",
+  "flock.beta.ending": "Je lidmaatschap loopt af. Kies er eerst voor om het te houden en voeg dan je code toe.",
+  "flock.beta.error": "We konden dat nu niet controleren. Controleer je verbinding en probeer het opnieuw.",
+  "flock.beta.full": "Alle plekken voor deze uitnodiging zijn bezet.",
+  "flock.beta.have": "Heb je een uitnodigingscode?",
+  "flock.beta.invalid": "We konden die code niet vinden. Controleer de spelling en probeer het opnieuw.",
+  "flock.beta.label": "Uitnodigingscode",
+  "flock.beta.member": "Uitnodigingscodes zijn voor mensen die nieuw zijn in de Flock, dus deze kan niet aan je account worden toegevoegd.",
+  "flock.beta.paused": "Deze uitnodiging is op dit moment niet beschikbaar.",
+  "flock.beta.saved": "Je uitnodiging is opgeslagen",
+  "flock.beta.savedLine": "Je eerste jaar in de Flock is gratis, vanaf de dag dat je lid wordt.",
+  "flock.beta.sheetTitle": "Vul je uitnodigingscode in",
+  "flock.beta.startTitle": "Je eerste jaar in de Flock is gratis",
+  "flock.beta.stillDays_one": "Je kunt nog steeds {{count}} dag gratis lid worden. Je hebt geen kaart nodig.",
+  "flock.beta.stillDays_other": "Je kunt nog steeds {{count}} dagen gratis lid worden. Je hebt geen kaart nodig.",
+  "flock.beta.stillMonths_one": "Je kunt nog steeds {{count}} maand gratis lid worden. Je hebt geen kaart nodig.",
+  "flock.beta.stillMonths_other": "Je kunt nog steeds {{count}} maanden gratis lid worden. Je hebt geen kaart nodig.",
+  "flock.beta.stillUntil": "Je kunt nog steeds gratis lid worden tot {{date}}. Je hebt geen kaart nodig.",
+  "flock.beta.tooMany": "Dat zijn veel pogingen. Wacht een uur en probeer het dan opnieuw.",
+  "flock.beta.use": "Mijn code gebruiken",
   "flock.billing.accessUntil": "Toegang tot",
   // Cancel your membership, or see your card and receipts.
   "flock.billing.accountLine": "Zeg je lidmaatschap op, of bekijk je kaart en bonnen.",
@@ -4434,6 +4461,7 @@
   // {{count}} months
   "flock.confirm.adoptionMonths_other": "{{count}} maanden",
   // Your trial dates have changed since you opened this. Here's what you'd get now.
+  "flock.confirm.betaLost": "Dit is de gratis proefperiode die je zonder code krijgt.",
   "flock.confirm.changed": "De data van je proefperiode zijn veranderd sinds je dit opende. Dit krijg je nu.",
   // We couldn't check your chapter
   "flock.confirm.chapterTitle": "We konden je afdeling niet controleren",
@@ -4446,6 +4474,7 @@
   // The Flock is free until {{date}}, and nothing is due today. To continue after that at {{price}}, add a card before your trial ends. Without one, your membership will pause.
   "flock.confirm.line": "De Flock is gratis tot {{date}}, en je betaalt vandaag niets. Wil je daarna doorgaan voor {{price}}, voeg dan een kaart toe voordat je proefperiode eindigt. Zonder kaart wordt je lidmaatschap gepauzeerd.",
   // Kya's Crew is free until {{date}}, and nothing is due today. To continue after that at {{price}}, add a card before your trial ends. Without one, your membership will pause.
+  "flock.confirm.lineBeta": "Je eerste jaar is gratis, tot {{date}}. Je hebt geen kaart nodig en we mailen je voordat het jaar voorbij is. Daarna blijf je lid voor {{price}}. Een kaart toevoegen kan tot die tijd altijd. Zonder kaart wordt je lidmaatschap gepauzeerd en betaal je niets.",
   "flock.confirm.lineCrew": "Kya's Crew is gratis tot {{date}}, en je betaalt vandaag niets. Wil je daarna doorgaan voor {{price}}, voeg dan een kaart toe voordat je proefperiode eindigt. Zonder kaart wordt je lidmaatschap gepauzeerd.",
   // {{count}} month free
   "flock.confirm.months_one": "{{count}} maand gratis",
@@ -4472,8 +4501,10 @@
   // This is your free trial, with {{adoption}} added for your rescue adoption.
   "flock.confirm.rescueUntil": "Dit is je gratis proefperiode, met {{adoption}} extra voor je adoptie via de opvang.",
   // Start your free trial?
+  "flock.confirm.startBeta": "Mijn gratis jaar starten",
   "flock.confirm.title": "Je gratis proefperiode starten?",
   // Start your founding membership?
+  "flock.confirm.titleBeta": "Je gratis jaar starten?",
   "flock.confirm.titleFounding": "Je lidmaatschap als oprichtend lid starten?",
   // Start your free months?
   "flock.confirm.titleRescue": "Je gratis maanden starten?",

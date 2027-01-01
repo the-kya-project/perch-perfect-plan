@@ -16,7 +16,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { CHECKOUT_CHOICES, DUPLICATE_KIND, billingDay, checkoutDesign, checkoutNote, keepsFoundingPrice, liveSubscription, promotionCodesAllowed, subscriptionRow, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
 import { foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSettingsFrom, type TrialSettings } from "./billingTrials";
 import { webBillingFor } from "./webBillingAccess";
-import type { JoinOfferResult, StartTrialDeps, TrialResult } from "./billingStart";
+import type { JoinOfferResult, SavedBeta, StartTrialDeps, TrialResult } from "./billingStart";
 
 type Ctx = { supabase: any; userId: string; claims: { email?: string } };
 
@@ -74,19 +74,23 @@ export async function trialContext(userId: string): Promise<{
   rescuePending: boolean;
   returning: boolean;
   coveredUntil: string | null;
+  beta: SavedBeta | null;
+  betaUsed: boolean;
 }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const db = supabaseAdmin as any;
   const { membershipRows } = await import("./storeBilling.functions");
-  const [cfg, ctx, pending, before] = await Promise.all([
+  const [cfg, ctx, pending, before, saved] = await Promise.all([
     db.rpc("billing_trial_config"),
     db.rpc("billing_trial_context", { p_user_id: userId }),
     db.from("rescue_redemptions").select("id").eq("user_id", userId).eq("status", "pending").limit(1),
     membershipRows(userId),
+    db.rpc("billing_beta_context", { p_user_id: userId }),
   ]);
-  if (cfg.error || ctx.error || pending.error) throw new Error("Couldn't read billing.");
+  if (cfg.error || ctx.error || pending.error || saved.error) throw new Error("Couldn't read billing.");
   const c = (Array.isArray(cfg.data) ? cfg.data[0] : cfg.data) ?? {};
   const x = (Array.isArray(ctx.data) ? ctx.data[0] : ctx.data) ?? {};
+  const b = Array.isArray(saved.data) ? saved.data[0] : saved.data;
   return {
     settings: trialSettingsFrom(c),
     foundingOpen: x.founding_price_open === true,
@@ -96,6 +100,8 @@ export async function trialContext(userId: string): Promise<{
     rescuePending: (pending.data ?? []).length > 0,
     returning: before.length > 0,
     coveredUntil: x.covered_until ?? null,
+    beta: b?.use_id && b.problem !== "already_used" ? { useId: b.use_id, months: b.months, problem: b.problem ?? null } : null,
+    betaUsed: b?.problem === "already_used",
   };
 }
 
@@ -163,7 +169,8 @@ export const getBillingState = createServerFn({ method: "GET" })
     const foundingOpen = foundingAvailable(tc.foundingOpen, tc.foundingTaken);
     if (foundingOpen && !live && !ids.founding) console.error("[billing] a founder can't start: STRIPE_PRICE_FLOCK_FOUNDING isn't set in this deployment");
     const trialUsed = rows.length > 0;
-    const preview = trialEndFor({ plan: foundingOpen ? "founding" : "monthly", settings: tc.settings, rescueMonths: tc.rescueMonths, returning: tc.returning, coveredUntil: tc.coveredUntil });
+    const usable = tc.beta && !tc.beta.problem && !tc.returning ? tc.beta : null;
+    const preview = trialEndFor({ plan: foundingOpen ? "founding" : "monthly", settings: tc.settings, rescueMonths: tc.rescueMonths, returning: tc.returning, coveredUntil: tc.coveredUntil, betaMonths: usable?.months });
     return {
       enabled: true,
       foundingPriceOpen: foundingOpen,
@@ -176,6 +183,7 @@ export const getBillingState = createServerFn({ method: "GET" })
       rescue: rescueWait(tc),
       rescueMonths: tc.rescueMonths,
       returning: tc.returning,
+      beta: usable ? { months: usable.months } : tc.beta?.problem && !tc.returning ? { problem: tc.beta.problem } : tc.betaUsed ? { used: true } : null,
       ...(webCards ? { webCards } : {}),
       subscription: live
         ? { plan: live.plan, status: live.status, current_period_end: live.current_period_end, trial_end: live.trial_end, starts_at: live.starts_at, will_renew: live.will_renew, has_payment_method: live.has_payment_method, card_last4: last4 }
@@ -282,6 +290,17 @@ async function startDeps(ctx: Ctx): Promise<StartTrialDeps> {
     linkRescue: async (redemptionId, subscriptionId) => {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       await (supabaseAdmin as any).rpc("billing_link_rescue_trial", { p_redemption_id: redemptionId, p_subscription_id: subscriptionId });
+    },
+    holdBeta: async (useId) => {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data, error } = await (supabaseAdmin as any).rpc("billing_beta_hold", { p_use_id: useId });
+      if (error) throw new Error(`billing_beta_hold failed: ${error.message}`);
+      return data === true;
+    },
+    releaseBeta: async (useId) => {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error } = await (supabaseAdmin as any).rpc("billing_beta_release", { p_use_id: useId });
+      if (error) console.error("[billing] a beta code's spot wasn't given back; it is in an hour", error.message);
     },
     now: () => new Date(),
   };

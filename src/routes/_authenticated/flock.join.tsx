@@ -16,6 +16,7 @@ import { getBillingState } from "@/lib/billing.functions";
 import { BillingCardStep } from "@/components/flock/BillingCardStep";
 import { CHECKOUT_CHOICES, cardStep, type CheckoutChoice } from "@/lib/billing";
 import { joinSource } from "@/lib/flockAnalytics";
+import { BetaCodeCard } from "@/components/flock/BetaCode";
 import { RescueWait } from "@/components/flock/RescueWait";
 import { RESCUE_MONTHS, rescueStep, useMyRescue, type MyRescue } from "@/lib/flockRescue";
 
@@ -93,9 +94,9 @@ function FlockJoin() {
   const [native, setNative] = useState<boolean | null>(null);
   useEffect(() => setNative(isNativeApp()), []);
   const stateFn = useServerFn(getBillingState);
-  const billing = useQuery({ queryKey: ["flock", "billing"], enabled: choosing && native === false, queryFn: () => stateFn() });
+  const billing = useQuery({ queryKey: ["flock", "billing"], enabled: !!access && !access.has_membership && native === false, queryFn: () => stateFn() });
   const card = billing.data?.enabled ? cardStep(billing.data, false).kind : null;
-  const onCards = card === "start" || card === "rescue";
+  const onCards = card === "start" || card === "rescue" || card === "beta";
   // The apps' second step, a paused membership or one with Apple or Google.
   const toMembership = choosing && !leaving && (native === true || (card !== null && !onCards));
   useEffect(() => { if (toMembership) void navigate({ to: "/flock/you/membership", replace: true }); }, [toMembership, navigate]);
@@ -213,6 +214,7 @@ function FlockJoin() {
           {saving ? t("flock.setup.saving", "Saving…")
             : access.has_membership ? t("flock.join.goIn", "Go to the community") : t("flock.join.next", "Continue")}
         </button>}
+        {!access.has_membership && !rescueWaiting && billing.data?.enabled && !billing.data.trialUsed && <BetaCodeCard beta={billing.data.beta} />}
         <RescueCard rescue={rescue} hidden={rescueWaiting || (access.has_membership && !rescue?.status)} />
       </main>
 

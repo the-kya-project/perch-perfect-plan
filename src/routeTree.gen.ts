@@ -52,6 +52,7 @@ import { Route as SitterTokenRouteRouteImport } from './routes/sitter/$token/rou
 import { Route as AuthenticatedAccountIndexRouteImport } from './routes/_authenticated/account.index'
 import { Route as AuthenticatedAccountEmergencyRouteImport } from './routes/_authenticated/account.emergency'
 import { Route as AuthenticatedAccountSecurityRouteImport } from './routes/_authenticated/account.security'
+import { Route as AuthenticatedAdminCodesRouteImport } from './routes/_authenticated/admin.codes'
 import { Route as AuthenticatedAdminFoundingRouteImport } from './routes/_authenticated/admin.founding'
 import { Route as AuthenticatedAdminGiftsRouteImport } from './routes/_authenticated/admin.gifts'
 import { Route as AuthenticatedAdminIdeasRouteImport } from './routes/_authenticated/admin.ideas'
@@ -407,6 +408,11 @@ const AuthenticatedAccountSecurityRoute =
     path: '/security',
     getParentRoute: () => AuthenticatedAccountRoute,
   } as any)
+const AuthenticatedAdminCodesRoute = AuthenticatedAdminCodesRouteImport.update({
+  id: '/admin/codes',
+  path: '/admin/codes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedAdminFoundingRoute =
   AuthenticatedAdminFoundingRouteImport.update({
     id: '/admin/founding',
@@ -1214,6 +1220,7 @@ export interface FileRoutesByFullPath {
   '/gift/': typeof GiftIndexRoute
   '/account/emergency': typeof AuthenticatedAccountEmergencyRoute
   '/account/security': typeof AuthenticatedAccountSecurityRoute
+  '/admin/codes': typeof AuthenticatedAdminCodesRoute
   '/admin/founding': typeof AuthenticatedAdminFoundingRoute
   '/admin/gifts': typeof AuthenticatedAdminGiftsRoute
   '/admin/ideas': typeof AuthenticatedAdminIdeasRoute
@@ -1385,6 +1392,7 @@ export interface FileRoutesByTo {
   '/gift': typeof GiftIndexRoute
   '/account/emergency': typeof AuthenticatedAccountEmergencyRoute
   '/account/security': typeof AuthenticatedAccountSecurityRoute
+  '/admin/codes': typeof AuthenticatedAdminCodesRoute
   '/admin/founding': typeof AuthenticatedAdminFoundingRoute
   '/admin/gifts': typeof AuthenticatedAdminGiftsRoute
   '/admin/ideas': typeof AuthenticatedAdminIdeasRoute
@@ -1561,6 +1569,7 @@ export interface FileRoutesById {
   '/gift/': typeof GiftIndexRoute
   '/_authenticated/account/emergency': typeof AuthenticatedAccountEmergencyRoute
   '/_authenticated/account/security': typeof AuthenticatedAccountSecurityRoute
+  '/_authenticated/admin/codes': typeof AuthenticatedAdminCodesRoute
   '/_authenticated/admin/founding': typeof AuthenticatedAdminFoundingRoute
   '/_authenticated/admin/gifts': typeof AuthenticatedAdminGiftsRoute
   '/_authenticated/admin/ideas': typeof AuthenticatedAdminIdeasRoute
@@ -1739,6 +1748,7 @@ export interface FileRouteTypes {
     | '/gift/'
     | '/account/emergency'
     | '/account/security'
+    | '/admin/codes'
     | '/admin/founding'
     | '/admin/gifts'
     | '/admin/ideas'
@@ -1910,6 +1920,7 @@ export interface FileRouteTypes {
     | '/gift'
     | '/account/emergency'
     | '/account/security'
+    | '/admin/codes'
     | '/admin/founding'
     | '/admin/gifts'
     | '/admin/ideas'
@@ -2085,6 +2096,7 @@ export interface FileRouteTypes {
     | '/gift/'
     | '/_authenticated/account/emergency'
     | '/_authenticated/account/security'
+    | '/_authenticated/admin/codes'
     | '/_authenticated/admin/founding'
     | '/_authenticated/admin/gifts'
     | '/_authenticated/admin/ideas'
@@ -2575,6 +2587,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/account/security'
       preLoaderRoute: typeof AuthenticatedAccountSecurityRouteImport
       parentRoute: typeof AuthenticatedAccountRoute
+    }
+    '/_authenticated/admin/codes': {
+      id: '/_authenticated/admin/codes'
+      path: '/admin/codes'
+      fullPath: '/admin/codes'
+      preLoaderRoute: typeof AuthenticatedAdminCodesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/founding': {
       id: '/_authenticated/admin/founding'
@@ -3765,6 +3784,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTodayRoute: typeof AuthenticatedTodayRoute
   AuthenticatedUpdatesRoute: typeof AuthenticatedUpdatesRoute
   AuthenticatedWelcomeRoute: typeof AuthenticatedWelcomeRoute
+  AuthenticatedAdminCodesRoute: typeof AuthenticatedAdminCodesRoute
   AuthenticatedAdminFoundingRoute: typeof AuthenticatedAdminFoundingRoute
   AuthenticatedAdminGiftsRoute: typeof AuthenticatedAdminGiftsRoute
   AuthenticatedAdminIdeasRoute: typeof AuthenticatedAdminIdeasRoute
@@ -3806,6 +3826,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedTodayRoute: AuthenticatedTodayRoute,
   AuthenticatedUpdatesRoute: AuthenticatedUpdatesRoute,
   AuthenticatedWelcomeRoute: AuthenticatedWelcomeRoute,
+  AuthenticatedAdminCodesRoute: AuthenticatedAdminCodesRoute,
   AuthenticatedAdminFoundingRoute: AuthenticatedAdminFoundingRoute,
   AuthenticatedAdminGiftsRoute: AuthenticatedAdminGiftsRoute,
   AuthenticatedAdminIdeasRoute: AuthenticatedAdminIdeasRoute,

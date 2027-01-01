@@ -6,16 +6,21 @@
  * Supabase calls; the join screen's side is finishJoin in flockJoin.ts.
  */
 import { liveSubscription, longBillingDay, type BillingSubscription, type PaidPlan, type SubscriptionLike } from "./billing";
-import { foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSubscriptionParams, type TrialSettings } from "./billingTrials";
+import { betaMonthsFor, foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSubscriptionParams, type TrialSettings } from "./billingTrials";
 import { regularTrialFor, trialOfferFor, type TrialOffer } from "./joinSettings";
 
 export type TrialResult =
   | { ok: true; status: "trialing"; trialEnd: string; plan: PaidPlan; promoApplied: boolean }
   | { ok: false; reason: "off" | "removed" | "rescue_pending" | "on_file" | "store_member" | "trial_used" | "unavailable" | "bad_promo" | "changed" | "error" };
 
+/** A saved beta code: in this trial, or why it isn't. */
+export type BetaProblem = "full" | "ended" | "paused" | "invalid";
+export type BetaShown = { applied: true; months: number } | { applied: false; why: BetaProblem };
+export type SavedBeta = { useId: string; months: number; problem: BetaProblem | null };
+
 /** What someone is shown before they confirm. `rescue`: an approved adoption's
  *  months, and the regular trial they're added to (null: they've had it). */
-export type JoinOffer = { plan: PaidPlan; cents: number; trialEnd: string; length: TrialOffer; rescue: { months: number; regular: TrialOffer | null } | null; promo: "applied" | "bad" | null };
+export type JoinOffer = { plan: PaidPlan; cents: number; trialEnd: string; length: TrialOffer; rescue: { months: number; regular: TrialOffer | null } | null; promo: "applied" | "bad" | null; beta: BetaShown | null };
 export type JoinOfferResult = { ok: true; offer: JoinOffer } | { ok: false; reason: Exclude<TrialResult, { ok: true }>["reason"] };
 
 export type TrialContext = {
@@ -29,6 +34,8 @@ export type TrialContext = {
   /** A membership before, through Apple or Google too. */
   returning?: boolean;
   coveredUntil: string | null;
+  /** The beta code they saved, whether or not it can still be used. */
+  beta?: SavedBeta | null;
 };
 
 export type StartTrialDeps = {
@@ -59,6 +66,9 @@ export type StartTrialDeps = {
   /** Writes the entitlement row from the new subscription (billing_record_stripe_subscription). */
   recordRow(sub: SubscriptionLike): Promise<void>;
   linkRescue(redemptionId: string, subscriptionId: string): Promise<void>;
+  /** Takes the code's spot for this person; false when it's gone. It's counted when the row is written. */
+  holdBeta(useId: string): Promise<boolean>;
+  releaseBeta(useId: string): Promise<void>;
   now(): Date;
 };
 
@@ -66,7 +76,7 @@ export type StartTrialDeps = {
 const IDLE = new Set(["paused", "unpaid", "incomplete"]);
 
 type Refused = Exclude<TrialResult, { ok: true }>;
-type Decided = { ok: true; plan: PaidPlan; price: string; promotionCodeId: string | null; trialEnd: Date; length: TrialOffer; rescue: JoinOffer["rescue"]; redemptionId: string | null };
+type Decided = { ok: true; plan: PaidPlan; price: string; promotionCodeId: string | null; trialEnd: Date; length: TrialOffer; rescue: JoinOffer["rescue"]; redemptionId: string | null; beta: BetaShown | null; betaUseId: string | null };
 const no = (reason: Refused["reason"]): Refused => ({ ok: false, reason });
 
 /**
@@ -105,8 +115,10 @@ async function decide(deps: StartTrialDeps, input: { choice: PaidPlan; promo?: s
   // Counted from the start of the minute, so requests sent together match.
   const now = new Date(Math.floor(deps.now().getTime() / 60_000) * 60_000);
   const returning = rows.length > 0 || tc.returning === true;
-  const terms = { plan, settings: tc.settings, now, rescueMonths: tc.rescueMonths, returning, coveredUntil: tc.coveredUntil };
-  return { ok: true, plan, price, promotionCodeId, trialEnd: trialEndFor(terms).trialEnd, length: trialOfferFor(terms), rescue: tc.rescueMonths ? { months: tc.rescueMonths, regular: returning ? null : regularTrialFor(terms) } : null, redemptionId: tc.rescueRedemptionId };
+  const terms = { plan, settings: tc.settings, now, rescueMonths: tc.rescueMonths, returning, coveredUntil: tc.coveredUntil, betaMonths: tc.beta && !tc.beta.problem ? tc.beta.months : null };
+  const betaMonths = betaMonthsFor(terms);
+  const beta: BetaShown | null = betaMonths ? { applied: true, months: betaMonths } : tc.beta?.problem && !returning ? { applied: false, why: tc.beta.problem } : null;
+  return { ok: true, plan, price, promotionCodeId, trialEnd: trialEndFor(terms).trialEnd, length: trialOfferFor(terms), rescue: tc.rescueMonths ? { months: tc.rescueMonths, regular: returning ? null : regularTrialFor(terms) } : null, redemptionId: tc.rescueRedemptionId, beta, betaUseId: betaMonths ? tc.beta!.useId : null };
 }
 
 /** The real plan, price, trial length and end date, for the confirmation.
@@ -120,7 +132,7 @@ export async function joinOffer(deps: StartTrialDeps, input: { choice: PaidPlan;
     if (!d.ok) return d;
     const cents = await deps.priceCents(d.price);
     if (cents === null) return no("unavailable");
-    return { ok: true, offer: { plan: d.plan, cents, trialEnd: d.trialEnd.toISOString(), length: d.length, rescue: d.rescue, promo: badPromo ? "bad" : d.promotionCodeId ? "applied" : null } };
+    return { ok: true, offer: { plan: d.plan, cents, trialEnd: d.trialEnd.toISOString(), length: d.length, rescue: d.rescue, promo: badPromo ? "bad" : d.promotionCodeId ? "applied" : null, beta: d.beta } };
   } catch (err) {
     console.error("[billing] join offer failed", err instanceof Error ? err.message : err);
     return no("error");
@@ -152,6 +164,9 @@ export async function runMembershipTrial(
     if (open.some((s) => !rescue || !IDLE.has(s.status))) return no("on_file");
     if (existing.length > 0 && !rescue) return no("trial_used");
     for (const s of open) await deps.cancelSubscription(s.id);
+    // The code's last spot went to someone else since this was read: nothing
+    // starts, and they're shown the trial they'd get without it.
+    if (d.betaUseId && !(await deps.holdBeta(d.betaUseId))) return no("changed");
 
     const params = trialSubscriptionParams({ customerId: customer, priceId: d.price, plan, userId: input.userId, trialEnd, promotionCodeId, rescueRedemptionId: d.redemptionId });
     let sub: SubscriptionLike;
@@ -161,6 +176,7 @@ export async function runMembershipTrial(
       sub = await deps.createSubscription(params, `flock-trial-${input.userId}-${trialEnd.getTime()}`);
     } catch (err) {
       if ((await deps.customerSubscriptions(customer)).some((s) => isOpen(s) && !IDLE.has(s.status))) return no("on_file");
+      if (d.betaUseId) await deps.releaseBeta(d.betaUseId);
       throw err;
     }
     // Two tabs opened at different times and confirmed in the same second can

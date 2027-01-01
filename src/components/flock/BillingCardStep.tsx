@@ -2,23 +2,24 @@
 // Shows the ordinary Membership page unless BILLING_ENABLED is on for this
 // deployment, and never in the native app. Which screen shows is decided by
 // billingScreen (src/lib/billing.ts); the designs are in BillingScreens.tsx.
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useTranslation } from "react-i18next";
 import {
-  BillingConfirming, BillingEnding, BillingStoreMember, BillingMembership, BillingPastDue, BillingPaused, BillingRescue, BillingTrial, BillingWelcome,
+  BillingBeta, BillingConfirming, BillingEnding, BillingStoreMember, BillingMembership, BillingPastDue, BillingPaused, BillingRescue, BillingTrial, BillingWelcome,
   CardStepAfterSeason, FoundingPriceMissing, CardStepTrialFounder, CardStepTrialMember, ErrorLine, TrialReminderBanner, type MembershipSub,
 } from "@/components/flock/BillingScreens";
 import { applyMembershipPromo, getBillingState, openBillingPortal, startAddCardCheckout, startPaidCheckout } from "@/lib/billing.functions";
 import { openAccountPortal } from "@/lib/yourAccount.functions";
-import { billingDay, billingScreen, foundingPriceMissing, CONFIRM_WAIT_MS, cardStep, isYearlyPlan, type CheckoutChoice } from "@/lib/billing";
+import { billingDay, billingScreen, foundingPriceMissing, isCrewPlan, CONFIRM_WAIT_MS, cardStep, isYearlyPlan, type CheckoutChoice } from "@/lib/billing";
 import { cardPrompt } from "@/lib/billingTrials";
 import { GiftNote } from "@/components/flock/GiftNote";
 import { giftCover } from "@/lib/freeTime";
 import { KeepMembershipSheet } from "@/components/flock/KeepMembership";
 import { JoinConfirm } from "@/components/flock/JoinConfirm";
+import { BetaCodeCard } from "@/components/flock/BetaCode";
 import { ChapterUnread } from "@/components/flock/ChapterUnread";
 import { checkChapter } from "@/lib/flockJoin";
 import { useMyEntitlements } from "@/lib/flockData";
@@ -144,6 +145,18 @@ export function BillingCardStep({ returned, page, soon, join }: {
     return <BillingStoreMember source={step.source} endsOn={endsOn} note={cover && <GiftNote cover={cover} source={step.source} ending={!!endsOn} />} />;
   }
   if (step.kind === "rescue") return <><BillingRescue state={step.state} months={data.rescueMonths} returning={data.returning} onStart={() => void startTrial("monthly")} />{confirm}</>;
+  const beta = <BetaCodeCard beta={data.beta} regular={data.trialEnd ? { kind: "until", date: data.trialEnd } : null} />;
+  if (step.kind === "beta") {
+    return (
+      <BillingBeta onBack={join?.onBack}>
+        <ChapterFirst joining={!!join} onNeeded={() => void navigate({ to: "/flock/join" })}>
+          <JoinConfirm inline choice="monthly" onClose={() => undefined}
+            onStale={() => void qc.invalidateQueries({ queryKey: ["flock"] })}
+            onJoined={() => { if (join) join.onJoined(); else void qc.invalidateQueries({ queryKey: ["flock"] }); }} />
+        </ChapterFirst>
+      </BillingBeta>
+    );
+  }
   if (screen === "confirming") return <BillingConfirming slow={slow} />;
   if (step.kind === "start") {
     const cards = data.webCards ? webJoinCards(data.prices, screen !== "start_paid") : null;
@@ -154,7 +167,7 @@ export function BillingCardStep({ returned, page, soon, join }: {
       return (
         <>
         <MembershipCards view={cards} busy={busy} start={join?.plan && !isYearlyPlan(join.plan) ? "monthly" : undefined} onBack={join?.onBack}
-          notice={join?.below}
+          notice={<>{!data.trialUsed && beta}{join?.below}</>}
           onJoin={(membership, plan) => {
             if (screen !== "start_paid") { void startTrial(JOIN_PLANS[membership][plan] as CheckoutChoice); return; }
             setBusy(true);
@@ -171,8 +184,8 @@ export function BillingCardStep({ returned, page, soon, join }: {
     const shared = { prices: data.prices, busy, failed };
     if (screen === "start_paid") return <CardStepAfterSeason {...shared} founding={step.founding} onCheckout={paid} />;
     const date = step.trialEnd ? billingDay(step.trialEnd, locale) : "";
-    if (screen === "start_founder") return <><CardStepTrialFounder {...shared} date={date} spot={data.foundingSpot} onCheckout={startTrial} />{confirm}</>;
-    return <><CardStepTrialMember {...shared} date={date} onCheckout={startTrial} initialChoice={join?.plan} />{confirm}</>;
+    if (screen === "start_founder") return <><CardStepTrialFounder {...shared} date={date} spot={data.foundingSpot} onCheckout={startTrial} notice={beta} />{confirm}</>;
+    return <><CardStepTrialMember {...shared} date={date} onCheckout={startTrial} initialChoice={join?.plan} notice={beta} />{confirm}</>;
   }
 
   const sub: MembershipSub = {
@@ -214,11 +227,32 @@ export function BillingCardStep({ returned, page, soon, join }: {
         onAddCard={addCard}
         onPromo={sub.plan === "founding" ? undefined : promo}
         promoState={promoState}
+        notice={isCrewPlan(step.plan) ? null : beta}
       />
     );
   }
   if (screen === "past_due") return <BillingPastDue sub={sub} busy={busy} failed={failed} onManage={sub.plan === "founding" ? founderCard : manage} />;
   return <BillingMembership sub={sub} busy={busy} failed={failed} onManage={manage} />;
+}
+
+/** Nothing starts without a chapter: someone who came straight to Membership
+ *  chooses one first (/flock/join), then sees this again there. */
+function ChapterFirst({ joining, onNeeded, children }: { joining: boolean; onNeeded: () => void; children: ReactNode }) {
+  const qc = useQueryClient();
+  const [state, setState] = useState<"checking" | "ready" | "failed">(joining ? "ready" : "checking");
+  const look = async () => {
+    const chapter = await checkChapter(qc);
+    if (chapter === "needed") onNeeded();
+    else setState(chapter === "failed" ? "failed" : "ready");
+  };
+  const asked = useRef(joining);
+  useEffect(() => {
+    if (asked.current) return;
+    asked.current = true;
+    void look();
+  });
+  if (state === "failed") return <ChapterUnread busy={false} onRetry={() => void look()} onClose={() => void look()} />;
+  return state === "ready" ? <>{children}</> : null;
 }
 
 /** The trial reminder (30 and 7 days before a trial ends with no card) and

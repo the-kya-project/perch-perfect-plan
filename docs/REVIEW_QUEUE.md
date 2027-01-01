@@ -21,6 +21,20 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### Branch `claude/flock-beta-codes` · Beta invite codes
+Asked for by Brittany (Jan 1, 2027). All new, English and Dutch; the Dutch needs a native read.
+- **Where:** the card on the chapter step, under the membership cards, and on Membership during a free trial
+  - After: "Have an invite code?" / "It makes your first year in the Flock free." Saved: "Your invite is saved" / "Your first year in the Flock is free, from the day you join."
+- **Where:** the pop-up
+  - After: "Enter your invite code" / "Invite code" / "Use my code" / "Checking…". On a trial already: "Your free year is set" / "Your membership is now free until {date}." (or "Your code worked. Your new date will show on this page within a few minutes.")
+- **Where:** a code that can't be used
+  - After: "Every spot for this invite has been taken." / "This invite has ended." / "This invite isn't open right now." / "We couldn't find that code. Check the spelling and try again." Each is followed by "You can still join with 6 months free. You don't need a card." (the trial they'd get)
+  - After: "You've already used an invite code on this account." / "That's a lot of tries. Wait an hour, then try again." / "Invite codes are for people who are new to the Flock, so this one can't be added to your account." / "This invite is for the Flock membership, so it can't be added to Kya's Crew." / "Your membership is set to end. Choose to keep it first, then add your code." / "We couldn't check that just now. Check your connection and try again."
+- **Where:** before the year starts
+  - After: "Your first year in the Flock is free" / "The Flock · 12 months free" / "Your first year is free, until {date}. You don't need a card, and we'll email you before the year is up. To stay after that, it's $30 a month, and you can add a card any time before then. Without one, your membership pauses and you aren't charged." / "Start my free year" / "Terms of Use"
+  - After (the code stopped working meanwhile, on the confirmation): "This is the free trial you'd get without it."
+- **Where:** `/admin/codes` (admins only, English): "Invite codes" and its labels
+
 ### Branch `claude/founder-keeps-price` · A founder can't switch away from the $15 price by accident
 Asked for by Brittany (Jan 1, 2027). The line is one already used on the same screen, in English and Dutch, so there's no new Dutch.
 - **Where:** Membership, under "Manage billing", for founding members with a card saved. Everyone else sees what they saw before.
@@ -642,6 +656,13 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 - **Branch `claude/live-billing-one-account`, live website billing for one account (Jan 1, 2027).** Its account is its own setting, `WEB_BILLING_ACCOUNT_ID`, not the iPhone test's, so merging can't turn it on and the two tests can use different accounts. The live site also needs a live Stripe key before anything shows, so a test key left there means "off", never test payments on the live site. Stripe messages about anyone else are answered and ignored, not refused, so Stripe doesn't keep retrying them. Deleting an account, or removing a member, can still cancel a live membership while billing is off.
 - **Branch `claude/pensive-sagan-ng9unz`, community names (Dec 29, 2026).** Someone whose stored community name is exactly the first part of their email is asked for a name once, on their next visit; typing the same name keeps it. "Exactly" includes capitals, so "Ana" for ana@… isn't asked. Merging also runs a one-time cleanup Brittany approved (`20261229175113_founder_names_from_email_cleanup.sql`): a founder whose unconfirmed name is exactly the first part of their email becomes "Founding member", and is still asked. "Member" and "Founding member" can't be chosen as names. A paused member isn't asked until the pause ends. Household lists that show a person's whole email address (Household, Who can see) are unchanged: the owner invited them by that address.
 
+### Branch `claude/flock-beta-codes` · Beta invite codes
+- Beta members start on the monthly plan ($30 a month after the year), as rescue adopters do; they can switch to yearly on Your account.
+- One beta code per account, ever. Someone who has been a member before can't use one.
+- A code can't be respelled or deleted once it's made, because people may already have it; pause it instead.
+- Ten wrong tries an hour per account.
+- A code used during a trial whose membership is set to end is refused until they choose to keep it.
+
 ### Branch `claude/founder-keeps-price` · A founder can't switch away from the $15 price by accident
 - **A founder whose payment failed goes straight to Stripe's change-your-card page,** not to Your account first. They still have one tap to fix it.
 - **If Stripe's founders' page can't be made or found, a founder sees an error and can try again.** They're never sent to the ordinary page, where they could switch.
@@ -785,6 +806,9 @@ Format:
 ---
 
 ## Held for Brittany
+
+### Branch `claude/flock-beta-codes` · Beta invite codes
+- Needs: a read of the new wording above, and her OK on the database change (it only adds, and merging applies it to production). Then she makes the real code herself on `/admin/codes`.
 
 ### Branch `claude/live-billing-one-account` · Live website billing, for one account only
 - **Why it's held:** it lets the live site use real Stripe. Merging turns nothing on by itself.

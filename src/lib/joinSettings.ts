@@ -72,6 +72,7 @@ export function trialOfferFor(input: TrialInput): TrialOffer {
   if (input.coveredUntil && new Date(input.coveredUntil) > (input.now ?? new Date())) return { kind: "until", date: trialEnd.toISOString() };
   if (kind === "standard") return { kind: "days", count: input.settings.standardTrialDays };
   if (kind === "season" && input.settings.trialMode === "rolling") return { kind: "months", count: input.settings.seasonTrialMonths };
+  if (kind === "beta" && input.betaMonths) return { kind: "months", count: input.betaMonths };
   if (kind === "rescue" && input.rescueMonths) {
     if (input.returning) return { kind: "months", count: input.rescueMonths };
     // Days and months don't make one number, so then only the date is said.
