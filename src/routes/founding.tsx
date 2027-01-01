@@ -386,14 +386,20 @@ function Confirmation({ spotNumber, cap }: { spotNumber: number; cap: number }) 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const ref = useRef<HTMLParagraphElement>(null);
-  // Is the Flock open to this person, and are they already in?
+  // Can this person join right now, and are they already in? The join step's
+  // own rule (foundingDoor). Asked only once the Flock is open to them.
   const { data: enabled } = useQuery(FLOCK_ENABLED_QUERY);
   const { data: door = "closed" } = useQuery({
     queryKey: ["founding-door"],
     enabled: enabled === true,
     queryFn: async () => {
-      const { FLOCK_ACCESS_QUERY, foundingDoor } = await import("@/lib/flockJoin");
-      return foundingDoor(await queryClient.fetchQuery(FLOCK_ACCESS_QUERY));
+      const [{ FLOCK_ACCESS_QUERY, foundingDoor }, { getBillingState }] = await Promise.all([import("@/lib/flockJoin"), import("@/lib/billing.functions")]);
+      const [access, billing] = await Promise.all([
+        queryClient.fetchQuery(FLOCK_ACCESS_QUERY),
+        // Couldn't be read: the join page says so, with a way to try again.
+        getBillingState().catch(() => null),
+      ]);
+      return foundingDoor(access, billing);
     },
   });
   useEffect(() => { ref.current?.focus(); }, []);

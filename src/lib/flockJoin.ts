@@ -83,13 +83,23 @@ export const FOUNDING_REGION_QUERY = {
   },
 };
 
+/** Nothing to join, because memberships are switched off: the join step's "The
+ *  Flock isn't open to new members yet." A read that failed isn't a no. */
+export function membershipsClosed(billing: { enabled: boolean } | null | undefined): boolean {
+  return billing?.enabled === false;
+}
+
 /** What a founder's confirmation page offers: "member" goes in, "open" joins,
- *  "closed" waits for opening day. Admins use the Flock before it opens. */
-export function foundingDoor(access: FlockAccess | null | undefined, now: Date = new Date()): "member" | "open" | "closed" {
+ *  "closed" waits for our email. By the join step's own rule, so the button
+ *  never says one thing and that page another: anyone the Flock is open to
+ *  (flock_my_access() answers only for them) may join, whatever opening day
+ *  says, unless they've joined and are waiting for it (JoinWaiting) or there's
+ *  no membership to start. */
+export function foundingDoor(access: FlockAccess | null | undefined, billing: { enabled: boolean } | null | undefined, now: Date = new Date()): "member" | "open" | "closed" {
   if (!access) return "closed";
   if (access.agreed && access.member_now) return "member";
-  if (access.is_admin || (!!access.opens_at && new Date(access.opens_at) <= now)) return "open";
-  return "closed";
+  if (isWaitingForOpening(access, now)) return "closed";
+  return !access.has_membership && membershipsClosed(billing) ? "closed" : "open";
 }
 
 /** Where the guidelines walk-through goes back to: the rescue code form, or a

@@ -137,7 +137,7 @@ Read from the code on `main` as of #475. Everything below is stored in Supabase 
 - The Flock: $25 a month billed annually ($300 a year), or $30 month to month.
 - Kya's Crew: $36.67 a month billed annually ($439.99 a year), or $45 month to month, and it includes everything in a Flock membership. 25% of each Crew membership goes to rescue and conservation partners, and Crew memberships help support free Flock access for rescue adopters.
 - No app Premium. The care app is free, and the journeys Premium would have included come with Flock membership.
-- Founding: $15 a month for life, the first 50 people, no closing date. Founders add a card by Jul 6, 2027 to keep the spot and price. If a founding membership ends, the founding price ends with it.
+- Founding: $15 a month for as long as they stay a member, the first 50 people, no closing date. Founders add a card by Jul 6, 2027 to keep the spot and price. If a founding membership pauses, the price waits for them. It ends only if the membership is canceled and runs out.
 - Rescue adopters: six free months for people who apply through a partner rescue within 60 days of adopting, starting after Jul 6, 2027.
 - Kya's Crew goes on sale when billing starts after Jul 6, 2027.
 - Gifts are six months or a year in the Flock ($150 or $300, paid once).
@@ -406,9 +406,9 @@ Prices are in US dollars and don't include taxes. Where taxes apply, they're add
 **Founding membership.**
 
 - Founding membership is limited to the first 50 people to claim a founding spot. Claiming needs no payment.
-- Founding members pay $15 a month for life once billing starts after July 6, 2027. The founding price never changes.
+- Founding members pay $15 a month for as long as they stay a member, once billing starts after July 6, 2027. The founding price never changes.
 - To keep your founding spot and price, add a card by July 6, 2027. We'll remind you before then.
-- If your founding membership ends, the founding price ends with it. Rejoining later is at the regular price.
+- If your founding membership pauses, your founding price waits for you. It ends only if your membership is canceled and runs out. Rejoining after that is at the regular price.
 - If a founding member's payment fails, we'll contact you personally to sort it out before anything changes.
 - Founding perks: a founding badge on your Flock profile; an invitation to the founders' kickoff call, then a monthly founders' call; a vote on the first expert Q&As and local chapters; early access to new features, journeys and library guides; and, if you choose, a place on the founding members page.
 

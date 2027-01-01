@@ -455,7 +455,13 @@ await check("no card, in any country, mentions Safari, our checkout or our websi
     for (const l of all) if (!/"flock\.cards\.(website|continue)/.test(l)) assert.doesNotMatch(l, /safari|website|checkout|betaalpagina|credit|creditcard/i, l);
   }
   const ui = readFileSync("src/components/flock/StoreMembership.tsx", "utf8");
-  assert.match(ui, /onJoin=\{cards\.website \? \(m, p\) => void joinOnWebsite\(m, p\) : withApple\}/, "outside the US, Join is Apple's");
+  assert.match(ui, /onJoin=\{cards\.website \? \(m, p\) => void withChapter\(JOIN_PLANS\[m\]\[p\], \(\) => void joinOnWebsite\(m, p\)\) : withApple\}/, "outside the US, Join is Apple's");
+  // Nobody buys without a chapter: every way to join asks first (withChapter).
+  const calls = (re: RegExp) => ui.split("\n").filter((l) => re.test(l) && !/const (buy|joinOnWebsite|withApple) = async/.test(l));
+  for (const re of [/void buy\(/, /void joinOnWebsite\(/, /setPicked\(\{/]) {
+    assert.ok(calls(re).length > 0, String(re));
+    for (const l of calls(re)) assert.match(l, /withChapter\(/, l.trim());
+  }
 });
 
 // ── The app code ───────────────────────────────────────────────────────────

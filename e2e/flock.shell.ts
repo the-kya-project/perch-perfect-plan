@@ -5722,20 +5722,32 @@ test.describe("joining the Flock (members switch on, phone)", () => {
     }
   });
 
-  test("the founding confirmation: a join button when the Flock is open to them, today's words when it isn't", async ({ browser, baseURL }) => {
-    for (const [name, access, enabled] of [
-      ["open", { ...NOT_JOINED, opens_at: "2026-01-05T06:00:00Z" }, true],
-      ["before opening day", { ...NOT_JOINED, opens_at: "2099-01-05T06:00:00Z" }, true],
-      ["switched off", { ...NOT_JOINED }, false],
-      ["member", { ...NOT_JOINED, member_now: true, has_membership: true, agreed: true, opens_at: "2026-01-05T06:00:00Z" }, true],
+  test("the founding confirmation: a join button when they can join now, today's words when they can't", async ({ browser, baseURL }) => {
+    const past = "2026-01-05T06:00:00Z", ahead = "2099-01-05T06:00:00Z";
+    for (const [name, access, enabled, billing] of [
+      ["open", { ...NOT_JOINED, opens_at: past }, true, true],
+      ["open, opening day still ahead", { ...NOT_JOINED, opens_at: ahead }, true, true],
+      ["memberships off", { ...NOT_JOINED, opens_at: ahead }, true, false],
+      ["joined, waiting for opening day", { ...NOT_JOINED, agreed: true, has_membership: true, opens_at: ahead }, true, true],
+      ["switched off", { ...NOT_JOINED }, false, true],
+      ["member", { ...NOT_JOINED, member_now: true, has_membership: true, agreed: true, opens_at: past }, true, true],
     ] as const) {
       const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: enabled, setupDone: true });
       state.access = { ...access };
       state.foundingRegion = "texas";
+      // Memberships are off in this run's server, so its answer is changed here.
+      let billingAsked = 0;
+      await context.route("**/_serverFn/**", async (route) => {
+        if (route.request().method() !== "GET") return route.continue();
+        const res = await route.fetch();
+        if (!/"enabled"/.test(await res.text())) return route.fulfill({ response: res });
+        billingAsked++;
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: { enabled: billing } }) });
+      });
       await page.goto("/founding");
       const join = page.getByRole("button", { name: "Join the Flock" });
-      if (name === "open") {
-        await expect(join).toBeVisible();
+      if (name.startsWith("open")) {
+        await expect(join, name).toBeVisible();
         await expect(page.getByTestId("founding-next")).toContainText("The Flock is open, so you can join now.");
         await expect(page.getByText("We'll email you before the Flock opens")).toHaveCount(0);
         if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/founding-open.png`, fullPage: true });
@@ -5750,6 +5762,7 @@ test.describe("joining the Flock (members switch on, phone)", () => {
         await page.waitForTimeout(800);
         await expect(join, name).toHaveCount(0);
       }
+      if (name === "switched off") expect(billingAsked, "nothing asked while it's closed to them").toBe(0);
       await context.close();
     }
   });

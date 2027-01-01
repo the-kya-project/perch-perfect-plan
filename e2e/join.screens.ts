@@ -16,7 +16,7 @@ const made = async () => (await calls("/v1/subscriptions")).filter((c) => c.meth
 const day = (n: number) => new Date(n * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
 
 /** A regular (non-admin) account whose access follows what it does. */
-async function join(browser: Browser, baseURL: string, path: string, o: Setup & { agreed?: boolean; member?: boolean } = {}): Promise<{ page: Page; rpcs: string[] }> {
+async function join(browser: Browser, baseURL: string, path: string, o: Setup & { agreed?: boolean; member?: boolean; opensAt?: string } = {}): Promise<{ page: Page; rpcs: string[] }> {
   const page = await visit(browser, baseURL, "/dashboard", { signedIn: true, noPass: true, ...o });
   const at = { agreed: !!o.agreed }, rpcs: string[] = [];
   const answer = (name: string, body: (() => unknown)) => page.route(`**/rest/v1/rpc/${name}`, async (r) => {
@@ -27,7 +27,7 @@ async function join(browser: Browser, baseURL: string, path: string, o: Setup & 
   await answer("is_admin", () => false);
   await answer("flock_my_access", async () => {
     const member = !!o.member || (await made()).length > 0;
-    return [{ member_now: at.agreed && member, has_membership: member, agreed: at.agreed, is_admin: false, guidelines_version: "2026-12", opens_at: null, season_ends_at: null }];
+    return [{ member_now: at.agreed && member, has_membership: member, agreed: at.agreed, is_admin: false, guidelines_version: "2026-12", opens_at: o.opensAt ?? null, season_ends_at: null }];
   });
   await answer("flock_agree", () => { at.agreed = true; return "2026-12"; });
   await answer("flock_join", () => [{ result: o.member ? "member" : "trial_needed" }]);
@@ -124,6 +124,21 @@ test("a founder and an approved adopter skip the cards and get what they were pr
   await expect(adopter.getByTestId("join-cards")).toHaveCount(0);
   expect(await made()).toHaveLength(0);
   await shot(adopter, "j7-phone-adopter", false);
+});
+
+test("a founder on their confirmation page, opening day still ahead: Join the Flock leads to their founding membership", async ({ browser, baseURL }) => {
+  const { page } = await join(browser, web(baseURL!), "/dashboard", { opensAt: "2099-01-31T05:00:00Z", rpc: { billing_trial_context: [{ ...CLEAR[0], founding_price_open: true, founding_taken: 3 }] } });
+  await page.route("**/rest/v1/founding_claims**", (r) => r.fulfill({ status: 200, contentType: "application/json", headers: cors,
+    body: JSON.stringify((r.request().headers().accept ?? "").includes("vnd.pgrst.object") ? { spot_number: 7, region_slug: "texas" } : [{ spot_number: 7, region_slug: "texas" }]) }));
+  await page.goto("/founding");
+  await expect(page.getByTestId("founding-next")).toContainText("so you can join now");
+  await shot(page, "j10-phone-founding-confirmation");
+  await page.getByRole("button", { name: "Join the Flock" }).click();
+  await expect(page).toHaveURL(/\/flock\/join\?source=founding/);
+  await page.getByTestId("join-adult").check();
+  await page.getByTestId("join-submit").click();
+  await expect(page.getByRole("button", { name: "Start my founding membership" })).toBeVisible();
+  expect(await made(), "nothing has started").toHaveLength(0);
 });
 
 test("a founder whose price can't be read: a clear message, never a blank price, and nothing starts", async ({ browser, baseURL }) => {

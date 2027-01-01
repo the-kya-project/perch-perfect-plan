@@ -21,6 +21,18 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### Branch `claude/founding-join-store-chapter` · 1.25 Last fixes after staging testing
+- **No new wording in the app.** Two approved messages now show in more places:
+  - **Founding confirmation:** "The Flock is open, so you can join now. …" and Join the Flock show whenever the join page would let that person join, even with opening day still ahead. Everyone else still sees "We'll email you before the Flock opens. …"
+  - **In-app purchase screen:** "We couldn't check your chapter", with Try again, is the website's own message.
+- **Where:** Legal draft (`docs/legal/drafts/2026-11-flock-legal-update.md`), **not published, for the lawyer's read**
+  - Before: "Founding: $15 a month for life, the first 50 people, no closing date. … If a founding membership ends, the founding price ends with it."
+  - After: "Founding: $15 a month for as long as they stay a member, the first 50 people, no closing date. … If a founding membership pauses, the price waits for them. It ends only if the membership is canceled and runs out."
+  - Before: "Founding members pay $15 a month for life once billing starts after July 6, 2027."
+  - After: "Founding members pay $15 a month for as long as they stay a member, once billing starts after July 6, 2027."
+  - Before: "If your founding membership ends, the founding price ends with it. Rejoining later is at the regular price."
+  - After: "If your founding membership pauses, your founding price waits for you. It ends only if your membership is canceled and runs out. Rejoining after that is at the regular price."
+
 ### Branch `claude/pensive-sagan-ng9unz` (no PR yet) · 1.25 Small fixes after staging testing
 - **Still needs:** Brittany's read of the English, and a native Dutch speaker's read.
 - **Where:** Founding page (price box)

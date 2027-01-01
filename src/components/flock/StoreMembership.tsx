@@ -25,6 +25,8 @@ import { AppleJoinSheet } from "@/components/flock/AppleJoin";
 import { GiftNote } from "@/components/flock/GiftNote";
 import { giftCover } from "@/lib/freeTime";
 import { KeepMembershipSheet } from "@/components/flock/KeepMembership";
+import { ChapterUnread } from "@/components/flock/ChapterUnread";
+import { checkChapter } from "@/lib/flockJoin";
 import { MembershipCards } from "@/components/flock/MembershipCards";
 import { getStoreBillingState, syncMyPurchases } from "@/lib/storeBilling.functions";
 import { appMembershipScreen, type PurchaseHold, type StorePlan } from "@/lib/storeBilling";
@@ -32,7 +34,7 @@ import { billingDay } from "@/lib/billing";
 import { checkoutLink } from "@/lib/checkout";
 import { createCheckoutLink } from "@/lib/checkout.functions";
 import { joinCards, websiteJoinAllowed } from "@/lib/joinCards";
-import type { Membership, Period } from "@/lib/joinSettings";
+import { JOIN_PLANS, type Membership, type Period } from "@/lib/joinSettings";
 import { FLOCK_CONTACT_EMAIL } from "@/lib/flockGuidelines";
 import { useMyEntitlements } from "@/lib/flockData";
 import { isWebMembershipEnding, storeMembershipEndsOn } from "@/lib/flockProfile";
@@ -129,6 +131,22 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
     // Safari window inside the app.
     window.open(href, "_blank");
   };
+  // Someone with no chapter chooses one first, as on the website (BillingCardStep).
+  // Every way to join from here goes through this, and a check that won't load
+  // stops it too. Restoring a purchase they already made doesn't.
+  const [unchecked, setUnchecked] = useState<{ plan: StorePlan; go: () => void } | null>(null);
+  const withChapter = async (plan: StorePlan, go: () => void) => {
+    setBusy(true);
+    setNotice(null);
+    const chapter = await checkChapter(qc);
+    setBusy(false);
+    setUnchecked(chapter === "failed" ? { plan, go } : null);
+    if (chapter === "needed") { setPicked(null); void navigate({ to: "/flock/join", search: { plan } }); }
+    if (chapter === "chosen") go();
+  };
+  const chapterUnread = unchecked && (
+    <ChapterUnread busy={busy} onRetry={() => void withChapter(unchecked.plan, unchecked.go)} onClose={() => { if (!busy) setUnchecked(null); }} />
+  );
   const joinOnWebsite = async (membership: Membership, period: Period) => {
     setBusy(true);
     setNotice(null);
@@ -322,11 +340,11 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
   if (apple && join) {
     const cards = storefront === undefined ? null : joinCards({ platform, storefront, packages, layout: join.layout, trials: join.trials });
     if (cards) {
-      const withApple = (membership: Membership, period: Period) => { setNotice(null); setPicked({ membership, period }); };
+      const withApple = (membership: Membership, period: Period) => void withChapter(JOIN_PLANS[membership][period], () => setPicked({ membership, period }));
       return (
         <>
           <MembershipCards view={cards} busy={busy} notice={picked ? null : <Notice />} onApple={withApple} onRestore={() => void restore()}
-            onJoin={cards.website ? (m, p) => void joinOnWebsite(m, p) : withApple} />
+            onJoin={cards.website ? (m, p) => void withChapter(JOIN_PLANS[m][p], () => void joinOnWebsite(m, p)) : withApple} />
           {link && (
             <KyaSheet onClose={() => setLink(null)} closeLabel={t("flock.region.close", "Close")}
               title={<h2 className="m-0 text-[22px] font-[700] leading-[1.2]" style={{ color: "#1a1a1a" }}>{t("flock.cards.continueTitle", "Continue in your browser")}</h2>}>
@@ -334,9 +352,10 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
               <button type="button" data-testid="join-continue" onClick={() => openCheckout(link)} className="min-h-[52px] w-full rounded-full px-4 text-[17px] font-[700]" style={{ background: K.sunflower, color: "#1a1a1a", border: 0 }}>{t("flock.cards.continue", "Open checkout")}</button>
             </KyaSheet>
           )}
-          {picked && (
+          {chapterUnread}
+          {picked && !unchecked && (
             <AppleJoinSheet membership={picked.membership} period={picked.period} packages={packages} trials={join.trials} loadFailed={loadFailed} busy={busy}
-              notice={notice ? <Notice /> : null} onClose={closeApple} onBuy={(p) => void buy(p)} />
+              notice={notice ? <Notice /> : null} onClose={closeApple} onBuy={(p) => void withChapter(p.plan, () => void buy(p))} />
           )}
         </>
       );
@@ -379,7 +398,8 @@ export function StoreMembership({ page, soon }: { page: (slot: ReactNode) => Rea
           ? t("flock.store.howCancelApple", "You can cancel anytime in your iPhone's Settings. Tap your name, then Subscriptions, at least a day before it renews.")
           : t("flock.store.howCancelGoogle", "You can cancel anytime in the Play Store. Tap your profile picture, then Payments and subscriptions, at least a day before it renews.")}</li>
       </ul>
-      {button(apple ? t("flock.store.continueApple", "Continue with Apple") : t("flock.store.continueGoogle", "Continue with Google Play"), () => void buy(pkg), "store-buy", !pkg)}
+      {button(apple ? t("flock.store.continueApple", "Continue with Apple") : t("flock.store.continueGoogle", "Continue with Google Play"), () => { if (pkg) void withChapter(pkg.plan, () => void buy(pkg)); }, "store-buy", !pkg)}
+      {chapterUnread}
       {disclosure && <p data-testid="store-disclosure" className="m-0 text-[13px] leading-[1.45]" style={{ color: K.quiet }}>{disclosure}</p>}
       <Notice />
       {notice === "welcome" && <button type="button" onClick={() => void navigate({ to: "/flock" })} className="text-[15px] font-[700] underline" style={{ color: K.moss, background: "none", border: 0 }}>{t("flock.billing.backToFlock", "Back to the Flock")}</button>}
