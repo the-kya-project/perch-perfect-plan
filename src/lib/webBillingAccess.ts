@@ -1,25 +1,27 @@
 /**
  * Who may use website (Stripe) billing, and with which Stripe keys.
  *
- * On the live site it's limited to exactly one account, so Brittany can test
- * with real payments while it stays off for everyone else, other admins
- * included (Jan 1, 2027). Opening it to members means changing
- * WEB_BILLING_ONE_ACCOUNT to false, a reviewed code change she approves.
+ * On for everyone since Jan 1, 2027, after Brittany's own live test. Being on
+ * here doesn't open the Flock: joining, prices on Membership and checkout also
+ * need flock_enabled(), which is admins only until Brittany opens it. Someone
+ * who already has a membership can always manage it on Your account.
  *
- *   BILLING_ENABLED          "true" turns billing on; anything else is off
- *   WEB_BILLING_ACCOUNT_ID   the one account's user id (Vercel, Production,
- *                            server only; not a secret). Missing or not an id:
- *                            nobody
- *   STRIPE_SECRET_KEY        live in Production, or website billing stays off
- *                            there; test everywhere else (getBillingStripe)
+ *   BILLING_ENABLED     "true" turns billing on; anything else is off. This is
+ *                       the switch that turns website billing off
+ *   STRIPE_SECRET_KEY   live in Production, or website billing stays off
+ *                       there; test everywhere else (getBillingStripe)
+ *
+ * WEB_BILLING_ACCOUNT_ID does nothing. It named the one account the live site
+ * was limited to during that test, and is read again only if
+ * WEB_BILLING_ONE_ACCOUNT goes back to true, a code change Brittany approves.
  *
  * Asked in every way in: each page's server functions, the scheduled jobs and
- * every row Stripe's messages would write. Previews run on staging with test
- * keys and are open to whoever the Flock is, as before.
+ * every row Stripe's messages would write.
  */
 import { billingEnabled } from "./billing";
 
-export const WEB_BILLING_ONE_ACCOUNT = true;
+/** true limits the live site to the account in WEB_BILLING_ACCOUNT_ID. */
+export const WEB_BILLING_ONE_ACCOUNT: boolean = false;
 
 export type WebBillingEnv = { BILLING_ENABLED?: string; VERCEL_ENV?: string; WEB_BILLING_ACCOUNT_ID?: string; STRIPE_SECRET_KEY?: string };
 
@@ -40,8 +42,8 @@ export function stripeKeysMatch(publishable: string | null | undefined, secret: 
 
 const limited = (env: WebBillingEnv) => WEB_BILLING_ONE_ACCOUNT && env.VERCEL_ENV === "production";
 
-/** The one account on the live site; null when there's no limit here, or no
- *  account is set. */
+/** The one account, while there's a limit to one (WEB_BILLING_ONE_ACCOUNT);
+ *  otherwise always null. */
 export function webBillingAccount(env: WebBillingEnv): string | null {
   const id = env.WEB_BILLING_ACCOUNT_ID?.trim().toLowerCase() ?? "";
   return limited(env) && UUID_RE.test(id) ? id : null;
