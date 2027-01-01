@@ -22,7 +22,7 @@ Format:
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
 ### Branch `claude/flock-first-time-flow` · The first-time flow
-Asked for by Brittany (Jan 1, 2027). Her own wording is used word for word and isn't repeated here. These lines are new and need her approval; all the Dutch needs a native read.
+Asked for by Brittany (Jan 1, 2027). Her own wording is used word for word and isn't repeated here. These lines are new; she approved them on Jan 1, 2027, with the gift page's words changed to hers. All the Dutch needs a native read.
 - **Where:** the account screen
   - After (gift): "Your gift is saved. Your membership is waiting for you."
   - After (founding): "Next, we'll bring you right back to claim your founding spot."
@@ -34,7 +34,7 @@ Asked for by Brittany (Jan 1, 2027). Her own wording is used word for word and i
 - **Where:** the gift page
   - Before: "Redeem my gift" / "I have an account" / "There's nothing else you need to do."
   - After: "Accept your gift" / "I have a Kya & Co. account" / open: "Next, join the Flock. You'll read our guidelines and choose your chapter." / closed: "The Flock isn't open yet. Your gift is saved to your account, and we'll email you when it opens."
-  - After (from a gift link): "Someone gave you the Flock" / "It's our community for people who love parrots, and your membership is a gift."
+  - After (from a gift link): "Someone sent you a gift" / "It's a membership to the Flock, our community for people who love parrots."
 - **Where:** the welcome screen
   - After (a card is saved, or it's set to end): "Your membership is free until {date}."
   - After (gift): "Your membership is a gift, and it runs until {date}. There's nothing to pay."

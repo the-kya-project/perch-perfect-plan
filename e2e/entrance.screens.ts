@@ -205,6 +205,8 @@ test("a gift: accept, sign up, and back; then what's next, open or closed", asyn
   const out = await go(browser, web(baseURL!), "/redeem#KYA-TEST-CODE");
   await expect(out.page).toHaveURL(/\/redeem$/);
   await expect(out.page.locator("#redeem-code")).toHaveValue("KYA-TEST-CODE");
+  await expect(out.page.getByRole("heading", { level: 1 })).toHaveText("Someone sent you a gift");
+  await expect(out.page.getByText("It's a membership to the Flock, our community for people who love parrots.")).toBeVisible();
   await shot(out.page, "g1-phone-gift-link");
   await out.page.getByRole("button", { name: "Accept your gift" }).click();
   await expect(out.page.getByTestId("arrival-note")).toHaveText("Your gift is saved. Your membership is waiting for you.");

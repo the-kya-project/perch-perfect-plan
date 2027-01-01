@@ -136,8 +136,8 @@ function RedeemPage() {
       <FrontDoorHeader
         title={redeemed ? t("redeem.doneTitle", "Your gift is saved.")
           : refused === "removed" ? t("flock.standing.gift.title", "This gift can't be used on your account")
-          : refused ? t("flock.standing.blocked.title", "This account can't join the Flock") : arrived ? t("entrance.giftTitle", "Someone gave you the Flock") : t("redeem.title", "Redeem a gift")}
-        line={redeemed || refused ? undefined : arrived ? t("entrance.giftLine", "It's our community for people who love parrots, and your membership is a gift.") : t("redeem.line", "Someone gave you a membership in the Flock. Enter your code to save it to your account.")}
+          : refused ? t("flock.standing.blocked.title", "This account can't join the Flock") : arrived ? t("entrance.giftTitle", "Someone sent you a gift") : t("redeem.title", "Redeem a gift")}
+        line={redeemed || refused ? undefined : arrived ? t("entrance.giftLine", "It's a membership to the Flock, our community for people who love parrots.") : t("redeem.line", "Someone gave you a membership in the Flock. Enter your code to save it to your account.")}
       />
       <FrontDoorBody>
         {!ready || (go && submitting) ? (
