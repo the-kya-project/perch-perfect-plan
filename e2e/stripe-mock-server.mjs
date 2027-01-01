@@ -9,7 +9,7 @@
 import http from "node:http";
 
 const port = Number(process.env.MOCK_STRIPE_PORT || 54401);
-const PRICES = { price_founding: 1500, price_annual: 30000, price_monthly: 3000, price_crew_annual: 43999, price_crew_monthly: 4500 };
+const PRICES = { price_founding: 1500, price_annual: 30000, price_monthly: 3000, price_crew_annual: 43900, price_crew_monthly: 4500 };
 const CARD = { id: "pm_e2e", object: "payment_method", type: "card", card: { brand: "visa", last4: "4242" } };
 const PROMOS = {
   KIWI: { id: "promo_kiwi", percent_off: 20, duration: "once" },

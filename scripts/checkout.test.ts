@@ -52,7 +52,7 @@ await check("discounts: percent and amount, once and forever, never below zero",
   assert.deepEqual([at(off({ percentOff: 20, duration: "forever" })).firstCents, at(off({ percentOff: 20, duration: "forever" })).stays], [24000, true]);
   assert.equal(at(off({ amountOffCents: 50000 })).dueTodayCents, 0);
   assert.deepEqual([at(off({ percentOff: 20 }), TRIAL).dueTodayCents, at(off({ percentOff: 20 }), TRIAL).firstCents], [0, 24000]);
-  assert.equal(termsFor({ priceCents: 43999, discount: off({ percentOff: 15 }), ...NONE }).firstCents, 37399);
+  assert.equal(termsFor({ priceCents: 43900, discount: off({ percentOff: 15 }), ...NONE }).firstCents, 37315);
 });
 await check("a code that runs out during the free months takes nothing off, so it's turned down", () => {
   const three = off({ percentOff: 50, duration: "repeating", months: 3 });
@@ -104,7 +104,7 @@ type World = {
 function world(over: Partial<World> = {}): World & { deps: CheckoutDeps } {
   const w: World = {
     subs: [], setups: [], rows: [], recorded: [], canceled: [], created: [], customer: null, blocked: null, barred: false, promo: null,
-    prices: { annual: 30000, monthly: 3000, crew_annual: 43999, crew_monthly: 4500 }, ...over,
+    prices: { annual: 30000, monthly: 3000, crew_annual: 43900, crew_monthly: 4500 }, ...over,
   };
   const byKey = new Map<string, StripeSub>();
   const deps: CheckoutDeps = {
@@ -168,7 +168,7 @@ await check("someone who has since switched plan sees the plan they're on, not t
   w.subs[0].items.data[0].price.id = "price_crew_annual"; // Stripe's page changes the price and leaves its label.
   assert.equal(w.subs[0].metadata?.plan, "annual");
   const f = await finishCheckout(w.deps, { userId: U, reference: s.reference });
-  assert.deepEqual(f.ok && [f.membership, f.period, f.terms.firstCents], ["crew", "yearly", 43999]);
+  assert.deepEqual(f.ok && [f.membership, f.period, f.terms.firstCents], ["crew", "yearly", 43900]);
 });
 await check("asking twice, or two tabs at once, makes one membership", async () => {
   const w = world();
@@ -313,7 +313,7 @@ await check("canceling and changing a card always open, even if Stripe turns the
 });
 
 console.log("keep my membership");
-const priced = (over: Record<string, unknown> = {}, price = "price_c", cents: number | null = 43999) => asub({ items: { data: [{ current_period_end: END, price: { id: price, product: "prod_1", unit_amount: cents } }] }, ...over });
+const priced = (over: Record<string, unknown> = {}, price = "price_c", cents: number | null = 43900) => asub({ items: { data: [{ current_period_end: END, price: { id: price, product: "prod_1", unit_amount: cents } }] }, ...over });
 type Kept = { deps: KeepDeps; subs: AccountSub[]; changes: unknown[]; recorded: string[] };
 const keeper = (subs: AccountSub[], over: Partial<KeepDeps> = {}): Kept => {
   const k: Kept = { subs, changes: [], recorded: [], deps: null as never };
@@ -332,7 +332,7 @@ const keeper = (subs: AccountSub[], over: Partial<KeepDeps> = {}): Kept => {
 await check("the confirmation has the real plan, date and price", async () => {
   const at = "2027-07-15T12:00:00.000Z";
   assert.deepEqual(await lookToKeep(keeper([priced({ cancel_at_period_end: true })]).deps, PRICES),
-    { kind: "offer", offer: { plan: "crew_annual", trial: true, date: at, cents: 43999, hasCard: true, discounted: false } });
+    { kind: "offer", offer: { plan: "crew_annual", trial: true, date: at, cents: 43900, hasCard: true, discounted: false } });
   assert.deepEqual(await lookToKeep(keeper([priced({ cancel_at: END, status: "active", trial_end: null, default_payment_method: null, discounts: ["di_1"] }, "price_m", 3000)]).deps, PRICES),
     { kind: "offer", offer: { plan: "monthly", trial: false, date: at, cents: 3000, hasCard: false, discounted: true } });
   assert.deepEqual(await lookToKeep(keeper([priced()]).deps, PRICES), { kind: "kept" });
@@ -351,7 +351,7 @@ await check("only the scheduled end is taken off, whichever way Stripe stored it
   assert.deepEqual(k.recorded, ["sub_1"]);
 });
 await check("with no card, a founder and everyone else can cancel, and keeping it gives back the same membership", async () => {
-  for (const [price, plan, cents] of [["price_f", "founding", 1500], ["price_m", "monthly", 3000], ["price_c", "crew_annual", 43999]] as const) {
+  for (const [price, plan, cents] of [["price_f", "founding", 1500], ["price_m", "monthly", 3000], ["price_c", "crew_annual", 43900]] as const) {
     const trial = priced({ default_payment_method: null }, price, cents);
     assert.ok((await go(portal({ customerSubscriptions: async () => [trial] }), "cancel")).ok, plan);
     assert.deepEqual(opened.map((o) => o.flow_data.subscription_cancel), [{ subscription: "sub_1" }], plan);
@@ -414,9 +414,9 @@ await check("the welcome page's renewal date is for people who paid today only",
   assert.ok(g.ok && g.renewsOn === null);
 });
 await check("the cards in a browser use Stripe's prices, and need all four", () => {
-  const v = webJoinCards({ annual: 30000, monthly: 3000, crew_annual: 43999, crew_monthly: 4500 }, true)!;
-  assert.deepEqual(v.cards.map((c) => [c.monthly, c.yearly.price, c.yearlyTotal, c.monthsFree, c.trial.yearly]), [["$30", "$25", "$300", 2, true], ["$45", "$36.67", "$439.99", 2, true]]);
-  assert.ok(webJoinCards({ annual: 30000, monthly: 3000, crew_annual: 43999, crew_monthly: 4500 }, false)!.cards.every((c) => !c.trial.yearly && !c.trial.monthly), "no trial line for a returning member");
+  const v = webJoinCards({ annual: 30000, monthly: 3000, crew_annual: 43900, crew_monthly: 4500 }, true)!;
+  assert.deepEqual(v.cards.map((c) => [c.monthly, c.yearly.price, c.yearlyTotal, c.monthsFree, c.trial.yearly]), [["$30", "$25", "$300", 2, true], ["$45", "$36.58", "$439", 2, true]]);
+  assert.ok(webJoinCards({ annual: 30000, monthly: 3000, crew_annual: 43900, crew_monthly: 4500 }, false)!.cards.every((c) => !c.trial.yearly && !c.trial.monthly), "no trial line for a returning member");
   assert.equal(v.appleOption, null);
   assert.equal(webJoinCards({ annual: 30000, monthly: 3000 }, true), null);
 });

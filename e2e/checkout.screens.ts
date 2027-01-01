@@ -70,8 +70,8 @@ for (const chrome of [false, true]) {
 test("a declined card: nothing starts, every choice stays, and another card works", async ({ browser, baseURL }) => {
   const page = await visit(browser, baseURL!, app, { pick: { membership: "crew", period: "yearly" } });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kya's Crew");
-  await expect(page.getByTestId("plan-yearly")).toContainText("$36.67 / month");
-  await expect(page.getByTestId("plan-yearly")).toContainText("$439.99 billed yearly. Save $100.");
+  await expect(page.getByTestId("plan-yearly")).toContainText("$36.58 / month");
+  await expect(page.getByTestId("plan-yearly")).toContainText("$439 billed yearly. Save $101.");
   await pay(page).click();
   await expect(problem(page)).toHaveText("Check the card details marked in red.");
   await card(page, "4000 0000 0000 0002");
@@ -173,7 +173,7 @@ test("on a computer: ordinary sign-in, two columns, and the keyboard alone", asy
   await expect(page.getByTestId("plan-monthly").locator("input")).toBeFocused();
   await page.keyboard.press("ArrowUp");
   await expect(page.getByTestId("plan-yearly").locator("input")).toBeChecked();
-  await expect(page.getByTestId("line-price")).toHaveText("$439.99");
+  await expect(page.getByTestId("line-price")).toHaveText("$439.00");
   await page.keyboard.press("Tab");
   await expect(page.getByTestId("pay-card").locator("input")).toBeFocused();
   await page.keyboard.press("Tab");

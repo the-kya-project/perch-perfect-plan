@@ -70,7 +70,7 @@ const cases: Case[] = [
   { name: "yearly-trial-50-off-first-year", plan: "annual", kind: "trial_card", trialDays: 10, coupon: { amount_off: 5000, currency: "usd", duration: "once" }, want: "sent", cents: 25000 },
   { name: "monthly-trial-20-percent-off-3-months", plan: "monthly", kind: "trial_card", trialDays: 10, coupon: { percent_off: 20, duration: "repeating", duration_in_months: 3 }, want: "sent", cents: 2400 },
   { name: "crew-monthly-trial-first-month-free", plan: "crew_monthly", kind: "trial_card", trialDays: 10, coupon: { percent_off: 100, duration: "once" }, want: "sent", cents: 0 },
-  { name: "crew-yearly-trial", plan: "crew_annual", kind: "trial_card", trialDays: 10, day: 6, want: "sent", cents: 43999 },
+  { name: "crew-yearly-trial", plan: "crew_annual", kind: "trial_card", trialDays: 10, day: 6, want: "sent", cents: 43900 },
   { name: "six-month-trial-with-a-3-month-code", plan: "monthly", kind: "trial_card", trialDays: 180, coupon: { percent_off: 20, duration: "repeating", duration_in_months: 3 }, want: "sent", cents: 3000 },
   { name: "comped-trial", plan: "monthly", kind: "trial_card", trialDays: 10, coupon: { percent_off: 100, duration: "forever" }, want: "skipped" },
   { name: "trial-canceled", plan: "monthly", kind: "trial_card", trialDays: 10, cancel: "now", want: "skipped" },
@@ -130,7 +130,7 @@ async function run(c: Case) {
 
 try {
   productId = (await stripe.products.create({ name: "Kya notices check" })).id;
-  const want: [PaidPlan, number, "month" | "year"][] = [["founding", 1500, "month"], ["monthly", 3000, "month"], ["annual", 30000, "year"], ["crew_monthly", 4500, "month"], ["crew_annual", 43999, "year"]];
+  const want: [PaidPlan, number, "month" | "year"][] = [["founding", 1500, "month"], ["monthly", 3000, "month"], ["annual", 30000, "year"], ["crew_monthly", 4500, "month"], ["crew_annual", 43900, "year"]];
   for (const [plan, cents, interval] of want) prices[plan] = (await stripe.prices.create({ product: productId, currency: "usd", unit_amount: cents, recurring: { interval } })).id;
   const results = await Promise.allSettled(cases.map(run));
   results.forEach((r, i) => {

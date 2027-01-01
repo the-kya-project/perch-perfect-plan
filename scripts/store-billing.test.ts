@@ -384,14 +384,14 @@ await check("US cards: the yearly plan by the month with its total, the monthly 
   const us = view({ packages: null })!;
   assert.deepEqual(us, { website: true, appleOption: "small", cards: [
     { membership: "flock", monthly: "$30", yearly: { price: "$25", per: "month" }, yearlyTotal: "$300", monthsFree: 2, trial: { yearly: true, monthly: true } },
-    { membership: "crew", monthly: "$45", yearly: { price: "$36.67", per: "month" }, yearlyTotal: "$439.99", monthsFree: 2, trial: { yearly: true, monthly: true } },
+    { membership: "crew", monthly: "$45", yearly: { price: "$36.58", per: "month" }, yearlyTotal: "$439", monthsFree: 2, trial: { yearly: true, monthly: true } },
   ] });
   for (const c of view({ trials: NO_TRIALS })!.cards) assert.deepEqual(c.trial, { yearly: false, monthly: false }, "a returning member, or one we couldn't check: no trial line");
   assert.deepEqual(joinLayout({}), { appleOption: "small", usLeadPrice: "monthly" });
   assert.deepEqual(joinLayout({ JOIN_APPLE_OPTION: "big", JOIN_US_LEAD_PRICE: "YEARLY" }), DEFAULT_JOIN_LAYOUT, "anything but the exact value keeps the default");
   const switched = view({ layout: joinLayout({ JOIN_APPLE_OPTION: "large", JOIN_US_LEAD_PRICE: "yearly" }) })!;
   assert.equal(switched.appleOption, "large");
-  assert.deepEqual(switched.cards.map((c) => c.yearly), [{ price: "$300", per: "year" }, { price: "$439.99", per: "year" }]);
+  assert.deepEqual(switched.cards.map((c) => c.yearly), [{ price: "$300", per: "year" }, { price: "$439", per: "year" }]);
 });
 await check("cards outside the US: Apple's own prices and currency, and the yearly total whatever the switches say", () => {
   const nl = view({ storefront: "NLD", layout: { appleOption: "large", usLeadPrice: "monthly" } })!;
@@ -402,7 +402,7 @@ await check("cards outside the US: Apple's own prices and currency, and the year
   assert.equal(view({ storefront: "NLD", packages: null }), null, "no price from Apple yet: no cards");
 });
 await check("months free is never rounded up", () => {
-  assert.deepEqual([[30000, 3000], [43999, 4500], [29999, 2999], [33000, 3000], [36000, 3000], [30100, 3000], [100, 0]].map(([y, m]) => wholeMonthsFree(y, m)), [2, 2, 2, 1, null, 1, null]);
+  assert.deepEqual([[30000, 3000], [43900, 4500], [29999, 2999], [33000, 3000], [36000, 3000], [30100, 3000], [100, 0]].map(([y, m]) => wholeMonthsFree(y, m)), [2, 2, 2, 1, null, 1, null]);
 });
 await check("Join with Apple promises a free trial only when Apple confirms one and our records agree", () => {
   const six = { kind: "months", count: 6 } as const;
@@ -437,11 +437,11 @@ await check("the trial's wording follows the setting, and matches the day the su
   assert.deepEqual(trialOfferFor(covered), { kind: "until", date: trialEndFor(covered).trialEnd.toISOString() });
   assert.deepEqual([storeTrialOffer(180), storeTrialOffer(14), storeTrialOffer(null), storeTrialOffer(0)], [{ kind: "months", count: 6 }, { kind: "days", count: 14 }, null, null]);
 });
-await check("the prices: $25 and $36.67 a month, saving $60 and $100", () => {
+await check("the prices: $25 and $36.58 a month, saving $60 and $101", () => {
   const p = JOIN_PRICES_USD;
-  assert.deepEqual(p, { flock: { yearly: 30000, monthly: 3000 }, crew: { yearly: 43999, monthly: 4500 } });
-  assert.deepEqual([yearlyPerMonthCents(p.flock.yearly), yearlyPerMonthCents(p.crew.yearly)], [2500, 3667]);
-  assert.deepEqual([yearlySavingCents(p.flock.yearly, p.flock.monthly), yearlySavingCents(p.crew.yearly, p.crew.monthly)], [6000, 10000]);
+  assert.deepEqual(p, { flock: { yearly: 30000, monthly: 3000 }, crew: { yearly: 43900, monthly: 4500 } });
+  assert.deepEqual([yearlyPerMonthCents(p.flock.yearly), yearlyPerMonthCents(p.crew.yearly)], [2500, 3658]);
+  assert.deepEqual([yearlySavingCents(p.flock.yearly, p.flock.monthly), yearlySavingCents(p.crew.yearly, p.crew.monthly)], [6000, 10100]);
 });
 await check("no card, in any country, mentions Safari, our checkout or our website; each opens on the yearly plan", () => {
   const cards = readFileSync("src/components/flock/MembershipCards.tsx", "utf8");
