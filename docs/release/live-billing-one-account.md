@@ -46,7 +46,7 @@ Make sure you're in the **live** account, not the sandbox.
 - Pausing: off.
 - Switching plans: on, with only the four regular prices. **Never the $15 one.**
 - When someone switches plan during a free trial: **keep the trial**. If it isn't set, the app refuses plan changes.
-- Moving to a cheaper plan (Stripe calls it **Manage downgrades**): **at the end of the billing period**, for both a lower price and a shorter period. Stripe's own setting is "Update immediately". Change it only once the app's fix for waiting switches is live (branch `claude/scheduled-plan-switch-0101`): before that, a trial with no card stops pausing, and gifts can't move the next charge.
+- Moving to a cheaper plan (Stripe calls it **Manage downgrades**): **at the end of the billing period**, for both a lower price and a shorter period. **Done in live Stripe (Brittany, Jan 1, 2027).** Upgrades are still immediate. Stripe's own setting is "Update immediately"; don't go back to it. The app's fix for waiting switches ([#696](https://github.com/the-kya-project/perch-perfect-plan/pull/696)) went live first.
 
 **Webhook** (Developers → Webhooks), a new endpoint, separate from the gift one:
 

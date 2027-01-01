@@ -6148,6 +6148,12 @@
   "flock.notif.unread": "Nieuw",
   // Founding member
   "flock.people.founder": "Oprichtend lid",
+  // Change the photo
+  "flock.photoNotice.change": "Foto wijzigen",
+  // We couldn't remove its location and camera details, so we don't show it in the Flock. Your photo is safe and still in the care app. To show one here, add a different photo.
+  "flock.photoNotice.line": "We konden de locatie- en cameragegevens niet verwijderen, dus we laten de foto niet zien in de Flock. Je foto is veilig en staat nog in de zorgapp. Wil je hier een foto laten zien, voeg dan een andere toe.",
+  // Members can't see {{name}}'s photo
+  "flock.photoNotice.title": "Leden kunnen de foto van {{name}} niet zien",
   // Add a listing
   "flock.places.add": "Voeg een vermelding toe",
   // Add listing

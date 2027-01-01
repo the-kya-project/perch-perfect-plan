@@ -44,6 +44,8 @@ Asked for by Brittany (Jan 1, 2027). The gift pages' rule uses the words she app
   - After: "We removed something you posted. Reason: {reason}."
 - **Where:** Settings, for members
   - After: "Membership and billing"
+- **Where:** the Feed (can be closed) and Edit profile, for the owner of a shown bird whose photo we couldn't clean
+  - After (new): "Members can't see {name}'s photo" / "We couldn't remove its location and camera details, so we don't show it in the Flock. Your photo is safe and still in the care app. To show one here, add a different photo." / "Change the photo"
 
 ### Branch `claude/scheduled-plan-switch-0101` · Moving to a cheaper plan waits for the paid time to end · **not merged yet**
 - **Where:** Your account, under the plan's name, while a switch is waiting

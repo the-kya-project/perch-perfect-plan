@@ -135,7 +135,8 @@ function EventPage() {
               ))}
             </span>
             <span className="text-[14px]" style={{ color: K.ink }}>
-              {others > 0
+              {first.length === 0 ? t("flock.events.going", "{{count}} going", { count: e.going })
+                : others > 0
                 ? t("flock.events.goersOthers", "{{names}}, and {{count}} others going", { names: first.join(", "), count: others })
                 : first.length === 2 ? t("flock.events.goersTwo", "{{a}} and {{b}} going", { a: first[0], b: first[1] })
                 : t("flock.events.goersOne", "{{name}} is going", { name: first[0] })}

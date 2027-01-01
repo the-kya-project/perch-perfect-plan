@@ -149,7 +149,7 @@ Nothing right now.
 - [x] **Done in live mode (Brittany, Jan 1, 2027).** In Stripe's Customer Portal, let customers cancel, taking effect **at the end of the billing period**, never immediately. A member's only way to cancel on the website is Your account, which opens that page. "The Kya Project, LLC sandbox" already has both (checked Dec 29, 2026).
 - [x] **Done in live mode (Brittany, Jan 1, 2027).** Turn off pausing in Stripe's Customer Portal, which Stripe had on in the test area (Dec 2026). The app has no plan for a member who pauses there: they could keep the Flock without paying. Offering a pause would be its own piece of work.
 - [x] ~~**Decide before launch:** what happens when a member moves to a cheaper plan.~~ Decided by Brittany (Jan 1, 2027): it waits until the time they've paid for ends; a move up happens at once. Set and tested in the Stripe sandbox.
-- [ ] **Before opening, in this order:** merge the fix for waiting switches (branch `claude/scheduled-plan-switch-0101`), then set Manage downgrades in live Stripe ([`docs/release/live-billing-one-account.md`](release/live-billing-one-account.md), Customer Portal).
+- [x] **Done in live mode (Brittany, Jan 1, 2027).** Manage downgrades in live Stripe: a move to a cheaper plan, or from yearly to monthly, waits until the paid time ends. Upgrades are still immediate. The app's fix for waiting switches ([#696](https://github.com/the-kya-project/perch-perfect-plan/pull/696)) went live first.
 - [x] **Done in live mode (Brittany, Jan 1, 2027).** Set up the $15 a month founding price in Stripe (test area "The Kya Project, LLC sandbox", then live) and put its ID in `STRIPE_PRICE_FLOCK_FOUNDING`. Without it, a founding member can't start their membership. The sandbox has it (`price_1Us38LDEO8HwbMpw8mBWgBdL`, Dec 29, 2026), and the 1.25 branch's preview uses it. A founder joining hasn't been tested on the live site.
 - [x] **Done (Brittany, Jan 1, 2027).** Create the other live Stripe prices and put their IDs in Vercel's Production scope: the Flock at $30 a month (`STRIPE_PRICE_FLOCK_MONTHLY`) and $300 a year (`STRIPE_PRICE_FLOCK_YEARLY`), Kya's Crew at $45 a month (`STRIPE_PRICE_CREW_MONTHLY`) and **$439 a year** (`STRIPE_PRICE_CREW_YEARLY`; not $439.99 or $444; Brittany, Jan 1, 2027).
 - [x] **Done (Brittany, Jan 1, 2027).** On the live plan switching page (Stripe's Customer Portal, "Upgrades and downgrades"), offer exactly these live prices: the Flock at $30 a month and $300 a year, and Kya's Crew at $45 a month and **$439 a year**. Never add $439.99, $444 or the $15 founding price. The sandbox's page has the $439 price (Jan 1, 2027).
@@ -535,6 +535,23 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
    **Last thing before step 9: remove the sample members.** The eight made-up members (Maya R., Daniel K., Priya S., Luis G., Hannah W., Jordan T., Erin C., Sophie V.), their posts and the "Test voting" vote are in production. Once the dry run (step 4) is finished, Brittany runs [`1-preview.sql`](release/flock-sample-cleanup/1-preview.sql) in the Supabase SQL editor, reads the list, then runs [`2-remove.sql`](release/flock-sample-cleanup/2-remove.sql). It's permanent. Before that: have real Start here posts ready (the four there are samples), and delete your own test content in the app (your "Test" post and the two Nov 17 test clips on Buzz's scale training journey).
 9. **Open:** first check that the apps' own switch is off: `select open_in_apps from public.flock_settings;` should say `false`, so the Flock opens on the website only. When phone payments are live, open it there too with `select public.admin_set_flock_in_apps(true);` (`false` closes it again). Then switch on 1.18 with `select public.admin_set_flock_members_open(true);` (opening day from step 2 must be set first; `false` turns it off again and members keep their memberships). Then check the free-user regression check and save-error alerts that morning.
 10. Health features without vet approval stay switched off. Everything else opens.
+
+---
+
+## After we open, with a date or a condition (Brittany, Jan 1, 2027)
+
+**Required by June 1, 2027**, because the terms and privacy policy promise them:
+
+- **The 30-day renewal email when free months moved the date.** Someone on a yearly website membership whose renewal was moved by a gift or rescue months gets 7 days' notice today, worded as the end of a free trial. Send them the 30-day renewal email instead, with the right date and amount. Done means: every yearly website renewal has an email 30 days before it, whatever moved the date. Code: `src/lib/billingNotices.ts`, `billing_charges_upcoming()`.
+- **Former members can edit their profile and delete their own posts and comments.** Today that stops when a membership ends. Until it's built, requests by email are handled with [`docs/flock/former-member-deletes.md`](flock/former-member-deletes.md).
+
+**Required before memberships open in the phone apps:**
+
+- **One free trial each, across the website and the apps.** The website checks for an earlier website trial only. It also has to check for one through Apple or Google. Apple and Google decide their own.
+
+**Required before weather cards are switched on:**
+
+- **Stop sending the account's time zone to Apple for US ZIPs**, because the privacy policy says Apple gets nothing about the person. Code: `src/lib/weatherKit.server.ts`.
 
 ---
 

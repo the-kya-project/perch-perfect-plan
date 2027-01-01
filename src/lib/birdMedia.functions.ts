@@ -171,6 +171,7 @@ export async function purgeBirdMediaWith(
   if (birdPhotoPaths.length) {
     const { error } = await sb.storage.from("bird-photos").remove(birdPhotoPaths);
     if (error) throw new Error(`storage.remove failed for bird-photos: ${error.message}`);
+    await (await import("./flockBirdPhoto.server")).removeFlockCopies(sb, birdPhotoPaths);
   }
 
   for (const bucket of BIRD_KEYED_BUCKETS) {

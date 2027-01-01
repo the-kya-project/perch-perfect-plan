@@ -74,7 +74,8 @@ import {
   type JourneyTemplate,
 } from "@/lib/journeys";
 import { MOMENT_POST_SPACES, MOMENT_TITLE_FROM_BODY, momentTitleFor, offersSaveToMoments } from "@/lib/flockPostMoments";
-import { MOMENT_SHARE_SPACE, momentShareBody, offersMomentShare, stripJpegMetadata } from "@/lib/flockMomentShare";
+import { cleanPhoto } from "@/lib/photoClean";
+import { MOMENT_SHARE_SPACE, momentShareBody, offersMomentShare } from "@/lib/flockMomentShare";
 
 let passed = 0;
 function check(name: string, fn: () => void) {
@@ -1761,12 +1762,12 @@ check("share a moment with the community (CR10): the copied photo loses its meta
   const sof = seg(0xc0, [8, 0, 30, 0, 40, 1, 1, 0x11, 0]);
   const scan = [0xff, 0xda, 0, 4, 1, 2, 0x12, 0xff, 0x00, 0x34, 0xff, 0xd9];
   const jpeg = new Uint8Array([0xff, 0xd8, ...jfif, ...exif, ...dqt, ...xmp, ...comment, ...sof, ...scan]);
-  const out = stripJpegMetadata(jpeg);
+  const out = cleanPhoto(jpeg)?.bytes;
   assert.ok(out, "a JPEG comes back");
-  assert.deepEqual([...out!], [0xff, 0xd8, ...jfif, ...dqt, ...sof, ...scan], "EXIF, other APP segments and comments gone; JFIF, tables, frame and scan kept byte for byte");
+  assert.deepEqual([...out!], [0xff, 0xd8, ...dqt, ...sof, ...scan], "EXIF, other APP segments and comments gone; tables, frame and scan kept byte for byte");
   assert.deepEqual(jpegSize(out!), { width: 40, height: 30 }, "its size still reads");
-  assert.equal(stripJpegMetadata(new Uint8Array([0x89, 0x50, 0x4e, 0x47])), null, "not a JPEG");
-  assert.equal(stripJpegMetadata(new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x10, 0x00, 1])), null, "a cut-off segment");
+  assert.equal(cleanPhoto(new Uint8Array([0x89, 0x50, 0x4e, 0x47])), null, "not a JPEG");
+  assert.equal(cleanPhoto(new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x10, 0x00, 1])), null, "a cut-off segment");
 });
 
 check("share a moment with the community (CR10): free accounts load and fetch nothing new", () => {
@@ -1782,7 +1783,7 @@ check("share a moment with the community (CR10): free accounts load and fetch no
   assert.match(fn, /caller\.from\("moments"\)/, "the moment is read as the caller");
   assert.match(fn, /bird\.owner_id !== userId/, "only the bird's owner");
   assert.match(fn, /caller\.rpc\("flock_post_create"/, "the post is created as the caller, so every Flock rule holds");
-  assert.match(fn, /stripJpegMetadata/, "the copied photo carries no metadata");
+  assert.match(fn, /cleanPhoto/, "the copied photo carries no metadata");
   assert.match(fn, /auto_generated/, "never the automatic anchors");
   const sw = readFileSync("src/components/flock/MomentShareSwitch.tsx", "utf8");
   assert.match(sw, /noteServerFnError\(e, "flock_moment_share"\)/, "a failure records a save_errors row");

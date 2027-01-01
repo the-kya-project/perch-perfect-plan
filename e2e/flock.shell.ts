@@ -19,7 +19,7 @@ import { test, expect, type Browser, type BrowserContext, type Page, type Route 
 import { devices } from "@playwright/test";
 import { duoFixture, ECHO_ID } from "./duo-fixture";
 import { mockDuo } from "./duo-mock";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { MOCK } from "./helpers";
 
 const { defaultBrowserType: _d, ...IPHONE } = devices["iPhone 13"];
@@ -3538,7 +3538,7 @@ test.describe("today's idea and We tried it (admin, phone)", () => {
 
 test.describe("chapter events (admin, phone)", () => {
   const at = (days: number, hour: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return d.toISOString(); };
-  const base = { kind: "meetup", ends_at: null, mode: "in_person", place_name: null, status: "live", spot_limit: null, going: 0, maybe: 0, my_answer: null, has_photo: false, is_mine: false };
+  const base = { host_id: "00000000-0000-4000-8000-00000000f002", kind: "meetup", ends_at: null, mode: "in_person", place_name: null, status: "live", spot_limit: null, going: 0, maybe: 0, my_answer: null, has_photo: false, is_mine: false };
   const MEET = "00000000-0000-4000-8000-0000000083a1";
   const ONLINE = "00000000-0000-4000-8000-0000000083a2";
   const VOL = "00000000-0000-4000-8000-0000000083a3";
@@ -3608,6 +3608,7 @@ test.describe("chapter events (admin, phone)", () => {
     await page.goto(`/flock/events/${ONLINE}`);
     await expect(page.getByTestId("event-needs-host")).toContainText("This event needs a host. The person who set it up has left. Once you're the host, add a new meeting link.");
     await expect(page.getByTestId("event-link-hidden")).toHaveText("The link will be added soon.");
+    await expect(page.getByTestId("event-goers"), "nobody to name").toHaveText(/^\d+ going$/);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/h1-phone-needs-host.png`, scale: "css", fullPage: true });
     await page.getByTestId("take-host").click();
     expect(state.calls.find((c) => c.fn === "flock_event_take_host")!.args).toEqual({ p_event_id: ONLINE });
@@ -4111,6 +4112,27 @@ test.describe("the founding members page (admin, phone)", () => {
 });
 
 test.describe("welcome, setup, profiles and chapters (admin, phone)", () => {
+  test("a bird photo we couldn't clean: its owner is told on the Feed and Edit profile, and can close it on the Feed", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true });
+    await context.route("**/_serverFn/**", async (route) => {
+      if (!route.request().url().includes(builtFnId("getMyPhotoProblems"))) return route.continue();
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: [{ id: "b1", name: "Echo" }] }) });
+    });
+    await page.goto("/flock");
+    const card = page.getByTestId("bird-photo-notice");
+    await expect(card).toContainText("Members can't see Echo's photo");
+    await expect(card).toContainText("Your photo is safe and still in the care app.");
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/p1-phone-photo-notice-feed.png`, scale: "css" });
+    await card.getByRole("button", { name: "Close" }).click();
+    await expect(card).toHaveCount(0);
+    await page.goto("/flock/you/edit");
+    await expect(card, "stays until it's fixed").toContainText("Members can't see Echo's photo");
+    await expect(card.getByRole("button")).toHaveCount(0);
+    await expect(card.getByRole("link", { name: "Change the photo" })).toHaveAttribute("href", "/birds/b1");
+    if (process.env.SHOTS) { await card.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/p2-phone-photo-notice-edit.png`, scale: "css" }); }
+    await context.close();
+  });
+
   test("bird chips: signed photos show, a bird without one shows its initial, a failed resize falls back; selected and unselected styles", async ({ browser, baseURL }) => {
     for (const path of ["/flock/welcome", "/flock/you/edit"]) {
       const { context, page } = await open(browser, baseURL!, { admin: true, setupDone: path !== "/flock/welcome", storagePhotos: true });
@@ -4254,6 +4276,16 @@ test.describe("welcome, setup, profiles and chapters (admin, phone)", () => {
   });
 });
 
+
+/** The id the build gave a server function, for one that takes no input to tell it apart by. */
+function builtFnId(name: string): string {
+  const dir = ".vercel/output/functions/__server.func/_ssr";
+  for (const f of readdirSync(dir)) {
+    const id = f.endsWith(".mjs") && new RegExp(`id: "(\\w+)",\\s*name: "${name}"`).exec(readFileSync(`${dir}/${f}`, "utf8"))?.[1];
+    if (id) return id;
+  }
+  throw new Error(`${name} isn't in the build`);
+}
 
 /** Answer the app's own server functions for clips and photos (they run on the
  *  test server, which can't reach Cloudflare or Storage): plain JSON
@@ -6709,7 +6741,7 @@ test.describe("Membership in the apps: nothing to buy when a membership is alrea
     { hold: { kind: "gift_coming", startsAt: STARTS }, rows: gift(STARTS, ENDS), name: "gift-not-started",
       en: "You have a gift membership, so there's nothing to buy. Your gift time starts on Jul 6, 2027. Want to join before then? Email brittany@thekyaproject.com and we'll help you get in." },
     { hold: { kind: "gift_coming", startsAt: null }, rows: gift(null, null), name: "gift-no-date",
-      en: "You have a gift membership, so there's nothing to buy. We'll email you when the Flock opens." },
+      en: "You have a gift membership, so there's nothing to buy. Email brittany@thekyaproject.com and we'll help you get started." },
     { hold: { kind: "gift_running", until: ENDS }, rows: gift("2026-01-06T05:00:00Z", ENDS), name: "gift-running",
       en: "Your gift membership covers you until Jul 6, 2028, so there's nothing to buy." },
     { hold: { kind: "rescue" }, rows: [], name: "rescue-adopter",

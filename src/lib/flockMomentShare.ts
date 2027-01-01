@@ -37,34 +37,3 @@ export function offersMomentShare(p: {
 export function momentShareBody(birdName: string, title: string, lang = "en"): string {
   return `${possessive(birdName, lang)} ${title.replace(/\s+/g, " ").trim()}`;
 }
-
-/** A JPEG with its metadata segments (APP1–APP15: EXIF, GPS, XMP, ICC; and
- *  comments) left out, so a copied photo carries no location. APP0 (JFIF) and
- *  everything from the start of the image data on are kept byte for byte.
- *  Returns null for anything that isn't a well-formed JPEG. */
-export function stripJpegMetadata(bytes: Uint8Array): Uint8Array | null {
-  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
-  const keep: Uint8Array[] = [bytes.subarray(0, 2)];
-  let i = 2;
-  while (i + 3 < bytes.length) {
-    if (bytes[i] !== 0xff) return null;
-    const marker = bytes[i + 1];
-    if (marker === 0xff) { i++; continue; }
-    // Start of scan: the rest is image data (and later markers inside it).
-    if (marker === 0xda) { keep.push(bytes.subarray(i)); return concat(keep); }
-    if (marker === 0xd9) { keep.push(bytes.subarray(i, i + 2)); return concat(keep); }
-    const len = (bytes[i + 2] << 8) | bytes[i + 3];
-    if (len < 2 || i + 2 + len > bytes.length) return null;
-    const metadata = (marker >= 0xe1 && marker <= 0xef) || marker === 0xfe;
-    if (!metadata) keep.push(bytes.subarray(i, i + 2 + len));
-    i += 2 + len;
-  }
-  return null;
-}
-
-function concat(parts: Uint8Array[]): Uint8Array {
-  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  let at = 0;
-  for (const p of parts) { out.set(p, at); at += p.length; }
-  return out;
-}
