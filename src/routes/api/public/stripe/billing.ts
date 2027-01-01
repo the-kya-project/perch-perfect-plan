@@ -1,6 +1,6 @@
 /**
  * Stripe webhook for Flock memberships: POST /api/public/stripe/billing
- * (backlog 1.14, switched off).
+ * (backlog 1.14).
  *
  * Separate from the gift webhook (/api/public/stripe/webhook), with its own
  * secret, STRIPE_BILLING_WEBHOOK_SECRET. Under /api/public/ because it

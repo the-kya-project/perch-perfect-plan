@@ -14,7 +14,7 @@ History, short: written Nov 17, 2026. Rewritten Nov 18 for the free-season decis
 
 ## Trial-first billing (Nov 30, 2026): how billing works now
 
-**This replaces "free now, bill later"** (free-season rows tracked in the app, then a card step that converted members to Stripe before the season ended). Where the sections below say otherwise, this section wins. Built switched off (`BILLING_ENABLED`), backlog 1.24. On the live site it can be on for one account only, Brittany's test (`docs/release/live-billing-one-account.md`); previews use Stripe's test mode.
+**This replaces "free now, bill later"** (free-season rows tracked in the app, then a card step that converted members to Stripe before the season ended). Where the sections below say otherwise, this section wins. Built in backlog 1.24. On the live site it's on for everyone since Jan 1, 2027 (`docs/release/live-billing-one-account.md`), but nobody except admins can join until Brittany opens the Flock; previews use Stripe's test mode.
 
 **A member's path, in plain words:**
 

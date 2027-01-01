@@ -13,9 +13,9 @@
  * Neither part stops the other: a part that breaks is reported (500) after both
  * have run.
  *
- * Does nothing unless website billing is on, and on the live site only for the
- * one account it's on for (webBillingAccess.ts). Previews never email
- * (brevoEmail.server.ts).
+ * Does nothing unless website billing is on (webBillingAccess.ts). It emails only
+ * people with a Stripe membership row, so nobody who hasn't joined on the
+ * website. Previews never email (brevoEmail.server.ts).
  *
  * Auth: `Authorization: Bearer <cron_hook_token>`, the Vault secret pg_cron sends
  * (src/lib/cronAuth.ts).

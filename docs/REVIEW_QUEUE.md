@@ -653,6 +653,7 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
+- **Branch `claude/friendly-newton-d1f9vn`, website billing for everyone (Jan 1, 2027).** The one-account limit is switched off rather than deleted, so it can be put back with one word if something goes wrong. `BILLING_ENABLED` in Vercel is now the only switch for website billing. Turning it on for everyone also turns it on for the other admin accounts, because the Flock is already open to admins. The founding members and gift pages are public and show their own prices, as they always have; nobody can join the Flock or pay for a membership from them while it's closed.
 - **Branch `claude/live-billing-one-account`, live website billing for one account (Jan 1, 2027).** Its account is its own setting, `WEB_BILLING_ACCOUNT_ID`, not the iPhone test's, so merging can't turn it on and the two tests can use different accounts. The live site also needs a live Stripe key before anything shows, so a test key left there means "off", never test payments on the live site. Stripe messages about anyone else are answered and ignored, not refused, so Stripe doesn't keep retrying them. Deleting an account, or removing a member, can still cancel a live membership while billing is off.
 - **Branch `claude/pensive-sagan-ng9unz`, community names (Dec 29, 2026).** Someone whose stored community name is exactly the first part of their email is asked for a name once, on their next visit; typing the same name keeps it. "Exactly" includes capitals, so "Ana" for ana@… isn't asked. Merging also runs a one-time cleanup Brittany approved (`20261229175113_founder_names_from_email_cleanup.sql`): a founder whose unconfirmed name is exactly the first part of their email becomes "Founding member", and is still asked. "Member" and "Founding member" can't be chosen as names. A paused member isn't asked until the pause ends. Household lists that show a person's whole email address (Household, Who can see) are unchanged: the owner invited them by that address.
 
@@ -809,6 +810,12 @@ Format:
 
 ### Branch `claude/flock-beta-codes` · Beta invite codes
 - Needs: a read of the new wording above, and her OK on the database change (it only adds, and merging applies it to production). Then she makes the real code herself on `/admin/codes`.
+
+### Branch `claude/friendly-newton-d1f9vn` · Website billing on for everyone
+- **Why it's held:** merging lets every account the Flock is open to use real Stripe: admins today, members once you open it. It doesn't open the Flock.
+- **Needs from you:** your word to merge, and your OK for read-only counts on the live database ([how to check for test-mode customers](release/test-mode-customers.md)).
+- **Still untested:** a live refund.
+- **No wording or database change.**
 
 ### Branch `claude/live-billing-one-account` · Live website billing, for one account only
 - **Why it's held:** it lets the live site use real Stripe. Merging turns nothing on by itself.

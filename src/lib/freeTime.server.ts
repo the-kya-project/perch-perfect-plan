@@ -1,5 +1,5 @@
-/** The real Stripe, database and email behind freeTime.ts. On the live
- *  site, for one account only (webBillingAccess.ts). Logs carry Stripe ids only. */
+/** The real Stripe, database and email behind freeTime.ts, while
+ *  website billing is on (webBillingAccess.ts). Logs carry Stripe ids only. */
 import type { SubscriptionLike } from "./billing";
 import { webBillingAccount, webBillingEnabled, webBillingFor } from "./webBillingAccess";
 import { applyFreeTime, type FreeTimeResult } from "./freeTime";
@@ -8,7 +8,7 @@ import { applyFreeTime, type FreeTimeResult } from "./freeTime";
 export async function settleFreeTime(person: string | null): Promise<FreeTimeResult> {
   const on = person ? webBillingFor(process.env, person) : webBillingEnabled(process.env);
   if (!on) return { moved: 0, skipped: 0, failed: 0 };
-  // "Everyone" on the live site is the one account, for now.
+  // null is everyone, unless billing is limited to one account.
   const userId = person ?? webBillingAccount(process.env);
   const { getBillingStripe, billingPrices } = await import("./stripe.server");
   const { recordRow } = await import("./billing.functions");
