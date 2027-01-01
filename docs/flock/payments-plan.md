@@ -222,6 +222,7 @@ Why this split:
   - **Stripe's own customer emails are turned off** (Stripe Dashboard → Settings → Customer emails), so Stripe doesn't email members either. Apple and Google send their own purchase receipts for app-store subscriptions; those can't be turned off.
 - **End of the free season:** a database job runs once, just after `free_season_ends_at` plus the 7 days' grace (backlog 1.21, Nov 29, 2026). For every founder without a subscription, it sets `released_at`. **It sends no email**; the "founding spot released" list appears in `/admin/founding` for Brittany to email. Free-season rows end on their own date. The job never releases a founder who has a subscription, even a `past_due` one.
 - **Founders who add a card and then cancel before the season ends:** the subscription ends at the trial end, and the price is forfeited then.
+- **Switching plans:** a founder is never offered it, on our pages or Stripe's: the founding price isn't for sale in the Customer Portal, so they couldn't switch back (`src/lib/founderPortal.ts`, Jan 1, 2027).
 - **Cancelling:** through the Stripe Customer Portal. **Turning off auto-renew is reversible until the period ends; the founding price is forfeited only when the subscription actually ends.**
 
 **iOS (Apple):**

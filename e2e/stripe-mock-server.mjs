@@ -2,7 +2,7 @@
 // server's own Stripe calls arrive here (e2e/stripe-redirect.mjs), so the real
 // checkout code runs from end to end with nothing real reached. It remembers
 // customers' subscriptions and saved cards until the test clears it.
-//   PUT  /__reset     { subscriptions?, invoices?, keepsTrial?, missingPrices? }   start afresh
+//   PUT  /__reset     { subscriptions?, invoices?, keepsTrial?, missingPrices?, noShortcuts? }   start afresh
 //   GET  /__state                                  what was asked for
 //   POST /__confirm   { reference, wallet? }       the stand-in card form was accepted
 //   POST /__sub       { id, ... }                 what a member did on Stripe's page
@@ -16,7 +16,7 @@ const PROMOS = {
   YEARLY50: { id: "promo_yearly", amount_off: 5000, currency: "usd", duration: "once", minimum: 10000 },
 };
 let world;
-const reset = (o = {}) => { world = { subs: o.subscriptions ?? [], invoices: o.invoices ?? [], keepsTrial: o.keepsTrial ?? true, missingPrices: o.missingPrices ?? [], setups: {}, calls: [], n: 0 }; };
+const reset = (o = {}) => { world = { subs: o.subscriptions ?? [], invoices: o.invoices ?? [], keepsTrial: o.keepsTrial ?? true, missingPrices: o.missingPrices ?? [], noShortcuts: !!o.noShortcuts, setups: {}, calls: [], n: 0 }; };
 reset();
 
 /** a[b][0]=c → { a: { b: { 0: c } } } */
@@ -115,8 +115,14 @@ http.createServer((req, res) => {
       return send(200, { object: "invoice", amount_due: sub.next ?? PRICES[sub.items.data[0].price.id], currency: "usd" });
     }
     if (p === "/v1/billing_portal/configurations") {
-      return list([{ id: "bpc_e2e", object: "billing_portal.configuration", is_default: true, features: { subscription_update: { enabled: true, trial_update_behavior: world.keepsTrial ? "continue_trial" : "end_trial" } } }]);
+      if (req.method === "POST") return send(200, { id: "bpc_founders", object: "billing_portal.configuration", is_default: false, metadata: body.metadata, features: { subscription_update: { enabled: body.features.subscription_update.enabled === "true" } } });
+      return list([{ id: "bpc_e2e", object: "billing_portal.configuration", is_default: true, metadata: {}, features: {
+        customer_update: { enabled: false, allowed_updates: [] }, invoice_history: { enabled: true }, payment_method_update: { enabled: true },
+        subscription_cancel: { enabled: true, mode: "at_period_end", proration_behavior: "none", cancellation_reason: { enabled: false, options: [] } },
+        subscription_update: { enabled: true, trial_update_behavior: world.keepsTrial ? "continue_trial" : "end_trial" },
+      } }]);
     }
+    if (p === "/v1/billing_portal/sessions" && world.noShortcuts && body.flow_data) return send(400, { error: { type: "invalid_request_error", message: "e2e: no such flow" } });
     if (p === "/v1/billing_portal/sessions") return send(200, { id: "bps_e2e", object: "billing_portal.session", url: `http://127.0.0.1:${port}/portal?to=${encodeURIComponent(body.return_url)}` });
     if (p.startsWith("/v1/customers")) return send(200, { id: "cus_e2e", object: "customer", metadata: {}, invoice_settings: {} });
     console.error(`[stripe-mock] not mocked: ${req.method} ${p}`);

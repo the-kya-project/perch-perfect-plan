@@ -113,6 +113,7 @@ export const openAccountPortal = createServerFn({ method: "POST" })
     const { getRequest } = await import("@tanstack/react-start/server");
     const { billingPrices, getBillingStripe } = await import("./stripe.server");
     const { ACCOUNT_PATH, openPortal } = await import("./yourAccount");
+    const { founderPortal } = await import("./founderPortal");
     const back = new URL(ACCOUNT_PATH, new URL(getRequest().url).origin);
     if (data.via === "app") back.searchParams.set("via", "app");
     back.searchParams.set("back", "1");
@@ -126,6 +127,7 @@ export const openAccountPortal = createServerFn({ method: "POST" })
         const u = c?.features.subscription_update;
         return c ? { id: c.id, planChanges: !!u?.enabled, keepsTrial: u?.trial_update_behavior === "continue_trial" } : null;
       },
+      founderPage: () => founderPortal(portal.configurations),
       open: async (params) => (await portal.sessions.create(params as never)).url,
     }, { what: data.what, prices: billingPrices(), locale: data.locale, returnUrl: back.toString() });
   });

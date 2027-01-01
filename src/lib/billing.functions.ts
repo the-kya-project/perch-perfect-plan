@@ -13,7 +13,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { CHECKOUT_CHOICES, DUPLICATE_KIND, billingDay, checkoutDesign, checkoutNote, liveSubscription, promotionCodesAllowed, subscriptionRow, webBillingEnabled, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
+import { CHECKOUT_CHOICES, DUPLICATE_KIND, billingDay, checkoutDesign, checkoutNote, keepsFoundingPrice, liveSubscription, promotionCodesAllowed, subscriptionRow, webBillingEnabled, type BillingLocale, type BillingState, type BillingSubscription, type NoteT, type PaidPlan, type SubscriptionLike } from "./billing";
 import { foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSettingsFrom, type TrialSettings } from "./billingTrials";
 import type { JoinOfferResult, StartTrialDeps, TrialResult } from "./billingStart";
 
@@ -439,6 +439,13 @@ export const openBillingPortal = createServerFn({ method: "POST" })
     try {
       // The portal can restart a canceled membership.
       if (await barred(ctx.userId, "checkout")) return { ok: false, reason: "removed" };
+      // Stripe's general page switches plans, and a founder who switched could
+      // never get the founding price back themselves. Your account has
+      // everything else they need, and never offers a switch.
+      if (keepsFoundingPrice(await stripeRows(ctx.userId))) {
+        const { ACCOUNT_PATH } = await import("./yourAccount");
+        return { ok: true, url: `${await origin()}${ACCOUNT_PATH}` };
+      }
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data } = await (supabaseAdmin as any).from("billing_customers").select("stripe_customer_id").eq("user_id", ctx.userId).maybeSingle();
       if (!data?.stripe_customer_id) return { ok: false, reason: "unavailable" };
