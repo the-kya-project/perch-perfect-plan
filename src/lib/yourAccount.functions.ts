@@ -26,7 +26,11 @@ const RECEIPTS = 24;
 
 async function subscriptions(customer: string): Promise<AccountSub[]> {
   const { getBillingStripe } = await import("./stripe.server");
-  return (await getBillingStripe().subscriptions.list({ customer, status: "all", limit: 100, expand: ["data.default_payment_method", "data.schedule"] })).data as unknown as AccountSub[];
+  const { readWithSwitch, reportUnreadSwitch } = await import("./billingStripeOps");
+  const { data } = await readWithSwitch((all) => getBillingStripe().subscriptions.list({
+    customer, status: "all", limit: 100, expand: ["data.default_payment_method", ...(all ? ["data.schedule"] : [])],
+  }), reportUnreadSwitch("serverfn:getYourAccount", "server_fn_middleware"));
+  return data as unknown as AccountSub[];
 }
 
 async function receiptsOf(customer: string): Promise<Receipt[]> {

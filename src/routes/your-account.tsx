@@ -190,6 +190,21 @@ function usePlanName(plan: PaidPlan) {
   return plan === "annual" || plan === "crew_annual" ? t("flock.checkout.itemYearly", "{{name}}, yearly", { name }) : t("flock.checkout.itemMonthly", "{{name}}, monthly", { name });
 }
 
+/** "Switches to the Flock, yearly, on Jun 28, 2027", while a move to a cheaper plan waits. */
+function useSwitchLine(to: PaidMembership["switchTo"], locale: "en" | "nl"): string | null {
+  const { t } = useTranslation();
+  if (!to) return null;
+  const date = billingDay(to.date, locale);
+  switch (to.plan) {
+    case "annual": return t("flock.account.switchFlockYearly", "Switches to the Flock, yearly, on {{date}}", { date });
+    case "crew_annual": return t("flock.account.switchCrewYearly", "Switches to Kya's Crew, yearly, on {{date}}", { date });
+    case "crew_monthly": return t("flock.account.switchCrewMonthly", "Switches to Kya's Crew, monthly, on {{date}}", { date });
+    // Nobody can switch to the founding price: it isn't for sale on Stripe's page.
+    case "founding": return null;
+    default: return t("flock.account.switchFlockMonthly", "Switches to the Flock, monthly, on {{date}}", { date });
+  }
+}
+
 const lineButton = "inline-flex min-h-[44px] shrink-0 items-center px-1 text-[16px] font-[600] underline underline-offset-4 disabled:opacity-60";
 const bare = { background: "none", border: 0, color: INK };
 
@@ -219,8 +234,7 @@ function Paid({ paid, gift, busy, onOpen, onKeep }: { paid: PaidMembership; gift
   const { t, i18n } = useTranslation();
   const locale = pickLocale(i18n.language);
   const plan = usePlanName(paid.plan);
-  const nextName = usePlanName(paid.switchTo?.plan ?? paid.plan);
-  const switching = paid.switchTo ? nextName : null;
+  const switching = useSwitchLine(paid.switchTo, locale);
   const date = paid.date ? billingDay(paid.date, locale) : null;
   const trial = paid.status === "trialing";
   const stuck = paid.status === "past_due" || paid.status === "unpaid";
@@ -259,7 +273,7 @@ function Paid({ paid, gift, busy, onOpen, onKeep }: { paid: PaidMembership; gift
       )}
       <dl className="m-0 border-b" style={{ borderColor: LINE }}>
         <Row testid="account-plan" label={t("flock.account.membership", "Membership")}
-          value={switching && paid.switchTo ? <>{plan}<span data-testid="account-switch" className="mt-0.5 block text-[15px] font-[400]" style={{ color: SOFT }}>{t("flock.account.switchesOn", "Changes to {{plan}} on {{date}}", { plan: switching, date: billingDay(paid.switchTo.date, locale) })}</span></> : plan}
+          value={switching ? <>{plan}<span data-testid="account-switch" className="mt-0.5 block text-[15px] font-[400]" style={{ color: SOFT }}>{switching}</span></> : plan}
           action={paid.canChangePlan && <button type="button" disabled={busy} data-testid="account-change-plan" onClick={() => onOpen("plan")} className={lineButton} style={bare}>{t("flock.account.changePlan", "Change plan")}</button>} />
         {!paid.ending && !stuck && !noCard && date && (
           <Row testid="account-next" label={next}

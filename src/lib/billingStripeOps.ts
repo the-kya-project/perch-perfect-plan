@@ -173,16 +173,56 @@ export async function membershipPayments(stripe: Stripe, customerId: string, pri
   return out;
 }
 
+export type UnreadSwitch = (err: unknown) => Promise<void>;
+
+/** Notes that Stripe wouldn't show a waiting plan change: an error report and a
+ *  log line, with Stripe's own codes and nothing about the person or the key. */
+export const reportUnreadSwitch = (route: string, mechanism: "server_fn_middleware" | "server_route"): UnreadSwitch => async (err) => {
+  const e = (err ?? {}) as { type?: string; statusCode?: number; code?: string };
+  const report = new Error(`Stripe wouldn't show a waiting plan change (${[e.type, e.statusCode, e.code].filter(Boolean).join(", ") || "no details"})`);
+  report.name = "WaitingSwitchUnread";
+  console.error("[billing]", report.message);
+  const { captureServerException } = await import("./errorTelemetry");
+  await captureServerException(report, { route, mechanism });
+};
+
+/**
+ * Reads memberships with any waiting plan change included. When Stripe won't
+ * show the change (a key without the permission, say), reads them again without
+ * it and reports that, so everything else still works. A second failure isn't
+ * about the change, so it's thrown.
+ */
+export async function readWithSwitch<T>(read: (includeSwitch: boolean) => Promise<T>, report: UnreadSwitch): Promise<T> {
+  let refused: unknown;
+  try {
+    return await read(true);
+  } catch (err) {
+    refused = err;
+  }
+  const without = await read(false);
+  await report(refused).catch(() => undefined);
+  return without;
+}
+
 /** What the emails before a charge ask Stripe (billingNotices.ts). */
-export function noticeOps(stripe: Stripe, prices: BillingPrices) {
+export function noticeOps(stripe: Stripe, prices: BillingPrices, unread: UnreadSwitch = reportUnreadSwitch("/api/public/hooks/trial-reminders", "server_route")) {
   const opts = { timeout: 10_000, maxNetworkRetries: 1 };
+  /** The price Stripe will charge from that day, for when it has a waiting
+   *  change it wouldn't show: the next invoice names the plan. */
+  const invoicedPrice = async (id: string, starts: number | null | undefined) => {
+    const next = await stripe.invoices.createPreview({ subscription: id }, opts);
+    const price = next.lines.data.find((l) => l.period.start === starts)?.pricing?.price_details?.price;
+    return typeof price === "string" ? price : price?.id;
+  };
   const read = async (id: string) => {
-    const sub = await stripe.subscriptions.retrieve(id, { expand: ["customer", "schedule"] }, opts);
+    const sub = await readWithSwitch((all) => stripe.subscriptions.retrieve(id, { expand: all ? ["customer", "schedule"] : ["customer"] }, opts), unread);
     const waiting = waitingSwitch(sub as unknown as SubscriptionLike);
     const parsed = subscriptionRow(sub as unknown as SubscriptionLike, prices);
     const customer = typeof sub.customer === "string" || sub.customer.deleted ? null : sub.customer;
     // What that day's charge is for: the plan they have, or the one it changes to.
-    const price = waiting?.price ?? sub.items.data[0]?.price.id;
+    const item = sub.items.data[0];
+    const unseen = typeof sub.schedule === "string" ? await invoicedPrice(id, item?.current_period_end) : undefined;
+    const price = waiting?.price ?? unseen ?? item?.price.id;
     return { sub, row: parsed.ok ? parsed.row : null, customer, price, nextPlan: planForPrice(price, prices) };
   };
   return {

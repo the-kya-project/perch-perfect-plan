@@ -538,7 +538,7 @@ test("a move to a cheaper plan that's waiting: the plan they have, what it chang
   for (const desktop of [false, true]) {
     const page = await visit(browser, baseURL!, "/your-account", { desktop, signedIn: true, noPass: true, subs: [sub({ status: "active", trial_end: null, schedule: waiting("price_annual") }, "price_crew_annual")], invoices: [paid(1, "2026-06-28T16:00:00Z", 43900)] });
     await expect(page.getByTestId("account-plan")).toContainText("Kya's Crew, yearly");
-    await expect(page.getByTestId("account-switch")).toHaveText("Changes to The Flock, yearly on Jun 28, 2027");
+    await expect(page.getByTestId("account-switch")).toHaveText("Switches to the Flock, yearly, on Jun 28, 2027");
     await expect(page.getByTestId("account-change-plan")).toBeVisible();
     await shot(page, `w1-${desktop ? "computer" : "phone"}-switch-waiting`);
     await page.context().close();

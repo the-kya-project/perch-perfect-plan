@@ -37,7 +37,7 @@ import {
   STRIPE_MAX_TRIAL_MS, trialEndFor, trialPlan, trialSubscriptionParams, type TrialSettings,
 } from "@/lib/billingTrials";
 import { runTrialReminders, type EndingTrial } from "@/lib/billingReminders";
-import { moveNextCharge, noticeOps, resumeAndCharge } from "@/lib/billingStripeOps";
+import { moveNextCharge, noticeOps, resumeAndCharge, readWithSwitch, reportUnreadSwitch } from "@/lib/billingStripeOps";
 import { lowerPrice, noticeSkip, noticeTiming, runChargeNotices, type ChargePreview, type FreshSubscription, type NoticeDeps, type UpcomingCharge } from "@/lib/billingNotices";
 import { trialOfferFor } from "@/lib/joinSettings";
 import { joinOffer, runMembershipTrial, type StartTrialDeps, type TrialContext } from "@/lib/billingStart";
@@ -1170,6 +1170,59 @@ await check("a waiting switch: the email before the charge is about the plan it 
   const c = chargeNoticeCopy("yearly_renewal", { chargeOn: RENEWS, plan: "monthly", charge: plain(3000) });
   assert.equal(c.subject, "Your membership changes to monthly on September 1, 2028");
   assert.match(c.body[0], /^Your membership changes to the Flock, monthly, on September 1, 2028\. We'll charge \$30\.00 .* the same amount every month after that until you cancel\.$/);
+});
+await check("Stripe won't show a waiting switch: one error report, and the email still goes out for what will be charged", async () => {
+  const start = Date.parse(RENEWS) / 1000;
+  const denied = Object.assign(new Error("The provided key 'rk_live_secret' does not have the required permissions"), { type: "StripePermissionError", statusCode: 403 });
+  const reports: unknown[] = [];
+  const asked: string[][] = [];
+  const opsFor = (schedule: string | null, price: string, cents: number) => noticeOps({
+    subscriptions: { retrieve: async (_: string, p: { expand: string[] }) => {
+      asked.push(p.expand);
+      if (p.expand.includes("schedule")) throw denied;
+      return { id: "sub_n", status: "active", customer: { id: "cus" }, automatic_tax: { enabled: false }, default_payment_method: "pm", schedule, items: { data: [{ current_period_end: start, price: { id: "price_yearly", product: "p" } }] } };
+    } },
+    invoices: { createPreview: async () => ({ amount_due: cents, total: cents, currency: "usd", discounts: [], lines: { data: [{ period: { start }, pricing: { price_details: { price } } }] } }) },
+  } as unknown as Stripe, PRICES, async (e) => { reports.push(e); });
+  const none = opsFor(null, "price_yearly", 30000);
+  assert.equal((await none.readSubscription("sub_n")).nextPlan, "annual");
+  assert.deepEqual(await none.previewCharge("sub_n"), plain(30000));
+  assert.deepEqual(asked.splice(0, 2), [["customer", "schedule"], ["customer"]]);
+  assert.deepEqual(reports, [denied, denied]);
+  // One is waiting: the next invoice says what it's for, so the email is right.
+  const hidden = opsFor("sub_sched_1", "price_monthly", 3000);
+  assert.equal((await hidden.readSubscription("sub_n")).nextPlan, "monthly");
+  assert.deepEqual(await hidden.previewCharge("sub_n"), plain(3000));
+});
+await check("reading without the waiting switch: a second failure is thrown, and a failed report stops nothing", async () => {
+  let reported = 0;
+  const report = async () => { reported++; throw new Error("PostHog is down"); };
+  assert.equal(await readWithSwitch(async (all) => { if (all) throw new Error("no"); return "read"; }, report), "read");
+  assert.equal(reported, 1);
+  await assert.rejects(readWithSwitch(async () => { throw new Error("Stripe is down"); }, report), /Stripe is down/);
+  assert.equal(reported, 1, "an outage isn't a hidden switch");
+  assert.equal(await readWithSwitch(async (all) => all, report), true);
+  assert.equal(reported, 1, "nothing to report when it reads");
+});
+await check("the error report names Stripe's codes, never its message, the key or the person", async () => {
+  const g = globalThis as Record<string, unknown>;
+  const [realFetch, realError] = [globalThis.fetch, console.error];
+  const sent: string[] = [];
+  const logged: string[] = [];
+  g.__KYA_FORCE_ERROR_TELEMETRY__ = true;
+  globalThis.fetch = (async (_: unknown, init?: { body?: unknown }) => { sent.push(String(init?.body ?? "")); return new Response("{}"); }) as typeof fetch;
+  console.error = (...a: unknown[]) => { logged.push(a.join(" ")); };
+  try {
+    await reportUnreadSwitch("serverfn:getYourAccount", "server_fn_middleware")(Object.assign(new Error("key rk_live_secret for cus_123"), { type: "StripePermissionError", statusCode: 403 }));
+  } finally {
+    delete g.__KYA_FORCE_ERROR_TELEMETRY__;
+    globalThis.fetch = realFetch;
+    console.error = realError;
+  }
+  const report = sent.find((b) => b.includes("WaitingSwitchUnread"));
+  assert.ok(report, "sent");
+  assert.match(report!, /StripePermissionError, 403/);
+  assert.doesNotMatch(report! + logged.join(), /rk_live|cus_123/);
 });
 await check("free time moves a waiting switch along with the charge, and leaves everyone else as before", async () => {
   const calls: any[] = [];
