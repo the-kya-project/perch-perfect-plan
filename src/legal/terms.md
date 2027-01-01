@@ -57,7 +57,7 @@ The Kya team may remove content, and may pause or remove a member who breaks the
 
 **If we remove you and you paid on our website,** we cancel your membership and refund the time you’ve paid for but not used. If you’re within the 14 days described under Refunds, we refund the whole payment. If you pay through Apple or Google, you need to cancel and ask for a refund in that store, and we’ll show you how. We don’t automatically refund time that came from a gift.
 
-We keep removed content and closed reports for 180 days, then delete them. If you think we got something wrong, email brittany@thekyaproject.com.
+We keep removed posts and comments, and closed reports, for 180 days, then delete them. We don’t delete removed journey updates or skills. A removed update stays visible only to your bird’s household. If you think we got something wrong, email brittany@thekyaproject.com.
 
 ### Memberships and prices
 

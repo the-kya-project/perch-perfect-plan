@@ -84,6 +84,19 @@ check("the getting-started emails and The Flock Report: named in the policy, eac
     }
   }
 });
+check("the lines approved on Jan 1, 2027, and none of the older ones left on either page", () => {
+  const removed = "We keep removed posts and comments, and closed reports, for 180 days, then delete them. We don’t delete removed journey updates or skills. A removed update stays visible only to your bird’s household.";
+  assert.ok(terms.includes(removed) && privacy.includes(removed));
+  for (const line of [
+    "Before other members can see a Flock photo, we remove its location and camera details.",
+    "| A coded account ID, the screens you use and what you do there, your birds’ species, your chapter and membership type, your device type, your approximate location, and error reports |",
+    "what’s in the emails we send (such as bird names, weights, health check alerts, and gift messages), the names and email addresses of people you invite or send a gift to, and which emails you open and tap |",
+    "**Gift records** stay with us and Stripe, and **membership payment records** stay with Stripe",
+    "payment and gift records for at least 7 years",
+    "When we change this policy in a way that matters, we’ll tell you in the app or by email before it applies",
+  ]) assert.ok(privacy.includes(line), line);
+  assert.doesNotMatch(terms + privacy, /removed content and closed reports|content a reviewer removes|leaves your device|gift records for 7 years|Payment and gift records\*\* stay/);
+});
 check("no page says every email has an unsubscribe link", () => {
   for (const f of ["src/locales/en.jsonc", "src/legal/privacy.md"]) assert.doesNotMatch(read(f), /unsubscribe link in any of our emails|every email[^.]*unsubscribe/i, f);
   assert.doesNotMatch(read("src/locales/nl.jsonc"), /De afmeldlink in (al )?onze e-mails/i);

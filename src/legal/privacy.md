@@ -26,7 +26,7 @@ This policy covers the Kya & Co. app on the web, iPhone, and Android, the Flock 
 
 **When you use the app or open our emails,** we collect how you use the app, reports when something goes wrong, which of our emails you open, and which links you tap. If you turn on notifications, we collect a code that lets us send them to your device.
 
-We never see or store your full card number. Before a Flock photo leaves your device, the app removes its location and camera details.
+We never see or store your full card number. Before other members can see a Flock photo, we remove its location and camera details.
 
 ### How we use it
 
@@ -97,8 +97,8 @@ These companies handle data so they can provide their service to us. Stripe, App
 | Stripe | Takes payments on our website | Your name, email address, billing address, card details, account ID, and membership, and for a gift, the recipient’s name, email address, and message |
 | Apple App Store and Google Play | Take payments in the iPhone and Android apps | Your purchase and payment details. We receive whether your membership is active, not how you paid. |
 | RevenueCat | Connects a store purchase to your account | Your account ID and purchase history |
-| Brevo | Sends our emails | Your name, email address, language, email preferences, how you found us, waitlist answers, gift buyers’ and recipients’ names and email addresses, gift messages, and which emails you open and tap |
-| PostHog | Provides analytics and error reports without cookies | A coded account ID, the screens you use, your device type, your approximate location, and error reports |
+| Brevo | Sends our emails | Your name, email address, language, email preferences, how you found us, waitlist answers, what’s in the emails we send (such as bird names, weights, health check alerts, and gift messages), the names and email addresses of people you invite or send a gift to, and which emails you open and tap |
+| PostHog | Provides analytics and error reports without cookies | A coded account ID, the screens you use and what you do there, your birds’ species, your chapter and membership type, your device type, your approximate location, and error reports |
 | Apple Weather | Provides forecasts for weather reminders | The middle of a ZIP or postcode area, with nothing about you |
 | Google Sign-In and Sign in with Apple | Let you sign in, if you choose to | The name and email address they share with us |
 | Apple Push Notification service and Firebase Cloud Messaging | Deliver notifications in the iPhone and Android apps | A code for your device and the notification text |
@@ -117,7 +117,7 @@ We send promotional emails only if you opt in, for example when you sign up. Whe
 
 ### Deleting what you share
 
-You can edit your profile and delete your posts and comments at any time. A deleted post or comment is hidden from everyone right away and deleted for good after 180 days. We keep content a reviewer removes, and closed reports, for 180 days too. When you delete a journey, its videos are deleted with it. If we remove you from the Flock, what you shared is hidden at once, and your posts and comments are deleted for good after 180 days. Journeys you shared become “Just me” and stay with your bird.
+You can edit your profile and delete your posts and comments at any time. A deleted post or comment is hidden from everyone right away and deleted for good after 180 days. We keep removed posts and comments, and closed reports, for 180 days, then delete them. We don’t delete removed journey updates or skills. A removed update stays visible only to your bird’s household. When you delete a journey, its videos are deleted with it. If we remove you from the Flock, what you shared is hidden at once, and your posts and comments are deleted for good after 180 days. Journeys you shared become “Just me” and stay with your bird.
 
 ### Deleting your account
 
@@ -125,7 +125,7 @@ You can permanently delete your account in the app. This removes your birds, car
 
 Some things stay after you delete your account:
 
-- **Payment and gift records** stay with us and Stripe, because tax rules require them.
+- **Gift records** stay with us and Stripe, and **membership payment records** stay with Stripe, because tax rules require them.
 - **Store purchases** stay with Apple, Google, and RevenueCat. Deleting your account cancels a membership bought on our website, but you need to cancel one bought through Apple or Google in that store.
 - **Your email contact record and any waitlist sign-up** stay until you ask us to delete them.
 - **Care you logged for someone else’s bird** stays with that bird’s owner, without your name.
@@ -137,7 +137,7 @@ If we removed you from the Flock for breaking the community guidelines, we also 
 
 ### How long we keep your data
 
-We keep your data while you have an account, and remove it as described above when you delete it. Our database provider keeps daily backups for 7 days, so deleted data is gone from backups within a week. We keep analytics and error reports for up to a year, records of failed saves for about 90 days, and payment and gift records for 7 years. The coded profile PostHog uses to group your activity stays until you delete your account.
+We keep your data while you have an account, and remove it as described above when you delete it. Our database provider keeps daily backups for 7 days, so deleted data is gone from backups within a week. We keep analytics and error reports for up to a year, records of failed saves for about 90 days, and payment and gift records for at least 7 years. The coded profile PostHog uses to group your activity stays until you delete your account.
 
 ### Children
 
