@@ -156,7 +156,7 @@ await check("receipt: send-to-self wording when there's no recipient email", () 
 await check("recipient: subject is the headline, redeem link carries the code", () => {
   const e = buildGiftRecipientEmail(base);
   assert.equal(e.subject, "You've been given a gift");
-  assert.ok(e.html.includes("/redeem?code=KYA-7H3Q-PX2M"));
+  assert.ok(e.html.includes("/redeem#KYA-7H3Q-PX2M"));
   assert.ok(!e.html.includes("<script>") && !e.html.includes("<b>Rivera"));
 });
 await check("recipient: a nameless buyer, and no app premium wording (app premium is gone)", () => {

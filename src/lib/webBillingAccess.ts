@@ -60,6 +60,10 @@ export function webBillingFor(env: WebBillingEnv, userId: string | null | undefi
   return !limited(env) || userId.toLowerCase() === webBillingAccount(env);
 }
 
+/** Can anyone join on the website, not just the one test account? For the public
+ *  pages, which don't know who's reading. */
+export const webBillingForEveryone = (env: WebBillingEnv): boolean => webBillingEnabled(env) && !limited(env);
+
 /** A Stripe Dashboard page, in the same mode as the server's key. For emails to
  *  Brittany; `path` is like "subscriptions/sub_1". */
 export function stripeDashboardUrl(path: string, mode: "live" | "test" | null = stripeMode(process.env.STRIPE_SECRET_KEY)): string {

@@ -21,6 +21,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { buildAuthEmail, type AuthEmailKind } from "./emailTemplates";
 import type { EmailTag } from "./emailTracking";
 import { APP_LINK_HOST } from "./appLinks";
+import { placeInside } from "./entrance";
 
 export type SendEmailHookPayload = {
   user: {
@@ -115,7 +116,9 @@ export function appVerifyUrl(tokenHash: string, type: string, redirectTo: string
   const q = new URLSearchParams({ token_hash: tokenHash, type });
   const next = `${r.pathname}${r.search}`;
   if (next !== "/") q.set("next", next);
-  return `https://${APP_LINK_HOST}/verify?${q.toString()}`;
+  // On their way to an invite, a gift or a founding spot: those pages are on the
+  // website only, so the link opens there even on an iPhone with the app.
+  return `https://${APP_LINK_HOST}/${placeInside(next) ? "confirm" : "verify"}?${q.toString()}`;
 }
 
 /**

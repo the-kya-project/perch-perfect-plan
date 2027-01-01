@@ -26,6 +26,8 @@ const TOKEN_PATH_RULES: Array<[RegExp, string]> = [
   [new RegExp(`${SEP}(sitter|invite|handoff)${SEP}${SEG}`, "gi"), "$1$2$3[token]"],
   // /checkout#<one-time code> — an iPhone's hand-over to checkout
   [/((?:\/|%2F)checkout)(#|%23)[^&\s"'<>]+/gi, "$1$2[code]"],
+  // /join#<invite code>, /redeem#<gift code>
+  [/((?:\/|%2F)(?:join|redeem))(#|%23)[^&\s"'<>]+/gi, "$1$2[code]"],
   // /api/public/chart/<birdId>/<month>/<sig> — HMAC-signed weight chart image
   [
     new RegExp(`${SEP}chart${SEP}${SEG}${SEP}${SEG}${SEP}${SEG}`, "gi"),

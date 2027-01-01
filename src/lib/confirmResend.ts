@@ -4,11 +4,14 @@
 // 60s, not 30: each resend replaces the previous link, and emails to iCloud in
 // particular can take a while, so quick repeat requests mostly produce links
 // that are dead by the time they arrive.
+import { emailPlace } from "./entrance";
+
 export const CONFIRM_RESEND_COOLDOWN_S = 60;
 
-/** Where a confirmed owner lands (the same redirect sign-up uses). */
-export function confirmRedirectTo(): string {
-  return window.location.origin + "/welcome";
+/** Where a confirmed owner lands (the same redirect sign-up uses). `place`: the
+ *  invite, gift or founding page they set out from (src/lib/entrance.ts). */
+export function confirmRedirectTo(place?: string | null): string {
+  return window.location.origin + emailPlace("/welcome", place);
 }
 
 // Hand-off from /link-expired to /auth when the account turns out to be

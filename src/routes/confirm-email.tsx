@@ -4,7 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { authErrorMessage } from "@/lib/authErrorMessage";
 import { CheckEmailView } from "@/components/CheckEmailView";
 import { K } from "@/components/kya";
-import { CONFIRM_RESEND_COOLDOWN_S } from "@/lib/confirmResend";
+import { CONFIRM_RESEND_COOLDOWN_S, confirmRedirectTo } from "@/lib/confirmResend";
+import { emailPlace, entrancePath } from "@/lib/entrance";
 import { useTranslation } from "react-i18next";
 import i18next from "i18next";
 
@@ -18,6 +19,11 @@ const RESEND_COOLDOWN_S = CONFIRM_RESEND_COOLDOWN_S; // see lib/confirmResend
 const SENT_FLASH_MS = 2500;
 
 export const Route = createFileRoute("/confirm-email")({
+  // The invite, gift or founding page they set out from (src/lib/entrance.ts).
+  validateSearch: (s: Record<string, unknown>): { next?: string } => {
+    // Always set, even to nothing: the router keeps the raw value of a key that's left out.
+    return { next: (typeof s.next === "string" && entrancePath(s.next)) || undefined };
+  },
   head: () => ({ meta: [{ title: i18next.t("confirmEmail.pageTitle", "Confirm your email — Kya & Co.") }] }),
   component: ConfirmEmail,
 });
@@ -35,6 +41,8 @@ function writeResendUntil(ts: number) {
 function ConfirmEmail() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const place = entrancePath(Route.useSearch().next);
+  const back = place ? { redirect: place } : {};
   // null until read after mount. Reading sessionStorage during render gave the
   // browser's first render an address the server never had ("We sent a link to
   // <b></b>" vs "…<b>you@…</b>"), React #418. It shows up on a reload, e.g.
@@ -50,8 +58,8 @@ function ConfirmEmail() {
 
   // No pending email (e.g. opened this URL directly) → nothing to confirm.
   useEffect(() => {
-    if (email === "") navigate({ to: "/auth", search: { mode: "signup" as const }, replace: true });
-  }, [email, navigate]);
+    if (email === "") navigate({ to: "/auth", search: { mode: "signup" as const, ...(place ? { redirect: place } : {}) }, replace: true });
+  }, [email, navigate, place]);
 
   // Recognize confirmation and move on. The owner clicks the link in their email
   // (which opens /welcome in a new tab and establishes the session); supabase-js
@@ -62,7 +70,7 @@ function ConfirmEmail() {
       if (proceeded.current) return;
       proceeded.current = true;
       try { window.sessionStorage.removeItem(PENDING_EMAIL_KEY); } catch {}
-      navigate({ to: "/welcome", replace: true });
+      navigate({ href: emailPlace("/welcome", place), replace: true });
     };
     const check = async () => {
       const { data } = await supabase.auth.getSession();
@@ -80,7 +88,7 @@ function ConfirmEmail() {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
     };
-  }, [navigate]);
+  }, [navigate, place]);
 
   // Resend cooldown countdown. Seed from sessionStorage so a refresh keeps it,
   // and start with a cooldown since signup just sent the first email.
@@ -109,7 +117,7 @@ function ConfirmEmail() {
       const { error } = await supabase.auth.resend({
         type: "signup",
         email,
-        options: { emailRedirectTo: window.location.origin + "/welcome" },
+        options: { emailRedirectTo: confirmRedirectTo(place) },
       });
       if (error) throw error;
       writeResendUntil(Date.now() + RESEND_COOLDOWN_S * 1000);
@@ -128,7 +136,7 @@ function ConfirmEmail() {
       window.sessionStorage.removeItem(PENDING_EMAIL_KEY);
       window.sessionStorage.removeItem(RESEND_UNTIL_KEY);
     } catch {}
-    navigate({ to: "/auth", search: { mode: "signup" as const }, replace: true });
+    navigate({ to: "/auth", search: { mode: "signup" as const, ...back }, replace: true });
   }
 
   return (
@@ -146,7 +154,7 @@ function ConfirmEmail() {
       footer={
         <p className="m-0 mt-2 text-[12.5px]" style={{ color: K.quiet }}>
           {t("confirmEmail.alreadyConfirmed", "Already confirmed?")}{" "}
-          <Link to="/auth" search={{ mode: "signin" as const }} className="inline-flex min-h-[44px] items-center font-[700]" style={{ color: K.moss }}>
+          <Link to="/auth" search={{ mode: "signin" as const, ...back }} className="inline-flex min-h-[44px] items-center font-[700]" style={{ color: K.moss }}>
             {t("confirmEmail.signIn", "Sign in")}
           </Link>
         </p>

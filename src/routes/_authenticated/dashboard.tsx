@@ -3,7 +3,7 @@ import { speciesLabel } from "@/lib/speciesLabel";
 import { friendlyError } from "@/lib/errorMessage";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,6 +28,7 @@ import { fetchScanFeed } from "@/lib/notificationsFeed";
 import { CaregiverCoveringSection, useActiveCaregiver } from "@/components/CaregiverHome";
 import { HomeChecklist } from "@/components/HomeChecklist";
 import { DailyCheckCard } from "@/components/DailyCheckCard";
+import { useFlockEnabled } from "@/lib/flock";
 import { SeasonalTodayCard } from "@/components/SeasonalTodayCard";
 import { useDailyCheckToday } from "@/lib/dailyCheck";
 import { birdNames, namesAsCount } from "@/lib/birdNames";
@@ -52,6 +53,9 @@ const dashboardSearch = z.object({
   // Old deep-link to the account emergency sheet: now its own page.
   emergencyDefaults: z.coerce.boolean().optional(),
 });
+
+// Flock code, loaded only for someone it's open to.
+const HomeFlockCard = lazy(() => import("@/components/flock/HomeFlockCard").catch(() => ({ default: () => null })));
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: i18next.t("dashboard.pageTitle", "Home — Kya & Co.") }] }),
@@ -181,6 +185,8 @@ function Dashboard() {
     else navigate({ to: "/birds/$birdId/moments", params: { birdId: item.to.birdId } });
   };
 
+  const flockOpen = useFlockEnabled();
+
   // During the onboarding tour, Home shows fixed demo content so every bubble
   // has something to point at (never the user's empty state). Nothing is
   // persisted; real data returns the instant the tour ends.
@@ -194,6 +200,7 @@ function Dashboard() {
   const { data: perms } = useMyPermissions();
   const myId = perms?.myId ?? null;
   const ownedBirds = useMemo(() => (myId ? homeBirds.filter((b) => (b as any).owner_id === myId) : homeBirds), [homeBirds, myId]);
+  const readyBird = ownedBirds.find((b) => (b as any).setup_complete);
   const memberBirds = useMemo(() => (myId ? homeBirds.filter((b) => (b as any).owner_id !== myId) : []), [homeBirds, myId]);
 
   // Resolve owner display names for the helped-with households (members can't
@@ -364,6 +371,12 @@ function Dashboard() {
                 </KyaCard>
               )}
             </section>
+
+            {/* The Flock, once their first bird is set up: only where it's open
+                to them, and loaded only then. See HomeFlockCard. */}
+            {!demo && flockOpen === true && readyBird && (
+              <Suspense fallback={null}><HomeFlockCard birdName={readyBird.name} /></Suspense>
+            )}
 
             {/* Birds you help with — one section per distinct owner, shown for
                 ANY member of that household regardless of preset. Grouping/labels

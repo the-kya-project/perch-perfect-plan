@@ -108,7 +108,8 @@ export function buildGiftRecipientEmail(g: GiftRow): BuiltEmail {
   const w = planWords(t, g.plan);
   const buyer = (g.buyer_name ?? "").trim();
   const from = buyer ? escapeHtml(buyer) : t("email.gift.recipient.fromNobody");
-  const redeemHref = `${APP_URL}/redeem?code=${encodeURIComponent(g.gift_code)}`;
+  // After the #, so the code never reaches a server log (src/lib/entrance.ts).
+  const redeemHref = `${APP_URL}/redeem#${encodeURIComponent(g.gift_code)}`;
 
   const blocks: FlockBlock[] = [
     { kind: "p", text: t("email.gift.hi", { first: escapeHtml(firstName(g.recipient_name)) || escapeHtml(g.recipient_name) }) },

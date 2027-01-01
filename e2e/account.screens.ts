@@ -511,7 +511,7 @@ test("redeeming while paying on the website: the next charge moves at once, with
   });
   await page.route("**/rest/v1/rpc/redeem_gift", (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify([{ ok: true, reason: null, plan: "flock_half_year" }]) }));
   await page.goto("/redeem?code=KYA-TEST-CODE");
-  await page.getByRole("button", { name: "Redeem my gift" }).click();
+  await page.getByRole("button", { name: "Accept your gift" }).click();
   await expect(page.getByTestId("redeem-when")).toHaveText("Your dates: January 10, 2099 to July 10, 2099.");
   await expect(page.getByTestId("redeem-start")).toHaveText("It starts when the time you already have ends, so none of it goes unused.");
   await expect(page.getByText(/if you're on a free trial/i)).toHaveCount(0);
