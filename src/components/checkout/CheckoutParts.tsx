@@ -115,9 +115,10 @@ export function ManageLink({ via }: { via: CheckoutVia }) {
 }
 
 /** Where a message page leads: back to the app, or on to the Flock here. */
-export function OnwardButton({ via, href = "/flock", done, second }: { via: CheckoutVia; href?: string; done?: boolean; second?: boolean }) {
+export function OnwardButton({ via, href = "/flock", done, second, closed }: { via: CheckoutVia; href?: string; done?: boolean; second?: boolean; /** The Flock is closed to them. */ closed?: boolean }) {
   const { t } = useTranslation();
   if (via === "app") return <BackToApp done={done} second={second} />;
+  if (closed) return <a href="/dashboard" data-testid="go-home" className={goldButton} style={goldStyle}>{t("flock.review.home", "Go to Home")}</a>;
   // A full page load, so the Community reads the new membership afresh.
   return (
     <a href={href} data-testid="go-to-flock" className={goldButton} style={second ? outlineStyle : goldStyle}>

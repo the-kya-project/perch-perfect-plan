@@ -40,6 +40,8 @@ export async function visit(browser: Browser, baseURL: string, path: string, o: 
   if (o.signedIn) {
     const fx = duoFixture(baseURL, Date.now(), "base");
     if (o.entitlements) (fx.tables as Record<string, unknown[]>).entitlements = o.entitlements;
+    // The switch is off for the browser too, and for someone who isn't an admin.
+    if (o.rpc?.flock_enabled === false) Object.assign(fx.rpc, { flock_enabled: false, is_admin: false, flock_my_access: [] });
     await mockDuo(context, fx);
   }
   await context.addInitScript(([port, wallets]) => Object.assign(window, { __stripePort: port, __wallets: wallets }), [PORT, o.wallets ?? []] as const);

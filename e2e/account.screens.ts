@@ -331,12 +331,59 @@ test("signing out ends the visit, and an old visit asks for a sign-in", async ({
   expect(new URL(old.url()).searchParams.get("redirect")).toBe("/your-account");
 });
 
-test("signed out goes to sign in; an account the Flock is closed to goes Home and asks Stripe nothing", async ({ browser, baseURL }) => {
+test("signed out goes to sign in; with the Flock closed, someone with no membership goes Home", async ({ browser, baseURL }) => {
   const out = await visit(browser, baseURL!, "/your-account", { desktop: true, noPass: true });
   await out.waitForURL(/\/auth\?/);
-  const closed = await visit(browser, baseURL!, "/your-account", { signedIn: true, noPass: true, rpc: { flock_enabled: false }, subs: [sub()] });
-  await closed.waitForURL(/\/dashboard/);
-  expect(await calls("/v1/invoices/create_preview")).toHaveLength(0);
+  const ended = [sub({ status: "canceled", ended_at: at("2026-12-01T00:00:00Z") })];
+  for (const path of ["/your-account", "/flock/you/membership", "/flock"]) for (const subs of [[], ended]) {
+    const closed = await visit(browser, baseURL!, path, { ...CLOSED, subs });
+    await closed.waitForURL(/\/dashboard/);
+    await closed.context().close();
+  }
+});
+
+// The members switch closes the community and joining, never someone's billing.
+const CLOSED = { signedIn: true, noPass: true, rpc: { flock_enabled: false } };
+const MEMBERS = [["a founder in a free trial, no card", "price_founding", { default_payment_method: null }], ["a founder with a card", "price_founding", {}], ["a Flock member", "price_monthly", {}],
+  ["a Kya's Crew member whose payment failed", "price_crew_annual", { status: "past_due", trial_end: null }]] as const;
+for (const [who, price, over] of MEMBERS) {
+  test(`the members switch off: ${who} still sees their billing, changes their card and cancels`, async ({ browser, baseURL }) => {
+    for (const path of ["/your-account", "/flock/you/membership"]) {
+      const page = await visit(browser, baseURL!, path, { ...CLOSED, subs: [sub(over, price)] });
+      await expect(page_(page)).toBeVisible();
+      await expect(page).toHaveURL(/\/your-account$/);
+      await expect(page.getByTestId("account-plan")).toBeVisible();
+      await expect(page.getByTestId("go-home")).toHaveText("Go to Home");
+      await expect(page.getByTestId("go-to-flock")).toHaveCount(0);
+      if (price === "price_founding") await expect(page.getByTestId("account-change-plan")).toHaveCount(0);
+      if (path === "/your-account") await shot(page, `c1-closed-${price}-${Object.keys(over).length}`);
+      const card = page.getByTestId("account-notice-card").or(page.getByTestId("account-update-card")).first();
+      for (const [button, type] of [[card, "payment_method_update"], [page.getByTestId("account-cancel"), "subscription_cancel"]] as const) {
+        await button.click();
+        await page.waitForURL(/\/portal/);
+        expect((await portal()).at(-1).flow_data.type).toBe(type);
+        await page.locator("#back").click();
+        await expect(page_(page)).toBeVisible();
+      }
+      await page.context().close();
+    }
+  });
+}
+
+test("the members switch off: a canceled membership can still be kept, an Apple member sees where to manage it, and nobody can join", async ({ browser, baseURL }) => {
+  const page = await visit(browser, baseURL!, "/your-account", { ...CLOSED, subs: [sub({ cancel_at_period_end: true, cancel_at: at(ENDS) })] });
+  await page.getByTestId("account-notice-keep").click();
+  await page.getByTestId("keep-confirm").click();
+  await expect(page.getByTestId("keep-kept")).toBeVisible();
+
+  const apple = await visit(browser, baseURL!, "/your-account", { ...CLOSED, entitlements: row("apple") });
+  await expect(apple.getByTestId("account-store")).toContainText("iPhone Settings");
+
+  for (const path of ["/checkout", "/flock/join"]) {
+    const out = await visit(browser, baseURL!, path, { ...CLOSED });
+    await out.waitForURL(/\/dashboard/);
+    expect((await calls("/v1/subscriptions")).concat(await calls("/v1/setup_intents"))).toHaveLength(0);
+  }
 });
 
 test("a Dutch account, a Dutch page", async ({ browser, baseURL }) => {

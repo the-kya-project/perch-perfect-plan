@@ -27,6 +27,9 @@ Asked for by Brittany (Jan 1, 2027). The line is one already used on the same sc
   - Before: "Change your card or plan, or cancel, any time."
   - After: "Cancel your membership, or see your card and receipts."
 - **Where:** the same screen, for the same members: the separate "Your account" link is gone, because "Manage billing" now opens that page.
+- **Where:** Your account, for a member while the Flock is closed (the button's words are already used in the review queue, in English and Dutch)
+  - Before: the page couldn't be opened
+  - After: the last button says "Go to Home" instead of "Go to the Flock"
 
 ### Branch `claude/crew-yearly-439` · Kya's Crew yearly is $439 on the website
 Asked for by Brittany (Jan 1, 2027). Only amounts change, no sentences, so there's no new Dutch.
@@ -641,6 +644,9 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 ### Branch `claude/founder-keeps-price` · A founder can't switch away from the $15 price by accident
 - **A founder whose payment failed goes straight to Stripe's change-your-card page,** not to Your account first. They still have one tap to fix it.
 - **If Stripe's founders' page can't be made or found, a founder sees an error and can try again.** They're never sent to the ordinary page, where they could switch.
+- **While the Flock is closed, billing opens on Your account,** not on the Membership screen, because that screen sits inside the community. Links to Membership, the reminder emails' included, lead there.
+- **In the iPhone and Android apps, a Membership link still goes Home while the Flock is closed.** Website members manage billing in a browser, and Apple and Google members in their phone's settings.
+- **Someone whose membership has fully ended goes Home while the Flock is closed,** because there's nothing left to manage.
 
 ### 1.25 step 4 · Welcome and Your account (branch `claude/pensive-sagan-ng9unz`, no PR yet)
 - **Words Brittany hasn't approved yet, on Your account:** "This page has timed out / To keep your account safe, this page closes after an hour. Nothing has changed. Sign in to open it again."; "Your membership ends on {date}. You won't be charged again." with "Keep my membership"; "Your receipts will be here after your first payment."; "Plans can't be changed on this page right now. Nothing has changed. Email brittany@thekyaproject.com and we'll change it for you."; "That didn't work, and nothing has changed. Please try again."; "You're signed out / You're still signed in to the app on your phone."; the Google Play version of the Apple line.

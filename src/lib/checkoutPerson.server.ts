@@ -8,10 +8,12 @@ import type { CheckoutVia } from "./checkout";
 import type { CheckoutPerson } from "./checkout.functions";
 import type { Membership, Period } from "./joinSettings";
 
-type Person = { userId: string; pick: { membership: Membership; period: Period } | null };
+type Person = { userId: string; pick: { membership: Membership; period: Period } | null;
+  /** The Flock is open to them (flock_enabled()): they may join or buy. */
+  open: boolean };
 
-/** The browser's own sign-in: a real Supabase session that may see the Flock. */
-async function signedIn(): Promise<Person | "signed_out" | "off"> {
+/** The browser's own sign-in: a real Supabase session. */
+async function signedIn(): Promise<Person | "signed_out"> {
   const { getRequestHeader } = await import("@tanstack/react-start/server");
   const token = /^Bearer (.+)$/.exec(getRequestHeader("authorization") ?? "")?.[1];
   const url = process.env.SUPABASE_URL;
@@ -24,17 +26,27 @@ async function signedIn(): Promise<Person | "signed_out" | "off"> {
   const { data, error } = await client.auth.getClaims(token);
   if (error || !data?.claims.sub) return "signed_out";
   const enabled = await client.rpc("flock_enabled");
-  return !enabled.error && enabled.data === true ? { userId: data.claims.sub, pick: null } : "off";
+  return { userId: data.claims.sub, pick: null, open: !enabled.error && enabled.data === true };
 }
 
-/** Who this page is for. A pass is used only when the page was opened from the
+/** Who is asking about a membership they may already have. The members switch and
+ *  the kill switch close the community and joining, never someone's own billing,
+ *  so this answers while the Flock is closed (`open` false). Only for showing,
+ *  paying for, canceling or keeping an existing membership: anything that could
+ *  start one uses person(). A pass is used only when the page was opened from the
  *  app, and a sign-in only when it wasn't, so they never mix. */
-export async function person(from: CheckoutVia): Promise<Person | "off" | "ended" | "signed_out"> {
+export async function member(from: CheckoutVia): Promise<Person | "off" | "ended" | "signed_out"> {
   if (!webBillingEnabled(process.env)) return "off";
   if (from === "account") return signedIn();
   const { readPass } = await import("./webSignin.server");
   const p = await readPass();
-  return p ? { userId: p.userId, pick: { membership: p.membership, period: p.period } } : "ended";
+  return p ? { userId: p.userId, pick: { membership: p.membership, period: p.period }, open: true } : "ended";
+}
+
+/** Who checkout is for: as above, and only while the Flock is open to them. */
+export async function person(from: CheckoutVia): Promise<Person | "off" | "ended" | "signed_out"> {
+  const p = await member(from);
+  return typeof p === "string" || p.open ? p : "off";
 }
 
 export async function customerOf(userId: string): Promise<string | null> {

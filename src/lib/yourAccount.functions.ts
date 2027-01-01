@@ -1,7 +1,8 @@
 // Your account's server functions (/your-account, backlog 1.25 step 4), for
 // the same two kinds of visitor as checkout: someone the iPhone app sent to
 // their browser (the one-hour pass) and someone signed in here. Switched off
-// with web billing, like checkout. The rules are in yourAccount.ts.
+// with web billing, like checkout. Anyone with a membership gets in, even while
+// the Flock is closed (`open` false); only joining waits for it. The rules are in yourAccount.ts.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { barred, recordRow, storeChannel } from "./billing.functions";
@@ -18,8 +19,8 @@ export type AccountState =
   /** Founders, gifts and adopters without a paid membership, and removed accounts. */
   | { kind: "held"; me: CheckoutPerson }
   /** `endsOn`: canceled at Apple or Google, and still running until then. */
-  | { kind: "store"; me: CheckoutPerson; source: "apple" | "google"; endsOn: string | null; gift: GiftCover | null }
-  | { kind: "paid"; me: CheckoutPerson; paid: PaidMembership; gift: GiftCover | null };
+  | { kind: "store"; me: CheckoutPerson; open: boolean; source: "apple" | "google"; endsOn: string | null; gift: GiftCover | null }
+  | { kind: "paid"; me: CheckoutPerson; open: boolean; paid: PaidMembership; gift: GiftCover | null };
 
 const RECEIPTS = 24;
 
@@ -77,14 +78,14 @@ export const getYourAccount = createServerFn({ method: "POST" })
    *  date now instead of when Stripe's message arrives. */
   .inputValidator((d: { via: CheckoutVia; back?: boolean }) => z.object({ via, back: z.boolean().optional() }).parse(d))
   .handler(async ({ data }): Promise<AccountState> => {
-    const { customerOf, held, person, who } = await import("./checkoutPerson.server");
-    const p = await person(data.via);
+    const { customerOf, held, member, who } = await import("./checkoutPerson.server");
+    const p = await member(data.via);
     if (typeof p === "string") return { kind: p };
-    const { userId } = p;
+    const { userId, open } = p;
     const me = await who(userId);
     // Looking isn't an attempt to get back in, so nothing is noted.
     const { flockDoor } = await import("./removalBilling.server");
-    if (await flockDoor(userId)) return { kind: "held", me };
+    if (await flockDoor(userId)) return open ? { kind: "held", me } : { kind: "off" };
     const { billingPrices } = await import("./stripe.server");
     const { currentSub, describeSub, endedOn } = await import("./yourAccount");
     const prices = billingPrices();
@@ -95,10 +96,12 @@ export const getYourAccount = createServerFn({ method: "POST" })
       if (data.back) await recordRow(userId, sub).catch((err) => console.error("[your account] record failed", err instanceof Error ? err.message : err));
       const [receipts, nextCents] = await Promise.all([receiptsOf(customer), nextCharge(sub)]);
       const paid = describeSub(sub, prices, { receipts, nextCents, card: cardOf(sub) });
-      if (paid) return { kind: "paid", me, paid, gift: await giftOf(userId) };
+      if (paid) return { kind: "paid", me, open, paid, gift: await giftOf(userId) };
     }
     const source = await storeChannel(userId);
-    if (source) return { kind: "store", me, source, endsOn: await storeEndsOn(userId, source), gift: await giftOf(userId) };
+    if (source) return { kind: "store", me, open, source, endsOn: await storeEndsOn(userId, source), gift: await giftOf(userId) };
+    // Nothing of theirs to manage, and the Flock is closed to them: Home.
+    if (!open) return { kind: "off" };
     if (await held(userId)) return { kind: "held", me };
     return { kind: "none", me, endedOn: endedOn(subs) };
   });
@@ -107,8 +110,8 @@ export const openAccountPortal = createServerFn({ method: "POST" })
   .inputValidator((d: { via: CheckoutVia; what: PortalFor; locale: "en" | "nl" }) =>
     z.object({ via, what: z.enum(["card", "plan", "cancel"]), locale: z.enum(["en", "nl"]) }).parse(d))
   .handler(async ({ data }): Promise<PortalResult | { ok: false; reason: "off" | "signed_out" | "ended" }> => {
-    const { customerOf, person } = await import("./checkoutPerson.server");
-    const p = await person(data.via);
+    const { customerOf, member } = await import("./checkoutPerson.server");
+    const p = await member(data.via);
     if (typeof p === "string") return { ok: false, reason: p };
     const { getRequest } = await import("@tanstack/react-start/server");
     const { billingPrices, getBillingStripe } = await import("./stripe.server");

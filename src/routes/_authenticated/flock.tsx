@@ -8,6 +8,7 @@ import { useMySetup } from "@/lib/flockData";
 import { isFlockOnboardingPath } from "@/lib/flockNav";
 import { FlockShell } from "@/components/FlockShell";
 import { FLOCK_ENABLED_QUERY, rememberMode } from "@/lib/flock";
+import { isNativeApp } from "@/lib/nativeApp";
 import { MemberNameStep } from "@/components/flock/MemberName";
 import { FLOCK_ACCESS_QUERY, FLOCK_NAME_QUERY, cleanWalkthroughNext, isJoinPath, isRescuePath, joinRedirect, walkthroughNext } from "@/lib/flockJoin";
 import { GUIDELINES_AGREED_QUERY, isWalkthroughOpen, isWalkthroughPath, watchGuidelinesOnResume } from "@/flock/guidelines/agreement";
@@ -44,6 +45,12 @@ export const Route = createFileRoute("/_authenticated/flock")({
     const enabled = await context.queryClient.fetchQuery(FLOCK_ENABLED_QUERY).catch(() => false);
     if (!enabled) {
       rememberMode("care");
+      // Closing the Flock never keeps a member from their billing: Your account
+      // is outside it, and sends anyone with no membership Home itself. Reminder
+      // emails link here. Website only: the apps never show web billing.
+      if (location.pathname.replace(/\/$/, "") === "/flock/you/membership" && !isNativeApp()) {
+        throw redirect({ to: "/your-account", search: (location.search as { billing?: string }).billing === "done" ? { back: 1 } : {}, replace: true });
+      }
       throw redirect({ to: "/dashboard", replace: true });
     }
     const standing = await context.queryClient.fetchQuery(FLOCK_STANDING_QUERY).catch(() => null);
