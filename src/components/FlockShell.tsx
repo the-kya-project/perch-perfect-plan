@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "@tanstack/react-router";
-import { Rows2, Route as RouteIcon, Library, Bird, Plus, Menu, Bell } from "lucide-react";
+import { Plus, Menu, Bell } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { K, KyaHeading, KyaSheetDesk, SERIF } from "@/components/kya";
@@ -9,6 +9,7 @@ import { RAIL_TAB_CLASS, RAIL_TAB_OFF_STYLE, RAIL_TAB_ON_STYLE, useDuoRail, useT
 import { AddSheet } from "@/components/flock/AddSheet";
 import { SideMenu } from "@/components/flock/SideMenu";
 import { FlockSidebar } from "@/components/flock/FlockSidebar";
+import { BirdsIcon, FeedIcon, JourneysIcon, LibraryIcon, NAV_ICON_ON_GREEN, type NavIconProps } from "@/components/flock/NavIcons";
 import { rememberMode } from "@/lib/flock";
 import { useDesktopLayout } from "@/lib/duo";
 import { trackFlockActive } from "@/lib/flockAnalytics";
@@ -39,11 +40,11 @@ import { FLOCK_BAR, FLOCK_DESTS, destForPath, isFlockDialogPath, isFlockFullScre
 //     open as a centered dialog (flock/DeskTask.tsx) over the dimmed column or
 //     sidebar.
 
-const ICONS: Record<FlockDest, typeof Rows2> = {
-  feed: Rows2,
-  journeys: RouteIcon,
-  library: Library,
-  care: Bird,
+const ICONS: Record<FlockDest, (props: NavIconProps) => ReactNode> = {
+  feed: FeedIcon,
+  journeys: JourneysIcon,
+  library: LibraryIcon,
+  care: BirdsIcon,
 };
 
 const DEST_TO = Object.fromEntries(FLOCK_DESTS.map((d) => [d.key, d.to])) as Record<FlockDest, string>;
@@ -121,7 +122,7 @@ function FlockTabBar({ current }: { current: FlockDest | null }) {
                 on ? "font-bold text-[#1a3d2e]" : "font-medium text-[#5f5e5a]"
               }`}
             >
-              <Icon className="size-6" strokeWidth={on ? 2.4 : 1.9} aria-hidden="true" />
+              <Icon className="size-6" selected={on} />
               {flockDestLabel(t, key)}
             </Link>
           );
@@ -151,7 +152,7 @@ function ColumnTabs({ current }: { current: FlockDest | null }) {
             className={`${RAIL_TAB_CLASS} ${on ? "font-bold" : "font-medium"}`}
             style={on ? RAIL_TAB_ON_STYLE : RAIL_TAB_OFF_STYLE}
           >
-            <Icon className="size-[26px] shrink-0" strokeWidth={on ? 2.4 : 1.9} aria-hidden="true" />
+            <Icon className="size-[26px] shrink-0" selected={on} fill={NAV_ICON_ON_GREEN} />
             <span className="duo-rail-tab-label">{flockDestLabel(t, key)}</span>
           </Link>
         );
