@@ -12,7 +12,7 @@
  * Plain asserts, since the repo carries no test runner. Exits non-zero on failure.
  */
 import assert from "node:assert/strict";
-import { AVC_CODECS, MAX_SECONDS, SIZE_LADDER, bitrateFor, clipWindow, clockTime } from "@/lib/cardVideo";
+import { AVC_CODECS, CardVideoError, MAX_SECONDS, SIZE_LADDER, bitrateFor, clipWindow, clockTime, retryReadingClip } from "@/lib/cardVideo";
 import { CARD_SIZES, cardFileName } from "@/lib/journeyCard";
 
 let passed = 0;
@@ -51,6 +51,12 @@ check("sizes: largest first, even numbers, the card's shape", () => {
       if (i) assert.ok(w < ladder[i - 1][0]);
     }
   }
+});
+check("a dropped read is tried twice more; a clip the phone can't read isn't", () => {
+  assert.equal(retryReadingClip(0, new TypeError("Failed to fetch")), true);
+  assert.equal(retryReadingClip(1, new TypeError("Failed to fetch")), true);
+  assert.equal(retryReadingClip(2, new TypeError("Failed to fetch")), false);
+  assert.equal(retryReadingClip(0, new CardVideoError("unreadable")), false);
 });
 check("Baseline H.264 is tried first", () => {
   assert.ok(AVC_CODECS[0].startsWith("avc1.42"));

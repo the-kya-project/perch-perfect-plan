@@ -55,6 +55,12 @@ export class CardVideoError extends Error {
   }
 }
 
+/** Reading a clip: a dropped connection is worth two more tries; a clip this
+ *  phone can't read never is. */
+export function retryReadingClip(failures: number, error: unknown): boolean {
+  return failures < 2 && !(error instanceof CardVideoError);
+}
+
 type Encoders = { codec: string; w: number; h: number } | null;
 
 /** The first size and H.264 profile this phone can encode. */

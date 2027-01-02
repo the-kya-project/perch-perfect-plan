@@ -21,6 +21,15 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### [#707](https://github.com/the-kya-project/perch-perfect-plan/pull/707) · Before the Journeys screens: no "How into it was…?", and card videos that can be tried again
+Asked for by Brittany (Jan 2, 2027). Lines removed or reused only, so there's no new Dutch to read.
+- **Where:** Post an update
+  - Before: "How into it was {{name}}?" with "All in" / "Distracted" / "Not today", and "A tip for next time" after the last two
+  - After: removed
+- **Where:** share card, when the video can't be made
+  - Before: "We couldn't make the video. Try again, or save it as a picture." with nothing to tap
+  - After: the same line, with a "Try again" button (wording already used for clips)
+
 ### [#708](https://github.com/the-kya-project/perch-perfect-plan/pull/708) · Start here is only for introductions
 Asked for by Brittany (Jan 2, 2027). The English is her words. The Dutch needs a native read.
 - **Where:** under Start here's title
@@ -750,6 +759,10 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 - **Branch `claude/friendly-newton-d1f9vn`, website billing for everyone (Jan 1, 2027).** The one-account limit is switched off rather than deleted, so it can be put back with one word if something goes wrong. `BILLING_ENABLED` in Vercel is now the only switch for website billing. Turning it on for everyone also turns it on for the other admin accounts, because the Flock is already open to admins. The founding members and gift pages are public and show their own prices, as they always have; nobody can join the Flock or pay for a membership from them while it's closed.
 - **Branch `claude/live-billing-one-account`, live website billing for one account (Jan 1, 2027).** Its account is its own setting, `WEB_BILLING_ACCOUNT_ID`, not the iPhone test's, so merging can't turn it on and the two tests can use different accounts. The live site also needs a live Stripe key before anything shows, so a test key left there means "off", never test payments on the live site. Stripe messages about anyone else are answered and ignored, not refused, so Stripe doesn't keep retrying them. Deleting an account, or removing a member, can still cancel a live membership while billing is off.
 - **Branch `claude/pensive-sagan-ng9unz`, community names (Dec 29, 2026).** Someone whose stored community name is exactly the first part of their email is asked for a name once, on their next visit; typing the same name keeps it. "Exactly" includes capitals, so "Ana" for ana@… isn't asked. Merging also runs a one-time cleanup Brittany approved (`20261229175113_founder_names_from_email_cleanup.sql`): a founder whose unconfirmed name is exactly the first part of their email becomes "Founding member", and is still asked. "Member" and "Founding member" can't be chosen as names. A paused member isn't asked until the pause ends. Household lists that show a person's whole email address (Household, Who can see) are unchanged: the owner invited them by that address.
+
+### [#707](https://github.com/the-kya-project/perch-perfect-plan/pull/707) · Before the Journeys screens
+- **The tip after a hard day is gone too.** It only showed after "Distracted" or "Not today", so with no question there's nothing to show it on. The tips are still in the database if Brittany wants them somewhere else.
+- **Answers already given are kept,** and shown nowhere.
 
 ### Branch `claude/legal-pages-0101` · 1.5 Legal pages
 - On a phone and a computer alike, each row of a table is a box with the column names above each value, so nothing scrolls sideways.

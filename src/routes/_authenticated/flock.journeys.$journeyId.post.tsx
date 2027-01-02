@@ -2,7 +2,6 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Check, Scissors, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { K, KyaHeading, KyaLink, KyaPrimaryButton, KyaSecondaryButton, KyaSheet, KyaSwitch } from "@/components/kya";
 import { VetNudgeCard } from "@/components/flock/PostParts";
 import { vetNudgeTier, type VetTier } from "@/lib/flockPosts";
@@ -19,14 +18,13 @@ import { getClipStatus } from "@/lib/clips.functions";
 import { createJourneyClipUpload, trimJourneyClip } from "@/lib/journeyClips.functions";
 import {
   postJourneyUpdate, setJourneyVisibility, useClipAllowance, useInvalidateJourneys, useJourney,
-  useJourneyAccess, useJourneyBirds, useJourneyTips, useJourneyVetSigns,
+  useJourneyAccess, useJourneyBirds, useJourneyVetSigns,
 } from "@/lib/journeyData";
-import { ENGAGEMENTS, askFlock, possessive, visibilityChoices, wantsTip, type Engagement, type JourneyVisibility } from "@/lib/journeys";
+import { askFlock, possessive, visibilityChoices, type JourneyVisibility } from "@/lib/journeys";
 
 // Post an update (journeys redesign, screen 5): straight to the camera, then
-// the post (clip, trim, how into it the bird was, a caption or question, "This
-// was a big moment", where it's posting), then a tip after a harder day, or
-// "Make a share card" after a big moment. A "?" makes it a question: on a
+// the post (clip, trim, a caption or question, "This was a big moment", where
+// it's posting), then "Make a share card" after a big moment. A "?" makes it a question: on a
 // community journey the Flock sees it too; on a private one "Ask the Flock"
 // offers to share the journey (members) or explains the Flock (free). The vet
 // nudge runs on every caption and question and never blocks. The uploaded clip
@@ -38,14 +36,6 @@ export const Route = createFileRoute("/_authenticated/flock/journeys/$journeyId/
   }),
   component: PostUpdate,
 });
-
-function engagementLabel(t: TFunction, e: Engagement): string {
-  switch (e) {
-    case "all_in": return t("flock.journeys.post.allIn", "All in");
-    case "distracted": return t("flock.journeys.post.distracted", "Distracted");
-    case "not_today": return t("flock.journeys.post.notToday", "Not today");
-  }
-}
 
 function PostUpdate() {
   const { t } = useTranslation();
@@ -152,9 +142,7 @@ function Compose({ journeyId, clip, birdName, diet, visibility, canShare, onBack
   const navigate = useNavigate();
   const invalidate = useInvalidateJourneys();
   const captionId = useId();
-  const { data: tips } = useJourneyTips();
   const { data: signs } = useJourneyVetSigns();
-  const [engagement, setEngagement] = useState<Engagement | null>(null);
   const [caption, setCaption] = useState("");
   const [bigMoment, setBigMoment] = useState(false);
   const [where, setWhere] = useState<JourneyVisibility>(visibility);
@@ -163,23 +151,23 @@ function Compose({ journeyId, clip, birdName, diet, visibility, canShare, onBack
   const [flockSheet, setFlockSheet] = useState(false);
   const [nudge, setNudge] = useState<VetTier | null>(null);
   const [busy, setBusy] = useState(false);
-  const [posted, setPosted] = useState<{ engagement: Engagement; updateId: string; bigMoment: boolean } | null>(null);
+  const [posted, setPosted] = useState<{ updateId: string; bigMoment: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { setWhere(visibility); }, [visibility]);
   const ask = askFlock(caption, where, canShare);
 
   const post = async (vetNudged = false) => {
-    if (!engagement || busy) return;
+    if (busy) return;
     // The vet nudge: never diagnoses and never blocks ("Post anyway, after I've called").
     const tier = vetNudged ? null : vetNudgeTier(caption, signs ?? []);
     if (tier) { setNudge(tier); return; }
     setBusy(true);
     setError(null);
     try {
-      const updateId = await postJourneyUpdate(journeyId, clip, engagement, caption, bigMoment);
+      const updateId = await postJourneyUpdate(journeyId, clip, caption, bigMoment);
       await invalidate();
       setNudge(null);
-      setPosted({ engagement, updateId, bigMoment });
+      setPosted({ updateId, bigMoment });
     } catch (e) {
       const msg = (e as { message?: string })?.message ?? "";
       setError(/clip limit/.test(msg)
@@ -196,9 +184,6 @@ function Compose({ journeyId, clip, birdName, diet, visibility, canShare, onBack
   // ready, then show it through a signed link (never the raw reference).
   const preview = useOwnerClipPreview(clip);
 
-  // A steady tip per post: the same day shows the same tip.
-  const tip = tips && tips.length ? tips[(clip.length + new Date().getDate()) % tips.length] : null;
-
   return (
     <FlockSubPage title={t("flock.journeys.post.title", "Post an update")} fallback={`/flock/journeys/${journeyId}`} dialog>
 <div className="flex flex-col gap-3.5" data-testid="post-compose">
@@ -213,10 +198,6 @@ function Compose({ journeyId, clip, birdName, diet, visibility, canShare, onBack
           </button>
         </div>
         <KyaLink onClick={onBack} className="self-start">{t("flock.journeys.post.retake", "Record a different clip")}</KyaLink>
-
-        <span className="text-[15px] font-[700]" style={{ color: K.forest }}>{t("flock.journeys.post.howInto", "How into it was {{name}}?", { name: birdName })}</span>
-        <ChoiceChips grid label={t("flock.journeys.post.howInto", "How into it was {{name}}?", { name: birdName })} testId="engagement"
-          value={engagement} onChange={setEngagement} options={ENGAGEMENTS.map((e) => ({ value: e, label: engagementLabel(t, e) }))} />
 
         <label htmlFor={captionId} className="flex flex-col gap-1.5 text-[15px] font-[700]" style={{ color: K.forest }}>
           <span>{t("flock.journeys.post.say", "Say something")} <span className="text-[13px] font-[400]" style={{ color: K.quiet }}>{t("flock.journeys.post.sayHint", "or ask a question (optional)")}</span></span>
@@ -261,7 +242,7 @@ function Compose({ journeyId, clip, birdName, diet, visibility, canShare, onBack
         {diet && birdName && <DietDisclaimer birdName={birdName} />}
       </div>
       <FlowFooter>
-        <KyaPrimaryButton onClick={() => void post()} disabled={!engagement || busy}>
+        <KyaPrimaryButton onClick={() => void post()} disabled={busy}>
           {busy && !posted ? t("flock.journeys.post.posting", "Posting…") : t("flock.journeys.post.post", "Post")}
         </KyaPrimaryButton>
       </FlowFooter>
@@ -282,7 +263,7 @@ function Compose({ journeyId, clip, birdName, diet, visibility, canShare, onBack
 
       {posted && (
         <div className="fixed inset-0 z-40 flex flex-col justify-end" style={{ background: "rgba(26,61,46,0.55)" }} data-testid="after-post">
-          <div className="mx-3 mb-3 flex flex-col gap-3 rounded-[22px] bg-white p-[18px]" style={{ color: K.forest }}>
+          <div className="mx-3 mb-[max(28px,env(safe-area-inset-bottom))] flex flex-col gap-3 rounded-[22px] bg-white p-[18px]" style={{ color: K.forest }}>
             <div className="flex items-center gap-2.5">
               <span className="grid size-7 place-items-center rounded-full" style={{ background: K.moss }}><Check className="size-4 text-white" strokeWidth={3} aria-hidden="true" /></span>
               <span className="text-[15px] font-[700]">{t("flock.journeys.post.posted", "Posted to {{name}} journey", { name: possessive(birdName, i18n.language) })}</span>
@@ -301,12 +282,6 @@ function Compose({ journeyId, clip, birdName, diet, visibility, canShare, onBack
               ? <KyaSecondaryButton onClick={backToJourney}>{t("flock.journeys.post.backToJourney", "Back to the journey")}</KyaSecondaryButton>
               : <KyaPrimaryButton onClick={backToJourney}>{t("flock.journeys.post.backToJourney", "Back to the journey")}</KyaPrimaryButton>}
           </div>
-          {wantsTip(posted.engagement) && tip && (
-            <div className="mx-3 mb-[max(28px,env(safe-area-inset-bottom))] flex flex-col gap-1.5 rounded-[22px] px-[18px] py-4" style={{ background: "#fbf3df" }} data-testid="tip">
-              <span className="text-[11.5px] font-[700] uppercase tracking-[0.06em]" style={{ color: K.amberText }}>{t("flock.journeys.post.tipEyebrow", "A tip for next time")}</span>
-              <span className="text-[14.5px] leading-[1.45]" style={{ color: K.forest }}>{tip}</span>
-            </div>
-          )}
         </div>
       )}
     </FlockSubPage>

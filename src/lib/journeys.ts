@@ -159,14 +159,6 @@ export function clipLimitParts(seconds: number): { count: number; unit: "seconds
 
 // ---- Posting and finishing ----------------------------------------------------
 
-export type Engagement = "all_in" | "distracted" | "not_today";
-export const ENGAGEMENTS: Engagement[] = ["all_in", "distracted", "not_today"];
-
-/** A tip for next time after a hard day. */
-export function wantsTip(e: Engagement): boolean {
-  return e !== "all_in";
-}
-
 /** Where a new update goes, and what Post an update offers about the Flock:
  *  a community journey's question also shows to the Flock; a private one
  *  offers "Ask the Flock" (free accounts: the Flock sheet; members: share

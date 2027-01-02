@@ -86,11 +86,12 @@ begin
   if r.is_big_moment and r.milestone_position is null and not r.is_question then
     passed := passed + 1; else failed := array_append(failed, 'post: big moment stored'); end if;
 
-  -- 2) Engagement is required; a clip from another bird is refused; a stranger can't post.
+  -- 2) The app no longer asks how into it the bird was, so no answer is fine (3 posts one),
+  --    but a made-up one is refused; a clip from another bird is refused; a stranger can't post.
   perform set_config('request.jwt.claims', json_build_object('sub', fr, 'role', 'authenticated')::text, true);
   set local role authenticated;
   n := 0;
-  begin perform public.journey_post_update(jf, 'cfstream:kiwi00000002', null, null); exception when invalid_parameter_value then n := n + 1; end;
+  begin perform public.journey_post_update(jf, 'cfstream:kiwi00000002', 'sort_of', null); exception when invalid_parameter_value then n := n + 1; end;
   begin perform public.journey_post_update(jf, 'cfstream:mangoclip001', 'all_in', null); exception when insufficient_privilege then n := n + 1; end;
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', st, 'role', 'authenticated')::text, true);
@@ -103,12 +104,13 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', fr, 'role', 'authenticated')::text, true);
   set local role authenticated;
   for n in 2..10 loop
-    perform public.journey_post_update(jf, 'cfstream:kiwi' || lpad(n::text, 8, '0'), 'distracted', null);
+    perform public.journey_post_update(jf, 'cfstream:kiwi' || lpad(n::text, 8, '0'), case when n = 2 then null else 'distracted' end, null);
   end loop;
   denied := false;
   begin perform public.journey_post_update(jf, 'cfstream:kiwi00000011', 'all_in', null); exception when insufficient_privilege then denied := true; end;
   reset role;
-  if denied and (select count(*) from public.journey_updates where journey_id = jf) = 10 then
+  if denied and (select count(*) from public.journey_updates where journey_id = jf) = 10
+     and (select count(*) from public.journey_updates where journey_id = jf and engagement is null) = 1 then
     passed := passed + 1; else failed := array_append(failed, 'free: clip limit per journey'); end if;
 
   -- 4) A new journey has no milestone to reach; "[Bird] learned it!" finishes it and adds the skill.

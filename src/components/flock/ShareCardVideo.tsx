@@ -74,7 +74,17 @@ export function ShareCardVideoStatus({ v }: { v: CardVideoState }) {
   const line = (text: string, testId: string, alert = false) => (
     <p role={alert ? "alert" : "status"} className="m-0 text-[13px] leading-[1.45]" style={{ color: alert ? K.ink : K.quiet }} data-testid={testId}>{text}</p>
   );
-  if (v.failed || v.sourceState === "unavailable") return line(t("flock.journeys.shareCard.video.failed", "We couldn't make the video. Try again, or save it as a picture."), "card-video-failed", true);
+  if (v.failed || v.sourceState === "unavailable") {
+    return (
+      <div className="flex flex-col items-start gap-2">
+        {line(t("flock.journeys.shareCard.video.failed", "We couldn't make the video. Try again, or save it as a picture."), "card-video-failed", true)}
+        <button type="button" onClick={() => void v.retry()} data-testid="card-video-retry"
+          className="min-h-[44px] rounded-full px-5 text-[15px] font-[700]" style={{ background: "#fff", color: K.forest, border: "1px solid #c9d3c8" }}>
+          {t("flock.journeys.clip.retry", "Try again")}
+        </button>
+      </div>
+    );
+  }
   if (v.sourceState === "preparing") return line(t("flock.journeys.clip.processing", "Getting the clip ready…"), "card-video-preparing");
   if (v.readyNow) return line(t("flock.journeys.shareCard.video.ready", "Your video is ready."), "card-video-ready");
   return line(t("flock.journeys.shareCard.video.limit", "Videos use up to 30 seconds of the clip."), "card-video-limit");
