@@ -71,7 +71,7 @@ import { VOTE_GUARANTEED_PCT, VOTE_LIMITS, choiceColor, cleanVote, emptyVoteDraf
 import {
   birdPronoun, canStartCustom, customProblem, daysSince, clipPhase, flockSheetTitle, isEclectus, isNectarEater, rollingAverage, showVetReminder, youngOrUnknownAge, defaultVisibility, groupSkills, journeyDay, journeyDays,
   SKILL_GROUPS, askFlock, canFinishLearned, isOpenJourney, sortYourJourneys, CUSTOM_DESCRIPTION_MAX, CUSTOM_NAME_MAX, isMemberSupplied, matchingSkill,
-  nextMilestone, possessive, skillInSentence, vetCheckLine, visibilityChoices, wantsTip,
+  nextMilestone, possessive, skillInSentence, vetCheckLine, visibilityChoices,
   type JourneyTemplate,
 } from "@/lib/journeys";
 import { MOMENT_POST_SPACES, MOMENT_TITLE_FROM_BODY, momentTitleFor, offersSaveToMoments } from "@/lib/flockPostMoments";
@@ -766,14 +766,10 @@ check("journeys: pronouns, possessives and the vet check line", () => {
   assert.equal(vetCheckLine({ safeguards: [] }), null);
 });
 
-check("journeys: after posting, a tip on hard days only", () => {
-  assert.equal(wantsTip("all_in"), false);
-  assert.equal(wantsTip("distracted"), true);
-  assert.equal(wantsTip("not_today"), true);
-});
 check("journeys: no milestone question or step counts on the new screens", () => {
   const post = readFileSync("src/routes/_authenticated/flock.journeys.$journeyId.post.tsx", "utf8");
   assert.ok(!/reachMilestone|milestoneQuestion|nextMilestone|working-on/.test(post), "Post an update asks no milestone question");
+  assert.ok(!/engagement|howInto/i.test(post), "Post an update doesn't ask how into it the bird was");
   assert.ok(/vetNudgeTier\(caption/.test(post), "the vet nudge runs on every caption and question");
   const page = readFileSync("src/routes/_authenticated/flock.journeys.$journeyId.index.tsx", "utf8");
   assert.ok(!/progress-bar|next_title|card\.total/.test(page), "the journey page shows no steps");

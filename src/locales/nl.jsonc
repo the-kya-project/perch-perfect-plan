@@ -5417,8 +5417,6 @@
   "flock.journeys.page.paused": "Dit traject is gepauzeerd.",
   // Post an update
   "flock.journeys.page.post": "Plaats een update",
-  // All in
-  "flock.journeys.post.allIn": "Helemaal erbij",
   // Your question will show to the Flock too, so members can answer.
   "flock.journeys.post.askCommunity": "Je vraag is ook zichtbaar voor de Flock, zodat leden kunnen antwoorden.",
   // Ask the Flock
@@ -5435,16 +5433,10 @@
   "flock.journeys.post.bigMomentHint": "Een eerste keer, een doorbraak of een dag om te onthouden. Volgers zien het bij Vandaag, en je kunt er een deelkaart van maken.",
   // Close
   "flock.journeys.post.close": "Sluiten",
-  // Distracted
-  "flock.journeys.post.distracted": "Afgeleid",
   // We couldn't post that. Check your connection and try again.
   "flock.journeys.post.error": "We konden dat niet plaatsen. Controleer je verbinding en probeer het opnieuw.",
-  // How into it was {{name}}?
-  "flock.journeys.post.howInto": "Hoe enthousiast was {{name}}?",
   // This journey is paused or finished, so there's nothing to post to right now.
   "flock.journeys.post.notActive": "Dit traject is gepauzeerd of afgerond, dus je kunt er nu niets in plaatsen.",
-  // Not today
-  "flock.journeys.post.notToday": "Niet vandaag",
   // Post
   "flock.journeys.post.post": "Plaatsen",
   // Posted to {{name}} journey
@@ -5459,8 +5451,6 @@
   "flock.journeys.post.say": "Zeg iets",
   // or ask a question (optional)
   "flock.journeys.post.sayHint": "of stel een vraag (optioneel)",
-  // A tip for next time
-  "flock.journeys.post.tipEyebrow": "Een tip voor de volgende keer",
   // Post an update
   "flock.journeys.post.title": "Een update plaatsen",
   // your followers and the community

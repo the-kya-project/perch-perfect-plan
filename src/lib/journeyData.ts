@@ -9,7 +9,7 @@ import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getJourneyClips, getSkillVideo, type JourneyClip } from "@/lib/journeyMedia.functions";
-import type { Engagement, JourneyAccess, JourneyRhythm, JourneyStatus, JourneyTemplate, JourneyVisibility, VetCheck, WeightLevel } from "@/lib/journeys";
+import type { JourneyAccess, JourneyRhythm, JourneyStatus, JourneyTemplate, JourneyVisibility, VetCheck, WeightLevel } from "@/lib/journeys";
 import { trackFlock } from "@/lib/flockAnalytics";
 
 const sb = supabase as any;
@@ -29,7 +29,6 @@ export const journeyKeys = {
   birdJourneys: (birdId: string) => ["flock", "journeys", "bird", birdId] as const,
   updates: (id: string) => ["flock", "journeys", "updates", id] as const,
   active: ["flock", "journeys", "active"] as const,
-  tips: ["flock", "journeys", "tips"] as const,
   finisherTips: (slug: string) => ["flock", "journeys", "finisher-tips", slug] as const,
   weight: (id: string) => ["flock", "journeys", "weight", id] as const,
   weights: (birdId: string) => ["flock", "journeys", "weights", birdId] as const,
@@ -187,7 +186,7 @@ export async function setKnownSkills(birdId: string, templateSlugs: string[]): P
 }
 
 export type JourneyUpdate = {
-  id: string; clip_ref: string | null; engagement: Engagement | null; caption: string | null;
+  id: string; clip_ref: string | null; caption: string | null;
   is_question: boolean; is_day_one: boolean; is_big_moment: boolean; milestone_position: number | null; created_at: string;
 };
 
@@ -198,7 +197,7 @@ export function useJourneyUpdates(journeyId: string) {
     staleTime: STALE,
     queryFn: async (): Promise<JourneyUpdate[]> =>
       must(await sb.from("journey_updates")
-        .select("id, clip_ref, engagement, caption, is_question, is_day_one, is_big_moment, milestone_position, created_at")
+        .select("id, clip_ref, caption, is_question, is_day_one, is_big_moment, milestone_position, created_at")
         .eq("journey_id", journeyId).order("created_at", { ascending: false })) as JourneyUpdate[],
   });
 }
@@ -235,15 +234,6 @@ export function useYourJourneys() {
 export function useActiveJourneys() {
   const q = useYourJourneys();
   return { ...q, data: q.data?.filter((j) => j.status === "active") };
-}
-
-export function useJourneyTips() {
-  return useQuery({
-    queryKey: journeyKeys.tips,
-    staleTime: 10 * 60_000,
-    queryFn: async (): Promise<string[]> =>
-      (must(await sb.from("journey_tips").select("body").order("sort_order")) as { body: string }[]).map((r) => r.body),
-  });
 }
 
 /** "From members who've done [Skill]": finished members' tips, newest first,
@@ -318,9 +308,10 @@ export function useClipAllowance(birdId: string | null | undefined, journeyId: s
   });
 }
 
-export async function postJourneyUpdate(journeyId: string, clipRef: string, engagement: Engagement, caption: string, bigMoment = false): Promise<string> {
+/** Post an update. The app no longer asks how into it the bird was, so it sends no answer. */
+export async function postJourneyUpdate(journeyId: string, clipRef: string, caption: string, bigMoment = false): Promise<string> {
   const id = must(await sb.rpc("journey_post_update", {
-    p_journey_id: journeyId, p_clip_ref: clipRef, p_engagement: engagement, p_caption: caption.trim() || null, p_big_moment: bigMoment,
+    p_journey_id: journeyId, p_clip_ref: clipRef, p_engagement: null, p_caption: caption.trim() || null, p_big_moment: bigMoment,
   })) as string;
   // A "?" makes it a question, the same rule journey_post_update uses.
   trackFlock("flock_journey_update_posted", { big_moment: bigMoment, is_question: caption.includes("?") });

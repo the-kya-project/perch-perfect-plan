@@ -7872,9 +7872,6 @@
     "flock.journeys.page.post": {
       "stamp": "ca1008dd93dba0cf"
     },
-    "flock.journeys.post.allIn": {
-      "stamp": "f0d37748a8624bee"
-    },
     "flock.journeys.post.askCommunity": {
       "stamp": "1c6409cebed1ce2b"
     },
@@ -7899,20 +7896,11 @@
     "flock.journeys.post.close": {
       "stamp": "d981ee660d866d8c"
     },
-    "flock.journeys.post.distracted": {
-      "stamp": "684d82ec2471126b"
-    },
     "flock.journeys.post.error": {
       "stamp": "0e914617e0c6e760"
     },
-    "flock.journeys.post.howInto": {
-      "stamp": "c258fe763c1dffa7"
-    },
     "flock.journeys.post.notActive": {
       "stamp": "a4cd5bc074ac68ea"
-    },
-    "flock.journeys.post.notToday": {
-      "stamp": "b3d390e2b11e8ff7"
     },
     "flock.journeys.post.post": {
       "stamp": "686d2458ba7e9a38"
@@ -7934,9 +7922,6 @@
     },
     "flock.journeys.post.sayHint": {
       "stamp": "63935347ad9e0b97"
-    },
-    "flock.journeys.post.tipEyebrow": {
-      "stamp": "ac0bef6d07fb5152"
     },
     "flock.journeys.post.title": {
       "stamp": "ca1008dd93dba0cf"

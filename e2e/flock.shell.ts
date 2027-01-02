@@ -731,7 +731,6 @@ async function mockJourneys(context: BrowserContext, opts: JourneyMockOpts, bird
     };
   };
   await context.route(`${MOCK}/rest/v1/journey_templates**`, (route) => json(route, JOURNEY_TEMPLATES));
-  await context.route(`${MOCK}/rest/v1/journey_tips**`, (route) => json(route, [{ body: "Keep it to a few minutes, and stop while your bird still wants more." }]));
   const dayAt = (daysAgo: number) => { const d = new Date(Date.now() - daysAgo * 86_400_000); d.setUTCHours(8, 30, 0, 0); return d.toISOString(); };
   await context.route(`${MOCK}/rest/v1/weight_entries**`, (route) => json(route, opts.weight ? [
     { grams: opts.weight.start, measured_at: dayAt(14) },
@@ -745,7 +744,7 @@ async function mockJourneys(context: BrowserContext, opts: JourneyMockOpts, bird
     // One journey's own updates (the household reads the table): the share card's big moment.
     const jid = url.searchParams.get("journey_id")?.replace(/^eq\./, "");
     if (jid) return json(route, [...(updates.get(jid) ?? []), ...posted.filter((p) => p.journey_id === jid)].map((u) => ({
-      id: u.update_id, clip_ref: "cfstream:0123456789abcdef", engagement: "all_in", caption: u.caption, is_question: u.is_question, is_day_one: u.is_day_one,
+      id: u.update_id, clip_ref: "cfstream:0123456789abcdef", caption: u.caption, is_question: u.is_question, is_day_one: u.is_day_one,
       is_big_moment: bigMoments.has(`${jid}:${u.update_id}`), milestone_position: null, created_at: u.created_at,
     })));
     return json(route, []);
@@ -2096,10 +2095,11 @@ test.describe("journeys: posting updates and milestones (admin, phone)", () => {
 
     await page.goto(`/flock/journeys/00000000-0000-4000-8000-0000000074a1/post?clip=${CLIP}`);
     const compose = page.getByTestId("post-compose");
-    await expect(compose.getByText("How into it was Echo?")).toBeVisible();
+    // Nothing to answer first: Post is ready with just the clip.
+    await expect(compose).not.toContainText("How into it");
+    await expect(compose.getByTestId("engagement")).toHaveCount(0);
     const post = page.getByRole("button", { name: "Post", exact: true });
-    await expect(post).toBeDisabled();
-    await compose.getByTestId("engagement").getByRole("radio", { name: "All in" }).click();
+    await expect(post).toBeEnabled();
     await compose.getByTestId("caption").fill("Three seconds on my hand! Almonds or walnuts?");
     // A question on a community journey shows to the Flock too.
     await expect(compose.getByTestId("ask-community")).toHaveText("Your question will show to the Flock too, so members can answer.");
@@ -2115,7 +2115,7 @@ test.describe("journeys: posting updates and milestones (admin, phone)", () => {
     await expect(after.getByRole("button", { name: "Yes!" })).toHaveCount(0);
     await expect(page.getByTestId("tip")).toHaveCount(0);
     const posted = journeys.calls.find((c) => c.fn === "journey_post_update")!;
-    expect(posted.args).toMatchObject({ p_journey_id: "00000000-0000-4000-8000-0000000074a1", p_clip_ref: CLIP, p_engagement: "all_in",
+    expect(posted.args).toMatchObject({ p_journey_id: "00000000-0000-4000-8000-0000000074a1", p_clip_ref: CLIP, p_engagement: null,
       p_caption: "Three seconds on my hand! Almonds or walnuts?", p_big_moment: true });
     expect(journeys.calls.some((c) => c.fn === "journey_reach_milestone")).toBe(false);
     await after.getByRole("button", { name: "Make a share card" }).click();
@@ -2124,15 +2124,14 @@ test.describe("journeys: posting updates and milestones (admin, phone)", () => {
     await context.close();
   });
 
-  test("a distracted day: a tip for next time, and an ordinary update isn't a big moment", async ({ browser, baseURL }) => {
+  test("an ordinary update: posted with just the clip, no tip after it, and it isn't a big moment", async ({ browser, baseURL }) => {
     const { context, page, journeys } = await open(browser, baseURL!, { admin: true, journeys: { seed: [stepUp] } });
     await page.goto(`/flock/journeys/00000000-0000-4000-8000-0000000074a1/post?clip=${CLIP}`);
-    await page.getByTestId("engagement").getByRole("radio", { name: "Distracted" }).click();
     await page.getByRole("button", { name: "Post", exact: true }).click();
-    await expect(page.getByTestId("tip")).toContainText("A tip for next time");
-    await expect(page.getByTestId("tip")).toContainText("Keep it to a few minutes, and stop while your bird still wants more.");
+    await expect(page.getByTestId("after-post")).toContainText("Posted to Echo's journey");
+    await expect(page.getByTestId("tip")).toHaveCount(0);
     await expect(page.getByTestId("make-share-card")).toHaveCount(0);
-    expect(journeys.calls.find((c) => c.fn === "journey_post_update")!.args).toMatchObject({ p_big_moment: false });
+    expect(journeys.calls.find((c) => c.fn === "journey_post_update")!.args).toMatchObject({ p_engagement: null, p_caption: null, p_big_moment: false });
     await page.getByRole("button", { name: "Back to the journey" }).click();
     await expect(page).toHaveURL(new RegExp(`/flock/journeys/00000000-0000-4000-8000-0000000074a1$`));
     await context.close();
@@ -2160,7 +2159,6 @@ test.describe("journeys: posting updates and milestones (admin, phone)", () => {
   test("the vet nudge runs on every caption: the card first, and posting is never blocked", async ({ browser, baseURL }) => {
     const { context, page, journeys } = await open(browser, baseURL!, { admin: true, journeys: { seed: [stepUp] } });
     await page.goto(`/flock/journeys/00000000-0000-4000-8000-0000000074a1/post?clip=${CLIP}`);
-    await page.getByTestId("engagement").getByRole("radio", { name: "Not today" }).click();
     await page.getByTestId("caption").fill("Echo has been fluffed up all day and sleeping a lot. Should we keep training?");
     await page.getByRole("button", { name: "Post", exact: true }).click();
     const card = page.getByTestId("vet-nudge");
@@ -4906,6 +4904,100 @@ test.describe("share cards (admin, phone)", () => {
     await page.getByTestId("card-share").click();
     await expect.poll(shared, { timeout: 60_000 }).toHaveLength(4);
     expect((await shared())[3]).toMatchObject({ name: "echo-step-up-story.mp4", type: "video/mp4", head: "ftyp" });
+    await context.close();
+  });
+
+  // The clip's link or the clip itself can fail to load. It used to say "Getting
+  // the clip ready…" for good, or "Try again" with nothing to tap. Not every
+  // Chromium reads or makes H.264, so the clip is a WebM and the phone only
+  // claims it can encode: enough for everything up to making the video.
+  const flakyClip = async (context: BrowserContext, answer: (ask: number) => "drop" | "ready" | "unavailable", clip: (ask: number) => number = () => 200) => {
+    const bytes = readFileSync("e2e/fixtures/card-clip.webm");
+    const n = { asks: 0, reads: 0 };
+    await context.addInitScript(() => {
+      const VE = (window as unknown as { VideoEncoder?: { isConfigSupported: unknown } }).VideoEncoder;
+      if (VE) VE.isConfigSupported = async (c: unknown) => ({ supported: true, config: c });
+    });
+    await context.route("https://videodelivery.net/**/downloads/default.mp4", (route) => {
+      const status = clip(++n.reads);
+      const cors = { "access-control-allow-origin": "*", "access-control-expose-headers": "content-range, content-length, accept-ranges", "accept-ranges": "bytes" };
+      if (status !== 200) return route.fulfill({ status, body: "", headers: cors });
+      const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers()["range"] ?? "");
+      const start = range ? Number(range[1]) : 0;
+      const end = range?.[2] ? Math.min(Number(range[2]), bytes.length - 1) : bytes.length - 1;
+      return route.fulfill({ status: range ? 206 : 200, contentType: "video/webm", body: bytes.subarray(start, end + 1),
+        headers: { ...cors, ...(range ? { "content-range": `bytes ${start}-${end}/${bytes.length}` } : {}) } });
+    });
+    await mockCardMedia(context, mediaItems, []);
+    await context.route("**/_serverFn/**", (route) => {
+      if (!(route.request().postData() ?? "").includes("shareCardClip")) return route.fallback();
+      const a = answer(++n.asks);
+      if (a === "drop") return route.abort("connectionreset");
+      const result = a === "ready" ? { status: "ready", url: `https://videodelivery.net/link-${n.asks}/downloads/default.mp4` } : { status: "unavailable" };
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result }) });
+    });
+    return n;
+  };
+  const CARD_JOURNEY = "00000000-0000-4000-8000-0000000074ac";
+  const cardSeed = { admin: true, journeys: { seed: [{ id: CARD_JOURNEY, birdName: "Echo", slug: "step-up", done: 0, clips: 2 }] } };
+
+  test("save as a video: one dropped request fixes itself, with nothing said", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, cardSeed);
+    const n = await flakyClip(context, (ask) => (ask === 1 ? "drop" : "ready"));
+    await page.goto(`/flock/journeys/${CARD_JOURNEY}/card?kind=moment&u=${MOMENT}`);
+    await expect(page.getByTestId("card-video-limit")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("card-video-retry")).toHaveCount(0);
+    await expect(page.getByTestId("card-share")).toBeEnabled();
+    expect(n.asks).toBe(2);
+    await context.close();
+  });
+
+  test("save as a video: a clip that won't load says so, and Try again gets it", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, cardSeed);
+    const n = await flakyClip(context, (ask) => (ask <= 3 ? "drop" : ask === 4 ? "unavailable" : "ready"));
+    await page.goto(`/flock/journeys/${CARD_JOURNEY}/card?kind=moment&u=${MOMENT}`);
+    await expect(page.getByTestId("card-video-failed")).toHaveText("We couldn't make the video. Try again, or save it as a picture.", { timeout: 20_000 });
+    expect(n.asks).toBe(3);
+    await expect(page.getByTestId("card-share")).toBeDisabled();
+    const again = page.getByTestId("card-video-retry");
+    await expect(again).toHaveText("Try again");
+    // Still no luck: it says so again. Then it loads.
+    await again.click();
+    await expect.poll(() => n.asks).toBe(4);
+    await expect(page.getByTestId("card-video-failed")).toBeVisible();
+    await again.click();
+    await expect(page.getByTestId("card-video-limit")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("card-video-failed")).toHaveCount(0);
+    await expect(page.getByTestId("card-share")).toBeEnabled();
+    await context.close();
+  });
+
+  test("save as a video: a link that no longer works is replaced by Try again, and so is a video that fails", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, cardSeed);
+    let refuse = true;
+    const n = await flakyClip(context, () => "ready", () => (refuse ? 403 : 200));
+    // Making the video always fails here, whether or not this browser could.
+    await context.addInitScript(() => {
+      const VE = (window as unknown as { VideoEncoder?: { prototype: { encode: unknown } } }).VideoEncoder;
+      if (VE) VE.prototype.encode = () => { throw new Error("made to fail"); };
+    });
+    await page.goto(`/flock/journeys/${CARD_JOURNEY}/card?kind=moment&u=${MOMENT}`);
+    await expect(page.getByTestId("card-video-failed")).toBeVisible({ timeout: 20_000 });
+    expect(n.asks).toBe(1);
+    refuse = false;
+    await page.getByTestId("card-video-retry").click();
+    await expect(page.getByTestId("card-video-limit")).toBeVisible({ timeout: 15_000 });
+    expect(n.asks).toBe(2);
+    // Making it fails. Try again makes it again, from a new link.
+    await page.getByTestId("card-share").click();
+    await expect(page.getByTestId("card-video-failed")).toBeVisible({ timeout: 20_000 });
+    await page.getByTestId("card-video-retry").click();
+    await expect.poll(() => n.asks).toBe(3);
+    await expect(page.getByTestId("card-video-failed")).toBeVisible({ timeout: 20_000 });
+    // The picture is always there to fall back on.
+    await page.getByTestId("card-format-picture").click();
+    await expect(page.getByTestId("card-share")).toBeEnabled();
+    await expect(page.getByTestId("card-video-retry")).toHaveCount(0);
     await context.close();
   });
 
