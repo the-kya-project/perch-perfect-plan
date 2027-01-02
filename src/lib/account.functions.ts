@@ -4,7 +4,7 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { cancelMembershipForDeletion } from "./accountBilling";
+import { cancelMembershipForDeletion, endLateMemberships } from "./accountBilling";
 import { finishAccountDeletion } from "./accountDeletion";
 import type { SweepFailure } from "./storageSweep";
 
@@ -43,15 +43,16 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
     // Stripe. If a cancellation can't be confirmed this throws, with nothing
     // deleted. Apple and Google memberships can't be canceled from here; the
     // delete screen says so (StoreMembershipDeleteNote). See accountBilling.ts.
-    await cancelMembershipForDeletion(
+    const loadStripe = async () => {
+      const { getBillingStripe } = await import("./stripe.server");
+      const { stripeCancelOps } = await import("./billingStripeOps");
+      return stripeCancelOps(getBillingStripe());
+    };
+    const { customerId } = await cancelMembershipForDeletion(
       {
         readCustomer: async (id) =>
           (supabaseAdmin as any).from("billing_customers").select("stripe_customer_id").eq("user_id", id).maybeSingle(),
-        loadStripe: async () => {
-          const { getBillingStripe } = await import("./stripe.server");
-          const { stripeCancelOps } = await import("./billingStripeOps");
-          return stripeCancelOps(getBillingStripe());
-        },
+        loadStripe,
         logError: (line) => console.error(line),
       },
       userId,
@@ -150,6 +151,13 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
       { deleteAuthUser: (id) => supabaseAdmin.auth.admin.deleteUser(id), deletePostHogPerson },
       userId,
     );
+
+    // A join that was still finishing can create its membership after the
+    // cancellation above. Look once more now that the account is gone.
+    if (customerId) {
+      const { tellLateMembership } = await import("./lateMembership.server");
+      await endLateMemberships({ loadStripe, tellBrittany: tellLateMembership, logError: (line) => console.error(line) }, customerId);
+    }
 
     return {
       ok: true,

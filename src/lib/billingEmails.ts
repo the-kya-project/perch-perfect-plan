@@ -337,6 +337,30 @@ export function buildRefundKeptEmail(input: Omit<RefundAlert, "userId"> & { test
   return { subject, html, text: lines.join("\n\n") };
 }
 
+/** To Brittany only: a membership that started while its account was being
+ *  deleted, or a deleted account we couldn't check in Stripe. */
+export function buildLateMembershipEmail(
+  input: { ended: true; subscriptionId: string; paid: { cents: number; currency: string } | null } | { ended: false; customerId: string },
+): BuiltEmail {
+  const subject = input.ended ? "A membership started while its account was being deleted" : "Please check Stripe: a deleted account may still have a membership";
+  const lines = input.ended
+    ? [
+        "Someone deleted their account while a membership was still starting. We've canceled it in Stripe, so the card won't be charged again.",
+        input.paid === null
+          ? "We couldn't check whether they paid anything. Please look in Stripe."
+          : input.paid.cents > 0
+            ? `They paid ${refundMoney(input.paid.cents, input.paid.currency)}, and it hasn't been refunded. You can refund it in Stripe.`
+            : "They weren't charged.",
+        `Subscription: ${stripeDashboardUrl(`subscriptions/${encodeURIComponent(input.subscriptionId)}`)}`,
+      ]
+    : [
+        "Someone deleted their account, and we couldn't confirm that nothing was left running in Stripe. Please open the customer and cancel any membership that's still active.",
+        `Customer: ${stripeDashboardUrl(`customers/${encodeURIComponent(input.customerId)}`)}`,
+      ];
+  const html = `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a3d2e">${lines.map((l) => `<p>${escapeHtml(l)}</p>`).join("")}</div>`;
+  return { subject, html, text: lines.join("\n\n") };
+}
+
 function refundMoney(cents: number, currency: string): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() }).format(cents / 100);
 }

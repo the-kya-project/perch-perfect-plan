@@ -44,7 +44,7 @@ import { trialOfferFor } from "@/lib/joinSettings";
 import { joinOffer, runMembershipTrial, type StartTrialDeps, type TrialContext } from "@/lib/billingStart";
 import type { RefundAlert, RefundedCharge } from "@/lib/billingRefunds";
 import { paidForPeriod } from "@/lib/billingRefunds";
-import { buildHostlessEventsEmail, buildFoundingFailureEmail, buildRefundKeptEmail, buildTrialReminderEmail, buildChargeNoticeEmail, buildNoticeAlertEmail, chargeNoticeCopy, foundingAlertTo, trialReminderCopy } from "@/lib/billingEmails";
+import { buildHostlessEventsEmail, buildFoundingFailureEmail, buildRefundKeptEmail, buildLateMembershipEmail, buildTrialReminderEmail, buildChargeNoticeEmail, buildNoticeAlertEmail, chargeNoticeCopy, foundingAlertTo, trialReminderCopy } from "@/lib/billingEmails";
 
 let passed = 0;
 async function check(name: string, fn: () => void | Promise<void>) {
@@ -394,6 +394,8 @@ function fakeDeps(subs: Record<string, SubscriptionLike>, customers: Record<stri
     covered: async () => false,
     barred: async () => false,
     settleBarred: async () => { throw new Error("unexpected settle"); },
+    accountGone: async () => false,
+    endLate: async (id) => { throw new Error(`unexpected end ${id}`); },
   };
   return { deps, rows, events, cleared, cards, resumed, alerts, get retrieved() { return retrieved; } };
 }
@@ -471,6 +473,45 @@ await check("events that arrive after the account was deleted finish cleanly and
   await assert.rejects(handleBillingEvent(e2, r.deps));
   assert.deepEqual(await handleBillingEvent(e2, r.deps), { handled: "ignored", why: "unknown customer" });
   assert.equal(r.events.get("evt_race")?.done, true);
+});
+await check("a membership whose account was deleted while it was starting is ended once; nobody else's ever is", async () => {
+  const late = (over: Record<string, unknown> = {}) => sub({ customer: "cus_gone", status: "trialing", metadata: { kind: "flock_billing", user_id: "user_gone" }, ...over });
+  const run = async (s: SubscriptionLike, gone: () => Promise<boolean>, customers: Record<string, string> = {}) => {
+    const ended: string[] = [];
+    const subs: Record<string, SubscriptionLike> = { sub_1: s };
+    const f = fakeDeps(subs, customers);
+    f.deps.accountGone = gone;
+    f.deps.endLate = async (id) => { ended.push(id); subs[id] = { ...subs[id], status: "canceled" }; };
+    const go = (id: string) => handleBillingEvent(ev(id, "customer.subscription.created", { id: "sub_1" }), f.deps);
+    return { f, ended, go };
+  };
+  const a = await run(late(), async () => true);
+  assert.deepEqual(await a.go("evt_1"), { handled: "ignored", why: "account deleted" });
+  await a.go("evt_2");
+  assert.deepEqual(a.ended, ["sub_1"]);
+  assert.equal(a.f.rows.length, 0);
+  assert.match(a.f.events.get("evt_1")?.outcome ?? "", /account was deleted/);
+
+  // The account exists, it isn't ours, or the customer is known: left alone.
+  for (const r of [
+    await run(late(), async () => false),
+    await run(late({ metadata: { user_id: "user_gone" } }), async () => true),
+    await run(late({ metadata: {} }), async () => true),
+    await run(late({ status: "incomplete" }), async () => true, { cus_gone: "user_gone" }),
+  ]) { await r.go("evt_x"); assert.deepEqual(r.ended, []); }
+
+  // Can't tell whether the account exists: nothing is ended, and Stripe tries again.
+  const c = await run(late(), async () => { throw new Error("auth is down"); });
+  await assert.rejects(c.go("evt_c"));
+  assert.deepEqual(c.ended, []);
+  assert.equal(c.f.events.get("evt_c")?.done, false);
+});
+await check("the late membership email says what was paid, and never names anyone", () => {
+  const free = buildLateMembershipEmail({ ended: true, subscriptionId: "sub_1", paid: { cents: 0, currency: "usd" } });
+  assert.match(free.text, /They weren't charged/);
+  assert.match(buildLateMembershipEmail({ ended: true, subscriptionId: "sub_1", paid: { cents: 30000, currency: "usd" } }).text, /They paid \$300\.00, and it hasn't been refunded/);
+  assert.match(buildLateMembershipEmail({ ended: true, subscriptionId: "sub_1", paid: null }).text, /couldn't check whether they paid/);
+  assert.match(buildLateMembershipEmail({ ended: false, customerId: "cus_1" }).text, /customers\/cus_1/);
 });
 await check("a failed payment marks the row past_due", async () => {
   const f = fakeDeps({ sub_1: sub({ status: "past_due", trial_end: null }) });

@@ -14,7 +14,10 @@
 //     close has its subscription in the list. Gift checkouts are never touched.
 //   - Then every subscription Stripe has for that customer (not just the
 //     ones in our tables) that hasn't ended is canceled at once.
-//   - Anything that can't be confirmed throws MEMBERSHIP_CANCEL_FAILED, and the
+//   - Once the account is gone, endLateMemberships looks once more: a join that
+//     was still finishing can create its subscription after the first look.
+//     What's created later still is ended by the billing webhook.
+//   - Anything that can't be confirmed before the deletion throws MEMBERSHIP_CANCEL_FAILED, and the
 //     caller stops with nothing deleted. Trying again is safe: what's already
 //     canceled is skipped.
 // Logs carry the user id, Stripe ids and error codes only. Never an error's
@@ -63,7 +66,7 @@ export async function endStripeMembership(
   loadStripe: () => Promise<StripeCancelOps>,
   customerId: string,
   scope: EndScope = EVERYTHING,
-): Promise<{ canceled: number; problem: string | null }> {
+): Promise<{ canceled: number; ended: string[]; problem: string | null }> {
   let stripe!: StripeCancelOps;
   let open: { id: string }[] = [];
   try {
@@ -73,7 +76,7 @@ export async function endStripeMembership(
     // "No such customer" also means one deleted in Stripe, which has nothing
     // left to pay. The subscription list below tells the two apart: it answers
     // for a deleted customer and fails for an unknown one.
-    if (codeOf(err) !== "resource_missing") return { canceled: 0, problem: `could not list open checkouts for ${customerId} (${codeOf(err)})` };
+    if (codeOf(err) !== "resource_missing") return { canceled: 0, ended: [], problem: `could not list open checkouts for ${customerId} (${codeOf(err)})` };
   }
   const failed: string[] = [];
   for (const { id } of open) {
@@ -90,27 +93,29 @@ export async function endStripeMembership(
   try {
     live = (await stripe.listSubscriptions(customerId)).filter((s) => !hasEnded(s.status) && scope.subscription(s));
   } catch (err) {
-    return { canceled: 0, problem: `could not list subscriptions for ${customerId} (${codeOf(err)})` };
+    return { canceled: 0, ended: [], problem: `could not list subscriptions for ${customerId} (${codeOf(err)})` };
   }
 
   // Try every one before giving up, so one failure leaves as little as possible.
   let canceled = live.length;
+  const ended: string[] = []; // the ones this call ended itself
   for (const { id } of live) {
     try {
       const { status } = await stripe.cancelNow(id);
       if (!hasEnded(status)) { failed.push(`${id} (still ${status})`); canceled -= 1; }
+      else ended.push(id);
     } catch (err) {
       // Stripe's answer for one that's already canceled, or doesn't exist.
       if (codeOf(err) !== "resource_missing") { failed.push(`${id} (${codeOf(err)})`); canceled -= 1; }
     }
   }
-  return { canceled, problem: failed.length ? `could not confirm cancellation for ${customerId}: ${failed.join(", ")}` : null };
+  return { canceled, ended, problem: failed.length ? `could not confirm cancellation for ${customerId}: ${failed.join(", ")}` : null };
 }
 
 export async function cancelMembershipForDeletion(
   deps: CancelMembershipDeps,
   userId: string,
-): Promise<{ canceled: number }> {
+): Promise<{ canceled: number; customerId: string | null }> {
   const stop = (detail: string): never => {
     deps.logError(`[deleteMyAccount] user=${userId}: ${detail}; nothing was deleted`);
     throw new Error(MEMBERSHIP_CANCEL_FAILED);
@@ -124,9 +129,34 @@ export async function cancelMembershipForDeletion(
   } catch (err) {
     stop(`billing customer read failed (${codeOf(err)})`);
   }
-  if (!customerId) return { canceled: 0 };
+  if (!customerId) return { canceled: 0, customerId: null };
 
   const { canceled, problem } = await endStripeMembership(() => deps.loadStripe(), customerId);
   if (problem) stop(problem);
-  return { canceled };
+  return { canceled, customerId };
+}
+
+/** What Brittany is emailed about: a membership ended after its account was
+ *  deleted, or a customer we couldn't check. */
+export type LateMembership = { ended: true; subscriptionId: string } | { ended: false; customerId: string };
+
+/** The second look, after the account is deleted. Never throws: the account is
+ *  already gone, so there's nothing to stop. */
+export async function endLateMemberships(
+  deps: { loadStripe(): Promise<StripeCancelOps>; tellBrittany(what: LateMembership): Promise<void>; logError(line: string): void },
+  customerId: string,
+): Promise<void> {
+  const tell = async (what: LateMembership) => {
+    try {
+      await deps.tellBrittany(what);
+    } catch (err) {
+      deps.logError(`[deleteMyAccount] late membership email failed for ${what.ended ? what.subscriptionId : what.customerId} (${codeOf(err)})`);
+    }
+  };
+  const { ended, problem } = await endStripeMembership(() => deps.loadStripe(), customerId);
+  for (const subscriptionId of ended) await tell({ ended: true, subscriptionId });
+  if (problem) {
+    deps.logError(`[deleteMyAccount] after deletion: ${problem}`);
+    await tell({ ended: false, customerId });
+  }
 }

@@ -70,6 +70,10 @@ export type BillingDeps = {
   barred(userId: string): Promise<boolean>;
   /** Cancels what they started and emails Brittany the full amount. Never throws. */
   settleBarred(userId: string): Promise<void>;
+  /** The account no longer exists. Throws when that can't be told. */
+  accountGone(userId: string): Promise<boolean>;
+  /** Cancels a membership whose account was deleted, and emails Brittany. */
+  endLate(subscriptionId: string): Promise<void>;
 };
 
 export type BillingWebhookResult =
@@ -157,6 +161,17 @@ async function recordFresh(sub: SubscriptionLike, deps: BillingDeps, expectUser?
   if (stripped) await deps.removeDiscounts(sub.id);
   await deps.record(userId, row);
   return { row, userId, stripped };
+}
+
+/** A membership of ours that started while its account was being deleted
+ *  (accountBilling.ts): nobody can manage it, so it's ended before it charges. */
+async function endIfAccountGone(sub: SubscriptionLike, deps: BillingDeps): Promise<boolean> {
+  const userId = sub.metadata?.user_id;
+  if (sub.metadata?.kind !== "flock_billing" || !userId || sub.status === "canceled" || sub.status === "incomplete_expired") return false;
+  const customerId = idOf(sub.customer);
+  if (!customerId || (await deps.userForCustomer(customerId)) || !(await deps.accountGone(userId))) return false;
+  await deps.endLate(sub.id);
+  return true;
 }
 
 async function handleCardAdded(event: BillingEventLike, card: CardAdded, deps: BillingDeps): Promise<BillingWebhookResult> {
@@ -254,6 +269,10 @@ export async function handleBillingEvent(event: BillingEventLike, deps: BillingD
   const sub = await deps.retrieveSubscription(target.id);
   const r = await recordFresh(sub, deps);
   if (!("row" in r)) {
+    if (await endIfAccountGone(sub, deps)) {
+      await deps.finishEvent(event.id, "canceled: its account was deleted");
+      return { handled: "ignored", why: "account deleted" };
+    }
     await deps.finishEvent(event.id, `ignored: ${r.why}`);
     return { handled: "ignored", why: r.why };
   }
