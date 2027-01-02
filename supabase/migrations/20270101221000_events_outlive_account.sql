@@ -25,7 +25,9 @@
 
 alter table public.flock_events alter column created_by drop not null;
 alter table public.flock_events drop constraint if exists flock_events_created_by_fkey;
-alter table public.flock_events add constraint flock_events_created_by_fkey
+-- A name of its own, so the "Staging record" check can tell this from the old rule.
+alter table public.flock_events drop constraint if exists flock_events_creator_fkey;
+alter table public.flock_events add constraint flock_events_creator_fkey
   foreign key (created_by) references auth.users(id) on delete set null;
 
 -- Contact details, and the person's names where given, out of a piece of text.
