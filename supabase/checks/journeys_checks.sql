@@ -28,6 +28,8 @@ declare
   ok boolean; n int; denied boolean; j uuid; j2 uuid; v text; r record;
   jw uuid; jc uuid; jcc uuid; jd uuid;
 begin
+  -- Hidden until a vet approves it (20270102030000); these checks are about it once it's on.
+  update public.health_features set audience = 'everyone' where feature = 'diet_conversion';
   insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
   select '00000000-0000-0000-0000-000000000000', u, 'authenticated', 'authenticated', u::text || '@checks.invalid', '{}', '{}', now(), now()
   from unnest(array[fr, pr, fm, adm, hh, st]) as u;

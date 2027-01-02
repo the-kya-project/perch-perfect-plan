@@ -23,6 +23,8 @@ declare
   passed int := 0; failed text[] := '{}';
   ok boolean; denied boolean; r record;
 begin
+  -- Hidden until a vet approves it (20270102030000); these checks are about it once it's on.
+  update public.health_features set audience = 'everyone' where feature = 'diet_conversion';
   insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
   select '00000000-0000-0000-0000-000000000000', x, 'authenticated', 'authenticated', x::text || '@checks.invalid', '{}', '{}', now(), now()
   from unnest(array[fm, st]) as x;

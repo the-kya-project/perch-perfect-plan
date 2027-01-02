@@ -95,6 +95,10 @@ function SetupJourney() {
 
   useEffect(() => { if (access && visibility === null) setVisibility(paused ? "private" : defaultVisibility(access)); }, [access, visibility, paused]);
 
+  // A skill that isn't in the list (one that's hidden, or an old link): pick another.
+  const gone = !!slug && !custom && !!templates && !template;
+  useEffect(() => { if (gone) void navigate({ to: "/flock/journeys/start", search: birdId ? { bird: birdId } : {}, replace: true }); }, [gone, birdId, navigate]);
+
   const problem = custom ? customProblem(name, description) : null;
   // Your own skill named like one of the 14: suggest that skill instead.
   const suggestion = custom && templates ? matchingSkill(name, templates) : null;

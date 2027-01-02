@@ -17,6 +17,8 @@ declare
   ok boolean; n int; denied boolean; j uuid; j2 uuid; j3 uuid; v text; st text;
   shared constant text[] := array['Keep sessions short.', 'Stop at the first sign of stress.', 'Never withhold food to make a bird hungrier for training.'];
 begin
+  -- Hidden until a vet approves it (20270102030000); these checks are about it once it's on.
+  update public.health_features set audience = 'everyone' where feature = 'diet_conversion';
   -- 1) Template text: the spec's draft descriptions, no tips, safety notes as
   --    written (nail trims unchanged), everything still a draft, tiers and
   --    milestone history kept.

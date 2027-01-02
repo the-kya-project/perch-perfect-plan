@@ -26,7 +26,10 @@ export const HEALTH_FEATURES: readonly HealthFeature[] = [
   { feature: "care_weight_trend", startsAt: "everyone", wired: false },
   { feature: "emergency_guides", startsAt: "everyone", wired: false },
   { feature: "passing_guidance", startsAt: "everyone", wired: false },
-  { feature: "diet_conversion", startsAt: "everyone", wired: false },
+  // Whether the Diet conversion journey can be seen and started. Read by the
+  // database, not the app (20270102030000_diet_conversion_hidden.sql), so off
+  // means it's in no list anywhere. Off until an avian vet approves it.
+  { feature: "diet_conversion", startsAt: "off", wired: true },
   { feature: "vet_nudge", startsAt: "everyone", wired: false },
   // The weight page's usual range, celebration, alert cards and ideal weight
   // field (backlog D1.2, useHealthFeature). The shadow log runs for every
