@@ -6,6 +6,7 @@
 // What's where, and the rule for each:
 //
 //   Bucket              Folder                What happens
+//   flock-birds         <owner id>/           swept: the cleaned copies members saw
 //   bird-photos         <owner id>/           swept: photos of birds you own (only
 //                                             the owner's folder is ever shown to
 //                                             others, and you can only upload into
@@ -82,6 +83,7 @@ export async function planAccountMedia(sb: MediaDb, userId: string, ownedBirdIds
 
   const sweeps: Sweep[] = [
     { bucket: "bird-photos", prefix: userId, keep: new Set(otherBirdPhotos) },
+    { bucket: "flock-birds", prefix: userId, keep: new Set(otherBirdPhotos) },
     { bucket: "flock-avatars", prefix: userId, keep: new Set() },
     { bucket: "flock-posts", prefix: userId, keep: new Set(ideaPhotos) },
   ];

@@ -678,7 +678,7 @@ function LogPanel({ birdId, entry, lastGrams, onClose, onSaved, wide = false }: 
         const error = await saveWeight({ birdId, grams: n, meal, source: role === "household" ? "household" : "owner", sitId: activeSitId, measuredAt: measured_at, draft: newRow });
         if (error) throw error;
         toast.success(t("birdWeight.logged", "Weight logged."));
-        track("weight_logged", { grams: n, has_meal_relation: !!meal, source: role === "household" ? "household" : "owner" });
+        track("weight_logged", { has_meal_relation: !!meal, source: role === "household" ? "household" : "owner" });
       }
       draft.clear();
       onSaved();

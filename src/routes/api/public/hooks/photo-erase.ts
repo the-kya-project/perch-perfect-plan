@@ -64,6 +64,7 @@ export const Route = createFileRoute("/api/public/hooks/photo-erase")({
             remove: async (bucket, path) => {
               const { error } = await sb.storage.from(bucket).remove([path]);
               if (error) throw new Error(`storage: ${error.message ?? error}`);
+              if (bucket === "bird-photos") await (await import("@/lib/flockBirdPhoto.server")).removeFlockCopies(sb, [path]);
             },
             done: async (id) => (await rpc("photo_erase_done", { p_id: id })) === true,
             failed: async (id, error) => { await rpc("photo_erase_failed", { p_id: id, p_error: error }); },

@@ -9,8 +9,8 @@ import { postSpaceLabel, timeAgo } from "@/components/flock/PostParts";
 import { reasonLabel } from "@/components/flock/FlagSheets";
 import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
 import {
-  QUEUE_FILTERS, queueItemPlace, resolveReport, reviewEvent, reviewPost, useCanReview, useInvalidateModeration, useReviewCounts,
-  useReviewPostSpaces, useReviewQueue, type QueueFilter, type QueueItem, type QueuePlace, type ReportSubject,
+  FLAG_REASONS, QUEUE_FILTERS, queueItemPlace, removeReported, resolveReport, reviewEvent, reviewPost, useCanReview, useInvalidateModeration, useReviewCounts,
+  useReviewPostSpaces, useReviewQueue, type FlagReason, type QueueFilter, type QueueItem, type QueuePlace, type ReportSubject,
 } from "@/lib/flockModeration";
 import { pickOptional, chapterName } from "@/lib/flockNav";
 import { longWhen } from "@/lib/flockEvents";
@@ -225,13 +225,14 @@ function ReviewQueue() {
       </KyaBody>
       {decision && (
         <NoteSheet decision={decision} busy={!!busy} onClose={() => setDecision(null)}
-          onSubmit={(note) => {
+          onSubmit={(note, reason) => {
             const q = decision.item;
             const key = `${q.subject_type}:${q.subject_id}`;
             if (decision.kind === "changes" || decision.kind === "decline") {
               const k = decision.kind;
               void act(key, () => (q.item_type === "event" ? reviewEvent(q.subject_id, k, note) : reviewPost(q.subject_id, k, note)));
-            } else void act(key, () => resolveReport(q.subject_type as ReportSubject, q.subject_id, decision.kind as "message" | "remove", note));
+            } else if (decision.kind === "message") void act(key, () => resolveReport(q.subject_type as ReportSubject, q.subject_id, "message", note));
+            else if (reason) void act(key, () => removeReported(q.subject_type as ReportSubject, q.subject_id, reason, note));
           }} />
       )}
     </KyaPage>
@@ -266,27 +267,41 @@ function PlaceSuggestionCard({ p, busy, onApprove, onDecline }: { p: PlaceSugges
   );
 }
 
-/** A note for the author: required to ask for changes or message them;
- *  optional when declining or removing. */
-function NoteSheet({ decision, busy, onClose, onSubmit }: { decision: Decision; busy: boolean; onClose: () => void; onSubmit: (note: string) => void }) {
+/** A note for the author: required to ask for changes or message them, and to
+ *  remove something for "Something else"; optional otherwise. Removing always
+ *  needs a reason, and the person is told it. */
+function NoteSheet({ decision, busy, onClose, onSubmit }: { decision: Decision; busy: boolean; onClose: () => void; onSubmit: (note: string, reason: FlagReason | null) => void }) {
   const { t } = useTranslation();
   const [note, setNote] = useState("");
-  const required = decision.kind === "changes" || decision.kind === "message";
+  const [reason, setReason] = useState<FlagReason | null>(null);
+  const removing = decision.kind === "remove";
+  const required = decision.kind === "changes" || decision.kind === "message" || reason === "other";
   const copy = {
     changes: { title: t("flock.review.changesTitle", "Ask for changes"), label: t("flock.review.changesLabel", "What should they change? They'll see this."), go: t("flock.review.changesSend", "Send to the author") },
     decline: { title: decision.item.item_type === "event" ? t("flock.review.declineEventTitle", "Decline this event") : t("flock.review.declineTitle", "Decline this post"), label: t("flock.review.declineLabel", "A note for the author (optional)"), go: t("flock.review.declineSend", "Decline") },
     message: { title: t("flock.review.messageTitle", "Message them"), label: t("flock.review.messageLabel", "Your note appears in their notifications. The post stays as it is."), go: t("flock.review.messageSend", "Send message") },
-    remove: { title: t("flock.review.removeTitle", "Remove it"), label: t("flock.review.removeLabel", "A note for the author (optional)"), go: t("flock.review.removeSend", "Remove it") },
+    remove: { title: t("flock.review.removeTitle", "Remove it"), label: reason === "other" ? t("flock.review.removeLabelOther", "Tell them why") : t("flock.review.removeLabel", "A note for the author (optional)"), go: t("flock.review.removeSend", "Remove it") },
   }[decision.kind];
   return (
     <KyaSheet onClose={onClose} closeLabel={t("flock.region.close", "Close")} title={<KyaHeading size={23}>{copy.title}</KyaHeading>}>
+      {removing && (
+        <fieldset className="m-0 mb-4 flex flex-col gap-2 border-0 p-0" style={{ color: K.forest }} data-testid="remove-reasons">
+          <legend className="mb-2 p-0 text-[14px] font-[700]">{t("flock.review.removeWhy", "Why are you removing it? We'll tell them.")}</legend>
+          {FLAG_REASONS.map((r) => (
+            <label key={r} className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-[14px] px-4 text-[15px]" style={{ background: K.mist }}>
+              <input type="radio" name="remove-reason" value={r} checked={reason === r} onChange={() => setReason(r)} className="size-5 shrink-0" style={{ accentColor: K.forest }} />
+              {reasonLabel(t, r)}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <label className="flex flex-col gap-1.5 text-[14px] font-[700]" style={{ color: K.forest }}>
         {copy.label}
-        <textarea value={note} maxLength={1000} rows={4} onChange={(e) => setNote(e.target.value)} data-testid="review-note-input" autoFocus
+        <textarea value={note} maxLength={1000} rows={4} onChange={(e) => setNote(e.target.value)} data-testid="review-note-input" autoFocus={!removing}
           className="resize-none rounded-[14px] border p-3 text-[15px] font-normal outline-none" style={{ borderColor: "#c9d3c8" }} />
       </label>
       <div className="mt-4">
-        <KyaPrimaryButton onClick={() => onSubmit(note)} disabled={busy || (required && !note.trim())}>{copy.go}</KyaPrimaryButton>
+        <KyaPrimaryButton onClick={() => onSubmit(note, reason)} disabled={busy || (removing && !reason) || (required && !note.trim())}>{copy.go}</KyaPrimaryButton>
       </div>
     </KyaSheet>
   );

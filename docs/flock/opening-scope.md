@@ -11,7 +11,7 @@ Status: **scoping only.** Written Nov 21, 2026 from `main` at `d8ec1f8`, read-on
 - The care app is free forever. App premium was removed on Nov 19 (#482). The journeys it would have included come with the Flock.
 - The Flock: $30 month to month or $300 a year ($25 a month billed annually). Kya's Crew: $36.58 a month billed annually ($439 a year) or $45 month to month.
 - Free for everyone until the free season ends (a setting Brittany fills in when she opens). **Founding claims have no closing date** (open until all 50 are claimed). The payments timeline is set when she opens.
-- Gifts: six months or a year. **A gift redeemed during the free season starts when the free season ends; one redeemed after that starts on the day it's redeemed** (what's built: `20261120180000`, `20261120200000`).
+- Gifts: six months or a year. **Someone new gets their full free trial first, then their full gift, whichever they do first** (`20261229120000`, `20270101220000`).
 - **Kya's Crew (with its sponsored rescue-adopter seat), rescue partner codes and promo codes are built fully before opening** (decided Nov 21), switched off until billing starts.
 
 **How vet-related content is handled (Brittany, Nov 21).** Vet sign-off doesn't block building. We draft everything ourselves from published research, standard avian care guidance and Brittany's knowledge, then an avian vet checks and approves it. For every health-related feature:

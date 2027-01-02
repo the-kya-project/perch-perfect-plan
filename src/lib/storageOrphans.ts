@@ -18,6 +18,7 @@ export type StoredObject = { bucket: string; name: string; size: number; created
 /** How each bucket's first folder is keyed. */
 export const OWNER_KEY: Record<string, "account" | "bird"> = {
   "bird-photos": "account",
+  "flock-birds": "account", // cleaned copies, at the original's path
   "flock-avatars": "account",
   "flock-posts": "account",
   "journal-photos": "bird",

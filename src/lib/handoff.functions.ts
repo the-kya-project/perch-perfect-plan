@@ -371,7 +371,11 @@ export const acceptHandoff = createServerFn({ method: "POST" })
       if (slash > 0 && firstSeg !== userId && !photoUrl.startsWith("data:") && !photoUrl.startsWith("http")) {
         const newPath = `${userId}/${photoUrl.slice(slash + 1)}`;
         const { error: moveErr } = await sb.storage.from("bird-photos").move(photoUrl, newPath);
-        if (!moveErr) await sb.from("birds").update({ photo_url: newPath }).eq("id", h.bird_id);
+        if (!moveErr) {
+          await sb.from("birds").update({ photo_url: newPath }).eq("id", h.bird_id);
+          // The copy members saw was in the old owner's folder; a new one is made.
+          await (await import("./flockBirdPhoto.server")).removeFlockCopies(sb, [photoUrl]);
+        }
         else console.error("[handoff] profile photo relocate failed", moveErr);
       }
     } catch (e) { console.error("[handoff] profile photo relocate error", e); }

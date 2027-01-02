@@ -21,16 +21,18 @@ const OPEN = { ui_enabled: true, members_open: true, flock_opens_at: "2026-01-01
 const SAVED = { use_id: "00000000-0000-4000-8000-0000000b0b01", months: 12, problem: null };
 const TRIAL = { id: "e1", user_id: USER, plan: "monthly", source: "stripe", external_ref: "sub_1", status: "trialing", starts_at: "2026-01-10T17:00:00Z", current_period_end: "2099-01-10T17:00:00Z", trial_end: "2099-01-10T17:00:00Z", will_renew: true, has_payment_method: false };
 
+const WAITING_GIFT = { id: "g1", user_id: USER, plan: "annual", source: "gift", status: "active", starts_at: null, current_period_end: null, will_renew: null, gift_purchases: { plan: "flock_half_year", redeemed_at: "2026-02-01T00:00:00Z" } };
+
 type Opts = {
   desktop?: boolean; signedIn?: boolean; closed?: boolean; member?: boolean; agreed?: boolean; locale?: string; native?: boolean;
   birds?: boolean; setupDone?: boolean; meta?: Record<string, unknown>; rpc?: Record<string, unknown>; server?: Record<string, unknown>;
-  entitlements?: Record<string, unknown>[]; closedCards?: string[];
+  entitlements?: Record<string, unknown>[]; customer?: boolean; closedCards?: string[];
 };
 async function go(browser: Browser, baseURL: string, path: string, o: Opts = {}) {
   await fetch(`${STRIPE}/__reset`, { method: "PUT", body: JSON.stringify({ subscriptions: [], invoices: [] }) });
   await fetch(`${MOCK}/__override`, { method: "PUT", body: JSON.stringify({
     rpc: { flock_enabled: !o.closed, billing_trial_config: SEASON, billing_trial_context: CLEAR, billing_beta_hold: true, ...o.server },
-    tables: { flock_settings: [o.closed ? { ...OPEN, members_open: false } : OPEN], entitlements: o.entitlements ?? [], billing_customers: [], flock_profiles: [] },
+    tables: { flock_settings: [o.closed ? { ...OPEN, members_open: false } : OPEN], entitlements: o.entitlements ?? [], billing_customers: o.customer ? [{ user_id: USER, stripe_customer_id: "cus_e2e" }] : [], flock_profiles: [] },
   }) });
   const context = await browser.newContext(o.desktop
     ? { baseURL, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: o.locale ?? "en-US" }
@@ -215,14 +217,17 @@ test("a gift: accept, sign up, and back; then what's next, open or closed", asyn
   noCode(out.state, "KYA-TEST-CODE");
 
   const gift = { redeem_gift: [{ ok: true, reason: null, plan: "flock_half_year" }] };
-  const open = await go(browser, web(baseURL!), "/redeem?go=1", { signedIn: true, meta: { flock_gift: "KYA-TEST-CODE" }, rpc: gift });
+  const entitlements = [WAITING_GIFT];
+  const open = await go(browser, web(baseURL!), "/redeem?go=1", { signedIn: true, meta: { flock_gift: "KYA-TEST-CODE" }, rpc: gift, entitlements });
   await expect(open.page.getByTestId("redeem-next")).toHaveText("Next, join the Flock. You'll read our guidelines and choose your chapter.");
   expect(open.state.rpcs.filter((r) => r.fn === "redeem_gift"), "redeemed once").toHaveLength(1);
+  await expect(open.page.getByTestId("redeem-when")).toHaveText("When you join the Flock, you'll get your full free trial first, then your full gift.");
+  await expect(open.page.getByTestId("redeem-nothing")).toHaveText("There's nothing to buy and no card to add.");
   await shot(open.page, "g3-phone-gift-open");
   await open.page.getByRole("button", { name: "Join the Flock" }).click();
   await expect(open.page).toHaveURL(/\/flock\/join\?source=gift/);
 
-  const closed = await go(browser, web(baseURL!), "/redeem#KYA-TEST-CODE", { signedIn: true, closed: true, rpc: gift });
+  const closed = await go(browser, web(baseURL!), "/redeem#KYA-TEST-CODE", { signedIn: true, closed: true, rpc: gift, entitlements });
   await closed.page.getByRole("button", { name: "Accept your gift" }).click();
   await expect(closed.page.getByTestId("redeem-next")).toContainText("The Flock isn't open yet.");
   await shot(closed.page, "g4-phone-gift-closed");
@@ -301,6 +306,33 @@ test("a gift member's welcome says it's a gift", async ({ browser, baseURL }) =>
   const { page } = await go(browser, web(baseURL!), "/flock/welcome", { signedIn: true, member: true, agreed: true, server: { billing_trial_context: [{ ...CLEAR[0], covered_until: "2099-07-10T17:00:00Z" }] } });
   await expect(page.getByTestId("welcome-line")).toHaveText("Your membership is a gift, and it runs until July 10, 2099. There's nothing to pay.");
   await shot(page, "w3-phone-welcome-gift");
+});
+
+for (const desktop of [false, true]) {
+  test(`${desktop ? "computer" : "phone"}: joining with a gift, the whole trial and then the whole gift, both dates shown first`, async ({ browser, baseURL }) => {
+    const size = desktop ? "computer" : "phone";
+    const inMonths = (n: number) => { const d = new Date(); d.setUTCMonth(d.getUTCMonth() + n); return d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" }); };
+    const { page } = await go(browser, web(baseURL!), "/flock/join", { desktop, signedIn: true, agreed: true, customer: true, entitlements: [WAITING_GIFT] });
+    const box = page.getByTestId("billing-gift");
+    await expect(page.getByRole("heading", { name: "Your free trial first, then your gift" })).toBeVisible();
+    await expect(box.getByTestId("join-confirm-line")).toContainText(`Your free trial runs until ${inMonths(6)}, and nothing is due today. Your gift starts that day and runs until ${inMonths(12)}. To stay after that, it's $30 a month`);
+    await expect(page.getByTestId("join-cards"), "nothing to choose").toHaveCount(0);
+    expect((await calls("/v1/subscriptions")).filter((c) => c.method === "POST"), "nothing has started").toHaveLength(0);
+    await shot(page, `w4-${size}-join-with-gift`);
+    await box.getByRole("button").last().click();
+    await expect(page).toHaveURL(/\/flock(\/welcome)?$/);
+    const made = (await calls("/v1/subscriptions")).filter((c) => c.method === "POST");
+    expect(made).toHaveLength(1);
+    expect(made[0].body.trial_settings.end_behavior.missing_payment_method).toBe("pause");
+  });
+}
+
+test("the welcome after joining with a gift: the trial's date and the gift's", async ({ browser, baseURL }) => {
+  const trial = { ...TRIAL, trial_end: "2099-07-10T17:00:00Z", current_period_end: "2099-07-10T17:00:00Z" };
+  const gift = { ...WAITING_GIFT, starts_at: "2099-01-10T17:00:00Z", current_period_end: "2099-07-10T17:00:00Z" };
+  const { page } = await go(browser, web(baseURL!), "/flock/welcome", { signedIn: true, member: true, agreed: true, entitlements: [trial, gift] });
+  await expect(page.getByTestId("welcome-line")).toHaveText("Your free trial runs until January 10, 2099. Your gift starts that day and runs until July 10, 2099. There's nothing to pay, and we'll email you before then.");
+  await shot(page, "w5-phone-welcome-trial-then-gift");
 });
 
 test("the Feed with no bird: one card, closed for good, and posting still works", async ({ browser, baseURL }) => {

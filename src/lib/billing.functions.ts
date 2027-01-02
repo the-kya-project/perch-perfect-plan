@@ -19,6 +19,7 @@ import { CHECKOUT_CHOICES, DUPLICATE_KIND, billingDay, checkoutDesign, checkoutN
 import { foundingAvailable, promoAllowedFor, trialEndFor, trialPlan, trialSettingsFrom, type TrialSettings } from "./billingTrials";
 import { webBillingFor } from "./webBillingAccess";
 import type { JoinOfferResult, SavedBeta, StartTrialDeps, TrialResult } from "./billingStart";
+import { GIFT_MONTHS, isGiftPlan } from "./gifts";
 
 type Ctx = { supabase: any; userId: string; claims: { email?: string } };
 
@@ -78,18 +79,20 @@ export async function trialContext(userId: string): Promise<{
   coveredUntil: string | null;
   beta: SavedBeta | null;
   betaUsed: boolean;
+  giftMonths: number[];
 }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const db = supabaseAdmin as any;
   const { membershipRows } = await import("./storeBilling.functions");
-  const [cfg, ctx, pending, before, saved] = await Promise.all([
+  const [cfg, ctx, pending, before, saved, gifts] = await Promise.all([
     db.rpc("billing_trial_config"),
     db.rpc("billing_trial_context", { p_user_id: userId }),
     db.from("rescue_redemptions").select("id").eq("user_id", userId).eq("status", "pending").limit(1),
     membershipRows(userId),
     db.rpc("billing_beta_context", { p_user_id: userId }),
+    db.from("entitlements").select("gift_purchases(plan, redeemed_at)").eq("user_id", userId).eq("source", "gift").eq("status", "active").is("starts_at", null),
   ]);
-  if (cfg.error || ctx.error || pending.error || saved.error) throw new Error("Couldn't read billing.");
+  if (cfg.error || ctx.error || pending.error || saved.error || gifts.error) throw new Error("Couldn't read billing.");
   const c = (Array.isArray(cfg.data) ? cfg.data[0] : cfg.data) ?? {};
   const x = (Array.isArray(ctx.data) ? ctx.data[0] : ctx.data) ?? {};
   const b = Array.isArray(saved.data) ? saved.data[0] : saved.data;
@@ -104,7 +107,14 @@ export async function trialContext(userId: string): Promise<{
     coveredUntil: x.covered_until ?? null,
     beta: b?.use_id && b.problem !== "already_used" ? { useId: b.use_id, months: b.months, problem: b.problem ?? null } : null,
     betaUsed: b?.problem === "already_used",
+    giftMonths: waitingGiftMonths(gifts.data ?? []),
   };
+}
+
+/** The months of gifts with no dates yet, in the order they were redeemed. */
+function waitingGiftMonths(rows: { gift_purchases: { plan: string; redeemed_at: string | null } | null }[]): number[] {
+  return rows.flatMap((r) => (r.gift_purchases && isGiftPlan(r.gift_purchases.plan) ? [{ at: r.gift_purchases.redeemed_at ?? "", months: GIFT_MONTHS[r.gift_purchases.plan] }] : []))
+    .sort((a, b) => a.at.localeCompare(b.at)).map((g) => g.months);
 }
 
 /** A gift or comp gives them the Flock now, so nothing is charged today. */
@@ -182,6 +192,7 @@ export const getBillingState = createServerFn({ method: "GET" })
       trialUsed,
       storeChannel: store,
       coveredUntil: tc.coveredUntil,
+      giftWaiting: !tc.returning && tc.giftMonths.length > 0,
       rescue: rescueWait(tc),
       rescueMonths: tc.rescueMonths,
       returning: tc.returning,
@@ -326,7 +337,11 @@ export const startMembershipTrial = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<TrialResult> => {
     const ctx = context as Ctx;
     const { runMembershipTrial } = await import("./billingStart");
-    return runMembershipTrial(await startDeps(ctx), { userId: ctx.userId, ...data });
+    const r = await runMembershipTrial(await startDeps(ctx), { userId: ctx.userId, ...data });
+    // A gift they redeemed first goes after this trial: the website charge moves
+    // past it now, not at the next 15-minute run.
+    if (r.ok) await (await import("./freeTime.server")).settleFreeTimeQuietly(ctx.userId);
+    return r;
   });
 
 /**

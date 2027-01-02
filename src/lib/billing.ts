@@ -234,6 +234,8 @@ export type CardStep =
   | { kind: "rescue"; state: "pending" | "approved" }
   /** Saved a beta code that works: their free year starts from one page, with no plan to choose. */
   | { kind: "beta" }
+  /** Has a gift and hasn't joined yet: their free trial starts from one page, with nothing to buy. */
+  | { kind: "gift" }
   /** Pays through Apple or Google (backlog 1.22): managed in the phone's settings. */
   | { kind: "store"; source: "apple" | "google" }
   /** No subscription yet: start the free trial (no card), or, for someone
@@ -280,6 +282,8 @@ export type BillingState =
       webCards?: boolean;
       /** A gift or comp gives them the Flock until this day. */
       coveredUntil?: string | null;
+      /** They redeemed a gift, and it's waiting for them to have their free trial first. */
+      giftWaiting?: boolean;
       /** A rescue code waiting for review, or approved with its months unused. */
       rescue?: "pending" | "approved" | null;
       /** An approved adoption's months, and whether they've been a member before (then there's no regular trial to add them to). */
@@ -311,6 +315,8 @@ export function cardStep(state: BillingState | undefined, native: boolean): Card
   }
   // A founder keeps the founding page, which already has the code's date on it.
   if (state.beta && "months" in state.beta && !state.trialUsed && !state.foundingPriceOpen) return { kind: "beta" };
+  // A gift holder has nothing to choose or buy. A founder's page says it too.
+  if (state.giftWaiting && !state.trialUsed && !state.foundingPriceOpen) return { kind: "gift" };
   return { kind: "start", founding: state.foundingPriceOpen, trialUsed: state.trialUsed, trialEnd: state.trialEnd };
 }
 
@@ -361,13 +367,13 @@ export function yearlySavingCents(annualCents: number, monthlyCents: number): nu
 }
 
 export type BillingScreen =
-  | "store" | "rescue" | "beta"
+  | "store" | "rescue" | "beta" | "gift"
   | "start_member" | "start_founder" | "start_paid" | "confirming"
   | "trial" | "paused" | "welcome" | "membership" | "ending" | "past_due";
 
 /** Which billing screen shows. `returned` means just back from Checkout. */
 export function billingScreen(step: Exclude<CardStep, { kind: "hidden" }>, returned: boolean): BillingScreen {
-  if (step.kind === "store" || step.kind === "rescue" || step.kind === "beta") return step.kind;
+  if (step.kind === "store" || step.kind === "rescue" || step.kind === "beta" || step.kind === "gift") return step.kind;
   if (step.kind === "start") {
     if (returned) return "confirming";
     if (step.trialUsed || !step.trialEnd) return "start_paid";

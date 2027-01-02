@@ -10,7 +10,7 @@ import { Tag, statusLabel } from "@/components/flock/EventParts";
 import { ConfirmSheet } from "@/components/flock/PostParts";
 import { useAvatarUrls } from "@/lib/flockData";
 import {
-  cancelEvent, downloadIcs, eventIcs, goersLine, longWhen, rsvp, useEvent, useEventPhoto, useInvalidateEvents, type RsvpAnswer,
+  cancelEvent, downloadIcs, eventIcs, goersLine, longWhen, rsvp, takeHost, useEvent, useEventPhoto, useInvalidateEvents, type RsvpAnswer,
 } from "@/lib/flockEvents";
 import { chapterName } from "@/lib/flockNav";
 
@@ -33,6 +33,7 @@ function EventPage() {
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [note, setNote] = useState("");
+  const [hostFailed, setHostFailed] = useState(false);
 
   if (isLoading) return <FlockSubPage title=" " fallback="/flock/chapter">{null}</FlockSubPage>;
   if (!e || isError) {
@@ -59,6 +60,12 @@ function EventPage() {
       const msg = (err as { message?: string })?.message;
       setError(msg === "event_full" ? t("flock.events.full", "This one's full") : t("flock.events.rsvpError", "We couldn't save that. Try again."));
     } finally { setBusy(false); }
+  };
+  const host = async () => {
+    setBusy(true); setHostFailed(false);
+    try { await takeHost(e.event_id); await invalidate(); }
+    catch { setHostFailed(true); }
+    finally { setBusy(false); }
   };
   const addToCalendar = () => {
     const where = e.mode === "online" ? (e.online_url ?? t("flock.events.online", "Online")) : [e.place_name, e.address].filter(Boolean).join(", ");
@@ -107,7 +114,9 @@ function EventPage() {
             </a>
           ) : (
             <p className="m-0 flex items-start gap-2.5 text-[14px]" style={{ color: K.quiet }} data-testid="event-link-hidden">
-              <Link2 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />{t("flock.events.linkLater", "The link appears once you say you're going.")}
+              <Link2 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />{e.can_manage || e.my_answer === "going" || !e.host_id
+                ? t("flock.events.linkSoon", "The link will be added soon.")
+                : t("flock.events.linkLater", "The link appears once you say you're going.")}
             </p>
           )}
           {e.description && <p className="m-0 whitespace-pre-wrap text-[15px] leading-[1.5]" style={{ color: K.ink }}>{e.description}</p>}
@@ -126,7 +135,8 @@ function EventPage() {
               ))}
             </span>
             <span className="text-[14px]" style={{ color: K.ink }}>
-              {others > 0
+              {first.length === 0 ? t("flock.events.going", "{{count}} going", { count: e.going })
+                : others > 0
                 ? t("flock.events.goersOthers", "{{names}}, and {{count}} others going", { names: first.join(", "), count: others })
                 : first.length === 2 ? t("flock.events.goersTwo", "{{a}} and {{b}} going", { a: first[0], b: first[1] })
                 : t("flock.events.goersOne", "{{name}} is going", { name: first[0] })}
@@ -139,6 +149,21 @@ function EventPage() {
               ? t("flock.events.hostedLead", "Hosted by {{name}}, chapter lead", { name: e.host_name })
               : t("flock.events.hosted", "Hosted by {{name}}", { name: e.host_name })}
           </p>
+        )}
+        {live && e.can_manage && !e.host_id && (
+          <section className="flex flex-col gap-3 rounded-[18px] p-4" style={{ background: K.lime, color: K.forest }} data-testid="event-needs-host">
+            <p className="m-0 text-[15px] leading-[1.5]">
+              <b>{t("flock.events.needsHost", "This event needs a host.")}</b>{" "}
+              {e.mode === "online" && !e.online_url
+                ? t("flock.events.needsHostOnline", "The person who set it up has left. Once you're the host, add a new meeting link.")
+                : t("flock.events.needsHostLine", "The person who set it up has left.")}
+            </p>
+            <button type="button" disabled={busy} onClick={() => void host()} data-testid="take-host" data-takes-part
+              className="min-h-[48px] rounded-full px-5 text-[15px] font-[700] text-white disabled:opacity-60" style={{ background: K.forest }}>
+              {t("flock.events.takeHost", "I'll host it")}
+            </button>
+            {hostFailed && <p role="alert" className="m-0 text-[14px]" style={{ color: K.red }}>{t("flock.events.rsvpError", "We couldn't save that. Try again.")}</p>}
+          </section>
         )}
         {live && (
           <section className="flex flex-col gap-2" data-testid="rsvp">

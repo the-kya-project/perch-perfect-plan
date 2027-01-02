@@ -1,5 +1,7 @@
--- Verification for 20261229120000_gift_after_own_time: a gift starts on
--- redemption (or opening day, if later), after the person's own trial or paid
+-- Verification for 20261229120000_gift_after_own_time and
+-- 20270101220000_gift_after_free_trial: a gift has no dates until the person has
+-- joined, so their whole free trial comes first; someone who has had theirs
+-- starts it on redemption (or opening day, if later), after the person's own trial or paid
 -- time and any earlier gift; waits while something we can't pause renews; and the
 -- server is told which Stripe charges to move, and by how much. (Replaces
 -- flock_gift_year_checks.sql, which pinned the old free-season rule.)
@@ -31,6 +33,10 @@ begin
   perform public.billing_record_stripe_subscription(u, 'cus_' || u, 'sub_' || u, p, st, null, ends, ending, not ending, false, trial_end);
   return 'sub_' || u;
 end $$;
+-- They've had a free trial or membership, and it's over.
+create or replace function pg_temp.had(u uuid) returns void language sql as $$
+  select pg_temp.sub(u, 'canceled', now() - interval '1 day', true);
+$$;
 create or replace function pg_temp.store(u uuid, st text, ends timestamptz, ending boolean) returns void language sql as $$
   select public.billing_record_store_subscription(u, 'apple', u || ':kya_flock_monthly', 'monthly', st, null, ends, ending, not ending, null);
 $$;
@@ -41,7 +47,7 @@ $$;
 do $$
 declare
   passed int := 0; failed text[] := '{}';
-  ok boolean; u uuid; u2 uuid; g uuid; g2 uuid; r record; n int; s text;
+  ok boolean; u uuid; u2 uuid; u3 uuid; g uuid; g2 uuid; g3 uuid; r record; n int; s text;
   e public.entitlements; e2 public.entitlements;
   half interval := '6 months'; t30 timestamptz := now() + interval '30 days';
   adm uuid; partner uuid; red uuid;
@@ -49,25 +55,75 @@ begin
   adm := pg_temp.person();
   insert into public.user_roles (user_id, role) values (adm, 'admin');
 
-  -- 1) No opening day: saved, with no dates and no access. Set ahead: starts
-  --    that day, whatever the free season's end is.
+  -- 1) No opening day: saved, with no dates and no access. Set ahead: someone
+  --    who has had their trial starts that day, whatever the free season's end
+  --    is; someone who has never joined still has no dates.
   update public.flock_settings set flock_opens_at = null, ui_enabled = true, free_season_ends_at = now() + interval '200 days' where id;
-  u := pg_temp.person(); g := pg_temp.gift(u); u2 := pg_temp.person(); g2 := pg_temp.gift(u2, 'flock_year');
-  ok := (select bool_and(starts_at is null and current_period_end is null) from public.entitlements where id in (g, g2)) and not private.is_flock_member(u);
+  u := pg_temp.person(); perform pg_temp.had(u); g := pg_temp.gift(u); u2 := pg_temp.person(); perform pg_temp.had(u2); g2 := pg_temp.gift(u2, 'flock_year');
+  u3 := pg_temp.person(); g3 := pg_temp.gift(u3);
+  ok := (select bool_and(starts_at is null and current_period_end is null) from public.entitlements where id in (g, g2, g3)) and not private.is_flock_member(u);
   update public.flock_settings set flock_opens_at = now() + interval '10 days' where id;
   perform private.reschedule_pending_grants(null);
   select * into e from public.entitlements where id = g; select * into e2 from public.entitlements where id = g2;
   ok := ok and e.starts_at = now() + interval '10 days' and e.current_period_end = pg_temp.plus(e.starts_at, half)
-    and e2.starts_at = e.starts_at and e2.current_period_end = pg_temp.plus(e2.starts_at, '1 year') and not private.is_flock_member(u);
+    and e2.starts_at = e.starts_at and e2.current_period_end = pg_temp.plus(e2.starts_at, '1 year') and not private.is_flock_member(u)
+    and (select starts_at is null from public.entitlements where id = g3);
   if ok then passed := passed + 1; else failed := array_append(failed, 'before opening: starts on opening day'); end if;
 
   update public.flock_settings set flock_opens_at = now() - interval '10 days' where id;
 
-  -- 2) Open, no membership: starts the day it's redeemed, free season or not.
-  u := pg_temp.person(); g := pg_temp.gift(u);
+  -- 2) Open, and they've had their trial: starts the day it's redeemed.
+  u := pg_temp.person(); perform pg_temp.had(u); g := pg_temp.gift(u);
   select * into e from public.entitlements where id = g;
   if e.starts_at = now() and e.current_period_end = pg_temp.plus(now(), half) and private.is_flock_member(u)
   then passed := passed + 1; else failed := array_append(failed, 'starts on redemption'); end if;
+
+  -- 2b) Never joined: saved with no dates, and nothing that skips their trial.
+  --     They join: the whole trial, then the whole gift. Redeeming first or
+  --     joining first gives the same dates.
+  u := pg_temp.person(); g := pg_temp.gift(u);
+  ok := (select starts_at is null and current_period_end is null and status = 'active' from public.entitlements where id = g)
+    and not private.is_flock_member(u) and (select covered_until is null from public.billing_trial_context(u));
+  s := pg_temp.sub(u, 'trialing', t30, false, t30);
+  u2 := pg_temp.person(); perform pg_temp.sub(u2, 'trialing', t30, false, t30); g2 := pg_temp.gift(u2);
+  select * into e from public.entitlements where id = g; select * into e2 from public.entitlements where id = g2;
+  select * into r from public.billing_gift_holds_due(u);
+  ok := ok and e.starts_at = t30 and e.current_period_end = pg_temp.plus(t30, half)
+    and e2.starts_at = e.starts_at and e2.current_period_end = e.current_period_end
+    and r.subscription_id = s and r.own_end = t30 and r.move_to = e.current_period_end;
+  if ok then passed := passed + 1; else failed := array_append(failed, 'never joined: trial first, then the gift'); end if;
+
+  -- 2c) The same for a founder, for a beta code's year, for rescue months added
+  --     to the trial, and for an Apple trial (which waits until it's ended).
+  u := pg_temp.person();
+  insert into public.founding_claims (user_id, spot_number, region_slug)
+  values (u, (select min(x) from generate_series(1, 50) x where x not in (select spot_number from public.founding_claims)), 'texas');
+  g := pg_temp.gift(u);
+  ok := (select starts_at is null from public.entitlements where id = g) and public.billing_founding_price_open(u);
+  perform pg_temp.sub(u, 'trialing', t30, false, t30, 'founding');
+  ok := ok and (select starts_at = t30 from public.entitlements where id = g);
+  u := pg_temp.person(); g := pg_temp.gift(u, 'flock_year'); g2 := pg_temp.gift(u, 'flock_half_year', now() + interval '1 second');
+  ok := ok and (select bool_and(starts_at is null) from public.entitlements where id in (g, g2));
+  perform pg_temp.sub(u, 'trialing', now() + interval '12 months', false, now() + interval '12 months');
+  ok := ok and (select starts_at = now() + interval '12 months' from public.entitlements where id = g)
+    and (select starts_at = (select current_period_end from public.entitlements where id = g) from public.entitlements where id = g2);
+  u := pg_temp.person(); g := pg_temp.gift(u); perform pg_temp.store(u, 'trialing', t30, false);
+  ok := ok and (select starts_at is null from public.entitlements where id = g);
+  perform pg_temp.store(u, 'trialing', t30, true);
+  ok := ok and (select starts_at = t30 from public.entitlements where id = g);
+  if ok then passed := passed + 1; else failed := array_append(failed, 'founder, beta year, two gifts, Apple: trial first'); end if;
+
+  -- 2d) Refunded while it waits: nothing is left to place, and joining gives the
+  --     ordinary trial. A gift already running before this rule keeps its dates.
+  u := pg_temp.person(); g := pg_temp.gift(u);
+  update public.gift_purchases set status = 'refunded', refunded_at = now(), amount_refunded_cents = 15000 where id = (select gift_purchase_id from public.entitlements where id = g);
+  perform pg_temp.sub(u, 'trialing', t30, false, t30);
+  ok := (select status = 'canceled' and starts_at is null from public.entitlements where id = g) and not exists (select 1 from public.billing_gift_holds_due(u));
+  u := pg_temp.person(); g := pg_temp.gift(u);
+  update public.entitlements set starts_at = now() - interval '5 days', current_period_end = now() + interval '90 days' where id = g;
+  perform private.place_gifts(u);
+  ok := ok and (select starts_at = now() - interval '5 days' from public.entitlements where id = g);
+  if ok then passed := passed + 1; else failed := array_append(failed, 'refunded while waiting; running gifts stay'); end if;
 
   -- 3) On a free trial: starts when the trial ends, and the server is told to
   --    move the first charge to the gift's end.
@@ -161,7 +217,7 @@ begin
   if ok then passed := passed + 1; else failed := array_append(failed, 'retrying or just renewed: waits'); end if;
 
   -- 15) A free membership with no end (a comp): the gift is kept for when it ends.
-  u := pg_temp.person(); insert into public.entitlements (user_id, plan, status, source, starts_at) values (u, 'comp', 'active', 'manual', now());
+  u := pg_temp.person(); perform pg_temp.had(u); insert into public.entitlements (user_id, plan, status, source, starts_at) values (u, 'comp', 'active', 'manual', now());
   g := pg_temp.gift(u);
   ok := (select starts_at is null from public.entitlements where id = g);
   delete from public.entitlements where user_id = u and source = 'manual';
@@ -261,7 +317,7 @@ begin
 
   -- 18c) Joining during a gift: covered until the running gift ends, not the
   --      one queued after it.
-  u := pg_temp.person(); g := pg_temp.gift(u); g2 := pg_temp.gift(u, 'flock_year', now() + interval '1 second');
+  u := pg_temp.person(); perform pg_temp.had(u); g := pg_temp.gift(u); g2 := pg_temp.gift(u, 'flock_year', now() + interval '1 second');
   if (select covered_until from public.billing_trial_context(u)) = (select current_period_end from public.entitlements where id = g)
   then passed := passed + 1; else failed := array_append(failed, 'covered until the running gift ends'); end if;
 

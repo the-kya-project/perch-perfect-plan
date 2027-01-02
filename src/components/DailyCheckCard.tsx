@@ -191,8 +191,7 @@ export function DailyCheckCard({
       const answers = different ? answersWithChanges(changes) : allNormalAnswers();
       const r = await saveDailyCheck({ birdId, answers, notes: different && note.trim() ? note.trim() : null, grams: g, meal, source, sitId, draft });
       track("daily_check_saved", {
-        surface, result: different && Object.keys(changes).length ? "different" : "normal",
-        had_weight: r.weightSaved, meal_relation: g != null ? meal : null, triage: r.triage.status, local_hour: new Date().getHours(),
+        surface, had_weight: r.weightSaved, local_hour: new Date().getHours(),
       });
       if (g != null && !r.weightSaved) {
         noteSaveError(r.weightError);
@@ -382,7 +381,7 @@ export function DailyCheckCard({
                   <RadioChip on onClick={() => {}} className="px-2">{t("dailyCheck.looksNormal", "Yes, looks normal")}</RadioChip>
                   <RadioChip
                     on={false}
-                    onClick={() => { track("daily_check_different_opened", { surface }); setDifferent(true); setConfirmPct(null); }}
+                    onClick={() => { setDifferent(true); setConfirmPct(null); }}
                     className="px-2"
                   >
                     {t("dailyCheck.somethingDifferent", "Something's different")}

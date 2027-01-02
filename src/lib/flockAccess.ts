@@ -17,7 +17,7 @@ export function accessDay(iso: string): string {
 /** Start and end cells, plus a short state for the row. */
 export function accessCells(a: AccessDates | undefined, now: Date = new Date()): { starts: string; ends: string; state: string } {
   if (!a || !a.entitlement_id) return { starts: "—", ends: "—", state: "No entitlement" };
-  if (!a.starts_at) return { starts: "When the Flock opens", ends: "—", state: "Waiting for opening day" };
+  if (!a.starts_at) return { starts: "After their free trial or membership", ends: "—", state: "Waiting to start" };
   const starts = accessDay(a.starts_at);
   const ends = a.ends_at ? accessDay(a.ends_at) : "No end date";
   const start = new Date(a.starts_at).getTime();

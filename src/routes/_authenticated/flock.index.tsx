@@ -15,6 +15,7 @@ import { PausedBanner } from "@/components/flock/StandingParts";
 import { TryTodayCard } from "@/components/flock/IdeaParts";
 import { FeedJourneysRow } from "@/components/flock/FeedJourneys";
 import { FeedAddBirdCard } from "@/components/flock/AddBirdCards";
+import { BirdPhotoNotice } from "@/components/flock/BirdPhotoNotice";
 import { FeedTrialPrompt } from "@/components/flock/BillingCardStep";
 import { FeedPrompt, FeedSideColumn, GetAppCard } from "@/components/flock/FeedDesktop";
 import { useDesktopLayout } from "@/lib/duo";
@@ -123,6 +124,7 @@ function FlockToday() {
         <PausedBanner />
         {/* Trial-first billing: the trial reminder or the paused notice (billing on only). */}
         {everything && <FeedTrialPrompt />}
+        {everything && <BirdPhotoNotice canClose />}
         {/* For a member with no bird, until they close it for good. */}
         {everything && <FeedAddBirdCard />}
         {/* CR4: the Journeys row and Try today lead the Feed. */}

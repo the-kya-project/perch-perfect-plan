@@ -10,7 +10,7 @@
 //   2. The service role checks the caller owns the bird. Only then is the
 //      moment's photo copied, by the service role, from the bird's
 //      journal-photos folder into the caller's own flock-posts folder, with its
-//      metadata segments left out (stripJpegMetadata) and its size stored the
+//      metadata segments left out (cleanPhoto) and its size stored the
 //      way uploadPostPhoto stores it.
 //   3. The post is created AS THE CALLER through flock_post_create, so every
 //      Flock rule holds: the gate, the profile, the guidelines agreement, a
@@ -19,7 +19,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { MOMENT_SHARE_SPACE, stripJpegMetadata } from "@/lib/flockMomentShare";
+import { cleanPhoto } from "@/lib/photoClean";
+import { MOMENT_SHARE_SPACE } from "@/lib/flockMomentShare";
 import { jpegSize } from "@/lib/flockPhotos";
 
 export type SharedMoment = { postId: string; status: string };
@@ -53,7 +54,8 @@ export const shareMomentToFlock = createServerFn({ method: "POST" })
     if (source && source.startsWith(`${birdId}/`)) {
       const { data: file, error: dlError } = await admin.storage.from("journal-photos").download(source);
       if (dlError || !file) throw new Error("Couldn't copy the moment's photo.");
-      const clean = stripJpegMetadata(new Uint8Array(await file.arrayBuffer()));
+      const cleaned = cleanPhoto(new Uint8Array(await file.arrayBuffer()));
+      const clean = cleaned?.type === "image/jpeg" ? cleaned.bytes : null;
       if (!clean) throw new Error("Couldn't copy the moment's photo.");
       const size = jpegSize(clean);
       const path = `${userId}/${crypto.randomUUID()}.jpg`;

@@ -79,6 +79,7 @@
     "test:account-files": "npx --yes vite-node scripts/account-files.test.ts",
     "test:storage-orphans": "npx --yes vite-node scripts/storage-orphans.test.ts",
     "storage:orphans": "npx --yes vite-node scripts/storage-orphans.ts",
+    "test:photo-clean": "npx --yes vite-node scripts/photo-clean.test.ts",
     "test:photo-erase": "npx --yes vite-node scripts/photo-erase.test.ts",
     "storage:leftovers": "npx --yes vite-node scripts/photo-leftovers.ts",
     "test:save-errors": "npx --yes vite-node scripts/save-errors.test.ts",
