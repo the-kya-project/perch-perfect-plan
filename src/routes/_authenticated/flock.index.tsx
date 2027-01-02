@@ -20,9 +20,9 @@ import { FeedTrialPrompt } from "@/components/flock/BillingCardStep";
 import { FeedPrompt, FeedSideColumn, GetAppCard } from "@/components/flock/FeedDesktop";
 import { useDesktopLayout } from "@/lib/duo";
 import { useIdeaPhotos, useTodaysIdea } from "@/lib/flockIdeas";
-import { useCommentCounts, useFlockFeed, type FlockPost } from "@/lib/flockPostData";
+import { useCommentCounts, useFlockFeed, usePinnedPosts, type FlockPost } from "@/lib/flockPostData";
 import { useMarkFlockSeen } from "@/lib/flockMenuCounts";
-import { feedSpaceFor } from "@/lib/flockPosts";
+import { feedSpaceFor, withoutPinned } from "@/lib/flockPosts";
 import { useCardBirdPhotos } from "@/components/flock/JourneyBrowse";
 import { useMomentCards, useWeighReminders } from "@/lib/journeyData";
 import { WeighTodayCard } from "@/components/flock/JourneyDiet";
@@ -31,7 +31,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { FlockBody, FlockHeader } from "@/components/FlockShell";
 import { FlockEmpty } from "@/components/flock/FlockChips";
-import { spaceLabel } from "@/components/flock/SpacesSheet";
+import { spaceLabel, spaceLine } from "@/components/flock/SpacesSheet";
 import { FLOCK_SPACES, pickOptional, type FlockSpace, type TodayFilter } from "@/lib/flockNav";
 
 // The Feed (once "Today"): one feed for everything in the Flock. A space,
@@ -55,7 +55,7 @@ function emptyCopy(t: TFunction, f: TodayFilter): { title: string; line: string 
     };
     case "learn": return {
       title: t("flock.today.empty.learnTitle", "Nothing here yet"),
-      line: t("flock.today.empty.learn", "Questions, wins, and everyday life with members' birds will gather here."),
+      line: t("flock.today.empty.learn", "Questions, small wins, and everyday life with members' birds will gather here."),
     };
     case "good": return {
       title: t("flock.today.empty.goodTitle", "Nothing here yet"),
@@ -95,8 +95,12 @@ function FlockToday() {
   const shownCards = everything ? cards ?? [] : [];
   const photos = useCardBirdPhotos(cards);
   const feed = useFlockFeed(feedSpaceFor(space));
-  const posts = (feed.data?.pages ?? []).flat();
-  const media = usePostMedia(posts);
+  // A space's pinned posts lead it, and leave the list below. The whole Feed
+  // shows them in their usual place. The list waits for them, so nothing jumps.
+  const pins = usePinnedPosts(space);
+  const pinned = space ? pins.data ?? [] : [];
+  const posts = pins.isLoading ? [] : withoutPinned((feed.data?.pages ?? []).flat(), pinned);
+  const media = usePostMedia([...pinned, ...posts]);
   const [menuFor, setMenuFor] = useState<FlockPost | null>(null);
   const { data: idea } = useTodaysIdea();
   // Diet conversion: "Weigh [Bird] today" after a couple of days without a weigh-in.
@@ -108,12 +112,17 @@ function FlockToday() {
   const { data: challenges } = useCurrentChallenges();
   const shownVotes = everything ? votesFor(votes ?? [], "today") : filter === "good" ? votesFor(votes ?? [], "good") : [];
   const { data: cardComments } = useCommentCounts("journey_update", shownCards.flatMap((c) => (c.update_id ? [c.update_id] : [])));
-  const nothing = posts.length === 0 && shownCards.length === 0;
+  const nothing = posts.length === 0 && pinned.length === 0 && shownCards.length === 0;
   // Null on the server, during hydration and off desktop: nothing extra renders.
   const desktop = useDesktopLayout();
   return (
     <>
-      <FlockHeader wide title={space ? spaceLabel(t, space) : t("flock.feed.title", "Feed")} line={space ? <ClearSpace /> : undefined} />
+      <FlockHeader wide title={space ? spaceLabel(t, space) : t("flock.feed.title", "Feed")} line={space ? (
+        <>
+          <span className="block" data-testid="space-line">{spaceLine(t, space)}</span>
+          <span className="mt-3 block"><ClearSpace /></span>
+        </>
+      ) : undefined} />
       <FlockBody wide aside={desktop === "sidebar" ? <FeedSideColumn idea={idea} /> : undefined}>
         {filter === "good" && isAdmin && (
           <Link to="/admin/votes" data-testid="manage-votes"
@@ -122,6 +131,13 @@ function FlockToday() {
           </Link>
         )}
         <PausedBanner />
+        {pinned.length > 0 && (
+          <div className="flex flex-col gap-3" data-testid="pinned-posts">
+            {pinned.map((p) => (
+              <PostCardCompact key={p.post_id} pinned post={p} avatar={media.avatar(p)} photos={media.photos(p)} birdPhoto={media.bird(p)} onMenu={() => setMenuFor(p)} />
+            ))}
+          </div>
+        )}
         {/* Trial-first billing: the trial reminder or the paused notice (billing on only). */}
         {everything && <FeedTrialPrompt />}
         {everything && <BirdPhotoNotice canClose />}
@@ -157,7 +173,7 @@ function FlockToday() {
             <LoadMore hasMore={!!feed.hasNextPage} loading={feed.isFetchingNextPage} onMore={() => void feed.fetchNextPage()} />
           </div>
         )}
-        {nothing && !feed.isLoading && (
+        {nothing && !feed.isLoading && !pins.isLoading && (
           <FlockEmpty icon={<Sun className="size-6" />} title={empty.title}>{empty.line}</FlockEmpty>
         )}
         {/* CD9: from 1024 to 1279px, with no right-hand column, "Get the app" closes the Feed. */}

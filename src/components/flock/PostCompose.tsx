@@ -6,6 +6,7 @@ import type { TFunction } from "i18next";
 import { K, KyaHeading, KyaSheet, SERIF } from "@/components/kya";
 import { DeskTask } from "@/components/flock/DeskTask";
 import { FlockAvatar } from "@/components/flock/FlockPeople";
+import { spaceShortLine } from "@/components/flock/SpacesSheet";
 import { postSpaceLabel, VetNudgeCard } from "@/components/flock/PostParts";
 import { AvatarError } from "@/lib/flockAvatar";
 import { useAvatarUrls, useMyProfile, useOwnBirdPhotoUrls, useOwnBirds, useRegions, useShownChoices, type OwnBird } from "@/lib/flockData";
@@ -162,6 +163,10 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
     else void router.navigate({ to: "/flock" });
   };
 
+  // A new post in Start here: the hint says what an introduction can hold. It's
+  // only the box's placeholder, so it's never posted; the box is tall enough
+  // to show all of it on a small phone.
+  const introducing = !editing && !pod && !challenge && space === "start";
   const tiles = POST_TILES.filter((s) => spaces.includes(s));
 
   return (
@@ -244,8 +249,10 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
           <textarea id="post-body" value={body} maxLength={MAX_BODY} autoFocus onChange={(e) => { setBody(e.target.value); setNudge(null); }} rows={4}
             placeholder={challenge
               ? t("flock.challenges.entryPlaceholder", "A few sentences about how it went. Add a photo if you have one.")
-              : t("flock.posts.bodyPlaceholder", "Ask a question, share what worked, or say hello.")} data-testid="post-body-input"
-            className="min-h-[96px] w-full resize-none bg-transparent text-[16px] leading-[1.45] outline-none placeholder:text-[#8a958d]" />
+              : introducing
+                ? t("flock.posts.introPlaceholder", "New here? Tell us your name and roughly where you live, who your birds are and how they came to you, and what you're hoping to find in the Flock.")
+                : t("flock.posts.bodyPlaceholder", "Ask a question, share what worked, or say hello.")} data-testid="post-body-input"
+            className={`${introducing ? "min-h-[196px] min-[360px]:min-h-[150px]" : "min-h-[96px]"} w-full resize-none bg-transparent text-[16px] leading-[1.45] outline-none placeholder:text-[#8a958d]`} />
           {!editing && photos.length > 0 && (
             <div className="flex flex-wrap gap-2" data-testid="composer-photos">
               {photos.map((p) => (
@@ -339,12 +346,7 @@ const POST_TILES: TileSpace[] = ["learn", "start", "good", "chapter"];
 const TILE_DOTS: Record<TileSpace, string> = { learn: K.gold, start: K.lime, good: K.teal, chapter: K.chapterDot };
 
 function tileLine(t: TFunction, s: TileSpace): string {
-  switch (s) {
-    case "learn": return t("flock.space.learnLine", "Questions, wins, and everyday life with your bird");
-    case "start": return t("flock.posts.startTileLine", "Say hi and ask first questions");
-    case "good": return t("flock.posts.goodTileLine", "Rescue needs and causes");
-    case "chapter": return t("flock.posts.chapterTileLine", "Members near you");
-  }
+  return s === "chapter" ? t("flock.posts.chapterTileLine", "Members near you") : spaceShortLine(t, s);
 }
 
 function useChapterName(slug: string | null | undefined): string | null {

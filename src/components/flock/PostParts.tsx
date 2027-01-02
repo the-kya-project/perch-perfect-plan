@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PhotoGrid } from "@/components/flock/PhotoViewer";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Flag, Hand, Heart, MessageCircle, MoreHorizontal, Star } from "lucide-react";
+import { Flag, Hand, Heart, MessageCircle, MoreHorizontal, Pin, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { K, KyaHeading, KyaSheet } from "@/components/kya";
@@ -369,9 +369,10 @@ function CompactActions({ counts, onToggle, onComment }: {
 /** A post on the Feed's "From the spaces" (CR5, Final-01-Feed): "[Space] ·
  *  [time]", the body clamped to 3 lines, the first photo as a 92px square
  *  with "+N" for the rest, and Great job and Comment. Tapping it opens the
- *  post, where `PostCard` shows it in full. */
-export function PostCardCompact({ post, avatar, photos, birdPhoto, onMenu }: {
-  post: FlockPost; avatar: FlockPhotoSrc; photos: PostPhoto[] | undefined; birdPhoto: FlockPhotoSrc; onMenu: () => void;
+ *  post, where `PostCard` shows it in full. `pinned`: at the top of its space,
+ *  with a small pin and "Pinned". */
+export function PostCardCompact({ post, avatar, photos, birdPhoto, onMenu, pinned = false }: {
+  pinned?: boolean; post: FlockPost; avatar: FlockPhotoSrc; photos: PostPhoto[] | undefined; birdPhoto: FlockPhotoSrc; onMenu: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -383,8 +384,13 @@ export function PostCardCompact({ post, avatar, photos, birdPhoto, onMenu }: {
   const thumb = photos?.[0]?.url ?? null;
   const more = Math.max(0, post.photo_count - 1);
   return (
-    <article className="flex flex-col gap-2 rounded-[18px] border bg-white px-3.5 py-3" data-post={post.post_id} data-compact
+    <article className="flex flex-col gap-2 rounded-[18px] border bg-white px-3.5 py-3" data-post={post.post_id} data-compact data-pinned={pinned || undefined}
       style={{ color: K.forest, borderColor: "var(--sage-100)" }}>
+      {pinned && (
+        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-[700]" style={{ color: K.moss }} data-testid="post-pinned">
+          <Pin className="size-3.5" strokeWidth={2.2} aria-hidden="true" />{t("flock.posts.pinned", "Pinned")}
+        </span>
+      )}
       <div className="flex items-center gap-2.5" {...hold}>
         <FlockAvatar name={name} url={avatar} size={32} />
         <span className="min-w-0 flex-1 text-[12px] leading-[1.35]" style={{ color: K.quiet }}>

@@ -4,8 +4,8 @@ import { Bell, Calendar, CalendarDays, Home, Library, MapPin, Plus, Route as Rou
 import { useTranslation } from "react-i18next";
 import { K, SERIF } from "@/components/kya";
 import { FlockAvatar } from "@/components/flock/FlockPeople";
-import { Badge, SPACE_DOTS, menuSpaceLine } from "@/components/flock/SideMenu";
-import { spaceLabel } from "@/components/flock/SpacesSheet";
+import { Badge, SPACE_DOTS } from "@/components/flock/SideMenu";
+import { spaceLabel, spaceShortLine } from "@/components/flock/SpacesSheet";
 import { rememberMode } from "@/lib/flock";
 import { useAvatarUrls, useMyProfile, useRegions } from "@/lib/flockData";
 import { menuBadgeText, useMenuCounts } from "@/lib/flockMenuCounts";
@@ -126,7 +126,7 @@ export function FlockSidebar({ onAdd }: { onAdd: (trigger: HTMLElement | null) =
               <span aria-hidden="true" className="size-[7px] shrink-0 rounded-full" style={{ background: SPACE_DOTS[s] }} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className={`text-[14px] ${on ? "font-[600]" : ""}`}>{spaceLabel(t, s)}</span>
-                <span className="text-[11.5px]" style={{ color: on ? K.forest : K.paleGreen }}>{menuSpaceLine(t, s)}</span>
+                <span className="text-[11.5px]" style={{ color: on ? K.forest : K.paleGreen }}>{spaceShortLine(t, s)}</span>
               </span>
               <Badge n={counts?.[s]} id={s} />
             </Link>

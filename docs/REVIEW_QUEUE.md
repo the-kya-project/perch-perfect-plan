@@ -21,6 +21,18 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### [#704](https://github.com/the-kya-project/perch-perfect-plan/pull/704) · Space descriptions, pinned posts and the Start here hint
+Asked for by Brittany (Jan 1, 2027). The three descriptions and the hint are Brittany's words. The short versions and the pin wording are new, and all the Dutch needs a native read.
+- **Where:** side menu, sidebar and Post to tiles (the shorter descriptions)
+  - Before: "Introductions and first questions" / "Say hi and ask first questions"; "Questions, wins, and everyday life with your bird"; "Rescue, conservation, ways to help" / "Rescue needs and causes"
+  - After: "Say hello and ask your first questions"; "Questions, small wins, and everyday life with your birds"; "Rescue, conservation, and ways to help"
+- **Where:** Flock talk with no posts yet
+  - Before: "Questions, wins, and everyday life with members' birds will gather here."
+  - After: "Questions, small wins, and everyday life with members' birds will gather here."
+- **Where:** pinned posts
+  - After (new, everyone): "Pinned"
+  - After (new, admins only): "Pin to the top of {space}" / "Unpin from {space}" / "Pinned to the top of {space}." / "Unpinned." / "Unpin a post first" / "{space} can have two pinned posts at a time. Unpin one to make room for this one." / "Waiting for review" / "Not showing right now" / "Unpin" / "Pin this post" / "We couldn't pin that. Try again." / "We couldn't unpin that. Try again."
+
 ### Branch `claude/legal-pages-0101` · 1.5 Legal pages
 Asked for by Brittany (Jan 1, 2027). The two pages and the notice are her words. The Dutch needs a native read.
 - **Where:** Home, once, for people who already have an account
@@ -719,6 +731,8 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 
 ## Decisions agents made
 
+- **[#704](https://github.com/the-kya-project/perch-perfect-plan/pull/704), pinned posts (Jan 1, 2027).** Trying to pin a third post opens a list of the two already pinned, each with Unpin, because one waiting for review can't be seen at the top. A pinned post hidden while flags on it are reviewed is treated like one back in review: it leaves the top, keeps its place in the two, and comes back if it's kept. In Do good, pinned posts sit above the votes. The community guidelines also describe the spaces in their own words; those are unchanged, because changing them would ask everyone to agree again.
+
 - **Branch `claude/flock-closed-in-apps`, the Flock closed in the phone apps (Jan 1, 2027).** The switch is in the database, next to the one that opens the Flock, so it works within five minutes with no redeploy. If the check can't be answered, the app stays closed to everyone but the test account.
 
 - **Branch `claude/friendly-newton-d1f9vn`, website billing for everyone (Jan 1, 2027).** The one-account limit is switched off rather than deleted, so it can be put back with one word if something goes wrong. `BILLING_ENABLED` in Vercel is now the only switch for website billing. Turning it on for everyone also turns it on for the other admin accounts, because the Flock is already open to admins. The founding members and gift pages are public and show their own prices, as they always have; nobody can join the Flock or pay for a membership from them while it's closed.
@@ -888,6 +902,10 @@ Format:
 ---
 
 ## Held for Brittany
+
+### [#704](https://github.com/the-kya-project/perch-perfect-plan/pull/704) · Space descriptions, pinned posts and the Start here hint
+- **Approved by Brittany (Jan 1, 2027)**, to merge once every required check passes. Still needed: a native speaker's read of the Dutch.
+- **Database change:** adds one new table for pins, the functions that pin, unpin and list them, and one rule that unpins a post when it's removed or declined. Nothing existing is changed or removed. It goes live when this merges.
 
 ### Branch `claude/late-membership-0102` · A membership that starts while its account is being deleted
 - **Needs:** your OK to merge, and on the wording of two emails that go only to you (in the pull request).

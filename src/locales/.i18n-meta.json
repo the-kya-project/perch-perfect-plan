@@ -4536,9 +4536,6 @@
     "deleteAccountPage.keepBackups": {
       "stamp": "871ed50ca25da8ad"
     },
-    "deleteAccountPage.keepEmailRecord": {
-      "stamp": "9a3595b4b683ae0a"
-    },
     "deleteAccountPage.keepGifts": {
       "stamp": "d4f7224d1355e8bf"
     },
@@ -4550,9 +4547,6 @@
     },
     "deleteAccountPage.keepWaitlist": {
       "stamp": "cc83877ccdb08e60"
-    },
-    "deleteAccountPage.lastUpdated": {
-      "stamp": "cf00c21c04dffbc6"
     },
     "deleteAccountPage.metaDescription": {
       "stamp": "32c31e6d690c97a0"
@@ -7395,9 +7389,6 @@
     "flock.join.loading": {
       "stamp": "9038593a5fbeca26"
     },
-    "flock.join.needAdult": {
-      "stamp": "1a434d21b2f1530d"
-    },
     "flock.join.needRegion": {
       "stamp": "3edff57cfe3fcca7"
     },
@@ -8877,9 +8868,6 @@
     "flock.menu.close": {
       "stamp": "a9a9748a2aa43e6b"
     },
-    "flock.menu.goodLine": {
-      "stamp": "d4f1aebd6bccac7e"
-    },
     "flock.menu.guidelinesLine": {
       "stamp": "76a194fbd2dc8451"
     },
@@ -8900,9 +8888,6 @@
     },
     "flock.menu.spaces": {
       "stamp": "2a10581379fa1095"
-    },
-    "flock.menu.startLine": {
-      "stamp": "d0736478f6bcfe1a"
     },
     "flock.momentShare.error": {
       "stamp": "2a7ada84da18c6dc"
@@ -9549,14 +9534,14 @@
     "flock.posts.editTitle": {
       "stamp": "277e8a4cc80ac696"
     },
-    "flock.posts.goodTileLine": {
-      "stamp": "58c9c9bfd33c479b"
-    },
     "flock.posts.gpsNote": {
       "stamp": "0100e2dfab446668"
     },
     "flock.posts.holdForMore": {
       "stamp": "b8e34b9d8b7c2956"
+    },
+    "flock.posts.introPlaceholder": {
+      "stamp": "ffb4eef33bc88dc8"
     },
     "flock.posts.justNow": {
       "stamp": "4c1a2025c2c60a7e"
@@ -9605,6 +9590,30 @@
     },
     "flock.posts.photoOf": {
       "stamp": "cb7aea27942c20d8"
+    },
+    "flock.posts.pin": {
+      "stamp": "8e72dbee0ef95d7c"
+    },
+    "flock.posts.pinDone": {
+      "stamp": "c85cdebb661f22dd"
+    },
+    "flock.posts.pinError": {
+      "stamp": "f85e2ce27579af4a"
+    },
+    "flock.posts.pinFullLine": {
+      "stamp": "eef6336d87945c94"
+    },
+    "flock.posts.pinFullTitle": {
+      "stamp": "18863724cfbd3fad"
+    },
+    "flock.posts.pinHidden": {
+      "stamp": "104a84f17208a6ae"
+    },
+    "flock.posts.pinned": {
+      "stamp": "961e9d11d2a4139d"
+    },
+    "flock.posts.pinNow": {
+      "stamp": "920cb49a5adee301"
     },
     "flock.posts.post": {
       "stamp": "686d2458ba7e9a38"
@@ -9684,9 +9693,6 @@
     "flock.posts.showMore": {
       "stamp": "fbe2c05ae4d92841"
     },
-    "flock.posts.startTileLine": {
-      "stamp": "7bcf38a88b8f6de3"
-    },
     "flock.posts.status.changes": {
       "stamp": "4ec5bc80a16de034"
     },
@@ -9701,6 +9707,21 @@
     },
     "flock.posts.titleLabel": {
       "stamp": "05b5ff6372005d13"
+    },
+    "flock.posts.unpin": {
+      "stamp": "2ac179c93481e9dd"
+    },
+    "flock.posts.unpinAria": {
+      "stamp": "986572a3e3906c10"
+    },
+    "flock.posts.unpinDone": {
+      "stamp": "b461b0d21147d715"
+    },
+    "flock.posts.unpinError": {
+      "stamp": "6ac4c09aa972635c"
+    },
+    "flock.posts.unpinShort": {
+      "stamp": "b13c2c4a625d92cc"
     },
     "flock.posts.vet.anyway": {
       "stamp": "ab9bb170429654a5"
@@ -10425,17 +10446,8 @@
     "flock.setup.error": {
       "stamp": "9f13d034dd701c4b"
     },
-    "flock.setup.line": {
-      "stamp": "ea09afa9dade632e"
-    },
-    "flock.setup.progressAria": {
-      "stamp": "ecdabe0e93e81547"
-    },
     "flock.setup.saving": {
       "stamp": "0b998d1b1ad7ec9e"
-    },
-    "flock.setup.title": {
-      "stamp": "3a7a767e4d6edba5"
     },
     "flock.sidebar.accountLine": {
       "stamp": "4f5fcc9584cdd45d"
@@ -10449,17 +10461,26 @@
     "flock.space.goodLine": {
       "stamp": "8a9874bca3921a28"
     },
+    "flock.space.goodShort": {
+      "stamp": "a511bf5939c16b21"
+    },
     "flock.space.learn": {
       "stamp": "a9c7d7f699eab230"
     },
     "flock.space.learnLine": {
-      "stamp": "490c18ad97d16f17"
+      "stamp": "010284c790f37ab6"
+    },
+    "flock.space.learnShort": {
+      "stamp": "3b7a8f845b92decc"
     },
     "flock.space.start": {
       "stamp": "665040d449066196"
     },
     "flock.space.startLine": {
-      "stamp": "af973859ffe80850"
+      "stamp": "dd79ec11a9493389"
+    },
+    "flock.space.startShort": {
+      "stamp": "cd50f0330e1f1a94"
     },
     "flock.spaces.close": {
       "stamp": "d981ee660d866d8c"
@@ -11073,9 +11094,6 @@
     "flock.store.holdGiftComing": {
       "stamp": "3c20389d999ab89c"
     },
-    "flock.store.holdGiftNoDate": {
-      "stamp": "513d8613b79c5c38"
-    },
     "flock.store.holdGiftRunning": {
       "stamp": "58ebf99851a3b1e2"
     },
@@ -11116,7 +11134,7 @@
       "stamp": "45153ca28739e358"
     },
     "flock.today.empty.learn": {
-      "stamp": "92a43b7fc81b5f75"
+      "stamp": "d5f0c43809dd4c60"
     },
     "flock.today.empty.learnTitle": {
       "stamp": "45153ca28739e358"
@@ -11637,20 +11655,11 @@
     "flock.walkthrough.two.vetTitle": {
       "stamp": "2008c994800d5745"
     },
-    "flock.welcome.cta": {
-      "stamp": "f160137413e889d1"
-    },
     "flock.welcome.founding": {
       "stamp": "16a6dadf8fb7dab8"
     },
     "flock.welcome.line": {
       "stamp": "4ffac93dce31831b"
-    },
-    "flock.welcome.member": {
-      "stamp": "f10b7eed417fdde3"
-    },
-    "flock.welcome.time": {
-      "stamp": "d62a1780f8873d9b"
     },
     "flock.welcome.title": {
       "stamp": "a3cdc997a93aefe9"
@@ -12734,12 +12743,6 @@
     },
     "gift.sendOnHint": {
       "stamp": "998ae424f13facd2"
-    },
-    "gift.timingFlock": {
-      "stamp": "d393d14f7cabf46e"
-    },
-    "gift.timingFlockHalf": {
-      "stamp": "3988a889b5b856e9"
     },
     "gift.title": {
       "stamp": "3d719da5a193e6ea"
@@ -13929,9 +13932,6 @@
     "landing.subheadV2": {
       "stamp": "bc14842b9dcf5ef7"
     },
-    "legal.lastUpdated": {
-      "stamp": "c1f9fb01b7399c7c"
-    },
     "legal.privacyMetaDescription": {
       "stamp": "1ae69c146a23fc6c"
     },
@@ -15120,17 +15120,11 @@
     "redeem.codeLabel": {
       "stamp": "d6d693d380139c78"
     },
-    "redeem.createAccount": {
-      "stamp": "d375990de5cae942"
-    },
     "redeem.doneFlock": {
       "stamp": "2876697c027bee4c"
     },
     "redeem.doneFlockHalf": {
       "stamp": "e7e2ac117cf95cf6"
-    },
-    "redeem.doneNext": {
-      "stamp": "02341104d3bd5ae4"
     },
     "redeem.doneTitle": {
       "stamp": "05dbb30ef8d7b20d"
@@ -15156,27 +15150,6 @@
     "redeem.rateLimited": {
       "stamp": "5b188395da6f14fa"
     },
-    "redeem.redeeming": {
-      "stamp": "b33427e814275755"
-    },
-    "redeem.signIn": {
-      "stamp": "e6cd51861cae31e3"
-    },
-    "redeem.signInBody": {
-      "stamp": "c57b9044d30dc1b1"
-    },
-    "redeem.signInTitle": {
-      "stamp": "9638c529bd5ebef0"
-    },
-    "redeem.startsAfter": {
-      "stamp": "c5e8c9a59001ca6e"
-    },
-    "redeem.startsToday": {
-      "stamp": "14f9f1f92ced2422"
-    },
-    "redeem.submit": {
-      "stamp": "734b193c80db1243"
-    },
     "redeem.title": {
       "stamp": "dd2f77ddbdb0b4aa"
     },
@@ -15185,9 +15158,6 @@
     },
     "redeem.whenOpen": {
       "stamp": "76d9cbeb14307c47"
-    },
-    "redeem.yourDates": {
-      "stamp": "504f0d2eab70be3d"
     },
     "remembering.always": {
       "stamp": "d693af8aa18abf48"

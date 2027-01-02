@@ -11,6 +11,25 @@ export const POST_SPACES: PostSpace[] = ["learn", "good", "chapter", "start"];
 export type PostStatus = "live" | "pending" | "changes_requested" | "declined" | "removed";
 export type FeedSpace = "everything" | "learn" | "good" | "start" | "chapter";
 
+/** The spaces whose top can hold pinned posts: never a chapter, pod or challenge. */
+export type PinSpace = "start" | "learn" | "good";
+export function isPinSpace(space: string): space is PinSpace {
+  return space === "start" || space === "learn" || space === "good";
+}
+/** Pinned posts a space can have; the database enforces it (private.flock_pin_limit). */
+export const MAX_PINS = 2;
+
+/** A space's list without the posts shown pinned above it, so none shows twice. */
+export function withoutPinned<T extends { post_id: string }>(posts: T[], pinned: readonly { post_id: string }[]): T[] {
+  const ids = new Set(pinned.map((p) => p.post_id));
+  return ids.size ? posts.filter((p) => !ids.has(p.post_id)) : posts;
+}
+
+/** The pin was refused because the space already has two. */
+export function isPinLimit(error: unknown): boolean {
+  return /\bpin_limit\b/.test(String((error as { message?: string } | null)?.message ?? ""));
+}
+
 export const MAX_PHOTOS = 4;
 export const MAX_TITLE = 120;
 export const MAX_BODY = 5000;
