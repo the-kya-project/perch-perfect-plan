@@ -1,5 +1,5 @@
 -- Cards closed for good (20270101190000_closed_cards.sql): each account reads
--- and adds only its own, only the two cards exist, nothing can be changed or
+-- and adds only its own, only the named cards exist, nothing can be changed or
 -- taken back from the app, signed-out visitors get nothing, and deleting an
 -- account removes its rows.
 --
@@ -20,13 +20,13 @@ begin
     ('00000000-0000-0000-0000-000000000000', a, 'authenticated', 'authenticated', a || '@example.com', '{}', '{}', now(), now()),
     ('00000000-0000-0000-0000-000000000000', b, 'authenticated', 'authenticated', b || '@example.com', '{}', '{}', now(), now());
 
-  -- 1) An account closes both of its cards.
+  -- 1) An account closes all three cards.
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  insert into public.closed_cards (user_id, card) values (a, 'home_flock'), (a, 'feed_add_bird');
+  insert into public.closed_cards (user_id, card) values (a, 'home_flock'), (a, 'feed_add_bird'), (a, 'legal_2027');
   select count(*) into n from public.closed_cards;
   reset role;
-  if n = 2 then passed := passed + 1; else failed := array_append(failed, 'close own'); end if;
+  if n = 3 then passed := passed + 1; else failed := array_append(failed, 'close own'); end if;
 
   -- 2) Another account can't see that.
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);

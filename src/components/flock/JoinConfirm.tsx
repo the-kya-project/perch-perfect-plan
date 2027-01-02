@@ -144,7 +144,12 @@ export function JoinConfirm({ choice, promo, inline, onClose, onJoined, onStale 
                   : freeYear ? t("flock.confirm.startBeta", "Start my free year")
                   : t("flock.billing.startTrial", "Start my free trial")}
               </button>
-              {inline ? <Link to="/terms" className="inline-flex min-h-[44px] items-center justify-center text-[14px] underline underline-offset-4" style={{ color: INK }}>{t("flock.store.terms", "Terms of Use")}</Link>
+              {inline ? (
+                <div className="flex flex-wrap justify-center gap-x-5">
+                  <Link to="/terms" className="inline-flex min-h-[44px] items-center text-[14px] underline underline-offset-4" style={{ color: INK }}>{t("flock.store.terms", "Terms of Use")}</Link>
+                  <Link to="/privacy" className="inline-flex min-h-[44px] items-center text-[14px] underline underline-offset-4" style={{ color: INK }}>{t("flock.store.privacy", "Privacy Policy")}</Link>
+                </div>
+              )
                 : <button type="button" data-testid="join-confirm-not-now" disabled={busy} onClick={close} className="min-h-[48px] w-full text-[16px] font-[600] underline underline-offset-4 disabled:opacity-60" style={{ background: "none", border: 0, color: INK }}>{t("flock.keep.notNow", "Not now")}</button>}
             </div>
           </>

@@ -1,10 +1,11 @@
 // Cards closed for good, on every device (20270101190000_closed_cards.sql).
-// Flock code only: both cards show only where the Flock is open to the person.
+// The two Flock cards show only where the Flock is open to the person; the
+// legal notice is for everyone with an older account (LegalNotice.tsx).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getLocalUser } from "@/integrations/supabase/currentUser";
 
-export type ClosableCard = "home_flock" | "feed_add_bird";
+export type ClosableCard = "home_flock" | "feed_add_bird" | "legal_2027";
 const KEY = ["flock", "closed-cards"] as const;
 const sb = supabase as any;
 

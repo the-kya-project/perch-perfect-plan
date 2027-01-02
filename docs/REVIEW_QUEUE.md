@@ -21,6 +21,17 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### Branch `claude/legal-pages-0101` · 1.5 Legal pages
+Asked for by Brittany (Jan 1, 2027). The two pages and the notice are her words. The Dutch needs a native read.
+- **Where:** Home, once, for people who already have an account
+  - After (hers): "We've updated our terms of service and privacy policy."
+- **Where:** Delete your account
+  - Before: "The unsubscribe link in any of our emails stops further email; to have the record deleted, email…"
+  - After: "The unsubscribe link in our marketing emails stops those emails. To have the record deleted, email…"
+  - After (new section, "If you have a Flock membership"): "You joined on our website. Deleting your account cancels your membership right away, and you won't be charged again. We don't refund the time you have left, except where our Terms of service say we do." / "You joined through Apple or Google. We can't cancel it for you, and deleting your account doesn't stop the charges. Cancel it first, in your iPhone's Settings or in Google Play."
+  - After (what gets deleted): "Everything you shared in the Flock, our community: your profile, posts, comments, photos, reactions, votes, and journeys and their clips. This includes posts and comments you had already deleted."
+  - After (what we keep): "Membership payment records. Stripe, our payment provider, keeps the record of what you paid on our website, because it's needed for tax and accounting. If you joined through Apple or Google, they keep their own record, and so does RevenueCat, which connects store purchases to our app." / "Chapter events you created and places you suggested. They stay for your chapter, without your name. We take out any online meeting link you added." / "If we ever paused or removed you from the Flock. We keep the dates, what we did, and which admin did it, without your name. We erase the reasons and any notes. If you were removed, we also keep a coded version of your email address, so it can't be used to rejoin."
+
 ### Branch `claude/legal-app-fixes-0101` · App fixes before the new terms and privacy policy
 Asked for by Brittany (Jan 1, 2027). The gift pages' rule uses the words she approved on Dec 23, 2026. All the Dutch needs a native read.
 - **Where:** after accepting a gift (each person sees only the line that's true for them)
@@ -714,6 +725,11 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 - **Branch `claude/live-billing-one-account`, live website billing for one account (Jan 1, 2027).** Its account is its own setting, `WEB_BILLING_ACCOUNT_ID`, not the iPhone test's, so merging can't turn it on and the two tests can use different accounts. The live site also needs a live Stripe key before anything shows, so a test key left there means "off", never test payments on the live site. Stripe messages about anyone else are answered and ignored, not refused, so Stripe doesn't keep retrying them. Deleting an account, or removing a member, can still cancel a live membership while billing is off.
 - **Branch `claude/pensive-sagan-ng9unz`, community names (Dec 29, 2026).** Someone whose stored community name is exactly the first part of their email is asked for a name once, on their next visit; typing the same name keeps it. "Exactly" includes capitals, so "Ana" for ana@… isn't asked. Merging also runs a one-time cleanup Brittany approved (`20261229175113_founder_names_from_email_cleanup.sql`): a founder whose unconfirmed name is exactly the first part of their email becomes "Founding member", and is still asked. "Member" and "Founding member" can't be chosen as names. A paused member isn't asked until the pause ends. Household lists that show a person's whole email address (Household, Who can see) are unchanged: the owner invited them by that address.
 
+### Branch `claude/legal-pages-0101` · 1.5 Legal pages
+- On a phone and a computer alike, each row of a table is a box with the column names above each value, so nothing scrolls sideways.
+- The notice is on Home for anyone whose account existed by the end of the day the text goes live. Closing it puts it away on every device.
+- The gift thank-you page, the join step and the join confirmation were the only screens missing a link. They now have both.
+
 ### Branch `claude/flock-first-time-flow` · The first-time flow
 - The invite page is `/join`, because `/invite` links already open the iPhone app for household invites.
 - The account screen says the free year is waiting before the code is checked. It's checked right after they sign in, so nobody can test codes from outside.
@@ -872,6 +888,9 @@ Format:
 ---
 
 ## Held for Brittany
+
+### Branch `claude/legal-pages-0101` · 1.5 Legal pages
+- **Needs from you:** a look at the screenshots, a decision on the lines that don't match the app yet, an OK on the Delete your account wording above, and an OK on one small database change (it adds one name to the list of cards people can close). Merging puts all of it live.
 
 ### Branch `claude/flock-first-time-flow` · The first-time flow
 - Her OK on the wording above, and on one new database table (`closed_cards`), which goes live when this merges.

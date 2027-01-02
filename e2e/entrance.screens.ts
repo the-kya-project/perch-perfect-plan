@@ -398,3 +398,39 @@ test("in Dutch", async ({ browser, baseURL }) => {
   await expect(page.getByRole("button", { name: "Neem je uitnodiging aan" })).toBeVisible();
   await shot(page, "n1-phone-dutch-invite");
 });
+
+for (const desktop of [false, true]) {
+  const size = desktop ? "computer" : "phone";
+  test(`${size}: the terms, the privacy policy and the account deletion page`, async ({ browser, baseURL }) => {
+    for (const [path, title, heading] of [["/terms", "Terms of service", "Governing law"], ["/privacy", "Privacy policy", "Services that help us run Kya & Co."], ["/delete-account", "Delete your account", "What gets deleted"]]) {
+      const { page, context } = await go(browser, web(baseURL!), path, { desktop });
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+      await expect(page.getByRole("heading", { level: 2, name: heading })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "nothing to scroll sideways").toBe(true);
+      await shot(page, `l1-${size}-${path.slice(1)}`);
+      await context.close();
+    }
+  });
+  test(`${size}: Home says the terms and privacy policy changed, once`, async ({ browser, baseURL }) => {
+    const { page, state } = await go(browser, web(baseURL!), "/dashboard", { desktop, signedIn: true, closed: true });
+    const notice = page.getByTestId("legal-notice");
+    await expect(notice.locator("p")).toHaveText("We've updated our terms of service and privacy policy.");
+    await expect(notice.getByRole("link", { name: "terms of service" })).toHaveAttribute("href", "/terms");
+    await expect(notice.getByRole("link", { name: "privacy policy" })).toHaveAttribute("href", "/privacy");
+    await shot(page, `l2-${size}-notice`, false);
+    await notice.getByRole("button", { name: "Close" }).click();
+    await expect(notice).toHaveCount(0);
+    await expect.poll(() => state.closed).toEqual(["legal_2027"]);
+    await page.reload();
+    await expect(page.getByText("Echo").first()).toBeVisible();
+    await page.waitForTimeout(800);
+    await expect(notice).toHaveCount(0);
+  });
+}
+test("the join step leads to both", async ({ browser, baseURL }) => {
+  const { page } = await go(browser, web(baseURL!), "/flock/join", { signedIn: true });
+  const links = page.getByTestId("join-legal");
+  await expect(links.getByRole("link", { name: "Terms of Use" })).toHaveAttribute("href", "/terms");
+  await expect(links.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
+  await shot(page, "l3-phone-join");
+});

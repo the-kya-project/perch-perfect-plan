@@ -62,6 +62,24 @@ function DeleteAccountPage() {
         />
       </p>
 
+      <LegalHeading>{t("deleteAccountPage.memberHeading", "If you have a Flock membership")}</LegalHeading>
+      <ul className="list-disc space-y-1 pl-5">
+        <li>
+          <Trans
+            i18nKey="deleteAccountPage.memberWebsite"
+            defaults="<b>You joined on our website.</b> Deleting your account cancels your membership right away, and you won't be charged again. We don't refund the time you have left, except where our <terms>Terms of service</terms> say we do."
+            components={{ b, terms: <LegalLink to="/terms" /> }}
+          />
+        </li>
+        <li>
+          <Trans
+            i18nKey="deleteAccountPage.memberStore"
+            defaults="<b>You joined through Apple or Google.</b> We can't cancel it for you, and deleting your account doesn't stop the charges. Cancel it first, in your iPhone's Settings or in Google Play."
+            components={{ b }}
+          />
+        </li>
+      </ul>
+
       <LegalHeading id="delete-some-data">{t("deleteAccountPage.someHeading", "Delete some of your data and keep your account")}</LegalHeading>
       <p>{t("deleteAccountPage.someIntro", "You can delete these in the Kya & Co. app at any time:")}</p>
       <ul className="list-disc space-y-1 pl-5">
@@ -96,6 +114,7 @@ function DeleteAccountPage() {
         <li>{t("deleteAccountPage.whatDefaults", "Your saved emergency contact defaults, and your archive of past birds.")}</li>
         <li>{t("deleteAccountPage.whatPush", "Push-notification subscriptions and your notification and email history.")}</li>
         <li>{t("deleteAccountPage.whatFiles", "Every file you uploaded — bird photos, journal photos, health-check photos and PDF attachments — together with any care-plan video clips held by our video provider.")}</li>
+        <li>{t("deleteAccountPage.whatFlock", "Everything you shared in the Flock, our community: your profile, posts, comments, photos, reactions, votes, and journeys and their clips. This includes posts and comments you had already deleted.")}</li>
         <li>{t("deleteAccountPage.whatAnalytics", "The analytics and error reports our analytics provider holds about your account.")}</li>
       </ul>
 
@@ -114,9 +133,16 @@ function DeleteAccountPage() {
         <li>
           <Trans
             i18nKey="deleteAccountPage.keepEmailRecord"
-            defaults="<b>Email contact record.</b> When you sign up, our email provider keeps a contact record with your email address, name and how you found us, whether or not you opted in to marketing. It is not removed by deleting your account. The unsubscribe link in any of our emails stops further email; to have the record deleted, email <mail>{{email}}</mail> and we will delete it for you."
+            defaults="<b>Email contact record.</b> When you sign up, our email provider keeps a contact record with your email address, name and how you found us, whether or not you opted in to marketing. It is not removed by deleting your account. The unsubscribe link in our marketing emails stops those emails. To have the record deleted, email <mail>{{email}}</mail> and we will delete it for you."
             values={email}
             components={{ b, mail }}
+          />
+        </li>
+        <li>
+          <Trans
+            i18nKey="deleteAccountPage.keepPayments"
+            defaults="<b>Membership payment records.</b> Stripe, our payment provider, keeps the record of what you paid on our website, because it's needed for tax and accounting. If you joined through Apple or Google, they keep their own record, and so does RevenueCat, which connects store purchases to our app."
+            components={{ b }}
           />
         </li>
         <li>
@@ -132,6 +158,20 @@ function DeleteAccountPage() {
             defaults="<b>Waitlist sign-up.</b> If you joined our waitlist, your answers stay until you ask us to delete them. Email <mail>{{email}}</mail> and we'll do that for you."
             values={email}
             components={{ b, mail }}
+          />
+        </li>
+        <li>
+          <Trans
+            i18nKey="deleteAccountPage.keepPlaces"
+            defaults="<b>Chapter events you created and places you suggested.</b> They stay for your chapter, without your name. We take out any online meeting link you added."
+            components={{ b }}
+          />
+        </li>
+        <li>
+          <Trans
+            i18nKey="deleteAccountPage.keepStanding"
+            defaults="<b>If we ever paused or removed you from the Flock.</b> We keep the dates, what we did, and which admin did it, without your name. We erase the reasons and any notes. If you were removed, we also keep a coded version of your email address, so it can't be used to rejoin."
+            components={{ b }}
           />
         </li>
       </ul>
@@ -157,7 +197,7 @@ function DeleteAccountPage() {
         />
       </p>
 
-      <LegalUpdated>{t("deleteAccountPage.lastUpdated", "Last updated: 27 December 2026.")}</LegalUpdated>
+      <LegalUpdated>{t("deleteAccountPage.lastUpdated", "Last updated: 1 January 2027.")}</LegalUpdated>
     </LegalPage>
   );
 }

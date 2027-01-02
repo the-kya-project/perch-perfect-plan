@@ -43,7 +43,7 @@ Status: **scoping only.** Written Nov 21, 2026 from `main` at `d8ec1f8`, read-on
 | Item | Status | What's left |
 |---|---|---|
 | Avian vet sign-off (diet thresholds, smoothed weight rules, vet-nudge lists) | **Not started** | Runs in parallel and never blocks building; part of the packet in B7. |
-| Legal text (community terms, Flock privacy, guidelines, founding terms) | **Partly done** | Draft in `docs/legal/drafts/2026-11-flock-legal-update.md` (#476), decisions D1–D16 made Nov 19. D5 (price-change notice) still open; no lawyer review yet. Final text before 1.5 (legal pages). |
+| Legal text (community terms, Flock privacy, guidelines, founding terms) | **Text approved, January 2027** (`src/legal/`; backlog 1.5) | Draft in `docs/legal/drafts/2026-11-flock-legal-update.md` (#476), decisions D1–D16 made Nov 19. D5 (price-change notice) still open; no lawyer review yet. Final text before 1.5 (legal pages). |
 | Approve the copy (plan section i) | **Partly done** | App founding and gift copy is updated (#480, #481, #486, #487). The website (Webflow: home and `/community`, still "$20 per month billed annually" and "six months free") isn't checked or updated. |
 | Approve content | **Not started** | 14 journey templates, Today's ideas for the first two weeks after opening (none scheduled), the Library's opening items (0), Start here posts (0). Now also the content for the new features in B3 (challenges, chapter collections, badges). |
 | Approve PR C (the launch PR) | **Not started** | PR C isn't built yet (below). |

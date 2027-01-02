@@ -43,6 +43,7 @@ import {
   groupWeights, weightGlance, upcomingMoments, buildTodayItems, buildHomeStateCopy, daysSince,
   type HomeBird, type WeightEntry, type TodayItem, type UpcomingSit,
 } from "@/lib/homeData";
+import { LegalNotice } from "@/components/LegalNotice";
 import { formatLocalDate } from "@/lib/dates";
 import { useTranslation, Trans } from "react-i18next";
 import i18next from "i18next";
@@ -295,6 +296,8 @@ function Dashboard() {
       <HomeHeader firstName={firstName} stateCopy={stateCopy} />
 
       <KyaBody className="gap-6">
+
+        {!demo && <LegalNotice />}
 
         {/* Reminders only reach a phone registered for push, so Home asks until
             it is on (in the app only) — see HomePushBanner. */}
