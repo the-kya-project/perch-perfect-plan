@@ -6192,8 +6192,8 @@
   "flock.places.group.shop": "Winkels en diensten",
   // Avian vets
   "flock.places.group.vet": "Vogeldierenartsen",
-  // Know a good one nearby? Suggest it, and your chapter lead will add it.
-  "flock.places.groupEmpty": "Ken je een goede in de buurt? Stel hem voor, dan voegt je afdelingsleider hem toe.",
+  // Know a good one nearby? Suggest it, and we'll take a look.
+  "flock.places.groupEmpty": "Ken je een goede in de buurt? Stel hem voor, dan kijken we ernaar.",
   // Rescue
   "flock.places.kind.rescue": "Opvang",
   // Shop or service
@@ -6230,8 +6230,8 @@
   "flock.places.removeTitle": "Deze vermelding verwijderen?",
   // Review
   "flock.places.review": "Beoordelen",
-  // Your chapter lead will look it over before it shows.
-  "flock.places.reviewHint": "Je afdelingsleider bekijkt het voordat het zichtbaar wordt.",
+  // We'll look it over before it shows.
+  "flock.places.reviewHint": "We bekijken het voordat het zichtbaar wordt.",
   // Save changes
   "flock.places.saveChanges": "Wijzigingen opslaan",
   // We couldn't save that. Check the details and try again.
@@ -6240,8 +6240,8 @@
   "flock.places.send": "Voorstel versturen",
   // We couldn't send that. Try again.
   "flock.places.sendError": "Dat konden we niet versturen. Probeer het opnieuw.",
-  // Thanks! Your suggestion will show once your chapter lead has looked it over.
-  "flock.places.sent": "Bedankt! Je voorstel verschijnt zodra je afdelingsleider het heeft bekeken.",
+  // Thanks! Your suggestion will show once we've looked it over.
+  "flock.places.sent": "Bedankt! Je voorstel verschijnt zodra we het hebben bekeken.",
   // Suggest a place
   "flock.places.suggest": "Stel een plek voor",
   // You have a few suggestions waiting already. Try again once they've been looked at.
