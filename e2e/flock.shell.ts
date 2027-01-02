@@ -1845,6 +1845,28 @@ test.describe("journeys: start a journey (admin, phone)", () => {
     await context.close();
   });
 
+  test("Diet conversion hidden (its switch is off): not in any list, no suggestion, and its link goes back to the skills", async ({ browser, baseURL }) => {
+    const { context, page, journeys } = await open(browser, baseURL!, { admin: true });
+    // What the database hands out while the switch is off: the other 13.
+    await context.route(`${MOCK}/rest/v1/journey_templates**`, (route) => route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify(JOURNEY_TEMPLATES.filter((x) => x.slug !== "diet-conversion")) }));
+    await page.goto("/flock/journeys/start");
+    await page.getByTestId("pick-bird").locator("[data-bird]", { hasText: "Willow" }).click();
+    await expect(page.locator("[data-template='target-training']")).toBeVisible();
+    await expect(page.locator("[data-template='diet-conversion']")).toHaveCount(0);
+    await expect(page.getByText("Food", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/diet conversion/i)).toHaveCount(0);
+    const bird = new URL(page.url()).searchParams.get("bird");
+    await page.goto(`/flock/journeys/known?bird=${bird}`);
+    await expect(page.getByTestId("known-skills").getByText("Step up")).toBeVisible();
+    await expect(page.getByText(/diet conversion/i)).toHaveCount(0);
+    await page.goto(`/flock/journeys/setup?bird=${bird}&template=diet-conversion`);
+    await expect(page).toHaveURL(new RegExp(`/flock/journeys/start\\?bird=${bird}$`));
+    await expect(page.getByTestId("diet-vet-card")).toHaveCount(0);
+    expect(journeys.starts).toHaveLength(0);
+    await context.close();
+  });
+
   test("the vet card is Diet conversion's only; a young bird gets the extra line; lories and lorikeets can't start it", async ({ browser, baseURL }) => {
     const { context, page, journeys } = await open(browser, baseURL!, { admin: true });
     const row = (id: string, name: string, species: string, birth: string | null) => ({ id, name, species, sex: null, photo_url: null, birth_date: birth, passed_at: null });

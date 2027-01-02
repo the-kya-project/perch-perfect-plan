@@ -889,6 +889,10 @@ Format:
 
 ## Held for Brittany
 
+### Branch `claude/diet-hidden-0102` · Diet conversion hidden until an avian vet approves it, and the backlog brought up to date
+- **Needs:** your OK to merge. Merge it before you approve the other 13 journeys: approving doesn't hide or show anything, so without this Diet conversion would appear when the Flock opens.
+- **Database change:** turns one switch off, leaves Diet conversion out of what members can read, and refuses a start while it's hidden. Nothing is removed.
+
 ### Branch `claude/legal-pages-0101` · 1.5 Legal pages
 - **Needs from you:** a look at the screenshots, a decision on the lines that don't match the app yet, an OK on the Delete your account wording above, and an OK on one small database change (it adds one name to the list of cards people can close). Merging puts all of it live.
 
