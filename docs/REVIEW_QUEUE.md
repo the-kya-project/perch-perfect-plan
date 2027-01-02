@@ -903,6 +903,10 @@ Format:
 
 ## Held for Brittany
 
+### Branch `claude/nail-trims-hidden-0102` · Nail trims hidden until an avian vet approves it
+- **Approved by Brittany (Jan 2, 2027)**, to merge after #704 once every check passes. Merge it before you approve the other 12 journeys: approving doesn't hide or show anything.
+- **Database change:** adds one switch, off; leaves Nail trims out of what members can read; refuses a start while it's hidden. No data is changed or removed.
+
 ### [#704](https://github.com/the-kya-project/perch-perfect-plan/pull/704) · Space descriptions, pinned posts and the Start here hint
 - **Approved by Brittany (Jan 1, 2027)**, to merge once every required check passes. Still needed: a native speaker's read of the Dutch.
 - **Database change:** adds one new table for pins, the functions that pin, unpin and list them, and one rule that unpins a post when it's removed or declined. Nothing existing is changed or removed. It goes live when this merges.

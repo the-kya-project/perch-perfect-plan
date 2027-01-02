@@ -476,7 +476,8 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 ### 1.19 Content loading
 - **Done means:**
   - Today's ideas are `ready` for the first two weeks after opening.
-  - 13 journey skills (descriptions and safety notes) are approved. Diet conversion stays hidden until an avian vet approves it.
+    - All 14 still have their first dates (Nov 8 to 21, 2026). Once opening day is picked, this moves them together, in order, with the first on opening day (change only the first date; it works once, and changes nothing else): `update public.flock_ideas set scheduled_on = date '2027-MM-DD' + (scheduled_on - date '2026-11-08') where seed_key is not null and scheduled_on between '2026-11-08' and '2026-11-21' returning scheduled_on, status, title;`
+  - 12 journey skills (descriptions and safety notes) are approved. Diet conversion and Nail trims stay hidden until an avian vet approves them.
   - The Library's opening items and the Start here posts are in. Chapter listings can be empty on opening day (Brittany, Jan 2, 2027).
 - **Size:** Brittany's time
 - **Depends on:** content approval
@@ -539,9 +540,10 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 - [ ] **Set the free trial length in App Store Connect to match ours** (Brittany, Dec 27, 2026). Apple's introductory offer is set by hand on each of the four products and doesn't follow our own trial setting. Outside the US the cards show Apple's length; on the US cards they show ours, so a mismatch would promise the wrong trial to someone who taps Apple. Change both together.
 - **One free trial each, across the website and the apps.** The website checks for an earlier website trial only. It also has to check for one through Apple or Google. Apple and Google decide their own.
 
-**Required before the Diet conversion journey is shown:**
+**Waiting on an avian vet** (Brittany, Jan 2, 2027). She has one document to send the vet, with the exact text, the weight limits, the phrases that suggest calling a vet, and the questions. It also asks about Wing touch, which isn't hidden.
 
-- **An avian vet approves it:** its safety notes, the vet card, and the weight limits (a heads-up at a 2.5% drop, a pause at 5%). Hidden until then (Brittany, Jan 2, 2027). To show it: `select public.admin_set_health_feature('diet_conversion', 'everyone');` (`admins` for admins only, to show the vet).
+- **The Diet conversion journey:** its safety notes, the vet card, and the weight limits (a heads-up at a 2.5% drop, a pause at 5%). Hidden until then (Brittany, Jan 2, 2027). To show it: `select public.admin_set_health_feature('diet_conversion', 'everyone');` (`admins` for admins only, to show the vet).
+- **The Nail trims journey:** its safety notes, above all the quick, what to do when a nail bleeds, and when to call the vet. Hidden until then. To show it: `select public.admin_set_health_feature('nail_trims', 'everyone');` (`admins` for admins only).
 
 **Required before `SAVE_ERROR_ALERTS` is ever set to `off`:**
 

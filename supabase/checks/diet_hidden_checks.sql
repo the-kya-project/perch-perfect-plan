@@ -23,10 +23,11 @@ begin
 
   perform set_config('request.jwt.claims', json_build_object('sub', adm, 'role', 'authenticated')::text, true);
 
-  -- 1) As shipped: off, and not even an admin is handed it. The other 13 are there.
+  -- 1) As shipped: off, and not even an admin is handed it. The other skills are there
+  --    (Nail trims has its own switch: nail_trims_hidden_checks.sql).
   set local role authenticated;
   select count(*) into n from public.journey_templates;
-  ok := n = 13 and not exists (select 1 from public.journey_templates where slug = 'diet-conversion' or category = 'food');
+  ok := n = 12 and not exists (select 1 from public.journey_templates where slug = 'diet-conversion' or category = 'food');
   reset role;
   if ok then passed := passed + 1; else failed := array_append(failed, 'hidden from the list (' || n || ')'); end if;
 
@@ -41,7 +42,7 @@ begin
   -- 3) Approving the others doesn't bring it back.
   update public.journey_templates set review_status = 'approved';
   set local role authenticated;
-  ok := (select count(*) from public.journey_templates where review_status = 'approved') = 13
+  ok := (select count(*) from public.journey_templates where review_status = 'approved') = 12
         and not exists (select 1 from public.journey_templates where slug = 'diet-conversion');
   j := public.journey_start(bird, 'step-up', null, null, null, 'most_days', 'private', null);
   reset role;
@@ -50,7 +51,7 @@ begin
   -- 4) Switched on for everyone, it's back and can be started.
   perform public.admin_set_health_feature('diet_conversion', 'everyone');
   set local role authenticated;
-  ok := (select count(*) from public.journey_templates) = 14;
+  ok := (select count(*) from public.journey_templates) = 13;
   j := public.journey_start(bird, 'diet-conversion', null, null, null, 'most_days', 'private', null);
   reset role;
   if ok and j is not null then passed := passed + 1; else failed := array_append(failed, 'switched on'); end if;
