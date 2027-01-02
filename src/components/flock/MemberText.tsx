@@ -1,4 +1,4 @@
-import { useMemo, type MouseEvent } from "react";
+import { useMemo, type KeyboardEvent, type MouseEvent } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { K } from "@/components/kya";
@@ -22,8 +22,10 @@ export function MemberText({ text }: { text: string }) {
     native && p.kind === "app" && leavesPhoneApp(p.href)
       ? { ...p, kind: "site" as const, href: browserAddress(p.href, nativePlatform(), window.location.host) } : p
   )), [text, native]);
-  // Tabbing to a link below a preview's last line scrolls the preview to it; put it back after.
-  const onBlur = (e: { currentTarget: HTMLElement }) => { const p = e.currentTarget.parentElement; if (p) p.scrollTop = 0; };
+  // Tabbing to a link below a preview's last line scrolls the preview to it. Tab
+  // puts it back before focus moves on. Never on blur: a tap moves focus too, and
+  // text that shifts mid-tap would open the post instead of the link.
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => { const p = e.currentTarget.parentElement; if (e.key === "Tab" && p) p.scrollTop = 0; };
   return (
     <>
       {parts.map((p, i) => {
@@ -31,7 +33,7 @@ export function MemberText({ text }: { text: string }) {
         if (p.kind === "site") {
           return (
             <a key={i} href={p.href} target="_blank" rel="noopener noreferrer" draggable={false} className={LINK} style={{ color: K.moss }}
-              onClick={(e) => e.stopPropagation()} onBlur={onBlur} data-testid="member-link">
+              onClick={(e) => e.stopPropagation()} onKeyDown={onKeyDown} data-testid="member-link">
               {p.text}<span className="sr-only"> {native ? t("flock.posts.linkBrowser", "(opens in your browser)") : t("flock.posts.linkNewTab", "(opens in a new tab)")}</span>
             </a>
           );
@@ -43,7 +45,7 @@ export function MemberText({ text }: { text: string }) {
           e.preventDefault();
           router.history.push(p.href);
         };
-        return <a key={i} href={p.href} draggable={false} className={LINK} style={{ color: K.moss }} onClick={open} onBlur={onBlur} data-testid="member-link">{p.text}</a>;
+        return <a key={i} href={p.href} draggable={false} className={LINK} style={{ color: K.moss }} onClick={open} onKeyDown={onKeyDown} data-testid="member-link">{p.text}</a>;
       })}
     </>
   );

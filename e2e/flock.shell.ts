@@ -3036,7 +3036,8 @@ test.describe("posts, comments and reactions (admin, phone)", () => {
   });
 
   // Links to our own sites (src/lib/memberLinks.ts). The website is a stand-in: nothing real is reached.
-  const BODY = "Our recall guide is at https://www.thekyaproject.com/blog, and the library is at app.thekyaproject.com/flock/library.\nNot ours: thekyaproject.com.example.com or https://example.com <b>hi</b>";
+  // Each link starts its own line, so the preview shows both whatever the font.
+  const BODY = "https://www.thekyaproject.com/blog, our guide.\napp.thekyaproject.com/flock/library.\nNot ours: thekyaproject.com.example.com or https://example.com <b>hi</b>";
   const seedLinks = async (context: BrowserContext, state: FlockState) => {
     seed(state);
     state.posts[0].body = BODY;
@@ -3092,6 +3093,28 @@ test.describe("posts, comments and reactions (admin, phone)", () => {
       await context.close();
     });
   }
+
+  test("links to our own sites: one below the preview's last line, reached with Tab, still opens itself when tapped", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: true, size: "desktop-wide" });
+    await seedLinks(context, state);
+    state.posts[0].body = "thekyaproject.com/blog\n\n\n\n\napp.thekyaproject.com/flock/library";
+    await page.goto("/flock");
+    const post = page.locator(`[data-post='${POST}']`);
+    const links = post.getByTestId("member-link");
+    const scrolled = () => post.getByTestId("post-body").locator("p").evaluate((p) => p.scrollTop);
+    // Tab shows the hidden link, and moving on puts the preview back.
+    await links.first().focus();
+    await page.keyboard.press("Tab");
+    await expect(links.nth(1)).toBeFocused();
+    expect(await scrolled()).toBeGreaterThan(0);
+    await page.keyboard.press("Tab");
+    expect(await scrolled()).toBe(0);
+    // A click that moves focus from one link to the other never shifts the text under it.
+    await links.first().focus();
+    await links.nth(1).click();
+    await expect(page).toHaveURL(/\/flock\/library$/);
+    await context.close();
+  });
 
   test("From the spaces (CR5): compact cards with the space and time, 3 lines, Great job and Comment; a tap opens the post", async ({ browser, baseURL }) => {
     const { context, page, state } = await open(browser, baseURL!, { admin: true });
