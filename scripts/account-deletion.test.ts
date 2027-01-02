@@ -5,7 +5,7 @@
 // against real Stripe test mode is scripts/account-billing-stripe.ts.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { cancelMembershipForDeletion, MEMBERSHIP_CANCEL_FAILED, type CancelMembershipDeps } from "@/lib/accountBilling";
+import { cancelMembershipForDeletion, endLateMemberships, type LateMembership, MEMBERSHIP_CANCEL_FAILED, type CancelMembershipDeps } from "@/lib/accountBilling";
 import { finishAccountDeletion } from "@/lib/accountDeletion";
 import { translateServerError } from "@/lib/i18n/serverErrors";
 import { deletePostHogPerson } from "@/lib/posthogPersons.server";
@@ -148,7 +148,7 @@ async function deleteWith(deps: CancelMembershipDeps) {
 
 await check("no Stripe customer: Stripe is never loaded or called", async () => {
   const { f, deps } = fakeStripe({ sub_other: "active" }, { customer: null, failing: new Set(["load"]) });
-  assert.deepEqual(await cancelMembershipForDeletion(deps, USER), { canceled: 0 });
+  assert.deepEqual(await cancelMembershipForDeletion(deps, USER), { canceled: 0, customerId: null });
   assert.equal(f.loaded, 0);
   assert.equal(f.logs.length, 0);
 });
@@ -156,20 +156,20 @@ await check("no Stripe customer: Stripe is never loaded or called", async () => 
 for (const status of ["trialing", "paused", "active", "past_due", "unpaid", "incomplete"]) {
   await check(`one ${status} subscription is canceled`, async () => {
     const { f, deps } = fakeStripe({ sub_1: status });
-    assert.deepEqual(await cancelMembershipForDeletion(deps, USER), { canceled: 1 });
+    assert.deepEqual(await cancelMembershipForDeletion(deps, USER), { canceled: 1, customerId: "cus_1" });
     assert.deepEqual(f.canceled, ["sub_1"]);
   });
 }
 
 await check("several at once: every live one is canceled, ended ones are left alone", async () => {
   const { f, deps } = fakeStripe({ sub_1: "active", sub_2: "canceled", sub_3: "trialing", sub_4: "incomplete_expired", sub_5: "paused" });
-  assert.deepEqual(await cancelMembershipForDeletion(deps, USER), { canceled: 3 });
+  assert.deepEqual(await cancelMembershipForDeletion(deps, USER), { canceled: 3, customerId: "cus_1" });
   assert.deepEqual(f.canceled, ["sub_1", "sub_3", "sub_5"]);
 });
 
 await check("already canceled, or gone between the list and the cancel, counts as success", async () => {
   const done = fakeStripe({ sub_1: "canceled" });
-  assert.deepEqual(await cancelMembershipForDeletion(done.deps, USER), { canceled: 0 });
+  assert.deepEqual(await cancelMembershipForDeletion(done.deps, USER), { canceled: 0, customerId: "cus_1" });
   const race = fakeStripe({ sub_1: "active" });
   const load = race.deps.loadStripe;
   race.deps.loadStripe = async () => {
@@ -262,6 +262,51 @@ await check("deleteMyAccount cancels before anything is deleted, through the gua
   assert.doesNotMatch(src, /\bgetStripe\(\)|^import .*stripe/im, "never the unguarded client, never loaded up front");
   const t = ((_k: string, d: string) => `nl:${d}`) as never;
   assert.equal(translateServerError(MEMBERSHIP_CANCEL_FAILED, t), `nl:${MEMBERSHIP_CANCEL_FAILED}`);
+});
+
+// ---------------- a membership that starts while the account is deleted ----------------
+
+/** The second look, with what Brittany would be told. */
+async function lookAgain(f: ReturnType<typeof fakeStripe>, email: () => void = () => {}) {
+  const told: LateMembership[] = [];
+  await endLateMemberships({ loadStripe: f.deps.loadStripe, logError: f.deps.logError, tellBrittany: async (w) => { email(); told.push(w); } }, "cus_1");
+  return told;
+}
+
+await check("a membership created after the cancel step is ended once the account is gone, and Brittany is told once", async () => {
+  const f = fakeStripe({ sub_old: "trialing" });
+  await cancelMembershipForDeletion(f.deps, USER);
+  f.subs.sub_late = "trialing";
+  assert.deepEqual(await lookAgain(f), [{ ended: true, subscriptionId: "sub_late" }]);
+  assert.equal(f.subs.sub_late, "canceled");
+  assert.deepEqual(await lookAgain(f), [], "nothing left, nothing sent");
+});
+
+await check("an ordinary deletion sends no email, nor does one Stripe's webhook ended first", async () => {
+  const f = fakeStripe({ sub_old: "trialing" });
+  await cancelMembershipForDeletion(f.deps, USER);
+  assert.deepEqual(await lookAgain(f), []);
+  // Listed as live, then gone by the time we cancel it: someone else ended it.
+  const raced = fakeStripe({ sub_late: "trialing" });
+  const load = raced.deps.loadStripe;
+  raced.deps.loadStripe = async () => ({ ...(await load()), cancelNow: async () => { throw stripeError("resource_missing", "gone"); } });
+  assert.deepEqual(await lookAgain(raced), []);
+});
+
+await check("when Stripe can't be checked after the deletion, it never throws, and Brittany is asked to look", async () => {
+  for (const failing of ["load", "list"]) {
+    const f = fakeStripe({ sub_late: "trialing" }, { failing: new Set([failing]) });
+    assert.deepEqual(await lookAgain(f), [{ ended: false, customerId: "cus_1" }]);
+    assert.doesNotMatch(f.f.logs.join("\n"), /jo@example|sk_test/);
+  }
+  const f = fakeStripe({ sub_late: "trialing" });
+  await lookAgain(f, () => { throw new Error("Brevo is down"); });
+  assert.equal(f.subs.sub_late, "canceled", "a failed email changes nothing");
+});
+
+await check("deleteMyAccount looks again only after the account is gone", () => {
+  const src = readFileSync(new URL("../src/lib/account.functions.ts", import.meta.url), "utf8");
+  assert.ok(src.indexOf("await endLateMemberships(") > src.indexOf("await finishAccountDeletion("));
 });
 
 // ---------------- the PostHog request ----------------

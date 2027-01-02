@@ -70,6 +70,8 @@ try {
     ...refundOps(stripe),
     barred: async () => false,
     settleBarred: async () => {},
+    accountGone: async () => false,
+    endLate: async () => {},
     alertRefund: async (a) => { if (!alerts.some((x) => x.refundId === a.refundId)) alerts.push(a); },
   };
   const member = async (priceId: string) => {
