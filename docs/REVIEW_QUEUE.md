@@ -21,6 +21,18 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
+### Branch `claude/start-here-introductions-20270102` · Start here is only for introductions
+Asked for by Brittany (Jan 2, 2027). The English is her words. The Dutch needs a native read.
+- **Where:** under Start here's title
+  - Before: "Say hello, introduce your birds, and ask your first questions."
+  - After: "Say hello, introduce yourself, and tell us about your birds." / "Zeg hallo, stel jezelf voor en vertel ons over je vogels."
+- **Where:** side menu, sidebar and Post to tiles
+  - Before: "Say hello and ask your first questions"
+  - After: "Introduce yourself and your birds" / "Stel jezelf en je vogels voor"
+- **Where:** Start here with no posts yet
+  - Before: "Introductions and first questions land here. It's the easiest place to begin once the Flock opens."
+  - After: "Introductions land here. It's the easiest place to begin once the Flock opens." / "Kennismakingen komen hier terecht. Het is de makkelijkste plek om te beginnen zodra de Flock opengaat."
+
 ### [#704](https://github.com/the-kya-project/perch-perfect-plan/pull/704) · Space descriptions, pinned posts and the Start here hint
 Asked for by Brittany (Jan 1, 2027). The three descriptions and the hint are Brittany's words. The short versions and the pin wording are new, and all the Dutch needs a native read.
 - **Where:** side menu, sidebar and Post to tiles (the shorter descriptions)

@@ -63,7 +63,7 @@ function emptyCopy(t: TFunction, f: TodayFilter): { title: string; line: string 
     };
     case "start": return {
       title: t("flock.today.empty.startTitle", "Say hello soon"),
-      line: t("flock.today.empty.start", "Introductions and first questions land here. It's the easiest place to begin once the Flock opens."),
+      line: t("flock.today.empty.start", "Introductions land here. It's the easiest place to begin once the Flock opens."),
     };
   }
 }
