@@ -97,6 +97,8 @@ function deps(prices: BillingPrices, users: Record<string, string>) {
     // Nobody in the walkthrough has been removed from the Flock (backlog 2.14).
     barred: async () => false,
     settleBarred: async () => {},
+    accountGone: async () => false,
+    endLate: async () => {},
     // Nobody here has a gift, and nothing is refunded (billing-refund-stripe.ts does that).
     covered: async () => false,
     readRefundedCharge: async () => { throw new Error("no refunds in the walkthrough"); },

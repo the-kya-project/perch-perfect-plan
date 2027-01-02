@@ -68,7 +68,7 @@ export type EmailTag =
   | "charge_notice_alert"
   // To Brittany: a founding membership payment failed
   | "founding_payment_failed"
-  | "membership_refund_kept"
+  | "membership_refund_kept" | "late_membership"
   | "free_time_alert"
   | "events_need_host"
   // Paused or removed Flock members (2.14): theirs, and Brittany's
