@@ -90,3 +90,45 @@ test("with the Flock closed to members, the apps are exactly as before: no tab, 
   await page.waitForURL(/\/dashboard/);
   await expect(tab(page)).toHaveCount(0);
 });
+
+// Links to our own sites in what members type (src/lib/memberLinks.ts). The
+// real shells hand a new window on another address to the phone's browser.
+for (const app of ["ios", "android"] as const) {
+  test(`${app}: a member's link to our website leaves the app alone, and one to the app opens in it`, async ({ browser, baseURL }) => {
+    const POST = "00000000-0000-4000-8000-0000000079a1";
+    const { page } = await open(browser, baseURL!, "/dashboard", { app, admin: true });
+    const context = page.context();
+    await context.route(`${MOCK}/rest/v1/rpc/flock_feed**`, (route) => route.request().method() === "OPTIONS" ? route.fallback() : route.fulfill({
+      status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify([{
+        post_id: POST, author_id: "00000000-0000-4000-8000-00000000e001", author_name: "Alex R.", author_region: null, author_photo_path: null, author_is_founder: false,
+        space: "learn", region_slug: null, region_name: null, title: null, body: "See thekyaproject.com/blog or app.thekyaproject.com/gift or app.thekyaproject.com/flock/library.", photo_count: 0,
+        bird_id: null, bird_name: null, bird_has_photo: false, status: "live", review_note: null, created_at: new Date().toISOString(), edited_at: null, is_mine: false,
+        comment_count: 0, great_job: 0, been_there: 0, rooting_for_you: 0, love_this: 0, mine: [],
+      }]),
+    }));
+    await context.route(/^https:\/\/thekyaproject\.com\//, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Website</title>" }));
+    await page.goto("/flock");
+    const links = page.locator(`[data-post='${POST}']`).getByTestId("member-link");
+    await expect(links).toHaveText(["thekyaproject.com/blog (opens in your browser)", "app.thekyaproject.com/gift (opens in your browser)", "app.thekyaproject.com/flock/library"]);
+    const opened = context.waitForEvent("page");
+    await links.first().tap();
+    const site = await opened;
+    await expect(site).toHaveURL("https://thekyaproject.com/blog");
+    await site.close();
+    await expect(page).toHaveURL(/\/flock$/);
+    // A page that can take a payment leaves the app too (http on Android: its shell keeps our own https address inside).
+    const gift = `${app === "android" ? "http" : "https"}://${new URL(baseURL!).host}/gift`;
+    await expect(links.nth(1)).toHaveAttribute("href", gift);
+    await expect(links.nth(1)).toHaveAttribute("target", "_blank");
+    await context.route(gift, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Gift</title>" }));
+    const paid = context.waitForEvent("page");
+    await links.nth(1).tap();
+    await (await paid).close();
+    await expect(page).toHaveURL(/\/flock$/);
+    await links.nth(2).tap();
+    await expect(page).toHaveURL(/\/flock\/library$/);
+    expect(context.pages()).toHaveLength(1);
+    await context.close();
+  });
+}

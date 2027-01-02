@@ -26,6 +26,7 @@ import {
   CHAPTER_NAMES, chapterLine, chapterName, destForPath, FLOCK_DESK_GUTTER, FLOCK_DESK_PAGE, isFlockFullScreenPath, isFlockOnboardingPath, isFlockReadingPath, pick, pickOptional, pickQuery,
   LIBRARY_RESOURCE_TYPES, resourceTypeFor, LIBRARY_FILTER_TYPES, LIBRARY_SORTS, pickList, listParam,
 } from "@/lib/flockNav";
+import { browserAddress, leavesPhoneApp, memberTextParts } from "@/lib/memberLinks";
 import { parseBody, parseInline, plainText, safeHref } from "@/lib/libraryMarkdown";
 import {
   episodeFromText, groupLibraryResults, LIBRARY_VIDEO_MAX_BYTES, LIBRARY_VIDEO_MAX_SECONDS, nextEpisode, normalizeUrl, publishProblems, seriesKey,
@@ -258,6 +259,45 @@ check("library body: only web and email links; nothing becomes HTML", () => {
   assert.deepEqual(parseInline("Go to https://example.com/a."), [{ kind: "text", text: "Go to " }, { kind: "link", text: "https://example.com/a", href: "https://example.com/a" }, { kind: "text", text: "." }]);
   assert.deepEqual(parseInline("<script>alert(1)</script>"), [{ kind: "text", text: "<script>alert(1)</script>" }]);
   assert.deepEqual(parseInline("2 * 3 * 4"), [{ kind: "text", text: "2 * 3 * 4" }]);
+});
+check("member links: our two sites, with or without https:// and www.; the closing punctuation isn't part of it", () => {
+  const link = (s: string) => memberTextParts(s).filter((p) => p.kind !== "text");
+  for (const [typed, href] of [
+    ["thekyaproject.com", "https://thekyaproject.com/"], ["www.thekyaproject.com", "https://thekyaproject.com/"],
+    ["https://thekyaproject.com/blog", "https://thekyaproject.com/blog"], ["http://www.TheKyaProject.com/blog?a=1#b", "https://thekyaproject.com/blog?a=1#b"],
+    ["app.thekyaproject.com/api/public/version", "https://app.thekyaproject.com/api/public/version"], ["app.thekyaproject.com/get-app", "https://app.thekyaproject.com/get-app"],
+  ]) assert.deepEqual(link(typed), [{ kind: "site", text: typed, href }], typed);
+  for (const [typed, href] of [
+    ["app.thekyaproject.com", "/"], ["www.app.thekyaproject.com/flock", "/flock"], ["https://app.thekyaproject.com/flock/library?type=guide&q=a#top", "/flock/library?type=guide&q=a#top"],
+  ]) assert.deepEqual(link(typed), [{ kind: "app", text: typed, href }], typed);
+  for (const [typed, text] of [
+    ["See thekyaproject.com.", "thekyaproject.com"], ["thekyaproject.com, then", "thekyaproject.com"], ["(thekyaproject.com/blog).", "thekyaproject.com/blog"],
+    ["thekyaproject.com/blog, and", "thekyaproject.com/blog"], ["thekyaproject.com/a_(b)!", "thekyaproject.com/a_(b)"], ["\u201cthekyaproject.com/blog?\u201d", "thekyaproject.com/blog"],
+    ["thekyaproject.com's blog", "thekyaproject.com"], ["thekyaproject.com\u{1F99C}", "thekyaproject.com"], ["thekyaproject.com...", "thekyaproject.com"], ["a\nthekyaproject.com\nb", "thekyaproject.com"],
+  ]) assert.deepEqual(link(typed).map((p) => p.text), [text], typed);
+  const two = "Read https://thekyaproject.com/blog, then  app.thekyaproject.com/flock.\nThanks!";
+  assert.equal(link(two).length, 2);
+  assert.equal(memberTextParts(two).map((p) => p.text).join(""), two);
+});
+check("member links: lookalikes, other sites and tricks stay plain text", () => {
+  for (const typed of [
+    "thekyaproject.com.example.com", "https://thekyaproject.com.example.com/blog", "notthekyaproject.com", "my-thekyaproject.com", "thekyaproject.community", "thekyaproject.com-sale.example",
+    "blog.thekyaproject.com", "evilapp.thekyaproject.com", "links.thekyaproject.com/r/x", "app.thekyaproject.com.example.com/flock", "thekyaproject.co", "thekyaproject.com\u3002example.com", "thekyaproject.com\u00e9",
+    "https://thekyaproject.com@example.com", "https://thekyaproject.com:x@example.com", "https://example.com@thekyaproject.com", "thekyaproject.com:8080", "thekyaproject.com\\@example.com",
+    "https://example.com/?u=https://thekyaproject.com", "example.com/thekyaproject.com", "https://example.com/(thekyaproject.com)", "https://example.com", "www.example.com", "brittany@thekyaproject.com",
+    "ftp://thekyaproject.com", "javascript:thekyaproject.com", "javascript:alert(1)//thekyaproject.com", "<script>alert(1)</script>", '<a href="https://thekyaproject.com">hi</a>',
+    "https://app.thekyaproject.com//example.com", "app.thekyaproject.com/\\example.com", "app.thekyaproject.com/.//example.com", "th\u0435kyaproject.com", "",
+  ]) {
+    const parts = memberTextParts(typed);
+    assert.equal(parts.every((p) => p.kind === "text"), true, typed);
+    assert.equal(parts.map((p) => p.text).join(""), typed);
+  }
+});
+check("member links: pages that can take a payment leave the phone apps; other screens stay", () => {
+  for (const p of ["/gift", "/gift/", "/gift/thanks?x=1", "/gift#a", "/founding", "/checkout?plan=a", "/your-account", "/GIFT", "/%67ift", "/Your-Account/"]) assert.equal(leavesPhoneApp(p), true, p);
+  for (const p of ["/", "/flock", "/flock/library?q=/gift", "/gifts", "/account", "/birds/gift", "/join", "/%"]) assert.equal(leavesPhoneApp(p), false, p);
+  assert.equal(browserAddress("/gift?a=1", "ios", "app.thekyaproject.com"), "https://app.thekyaproject.com/gift?a=1");
+  assert.equal(browserAddress("/gift?a=1", "android", "app.thekyaproject.com"), "http://app.thekyaproject.com/gift?a=1");
 });
 check("library editing: species tags, links and what publishing needs", () => {
   assert.deepEqual(speciesFromText(" Sun conure, caique,\nSun Conure, , African  grey"), ["Sun conure", "caique", "African grey"]);

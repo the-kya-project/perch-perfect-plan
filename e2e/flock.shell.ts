@@ -3057,6 +3057,87 @@ test.describe("posts, comments and reactions (admin, phone)", () => {
     await context.close();
   });
 
+  // Links to our own sites (src/lib/memberLinks.ts). The website is a stand-in: nothing real is reached.
+  // Each link starts its own line, so the preview shows both whatever the font.
+  const BODY = "https://www.thekyaproject.com/blog, our guide.\napp.thekyaproject.com/flock/library.\nNot ours: thekyaproject.com.example.com or https://example.com <b>hi</b>";
+  const seedLinks = async (context: BrowserContext, state: FlockState) => {
+    seed(state);
+    state.posts[0].body = BODY;
+    state.comments[0].body = "Thanks! I started at thekyaproject.com. My chapter is at app.thekyaproject.com/flock/chapter, but not example.com. Gifts: app.thekyaproject.com/gift";
+    await context.route(/^https:\/\/(www\.)?thekyaproject\.com\//, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Website</title>" }));
+  };
+  for (const size of ["phone", "desktop-wide"] as const) {
+    test(`links to our own sites (${size}): tappable in the preview, the post and comments; everything else is plain text`, async ({ browser, baseURL }) => {
+      const { context, page, state } = await open(browser, baseURL!, { admin: true, size });
+      await seedLinks(context, state);
+      const shot = async (name: string) => { if (process.env.LINK_SHOTS) await page.screenshot({ path: `${process.env.LINK_SHOTS}/${size}-${name}.png` }); };
+      const tap = (l: Locator) => (size === "phone" ? l.tap() : l.click());
+      const post = page.locator(`[data-post='${POST}']`);
+      const inPost = post.getByTestId("member-link");
+
+      // The Feed's preview: each link opens itself, never the post.
+      await page.goto("/flock");
+      await expect(inPost).toHaveCount(2);
+      await expect(post.getByRole("link", { name: "https://www.thekyaproject.com/blog (opens in a new tab)", exact: true })).toBeVisible();
+      await expect(post.getByRole("link", { name: "app.thekyaproject.com/flock/library", exact: true })).toBeVisible();
+      await expect(post.locator("b", { hasText: /^hi$/ })).toHaveCount(0);
+      expect((await inPost.first().boundingBox())!.height).toBeGreaterThanOrEqual(24);
+      await inPost.first().scrollIntoViewIfNeeded();
+      await shot("feed");
+      const opened = context.waitForEvent("page");
+      await tap(inPost.first());
+      const site = await opened;
+      await expect(site).toHaveURL("https://thekyaproject.com/blog");
+      await site.close();
+      await expect(page).toHaveURL(/\/flock$/);
+      await tap(inPost.nth(1));
+      await expect(page).toHaveURL(/\/flock\/library$/);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/flock$/);
+      // Anywhere else still opens the post.
+      await post.getByTestId("post-body").getByText("Recall treats").click();
+      await expect(page).toHaveURL(new RegExp(`/flock/post/${POST}`));
+
+      // The post and its comments.
+      await expect(inPost).toHaveCount(2);
+      await expect(inPost.first()).toHaveAttribute("href", "https://thekyaproject.com/blog");
+      const comment = page.locator(`[data-comment='${PRIYA_C}']`);
+      await expect(comment.getByTestId("member-link")).toHaveCount(3);
+      // On the web, a payment page is an ordinary app link.
+      await expect(comment.getByTestId("member-link").nth(2)).toHaveAttribute("href", "/gift");
+      await expect(comment.getByTestId("member-link").nth(2)).not.toHaveAttribute("target", "_blank");
+      await expect(comment.getByTestId("member-link").first()).toHaveText("thekyaproject.com (opens in a new tab)");
+      await comment.scrollIntoViewIfNeeded();
+      await shot("post");
+      await tap(comment.getByTestId("member-link").nth(1));
+      await expect(page).toHaveURL(/\/flock\/chapter$/);
+      expect(context.pages()).toHaveLength(1);
+      await context.close();
+    });
+  }
+
+  test("links to our own sites: one below the preview's last line, reached with Tab, still opens itself when tapped", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: true, size: "desktop-wide" });
+    await seedLinks(context, state);
+    state.posts[0].body = "thekyaproject.com/blog\n\n\n\n\napp.thekyaproject.com/flock/library";
+    await page.goto("/flock");
+    const post = page.locator(`[data-post='${POST}']`);
+    const links = post.getByTestId("member-link");
+    const scrolled = () => post.getByTestId("post-body").locator("p").evaluate((p) => p.scrollTop);
+    // Tab shows the hidden link, and moving on puts the preview back.
+    await links.first().focus();
+    await page.keyboard.press("Tab");
+    await expect(links.nth(1)).toBeFocused();
+    expect(await scrolled()).toBeGreaterThan(0);
+    await page.keyboard.press("Tab");
+    expect(await scrolled()).toBe(0);
+    // A click that moves focus from one link to the other never shifts the text under it.
+    await links.first().focus();
+    await links.nth(1).click();
+    await expect(page).toHaveURL(/\/flock\/library$/);
+    await context.close();
+  });
+
   test("From the spaces (CR5): compact cards with the space and time, 3 lines, Great job and Comment; a tap opens the post", async ({ browser, baseURL }) => {
     const { context, page, state } = await open(browser, baseURL!, { admin: true });
     seed(state);

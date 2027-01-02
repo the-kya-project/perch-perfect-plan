@@ -6488,6 +6488,10 @@
   "flock.posts.holdForMore": "Houd ingedrukt voor meer aanmoedigingen",
   // Just now
   "flock.posts.justNow": "Zojuist",
+  // (opens in your browser)
+  "flock.posts.linkBrowser": "(opent in je browser)",
+  // (opens in a new tab)
+  "flock.posts.linkNewTab": "(opent in een nieuw tabblad)",
   // Loading…
   "flock.posts.loading": "Laden…",
   // A member
