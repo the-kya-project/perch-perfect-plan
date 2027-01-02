@@ -3322,7 +3322,7 @@ test.describe("posts, comments and reactions (admin, phone)", () => {
     await expect(page).toHaveURL(/\/flock\?space=learn$/);
     const mine = page.locator("[data-post]").filter({ hasText: "Hello, Flock!" });
     await mine.getByTestId("post-more").click();
-    await expect(page.getByTestId("options-sheet").getByRole("button")).toHaveText(["Edit", "Delete", "Cancel"]);
+    await expect(page.getByTestId("options-sheet").getByRole("button")).toHaveText(["Pin to the top of Flock talk", "Edit", "Delete", "Cancel"]);
     await page.getByTestId("options-sheet").locator("[data-action='edit']").click();
     await expect(page).toHaveURL(/\/flock\/post\/[0-9a-f-]+\/edit$/);
     await expect(page.getByTestId("post-body-input")).toHaveValue("Hello, Flock!");
@@ -3332,7 +3332,7 @@ test.describe("posts, comments and reactions (admin, phone)", () => {
     // Someone else's post: Flag / Block / Cancel.
     await page.goto("/flock");
     await page.locator(`[data-post='${POST}']`).getByTestId("post-more").click();
-    await expect(page.getByTestId("options-sheet").locator("[data-action]")).toHaveText([/^Flag this post/, /^Block Alex R\./, "Cancel"]);
+    await expect(page.getByTestId("options-sheet").locator("[data-action]")).toHaveText(["Pin to the top of Flock talk", /^Flag this post/, /^Block Alex R\./, "Cancel"]);
     await page.getByTestId("options-sheet").locator("[data-action='cancel']").click();
 
     state.rateLimit = "posts";
