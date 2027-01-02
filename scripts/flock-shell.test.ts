@@ -26,7 +26,7 @@ import {
   CHAPTER_NAMES, chapterLine, chapterName, destForPath, FLOCK_DESK_GUTTER, FLOCK_DESK_PAGE, isFlockFullScreenPath, isFlockOnboardingPath, isFlockReadingPath, pick, pickOptional, pickQuery,
   LIBRARY_RESOURCE_TYPES, resourceTypeFor, LIBRARY_FILTER_TYPES, LIBRARY_SORTS, pickList, listParam,
 } from "@/lib/flockNav";
-import { memberTextParts } from "@/lib/memberLinks";
+import { browserAddress, leavesPhoneApp, memberTextParts } from "@/lib/memberLinks";
 import { parseBody, parseInline, plainText, safeHref } from "@/lib/libraryMarkdown";
 import {
   episodeFromText, groupLibraryResults, LIBRARY_VIDEO_MAX_BYTES, LIBRARY_VIDEO_MAX_SECONDS, nextEpisode, normalizeUrl, publishProblems, seriesKey,
@@ -292,6 +292,12 @@ check("member links: lookalikes, other sites and tricks stay plain text", () => 
     assert.equal(parts.every((p) => p.kind === "text"), true, typed);
     assert.equal(parts.map((p) => p.text).join(""), typed);
   }
+});
+check("member links: pages that can take a payment leave the phone apps; other screens stay", () => {
+  for (const p of ["/gift", "/gift/", "/gift/thanks?x=1", "/gift#a", "/founding", "/checkout?plan=a", "/your-account", "/GIFT", "/%67ift", "/Your-Account/"]) assert.equal(leavesPhoneApp(p), true, p);
+  for (const p of ["/", "/flock", "/flock/library?q=/gift", "/gifts", "/account", "/birds/gift", "/join", "/%"]) assert.equal(leavesPhoneApp(p), false, p);
+  assert.equal(browserAddress("/gift?a=1", "ios", "app.thekyaproject.com"), "https://app.thekyaproject.com/gift?a=1");
+  assert.equal(browserAddress("/gift?a=1", "android", "app.thekyaproject.com"), "http://app.thekyaproject.com/gift?a=1");
 });
 check("library editing: species tags, links and what publishing needs", () => {
   assert.deepEqual(speciesFromText(" Sun conure, caique,\nSun Conure, , African  grey"), ["Sun conure", "caique", "African grey"]);

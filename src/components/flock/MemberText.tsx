@@ -2,8 +2,8 @@ import { useMemo, type MouseEvent } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { K } from "@/components/kya";
-import { memberTextParts } from "@/lib/memberLinks";
-import { isNativeApp } from "@/lib/nativeApp";
+import { browserAddress, leavesPhoneApp, memberTextParts } from "@/lib/memberLinks";
+import { isNativeApp, nativePlatform } from "@/lib/nativeApp";
 
 // Underlined and bold. The padding makes the tap area taller than the line
 // without moving the text. No iOS link preview: press and hold is the post's or
@@ -16,7 +16,12 @@ const LINK = "py-1.5 font-[700] underline underline-offset-2 [overflow-wrap:anyw
 export function MemberText({ text }: { text: string }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const parts = useMemo(() => memberTextParts(text), [text]);
+  const native = isNativeApp();
+  // In the phone apps, pages that can take a payment open in the phone's browser.
+  const parts = useMemo(() => memberTextParts(text).map((p) => (
+    native && p.kind === "app" && leavesPhoneApp(p.href)
+      ? { ...p, kind: "site" as const, href: browserAddress(p.href, nativePlatform(), window.location.host) } : p
+  )), [text, native]);
   // Tabbing to a link below a preview's last line scrolls the preview to it; put it back after.
   const onBlur = (e: { currentTarget: HTMLElement }) => { const p = e.currentTarget.parentElement; if (p) p.scrollTop = 0; };
   return (
@@ -27,7 +32,7 @@ export function MemberText({ text }: { text: string }) {
           return (
             <a key={i} href={p.href} target="_blank" rel="noopener noreferrer" draggable={false} className={LINK} style={{ color: K.moss }}
               onClick={(e) => e.stopPropagation()} onBlur={onBlur} data-testid="member-link">
-              {p.text}<span className="sr-only"> {isNativeApp() ? t("flock.posts.linkBrowser", "(opens in your browser)") : t("flock.posts.linkNewTab", "(opens in a new tab)")}</span>
+              {p.text}<span className="sr-only"> {native ? t("flock.posts.linkBrowser", "(opens in your browser)") : t("flock.posts.linkNewTab", "(opens in a new tab)")}</span>
             </a>
           );
         }

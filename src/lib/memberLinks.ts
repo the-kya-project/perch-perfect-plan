@@ -79,3 +79,23 @@ export function memberTextParts(body: string): MemberTextPart[] {
   if (plain) parts.push({ kind: "text", text: plain });
   return parts;
 }
+
+/** Gift, founding, checkout and web account pages can take a card payment, which
+ *  must never open inside the iPhone or Android app. */
+const PAYMENT_PAGES = ["gift", "founding", "checkout", "your-account"];
+
+/** Does this app path (an "app" part's `href`) leave the phone apps for the
+ *  phone's browser? Read as the router reads it: any case, %-codes, extra slashes. */
+export function leavesPhoneApp(href: string): boolean {
+  let path = href.split(/[?#]/)[0];
+  try { path = decodeURIComponent(path); } catch { /* as typed */ }
+  return PAYMENT_PAGES.includes(path.toLowerCase().split("/").find(Boolean) ?? "");
+}
+
+/** The address that takes one of those pages out of the app. A new window on
+ *  our own https address leaves the iPhone app, but Android keeps it inside
+ *  (Capacitor's launchIntent compares scheme and host), so there it's http,
+ *  which the server sends straight to https. */
+export function browserAddress(href: string, platform: string, host: string): string {
+  return `${platform === "android" ? "http" : "https"}://${host}${href}`;
+}

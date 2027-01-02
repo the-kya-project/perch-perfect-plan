@@ -3040,7 +3040,7 @@ test.describe("posts, comments and reactions (admin, phone)", () => {
   const seedLinks = async (context: BrowserContext, state: FlockState) => {
     seed(state);
     state.posts[0].body = BODY;
-    state.comments[0].body = "Thanks! I started at thekyaproject.com. My chapter is at app.thekyaproject.com/flock/chapter, but not example.com.";
+    state.comments[0].body = "Thanks! I started at thekyaproject.com. My chapter is at app.thekyaproject.com/flock/chapter, but not example.com. Gifts: app.thekyaproject.com/gift";
     await context.route(/^https:\/\/(www\.)?thekyaproject\.com\//, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Website</title>" }));
   };
   for (const size of ["phone", "desktop-wide"] as const) {
@@ -3079,7 +3079,10 @@ test.describe("posts, comments and reactions (admin, phone)", () => {
       await expect(inPost).toHaveCount(2);
       await expect(inPost.first()).toHaveAttribute("href", "https://thekyaproject.com/blog");
       const comment = page.locator(`[data-comment='${PRIYA_C}']`);
-      await expect(comment.getByTestId("member-link")).toHaveCount(2);
+      await expect(comment.getByTestId("member-link")).toHaveCount(3);
+      // On the web, a payment page is an ordinary app link.
+      await expect(comment.getByTestId("member-link").nth(2)).toHaveAttribute("href", "/gift");
+      await expect(comment.getByTestId("member-link").nth(2)).not.toHaveAttribute("target", "_blank");
       await expect(comment.getByTestId("member-link").first()).toHaveText("thekyaproject.com (opens in a new tab)");
       await comment.scrollIntoViewIfNeeded();
       await shot("post");
