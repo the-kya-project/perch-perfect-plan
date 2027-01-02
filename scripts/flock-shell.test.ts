@@ -39,7 +39,7 @@ import { hlsInVideoWorks } from "@/lib/hlsPlayback";
 import { TALLEST, WIDEST, jpegSize, photoFrame } from "@/lib/flockPhotos";
 import { CARD_MARK, CARD_SIZES, canMakeJourneyCard, cardFileName, layoutJourneyCard } from "@/lib/journeyCard";
 import { dateBlock, eventIcs, goersLine, longWhen, shortWhen } from "@/lib/flockEvents";
-import { AAV_FIND_A_VET_URL, POST_SPACES, findVetSigns, mergeFeed, vetNudgeTier, rateLimitKind, replyPrefix, threadComments } from "@/lib/flockPosts";
+import { AAV_FIND_A_VET_URL, MAX_PINS, POST_SPACES, findVetSigns, isPinLimit, isPinSpace, withoutPinned, mergeFeed, vetNudgeTier, rateLimitKind, replyPrefix, threadComments } from "@/lib/flockPosts";
 import { defaultDisplayName, greetingName, isAutomaticDisplayName, isWebMembershipEnding, memberCountLine, memberNameProblem, membershipSummary } from "@/lib/flockProfile";
 import { accessCells, accessDay } from "@/lib/flockAccess";
 import { blockActions, blockName } from "@/lib/flockBlocks";
@@ -1945,6 +1945,17 @@ check("standing: every Flock data module passes a refusal on", () => {
     const src = readFileSync(`src/lib/${f}`, "utf8");
     if (/function must<T>/.test(src)) assert.match(src, /throw flockRefused\(r\.error\)/, f);
   }
+});
+
+check("pinned posts: three spaces, two each, and never twice in a space", () => {
+  assert.deepEqual(["start", "learn", "good", "chapter", "pod", "challenge"].filter(isPinSpace), ["start", "learn", "good"]);
+  const sql = readFileSync("supabase/migrations/20270102120000_flock_post_pins.sql", "utf8");
+  assert.match(sql, new RegExp(`flock_pin_limit\\(\\)[\\s\\S]*?select ${MAX_PINS};`));
+  const posts = ["a", "b", "c"].map((post_id) => ({ post_id }));
+  assert.deepEqual(withoutPinned(posts, [{ post_id: "b" }]).map((p) => p.post_id), ["a", "c"]);
+  assert.equal(withoutPinned(posts, []), posts);
+  assert.equal(isPinLimit({ message: "pin_limit" }), true);
+  assert.equal(isPinLimit({ message: "pin_not_live" }), false);
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ", some FAILED" : ""}`);
