@@ -19,7 +19,7 @@ import { test, expect, type Browser, type BrowserContext, type Locator, type Pag
 import { devices } from "@playwright/test";
 import { duoFixture, ECHO_ID } from "./duo-fixture";
 import { mockDuo } from "./duo-mock";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { MOCK } from "./helpers";
 
 const { defaultBrowserType: _d, ...IPHONE } = devices["iPhone 13"];
@@ -531,6 +531,7 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
     if (fn === "flock_review_post_spaces") return json(route, (args.p_post_ids as string[]).map((id) => state.posts.find((p) => p.post_id === id)).filter(Boolean).map((p) => ({ post_id: p!.post_id, space: p!.space, chapter_name: p!.space === "chapter" ? "Great Lakes" : null })));
     if (fn === "flock_review_counts") return json(route, [{ good: state.queue.filter((q) => q.item_type === "good").length, reports: state.queue.filter((q) => q.item_type === "report").length, events: state.queue.filter((q) => q.item_type === "event").length }]);
     if (fn === "flock_review_queue") return json(route, state.queue.filter((q) => args.p_filter === "all" || q.item_type === ({ good: "good", reports: "report", events: "event" } as Record<string, string>)[args.p_filter]));
+    if (fn === "flock_remove_reported") { state.queue = state.queue.filter((q) => q.subject_id !== args.p_subject_id); return json(route, null); }
     if (fn === "flock_review_post" || fn === "flock_resolve_report" || fn === "flock_review_event") {
       if (fn === "flock_review_event") { state.queue = state.queue.filter((q) => q.subject_id !== args.p_event_id); return json(route, null); }
       state.queue = state.queue.filter((q) => q.subject_id !== (args.p_post_id ?? args.p_subject_id) || (fn === "flock_resolve_report" && args.p_action === "message"));
@@ -3425,6 +3426,41 @@ test.describe("reporting, the review queue and notifications (admin, phone)", ()
     await expect(page.getByTestId("queue-empty")).toHaveText("Nothing waiting. Nice.");
     await context.close();
   });
+
+  test("removing something: a reason has to be chosen, and the person is told it", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: true });
+    const report = (id: string) => ({ author_id: ALEX, author_region: "Great Lakes", title: null, photo_count: 0, report_count: 1, reasons: ["spam"], notes: [], hidden: false, removed: false, messaged_at: null, journey_id: null,
+      item_type: "report", subject_type: "comment", subject_id: id, post_id: POST, author_name: "Alex R.", body: "Buy my cages", created_at: hoursAgo(1) });
+    const [one, two] = ["00000000-0000-4000-8000-0000000079e1", "00000000-0000-4000-8000-0000000079e2"];
+    state.queue.push(report(one), report(two));
+    await page.goto("/admin/review");
+    await page.locator(`[data-subject='${one}'] [data-act='remove']`).click();
+    const reasons = page.getByTestId("remove-reasons");
+    await expect(reasons).toContainText("Why are you removing it? We'll tell them.");
+    await expect(reasons.getByRole("radio")).toHaveCount(4);
+    const remove = page.getByRole("dialog").getByRole("button", { name: "Remove" });
+    await expect(remove, "nothing goes without a reason").toBeDisabled();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/r1-phone-remove-reasons.png`, scale: "css" });
+    await reasons.getByText("Spam or selling").click();
+    await remove.click();
+    await expect.poll(() => state.calls.filter((c) => c.fn === "flock_remove_reported").at(-1)?.args).toEqual({ p_subject_type: "comment", p_subject_id: one, p_reason: "spam", p_note: null });
+    await page.locator(`[data-subject='${two}'] [data-act='remove']`).click();
+    await expect(reasons.getByRole("radio", { checked: true }), "starts empty each time").toHaveCount(0);
+    await reasons.getByText("Something else").click();
+    await expect(remove, "something else needs words").toBeDisabled();
+    await page.getByTestId("review-note-input").fill("It names another member.");
+    await remove.click();
+    await expect.poll(() => state.calls.filter((c) => c.fn === "flock_remove_reported").at(-1)?.args).toMatchObject({ p_reason: "other", p_note: "It names another member." });
+
+    const note = { others: 0, actor_name: null, subject_type: "comment", subject_id: one, unread: true, journey_id: null, post_id: null, created_at: new Date().toISOString() };
+    state.notifications.push({ ...note, ids: ["x1"], kind: "notice", detail: "removed:spam", note: null }, { ...note, ids: ["x2"], kind: "notice", detail: "removed:other", note: "It names another member." }, { ...note, ids: ["x3"], kind: "notice", detail: "removed", note: "From before reasons." });
+    await page.goto("/flock/you/notifications");
+    await expect(page.locator("[data-notification='notice']")).toHaveText([
+      /We removed something you posted\. Reason: Spam or selling\./, /We removed something you posted\. Reason: Something else\. It names another member\./, /We removed something you posted\. From before reasons\./,
+    ]);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/r2-phone-told-why.png`, scale: "css" });
+    await context.close();
+  });
 });
 
 test.describe("today's idea and We tried it (admin, phone)", () => {
@@ -3515,7 +3551,7 @@ test.describe("today's idea and We tried it (admin, phone)", () => {
 
 test.describe("chapter events (admin, phone)", () => {
   const at = (days: number, hour: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return d.toISOString(); };
-  const base = { kind: "meetup", ends_at: null, mode: "in_person", place_name: null, status: "live", spot_limit: null, going: 0, maybe: 0, my_answer: null, has_photo: false, is_mine: false };
+  const base = { host_id: "00000000-0000-4000-8000-00000000f002", kind: "meetup", ends_at: null, mode: "in_person", place_name: null, status: "live", spot_limit: null, going: 0, maybe: 0, my_answer: null, has_photo: false, is_mine: false };
   const MEET = "00000000-0000-4000-8000-0000000083a1";
   const ONLINE = "00000000-0000-4000-8000-0000000083a2";
   const VOL = "00000000-0000-4000-8000-0000000083a3";
@@ -3579,6 +3615,20 @@ test.describe("chapter events (admin, phone)", () => {
     await expect(page.getByTestId("safety-note")).toHaveCount(0);
     await page.locator("[data-answer='going']").click();
     await expect(page.getByTestId("event-link")).toHaveAttribute("href", "https://meet.example.com/foraging");
+    // Whoever set it up deleted their account: it stays, and someone takes over.
+    const ev = state.events.find((e) => e.event_id === ONLINE)!;
+    Object.assign(ev, { can_manage: true, host_id: null, host_name: null, online_url: null });
+    await page.goto(`/flock/events/${ONLINE}`);
+    await expect(page.getByTestId("event-needs-host")).toContainText("This event needs a host. The person who set it up has left. Once you're the host, add a new meeting link.");
+    await expect(page.getByTestId("event-link-hidden")).toHaveText("The link will be added soon.");
+    await expect(page.getByTestId("event-goers"), "nobody to name").toHaveText(/^\d+ going$/);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/h1-phone-needs-host.png`, scale: "css", fullPage: true });
+    await page.getByTestId("take-host").click();
+    expect(state.calls.find((c) => c.fn === "flock_event_take_host")!.args).toEqual({ p_event_id: ONLINE });
+    Object.assign(ev, { can_manage: false });
+    await page.goto(`/flock/events/${ONLINE}`);
+    await expect(page.getByTestId("rsvp")).toBeVisible();
+    await expect(page.getByTestId("event-needs-host"), "only a lead or an admin").toHaveCount(0);
     await page.goto(`/flock/events/${VOL}`);
     await expect(page.getByTestId("event-full")).toHaveText("This one's full");
     await expect(page.locator("[data-answer]")).toHaveCount(0);
@@ -4075,6 +4125,27 @@ test.describe("the founding members page (admin, phone)", () => {
 });
 
 test.describe("welcome, setup, profiles and chapters (admin, phone)", () => {
+  test("a bird photo we couldn't clean: its owner is told on the Feed and Edit profile, and can close it on the Feed", async ({ browser, baseURL }) => {
+    const { context, page } = await open(browser, baseURL!, { admin: true });
+    await context.route("**/_serverFn/**", async (route) => {
+      if (!route.request().url().includes(builtFnId("getMyPhotoProblems"))) return route.continue();
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ result: [{ id: "b1", name: "Echo" }] }) });
+    });
+    await page.goto("/flock");
+    const card = page.getByTestId("bird-photo-notice");
+    await expect(card).toContainText("Members can't see Echo's photo");
+    await expect(card).toContainText("Your photo is safe and still in the care app.");
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/p1-phone-photo-notice-feed.png`, scale: "css" });
+    await card.getByRole("button", { name: "Close" }).click();
+    await expect(card).toHaveCount(0);
+    await page.goto("/flock/you/edit");
+    await expect(card, "stays until it's fixed").toContainText("Members can't see Echo's photo");
+    await expect(card.getByRole("button")).toHaveCount(0);
+    await expect(card.getByRole("link", { name: "Change the photo" })).toHaveAttribute("href", "/birds/b1");
+    if (process.env.SHOTS) { await card.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOTS}/p2-phone-photo-notice-edit.png`, scale: "css" }); }
+    await context.close();
+  });
+
   test("bird chips: signed photos show, a bird without one shows its initial, a failed resize falls back; selected and unselected styles", async ({ browser, baseURL }) => {
     for (const path of ["/flock/welcome", "/flock/you/edit"]) {
       const { context, page } = await open(browser, baseURL!, { admin: true, setupDone: path !== "/flock/welcome", storagePhotos: true });
@@ -4218,6 +4289,16 @@ test.describe("welcome, setup, profiles and chapters (admin, phone)", () => {
   });
 });
 
+
+/** The id the build gave a server function, for one that takes no input to tell it apart by. */
+function builtFnId(name: string): string {
+  const dir = ".vercel/output/functions/__server.func/_ssr";
+  for (const f of readdirSync(dir)) {
+    const id = f.endsWith(".mjs") && new RegExp(`id: "(\\w+)",\\s*name: "${name}"`).exec(readFileSync(`${dir}/${f}`, "utf8"))?.[1];
+    if (id) return id;
+  }
+  throw new Error(`${name} isn't in the build`);
+}
 
 /** Answer the app's own server functions for clips and photos (they run on the
  *  test server, which can't reach Cloudflare or Storage): plain JSON
@@ -6673,7 +6754,7 @@ test.describe("Membership in the apps: nothing to buy when a membership is alrea
     { hold: { kind: "gift_coming", startsAt: STARTS }, rows: gift(STARTS, ENDS), name: "gift-not-started",
       en: "You have a gift membership, so there's nothing to buy. Your gift time starts on Jul 6, 2027. Want to join before then? Email brittany@thekyaproject.com and we'll help you get in." },
     { hold: { kind: "gift_coming", startsAt: null }, rows: gift(null, null), name: "gift-no-date",
-      en: "You have a gift membership, so there's nothing to buy. We'll email you when the Flock opens." },
+      en: "You have a gift membership, so there's nothing to buy. Email brittany@thekyaproject.com and we'll help you get started." },
     { hold: { kind: "gift_running", until: ENDS }, rows: gift("2026-01-06T05:00:00Z", ENDS), name: "gift-running",
       en: "Your gift membership covers you until Jul 6, 2028, so there's nothing to buy." },
     { hold: { kind: "rescue" }, rows: [], name: "rescue-adopter",

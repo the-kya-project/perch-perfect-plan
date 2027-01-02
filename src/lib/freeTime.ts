@@ -16,6 +16,7 @@
  * freeTime.server.ts wires the real calls.
  */
 import { subscriptionRow, type BillingPrices, type SubscriptionLike } from "./billing";
+import { addMonths } from "./billingTrials";
 
 export type GiftMove = {
   user_id: string; subscription_id: string; own_end: string; period_end: string; move_to: string; added: string;
@@ -150,6 +151,22 @@ export async function applyFreeTime(deps: FreeTimeDeps): Promise<FreeTimeResult>
       move(deps, { userId: g.user_id, subscriptionId: g.subscription_id, periodEnd: g.period_end, moveTo: g.move_to, hold: hold(g.move_to), undo: hold(g.period_end) }));
   }
   return result;
+}
+
+const NY = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
+/** How far New York's clock is from UTC at this moment, in ms. */
+function easternOffset(d: Date): number {
+  const p = Object.fromEntries(NY.formatToParts(d).map((x) => [x.type, Number(x.value)]));
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(d.getTime() / 1000) * 1000;
+}
+/** When gifts that follow each other from `start` end, one after the other, on
+ *  the Flock's calendar (Eastern). The same sum as private.place_gifts. */
+export function giftsEnd(start: Date, months: number[]): Date {
+  return months.reduce((from, m) => {
+    const offset = easternOffset(from);
+    const wall = addMonths(new Date(from.getTime() + offset), m).getTime();
+    return new Date(wall - easternOffset(new Date(wall - offset)));
+  }, start);
 }
 
 /** Someone's gift, for what Membership and Your account say about it. */

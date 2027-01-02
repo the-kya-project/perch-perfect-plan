@@ -56,7 +56,10 @@ begin
   -- 2) Founding before the opening day: exists, grants nothing visible.
   if not private.is_flock_member(fdr) then passed := passed + 1; else failed := array_append(failed, 'founding: nothing before opening'); end if;
 
-  -- Redeem the two gifts before any opening day.
+  -- Redeem the two gifts before any opening day. Both have had their free trial,
+  -- so the gift doesn't wait for one (flock_gift_time_checks.sql covers waiting).
+  insert into public.entitlements (user_id, plan, status, source, starts_at, current_period_end)
+  select x, 'monthly', 'canceled', 'stripe', now() - interval '3 years', now() - interval '35 months' from unnest(array[r1, r3, r5]) x;
   update public.gift_purchases set status = 'redeemed', redeemed_by = r1, redeemed_at = now() where id = g1;
   update public.gift_purchases set status = 'redeemed', redeemed_by = r3, redeemed_at = now() where id = g3;
 
@@ -146,13 +149,13 @@ begin
   if not private.is_flock_member(r3) and e.status = 'canceled'
   then passed := passed + 1; else failed := array_append(failed, 'refund ends access'); end if;
 
-  -- 13) A founder who hasn't joined yet: their gift starts now, like anyone's.
+  -- 13) A founder who hasn't joined yet: the gift waits for their own free trial.
   insert into public.gift_purchases (plan, buyer_email, recipient_name, amount_paid_cents, stripe_checkout_session_id, gift_code)
   values ('flock_year', 'b@checks.invalid', 'F', 24900, 'cs_fgf_' || tag, private.new_gift_code()) returning id into gf;
   update public.gift_purchases set status = 'redeemed', redeemed_by = fdr, redeemed_at = now() where id = gf;
   select * into e from public.entitlements where gift_purchase_id = gf;
-  if e.starts_at = now() and private.is_flock_member(fdr)
-  then passed := passed + 1; else failed := array_append(failed, 'founder gift starts on redemption'); end if;
+  if e.id is not null and e.starts_at is null and not private.is_flock_member(fdr)
+  then passed := passed + 1; else failed := array_append(failed, 'founder gift waits for the trial'); end if;
 
   -- 14) An existing gift can't be switched to the retired app premium plan.
   n := 0;
@@ -165,7 +168,7 @@ begin
 
   -- 15) Grants are idempotent: re-granting a gift adds nothing (claims grant nothing).
   perform private.grant_gift(g1);
-  select count(*) into n from public.entitlements where user_id in (fdr, r1);
+  select count(*) into n from public.entitlements where user_id in (fdr, r1) and source <> 'stripe';
   if n = 2 then passed := passed + 1; else failed := array_append(failed, 'idempotent grants'); end if;
 
   -- 16) Expired: a Flock gift whose year ran out. (Opening and the free
@@ -241,7 +244,7 @@ begin
   set local role authenticated;
   -- A claim is listed with no entitlement (trial-first billing).
   select count(*) into n from public.admin_founding_entitlements() f where f.entitlement_id is null;
-  select n + count(*) into n from public.admin_gift_entitlements() g where g.gift_id in (g1, gf) and g.starts_at is not null;
+  select n + count(*) into n from public.admin_gift_entitlements() g where (g.gift_id = g1 and g.starts_at is not null) or (g.gift_id = gf and g.entitlement_id is not null and g.starts_at is null);
   reset role;
   if n >= 3 then passed := passed + 1; else failed := array_append(failed, 'admin views'); end if;
 

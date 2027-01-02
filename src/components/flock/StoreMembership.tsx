@@ -70,7 +70,7 @@ function holdLine(t: ReturnType<typeof useTranslation>["t"], hold: PurchaseHold,
     case "gift_running": return t("flock.store.holdGiftRunning", "Your gift membership covers you until {{date}}, so there's nothing to buy.", { date: day(hold.until) });
     case "gift_coming": return hold.startsAt
       ? t("flock.store.holdGiftComing", "You have a gift membership, so there's nothing to buy. Your gift time starts on {{date}}. Want to join before then? Email {{email}} and we'll help you get in.", { date: day(hold.startsAt), email: FLOCK_CONTACT_EMAIL })
-      : t("flock.store.holdGiftNoDate", "You have a gift membership, so there's nothing to buy. We'll email you when the Flock opens.");
+      : t("flock.store.holdGiftNoDate", "You have a gift membership, so there's nothing to buy. Email {{email}} and we'll help you get started.", { email: FLOCK_CONTACT_EMAIL });
     case "unchecked": return t("flock.store.holdUnchecked", "We couldn't check your membership just now. Check your connection and try again.");
   }
 }

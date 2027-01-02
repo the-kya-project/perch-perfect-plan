@@ -9,12 +9,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { track } from "@/lib/analytics";
 import { FLOCK_ENABLED_QUERY } from "@/lib/flock";
 import { cleanEntranceCode, keepCode } from "@/lib/entrance";
+import { longBillingDay } from "@/lib/billing";
+import { pickLocale } from "@/lib/i18n/config";
 import { isGiftPlan, type GiftPlan } from "@/lib/gifts";
 import { useFlockPublicDates } from "@/lib/useFlockPublicDates";
 import { forgetCode, useEntranceCode } from "@/lib/useEntranceCode";
 import { useFlockDoor } from "@/lib/useFlockDoor";
 import { useServerFn } from "@tanstack/react-start";
-import { giftPlanName, giftRedeemed, giftStartLine, giftStartsWhen, giftWaiting } from "@/lib/giftCopy";
+import { giftPlanName, giftRedeemed, nothingToBuy, redeemedGift, redeemedLine, type RedeemedGift } from "@/lib/giftCopy";
 import { settleMyFreeTime } from "@/lib/freeTime.functions";
 import { K, SERIF, KyaPrimaryButton, KyaSecondaryButton } from "@/components/kya";
 import { AboutTheFlock, EntranceCode, NextYouSignIn } from "@/components/EntranceParts";
@@ -54,7 +56,7 @@ export const Route = createFileRoute("/redeem")({
 });
 
 function RedeemPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const opensAt = useFlockPublicDates().opensAt;
   const settle = useServerFn(settleMyFreeTime);
   const navigate = useNavigate();
@@ -68,7 +70,7 @@ function RedeemPage() {
   const [error, setError] = useState<string | null>(null);
   const [redeemed, setRedeemed] = useState<GiftPlan | null>(null);
   // The redeemer's own dates, or why there are none yet.
-  const [when, setWhen] = useState<GiftWhen>(null);
+  const [when, setWhen] = useState<RedeemedGift | null>(null);
   const [refused, setRefused] = useState<"removed" | "email_blocked" | null>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
 
@@ -106,7 +108,7 @@ function RedeemPage() {
         void forgetCode("gift");
         void qc.invalidateQueries({ queryKey: ["flock"] });
         // A website member's next charge moves past the gift first.
-        void settle().catch(() => null).then(loadGiftWhen).then(setWhen);
+        void settle().catch(() => null).then(() => loadRedeemedGift(opensAt)).then(setWhen);
       } else if (row.reason === "removed" || row.reason === "email_blocked") {
         // Removed from the Flock (backlog 2.14): refused before the code is used.
         setRefused(row.reason);
@@ -152,15 +154,12 @@ function RedeemPage() {
                 {giftRedeemed(t, redeemed)}
               </h2>
               {when && (
-                <p data-testid="redeem-when" className="m-0 mt-2 text-[15px] font-[700] leading-[1.5]">
-                  {"start" in when ? t("redeem.yourDates", "Your dates: {{start}} to {{end}}.", { start: when.start, end: when.end })
-                    : when.waiting ? giftWaiting(t, when.waiting)
-                    : !opensAt || new Date(opensAt) > new Date() ? giftStartLine(t, "opening")
-                    : giftWaiting(t, null)}
+                <p data-testid="redeem-when" data-kind={when.kind} className="m-0 mt-2 text-[15px] font-[700] leading-[1.5]">
+                  {redeemedLine(t, when, (iso) => longBillingDay(iso, pickLocale(i18n.language)))}
                 </p>
               )}
-              {when && "start" in when && (
-                <p data-testid="redeem-start" className="m-0 mt-1 text-[15px] leading-[1.5]">{giftStartLine(t, giftStartsWhen(when.startsAt, opensAt))}</p>
+              {when && nothingToBuy(when) && (
+                <p data-testid="redeem-nothing" className="m-0 mt-1 text-[15px] leading-[1.5]">{t("redeem.nothingToBuy", "There's nothing to buy and no card to add.")}</p>
               )}
             </section>
             {door === undefined ? null : door === "closed" ? (
@@ -220,24 +219,14 @@ function RedeemPage() {
   );
 }
 
-type GiftWhen = { startsAt: string; start: string; end: string } | { waiting: "apple" | "google" | null } | null;
-
-/** The dates of the gift just redeemed (the newest on the signed-in account),
- *  in Eastern time, or what it's waiting for. Null when we couldn't look. */
-async function loadGiftWhen(): Promise<GiftWhen> {
+/** Where the gift just redeemed stands. Null when we couldn't look. */
+async function loadRedeemedGift(opensAt: string | null): Promise<RedeemedGift | null> {
   try {
     const { data, error } = await supabase
       .from("entitlements")
-      .select("source, status, starts_at, current_period_end")
+      .select("source, plan, status, starts_at, current_period_end, will_renew")
       .order("created_at", { ascending: false });
-    const gift = data?.find((e) => e.source === "gift");
-    if (error || !gift) return null;
-    if (!gift.starts_at || !gift.current_period_end) {
-      const store = data!.find((e) => (e.source === "apple" || e.source === "google") && e.status !== "canceled")?.source;
-      return { waiting: store === "apple" || store === "google" ? store : null };
-    }
-    const f = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
-    return { startsAt: gift.starts_at, start: f(gift.starts_at), end: f(gift.current_period_end) };
+    return error ? null : redeemedGift((data ?? []) as unknown as Parameters<typeof redeemedGift>[0], opensAt);
   } catch {
     return null;
   }

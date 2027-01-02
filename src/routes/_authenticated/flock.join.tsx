@@ -98,7 +98,7 @@ function FlockJoin() {
   const stateFn = useServerFn(getBillingState);
   const billing = useQuery({ queryKey: ["flock", "billing"], enabled: !!access && !access.has_membership && native === false, queryFn: () => stateFn() });
   const card = billing.data?.enabled ? cardStep(billing.data, false).kind : null;
-  const onCards = card === "start" || card === "rescue" || card === "beta";
+  const onCards = card === "start" || card === "rescue" || card === "beta" || card === "gift";
   // The apps' second step, a paused membership or one with Apple or Google.
   const toMembership = choosing && !leaving && (native === true || (card !== null && !onCards));
   useEffect(() => { if (toMembership) void navigate({ to: "/flock/you/membership", replace: true }); }, [toMembership, navigate]);

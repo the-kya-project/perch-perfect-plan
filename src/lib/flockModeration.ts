@@ -184,8 +184,19 @@ export async function reviewEvent(id: string, decision: "approve" | "changes" | 
   must(await sb.rpc("flock_review_event", { p_event_id: id, p_decision: decision, p_note: note.trim() || null }));
 }
 
-export async function resolveReport(type: ReportSubject, id: string, action: "remove" | "keep" | "message", note: string): Promise<void> {
+export async function resolveReport(type: ReportSubject, id: string, action: "keep" | "message", note: string): Promise<void> {
   must(await sb.rpc("flock_resolve_report", { p_subject_type: type, p_subject_id: id, p_action: action, p_note: note.trim() || null }));
+}
+
+/** Taking something down always says why: the person is told in their updates. */
+export async function removeReported(type: ReportSubject, id: string, reason: FlagReason, note: string): Promise<void> {
+  must(await sb.rpc("flock_remove_reported", { p_subject_type: type, p_subject_id: id, p_reason: reason, p_note: note.trim() || null }));
+}
+
+/** The reason in a removal notice's detail ("removed:spam"), or null for one from before reasons. */
+export function removedReason(detail: string | null | undefined): FlagReason | null {
+  const r = detail?.startsWith("removed:") ? detail.slice(8) : null;
+  return FLAG_REASONS.find((x) => x === r) ?? null;
 }
 
 export function useInvalidateModeration() {

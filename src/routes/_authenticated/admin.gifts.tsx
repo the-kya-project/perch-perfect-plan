@@ -39,7 +39,7 @@ type Gift = {
 
 // The gift rules shown to admins, matching /gift, /redeem and the emails.
 const GIFT_RULES =
-  "Gifts are six months or a year in the Flock. Each starts on redemption and runs six months or a year from there. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, and a website member isn't charged during it. Gifts never expire. An unredeemed gift can be refunded within 30 days of purchase. 20% of every gift goes to rescue and conservation partners, 40% on double-giving days.";
+  "Gifts are six months or a year in the Flock. Someone new gets their full free trial first, then the full gift. Someone who's had their trial starts the gift the day they redeem it, or when the time they've already paid for ends. A website member isn't charged during it. Gifts never expire. An unredeemed gift can be refunded within 30 days of purchase. 20% of every gift goes to rescue and conservation partners, 40% on double-giving days.";
 
 // Six months and a year in the Flock are sold. A retired plan (one refunded app premium gift
 // from before app premium was removed) shows under its stored name.

@@ -315,10 +315,10 @@ begin
       if not (f.proname = any (array(select writes[x][1] from generate_series(1, array_length(writes, 1)) x)
             || array(select allowed[x][1] from generate_series(1, array_length(allowed, 1)) x)
             -- Changes nothing others see, or only undoes, or checks leads/reviewers/admins, or is a door tested below.
-            || array['flock_agree', 'flock_badges_seen', 'flock_beta_save', 'flock_challenge_set_feature', 'flock_event_cancel', 'flock_event_save', 'flock_join', 'flock_mark_seen',
+            || array['flock_agree', 'flock_badges_seen', 'flock_beta_save', 'flock_challenge_set_feature', 'flock_event_cancel', 'flock_event_save', 'flock_event_take_host', 'flock_join', 'flock_mark_seen',
                  'flock_my_badges', 'flock_my_standing', 'flock_note_attempt', 'flock_notifications_mark_read', 'flock_place_move', 'flock_place_remove',
                  'flock_place_review', 'flock_place_save', 'flock_pod_finished_seen', 'flock_pod_unwait', 'flock_rescue_check', 'flock_rescue_redeem',
-                 'flock_rescue_seen', 'flock_resolve_report', 'flock_review_event', 'flock_review_post', 'flock_set_badges_shown', 'claim_founding_spot',
+                 'flock_remove_reported', 'flock_rescue_seen', 'flock_resolve_report', 'flock_review_event', 'flock_review_post', 'flock_set_badges_shown', 'claim_founding_spot',
                  'founding_set_show', 'redeem_gift', 'journey_delete', 'journey_finish', 'journey_reach_milestone', 'journey_resume_after_vet', 'journey_set_status',
                  'journey_set_vet_check', 'journey_share_milestone', 'journey_start_member_skill', 'journey_story_mark_seen', 'journey_weight_check',
                  'admin_flock_pause', 'admin_flock_end_pause', 'admin_flock_remove', 'admin_flock_let_back_in', 'admin_flock_let_back_in_email'])) then

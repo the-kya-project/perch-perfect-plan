@@ -84,6 +84,11 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
       );
     }
 
+    // Chapter events they made stay, without their name. Before the rows below,
+    // because their profile is where the name to take out comes from.
+    const { releaseEventsForDeletion } = await import("./releaseEvents.server");
+    await releaseEventsForDeletion(userId);
+
     // Row deletes used to ignore their error entirely — a failure here was
     // invisible AND left data behind under a deleted auth user. Still not fatal
     // (most are belt-and-braces over ON DELETE CASCADE), but now recorded.

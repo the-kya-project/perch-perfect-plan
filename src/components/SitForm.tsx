@@ -147,7 +147,7 @@ export function useSitForm({ birds, onSaved, preselectBirdId, editSit, onClose }
       try {
         const res = await sendSitterCancel({ data: sitterCancelInfo });
         if (!res?.emailed) {
-          track("sitter_invite_email_failed", { event: "cancelled", reason: res?.reason ?? "unknown", error: res?.error ?? res?.reason ?? "no result" });
+          track("sitter_invite_email_failed", { event: "cancelled", reason: res?.reason ?? "unknown" });
           toast.error(
             t("sitForm.deletedEmailFailed", "Sit deleted, but we couldn't email {{name}} the cancellation. Tell them directly so they don't show up.", { name: label }),
             { duration: 10000 },
@@ -156,7 +156,7 @@ export function useSitForm({ birds, onSaved, preselectBirdId, editSit, onClose }
           toast.success(t("sitForm.sitDeleted", "Sit deleted."));
         }
       } catch (e) {
-        track("sitter_invite_email_failed", { event: "cancelled", reason: "threw", error: e instanceof Error ? e.message : String(e) });
+        track("sitter_invite_email_failed", { event: "cancelled", reason: "threw" });
         toast.error(
           t("sitForm.deletedEmailFailed", "Sit deleted, but we couldn't email {{name}} the cancellation. Tell them directly so they don't show up.", { name: label }),
           { duration: 10000 },
@@ -490,11 +490,11 @@ export function useSitForm({ birds, onSaved, preselectBirdId, editSit, onClose }
             if (!res?.emailed) {
               sitterUpdateFailed = true;
               sitterUpdateReason = res?.reason ?? "unknown";
-              track("sitter_invite_email_failed", { event: "updated", reason: sitterUpdateReason, error: res?.error ?? res?.reason ?? "no result" });
+              track("sitter_invite_email_failed", { event: "updated", reason: sitterUpdateReason });
             }
           } catch (e) {
             sitterUpdateFailed = true;
-            track("sitter_invite_email_failed", { event: "updated", reason: "threw", error: e instanceof Error ? e.message : String(e) });
+            track("sitter_invite_email_failed", { event: "updated", reason: "threw" });
           }
         }
         if (updateFailedName) {
@@ -568,11 +568,11 @@ export function useSitForm({ birds, onSaved, preselectBirdId, editSit, onClose }
             if (!res?.emailed) {
               sitterInviteFailed = true;
               sitterInviteReason = res?.reason ?? "unknown";
-              track("sitter_invite_email_failed", { event: "created", reason: sitterInviteReason, error: res?.error ?? res?.reason ?? "no result" });
+              track("sitter_invite_email_failed", { event: "created", reason: sitterInviteReason });
             }
           } catch (e) {
             sitterInviteFailed = true;
-            track("sitter_invite_email_failed", { event: "created", reason: "threw", error: e instanceof Error ? e.message : String(e) });
+            track("sitter_invite_email_failed", { event: "created", reason: "threw" });
           }
         }
         if (assignFailedName) {

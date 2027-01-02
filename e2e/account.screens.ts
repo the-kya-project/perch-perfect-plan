@@ -514,8 +514,8 @@ test("redeeming while paying on the website: the next charge moves at once, with
   await page.route("**/rest/v1/rpc/redeem_gift", (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify([{ ok: true, reason: null, plan: "flock_half_year" }]) }));
   await page.goto("/redeem?code=KYA-TEST-CODE");
   await page.getByRole("button", { name: "Accept your gift" }).click();
-  await expect(page.getByTestId("redeem-when")).toHaveText("Your dates: January 10, 2099 to July 10, 2099.");
-  await expect(page.getByTestId("redeem-start")).toHaveText("It starts when the time you already have ends, so none of it goes unused.");
+  await expect(page.getByTestId("redeem-when")).toHaveText("It starts on January 10, 2099, when the time you've already paid for ends. Your next payment moves to July 10, 2099.");
+  await expect(page.getByTestId("redeem-nothing"), "they do pay, later").toHaveCount(0);
   await expect(page.getByText(/if you're on a free trial/i)).toHaveCount(0);
   expect((await calls("/v1/subscriptions/sub_1")).filter((c) => c.method === "POST").map((c) => c.body)).toEqual([{ trial_end: String(at(END)), proration_behavior: "none" }]);
   await shot(page, "g7-phone-redeemed");
@@ -543,4 +543,24 @@ test("a move to a cheaper plan that's waiting: the plan they have, what it chang
     await shot(page, `w1-${desktop ? "computer" : "phone"}-switch-waiting`);
     await page.context().close();
   }
+});
+
+test("settings: Membership and billing for members, going to where they can cancel; nobody else sees it", async ({ browser, baseURL }) => {
+  const link = (page: Page) => page.getByRole("button", { name: "Membership and billing" });
+  for (const desktop of [false, true]) {
+    const page = await visit(browser, baseURL!, "/account", { desktop, signedIn: true, noPass: true, subs: [sub()], entitlements: [memberRow()] });
+    await expect(link(page)).toBeVisible();
+    await shot(page, `m1-${desktop ? "computer" : "phone"}-settings`);
+    await link(page).click();
+    await expect(page).toHaveURL(/\/your-account$/);
+    await expect(page.getByTestId("account-cancel")).toBeVisible();
+    await page.context().close();
+  }
+  const gift = await visit(browser, baseURL!, "/account", { signedIn: true, noPass: true, entitlements: [giftRow("2026-01-10T17:00:00Z", END)] });
+  await link(gift).click();
+  await expect(gift).toHaveURL(/\/flock\/you\/membership$/);
+  const none = await visit(browser, baseURL!, "/account", { signedIn: true, noPass: true });
+  await expect(none.getByRole("button", { name: "Delete account" })).toBeVisible();
+  await none.waitForTimeout(800);
+  await expect(link(none)).toHaveCount(0);
 });

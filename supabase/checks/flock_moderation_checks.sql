@@ -172,8 +172,21 @@ begin
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', ad, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  perform public.flock_resolve_report('post', p_learn, 'remove', null);
+  -- Removing needs a reason, and "other" needs a note; the old way in refuses.
+  denied := false; begin perform public.flock_resolve_report('post', p_learn, 'remove', 'A note.'); exception when invalid_parameter_value then denied := true; end; ok := ok and denied;
+  denied := false; begin perform public.flock_remove_reported('post', p_learn, null, 'A note.'); exception when invalid_parameter_value then denied := true; end; ok := ok and denied;
+  denied := false; begin perform public.flock_remove_reported('post', p_learn, 'other', ' '); exception when invalid_parameter_value then denied := true; end; ok := ok and denied;
   reset role;
+  ok := ok and not exists (select 1 from public.flock_moderation where subject_id = p_learn and state = 'removed');
+  perform set_config('request.jwt.claims', json_build_object('sub', m3, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  denied := false; begin perform public.flock_remove_reported('post', p_learn, 'spam', null); exception when insufficient_privilege then denied := true; end; ok := ok and denied;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', ad, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  perform public.flock_remove_reported('post', p_learn, 'care_standards', null);
+  reset role;
+  ok := ok and (select reason from public.flock_moderation where subject_id = p_learn) = 'care_standards';
   perform set_config('request.jwt.claims', json_build_object('sub', m3, 'role', 'authenticated')::text, true);
   set local role authenticated;
   ok := ok and not exists (select 1 from public.flock_post(p_learn));
@@ -181,7 +194,9 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', m1, 'role', 'authenticated')::text, true);
   set local role authenticated;
   ok := ok and exists (select 1 from public.flock_post(p_learn) where status = 'removed')
-           and exists (select 1 from public.flock_notifications_list('all', 50) where kind = 'notice' and note like 'Please share why%');
+           and exists (select 1 from public.flock_notifications_list('all', 50) where kind = 'notice' and note like 'Please share why%')
+           -- Told with no note written, and why.
+           and exists (select 1 from public.flock_notifications_list('all', 50) where kind = 'notice' and detail = 'removed:care_standards' and note is null and subject_id = p_learn);
   reset role;
   if ok then passed := passed + 1; else failed := array_append(failed, 'reports: keep, remove, message'); end if;
 
@@ -326,8 +341,8 @@ begin
   returning id into c_reply;
   perform set_config('request.jwt.claims', json_build_object('sub', ad, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  perform public.flock_resolve_report('comment', c1, 'remove', null);
-  perform public.flock_resolve_report('journey_update', u2, 'remove', null);
+  perform public.flock_remove_reported('comment', c1, 'spam', null);
+  perform public.flock_remove_reported('journey_update', u2, 'care_standards', null);
   perform public.flock_resolve_report('post', p_chap, 'keep', null);
   reset role;
 
