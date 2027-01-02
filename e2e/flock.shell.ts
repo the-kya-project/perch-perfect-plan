@@ -15,7 +15,7 @@
 //   matches there and never on touch (CD1); the left tab column with the menu
 //   button at the top, hover and the drawer, none on full-screen tasks (CD2).
 //   Non-admins: every /flock URL sends them Home, and no Community code loads.
-import { test, expect, type Browser, type BrowserContext, type Page, type Route } from "@playwright/test";
+import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type Route } from "@playwright/test";
 import { devices } from "@playwright/test";
 import { duoFixture, ECHO_ID } from "./duo-fixture";
 import { mockDuo } from "./duo-mock";
@@ -903,6 +903,15 @@ async function mockJourneys(context: BrowserContext, opts: JourneyMockOpts, bird
 const FLOCK_CHUNK = /\/assets\/(?!FlockHealthDuo)(Flock\w+|SpacesSheet|SideMenu|CommentThread|ReportSheet|IdeaParts|EventParts|PodParts|admin\.(?:review|ideas|library|pods)|Library(?:Parts|Filters|Desktop)|AdminOnly|Post(?:Compose|Feed|Parts)|Journey\w+|[jJ]ourney\w*(\.[\w$-]+)*|flock\w*(\.[\w$-]+)*)-[\w-]+\.js/;
 
 const tabs = (page: Page) => page.locator("nav[aria-label='Community']:visible [data-flock-tab]");
+/** Each tab icon (components/flock/NavIcons.tsx): its size, whether it's
+ *  hidden from screen readers, whether its outline matches its label, and its
+ *  fill (null on every tab but the lit one). */
+const tabIcons = (items: Locator) => items.evaluateAll((els) => els.map((e) => {
+  const svg = e.querySelector("svg")!;
+  const fills = [...svg.querySelectorAll("rect, path")].map((s) => s.getAttribute("fill")).filter((f) => f && f !== "none");
+  return { size: svg.getBoundingClientRect().width, hidden: svg.getAttribute("aria-hidden"), matches: getComputedStyle(svg).stroke === getComputedStyle(e).color, fill: fills[0] ?? null };
+}));
+const iconRow = (size: number, lit: number, fill: string) => [0, 1, 2, 3].map((i) => ({ size, hidden: "true", matches: true, fill: i === lit ? fill : null }));
 
 test.describe("as an admin, on a phone", () => {
   test("Feed: header, the bar in order, a space is the title (CR5)", async ({ browser, baseURL }) => {
@@ -925,6 +934,8 @@ test.describe("as an admin, on a phone", () => {
     await expect(bar.nth(2)).toHaveAccessibleName("Add something");
     await expect(tabs(page).first()).toHaveAttribute("aria-current", "page");
     await expect(tabs(page).last()).toHaveAttribute("href", "/dashboard");
+    // Brittany's icons: 24px, only the lit tab filled, in her green.
+    await expect.poll(() => tabIcons(tabs(page))).toEqual(iconRow(24, 0, "#CDE9A4"));
 
     // CR5: no space chips and no compose prompt; posting is the center plus.
     await expect(page.getByRole("group", { name: "Filter Today" })).toHaveCount(0);
@@ -1197,6 +1208,8 @@ test("as an admin, Duo / wide: the five Community items sit in the side column",
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Add something" })).toBeHidden();
   await expect(rail.locator("[data-flock-tab='library']")).toHaveAttribute("aria-current", "page");
+  // In the column the lit icon is filled white: the green would vanish on the tab's own light green.
+  await expect.poll(() => tabIcons(rail.locator("[data-flock-tab]"))).toEqual(iconRow(26, 2, "#ffffff"));
   // No care tabs in the column, and no bottom bar.
   await expect(rail.locator("[data-coach^='owner-tab-']")).toHaveCount(0);
   await expect(page.locator("nav.fixed.bottom-0")).toHaveCount(0);
