@@ -23,8 +23,8 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 ### 2027-01-02 EST · Before the Journeys screens: no "How into it was [bird]?", and card videos that can be tried again (supervised session, not an hourly run)
 - **Built (at Brittany's request):** Post an update no longer asks how into it the bird was, so a clip is enough to post. On the share card, a dropped connection while getting the clip is tried again quietly; a clip that still won't load, or takes more than 3 minutes, says so with a "Try again" button that works. Before, it could say "Getting the clip ready…" for good, or "Try again" with nothing to tap.
 - **Database:** one changed function (`journey_post_update`), so an update without an answer is accepted. Nothing is deleted.
-- **PR:** branch `claude/upbeat-archimedes-wvhla5`
-- **Outcome:** Held: Brittany to review and merge. Part 1 of the Journeys screens redesign waits for this, and for its spec, which this cloud session can't reach.
+- **PR:** [#707](https://github.com/the-kya-project/perch-perfect-plan/pull/707)
+- **Outcome:** Merged at Brittany's request (Jan 2, 2027) once the checks passed. Part 1 of the Journeys screens redesign waits for this, and for its spec, which this cloud session can't reach.
 - **Problems:** none
 
 ### 2027-01-01 EST · Space descriptions, pinned posts and the Start here hint (supervised session, not an hourly run)
