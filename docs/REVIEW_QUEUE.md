@@ -21,7 +21,7 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
-### Branch `claude/upbeat-archimedes-wvhla5` · Before the Journeys screens: no "How into it was…?", and card videos that can be tried again · **not merged yet**
+### [#707](https://github.com/the-kya-project/perch-perfect-plan/pull/707) · Before the Journeys screens: no "How into it was…?", and card videos that can be tried again
 Asked for by Brittany (Jan 2, 2027). Lines removed or reused only, so there's no new Dutch to read.
 - **Where:** Post an update
   - Before: "How into it was {{name}}?" with "All in" / "Distracted" / "Not today", and "A tip for next time" after the last two
@@ -29,6 +29,18 @@ Asked for by Brittany (Jan 2, 2027). Lines removed or reused only, so there's no
 - **Where:** share card, when the video can't be made
   - Before: "We couldn't make the video. Try again, or save it as a picture." with nothing to tap
   - After: the same line, with a "Try again" button (wording already used for clips)
+
+### [#708](https://github.com/the-kya-project/perch-perfect-plan/pull/708) · Start here is only for introductions
+Asked for by Brittany (Jan 2, 2027). The English is her words. The Dutch needs a native read.
+- **Where:** under Start here's title
+  - Before: "Say hello, introduce your birds, and ask your first questions."
+  - After: "Say hello, introduce yourself, and tell us about your birds." / "Zeg hallo, stel jezelf voor en vertel ons over je vogels."
+- **Where:** side menu, sidebar and Post to tiles
+  - Before: "Say hello and ask your first questions"
+  - After: "Introduce yourself and your birds" / "Stel jezelf en je vogels voor"
+- **Where:** Start here with no posts yet
+  - Before: "Introductions and first questions land here. It's the easiest place to begin once the Flock opens."
+  - After: "Introductions land here. It's the easiest place to begin once the Flock opens." / "Kennismakingen komen hier terecht. Het is de makkelijkste plek om te beginnen zodra de Flock opengaat."
 
 ### [#704](https://github.com/the-kya-project/perch-perfect-plan/pull/704) · Space descriptions, pinned posts and the Start here hint
 Asked for by Brittany (Jan 1, 2027). The three descriptions and the hint are Brittany's words. The short versions and the pin wording are new, and all the Dutch needs a native read.
@@ -748,7 +760,7 @@ Dutch (informal "je", as the rest of the app) for every rescue-code line from #5
 - **Branch `claude/live-billing-one-account`, live website billing for one account (Jan 1, 2027).** Its account is its own setting, `WEB_BILLING_ACCOUNT_ID`, not the iPhone test's, so merging can't turn it on and the two tests can use different accounts. The live site also needs a live Stripe key before anything shows, so a test key left there means "off", never test payments on the live site. Stripe messages about anyone else are answered and ignored, not refused, so Stripe doesn't keep retrying them. Deleting an account, or removing a member, can still cancel a live membership while billing is off.
 - **Branch `claude/pensive-sagan-ng9unz`, community names (Dec 29, 2026).** Someone whose stored community name is exactly the first part of their email is asked for a name once, on their next visit; typing the same name keeps it. "Exactly" includes capitals, so "Ana" for ana@… isn't asked. Merging also runs a one-time cleanup Brittany approved (`20261229175113_founder_names_from_email_cleanup.sql`): a founder whose unconfirmed name is exactly the first part of their email becomes "Founding member", and is still asked. "Member" and "Founding member" can't be chosen as names. A paused member isn't asked until the pause ends. Household lists that show a person's whole email address (Household, Who can see) are unchanged: the owner invited them by that address.
 
-### Branch `claude/upbeat-archimedes-wvhla5` · Before the Journeys screens · **not merged yet**
+### [#707](https://github.com/the-kya-project/perch-perfect-plan/pull/707) · Before the Journeys screens
 - **The tip after a hard day is gone too.** It only showed after "Distracted" or "Not today", so with no question there's nothing to show it on. The tips are still in the database if Brittany wants them somewhere else.
 - **Answers already given are kept,** and shown nowhere.
 
@@ -915,6 +927,9 @@ Format:
 ---
 
 ## Held for Brittany
+
+### Branch `claude/weekly-ideas-tabled-0102` · Weekly ideas tabled until after launch (backlog only)
+- **Needs:** your OK to merge. Documents only: nothing in the app changes.
 
 ### Branch `claude/nail-trims-hidden-0102` · Nail trims hidden until an avian vet approves it
 - **Approved by Brittany (Jan 2, 2027)**, to merge after #704 once every check passes. Merge it before you approve the other 12 journeys: approving doesn't hide or show anything.

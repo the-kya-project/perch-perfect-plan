@@ -99,7 +99,7 @@ Nothing right now.
 - [x] ~~Test with a Stripe test clock~~: done in #628's test-mode walkthrough, all ten cases passing (`scripts/billing-walkthrough.ts`). It found and fixed one bug: resuming a paused membership left its first invoice unpaid.
 - [x] ~~A live end-to-end test, with Stripe itself delivering the events.~~ Passed (Brittany, Jan 1, 2027): join, free trial, card saved, $30 charge and cancel at period end, every webhook delivery answered 200.
 - [x] Done in Stripe test mode, with Stripe delivering the events (Jan 1, 2027): a trial pausing with no card and starting again, a payment that fails, a founder joining at $15, and a part refund.
-- [ ] **Needed before the Flock opens: a membership that starts while the account is being deleted** (tested in Stripe test mode, Jan 2, 2027; fix built on Brittany's OK, branch `claude/late-membership-0102`, held for her merge). `deleteMyAccount` cancels everything in Stripe, then takes a second or two to delete the account.
+- [x] Done: [#703](https://github.com/the-kya-project/perch-perfect-plan/pull/703), merged on Brittany's approval (Jan 2, 2027). Original note: **needed before the Flock opens: a membership that starts while the account is being deleted** (tested in Stripe test mode, Jan 2, 2027). `deleteMyAccount` cancels everything in Stripe, then takes a second or two to delete the account.
   - **Works:** a payment that finishes before the cancel step has its membership canceled at once; one sent after it is refused by Stripe with no charge. The account and its rows are gone, and the late events finish cleanly.
   - **Gap:** a membership created in Stripe after the cancel step stays live with a card saved, and nothing ends it, so the card would be charged when its trial ends. Shown by creating the subscription in Stripe directly during a deletion; `finishSetup` (`src/lib/checkoutStart.ts`) can do the same if it's still running.
   - **Fix:** the deletion looks in Stripe once more after the account is gone and cancels anything new (`endLateMemberships`), and the billing webhook cancels a membership of ours whose account no longer exists. Each emails Brittany, saying what was paid.
@@ -475,8 +475,7 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 
 ### 1.19 Content loading
 - **Done means:**
-  - Today's ideas are `ready` for the first two weeks after opening.
-    - All 14 still have their first dates (Nov 8 to 21, 2026). Once opening day is picked, this moves them together, in order, with the first on opening day (change only the first date; it works once, and changes nothing else): `update public.flock_ideas set scheduled_on = date '2027-MM-DD' + (scheduled_on - date '2026-11-08') where seed_key is not null and scheduled_on between '2026-11-08' and '2026-11-21' returning scheduled_on, status, title;`
+  - Today's ideas aren't needed for launch (Brittany, Jan 2, 2027). All 14 stay `draft`, so no idea card shows to members. The plan for bringing them back is "This week's idea" under "Later".
   - 12 journey skills (descriptions and safety notes) are approved. Diet conversion and Nail trims stay hidden until an avian vet approves them.
   - The Library's opening items and the Start here posts are in. Chapter listings can be empty on opening day (Brittany, Jan 2, 2027).
 - **Size:** Brittany's time
@@ -590,6 +589,20 @@ The launch PR itself (1.18) is already merged dark. What's left before opening i
 - **CSP is still report-only:** moved to Ready to build as 2.13.
 
 ### Product
+- **This week's idea (replaces Today's idea).** Tabled until after launch (Brittany, Jan 2, 2027). Nothing below is built. She's writing new ideas first, because she doesn't love the 14 drafts. Don't mark those ready or move their dates, and don't start building until she brings back the final ideas.
+  - **Decided by Brittany (Jan 2, 2027):**
+    - Weekly, not daily.
+    - It never posts to the Feed, which would clog it. What a member tries goes in the bird's own journey, where followers can see it.
+    - It lasts and feels like a game. Today's version disappears after a day and counts toward nothing; trying an idea should count toward a badge.
+    - No "How did [bird] do?" rating.
+  - **Proposed, for her to confirm:**
+    - The Feed card shows the full description. Today it shows only the title, and the button ("Tried it", or "Share how it went" on a computer) is the only way to read the rest.
+    - One tap on "We tried it" counts (choose the bird first if there's more than one), then an optional photo or note. A note gets the "call your vet" check that journey captions get.
+    - A new idea every Monday, the first on opening or relaunch day. Once tried, the card says so and links to the bird's journey.
+    - The ongoing journey is called "New things" ("Echo · New things"), shared with the Flock or "Just me", asked the first time. Followers can react and comment. A new entry shows as a ring in the Journeys row, with no notification.
+    - The badge is "Curious bird", with levels at 1, 4, 12 and 26 ideas. No streaks, and the count never resets. It needs artwork.
+    - Training ideas offer the matching journey next. The week's count ("38 birds tried it this week") stays.
+  - **To know when building:** answers are kept in `flock_idea_tries` but shown only on their day, and `outcome` is required there. Members can't flag, and admins can't take down, the photos on today's idea page; that has to work before any idea is marked ready, in the old version too.
 - If the page reloads after a failed save, saving the restored draft could make a second copy. Keep the new row's id with the saved draft.
 - **1.12 Flock insights.** On hold (Brittany, Nov 28, 2026): a later idea, not on the build list. Spec: [Flock insights](flock/specs/feature-specs.md#flock-insights-112) · Mockup: [`SpecInsights.dc.html`](flock/mockups/SpecInsights.dc.html). Already decided: Diet conversion shows no typical length, anywhere (no number, no range and no "usually takes" line), because it could read as health guidance (Brittany, Nov 24, 2026). Nothing is to be built until she reopens it; then it needs her before work starts.
 - **1.10a Short clips as challenge entries.** Decided (Brittany, Nov 24, 2026, on #547): not now. Challenge entries are a few sentences plus up to four photos. Clips would need clip support on Flock posts first (Cloudflare Stream uploads, the clip limits, playback and the "never the player's own error" handling, as journey clips have). Not to be built until she asks for it; then it needs her before work starts.

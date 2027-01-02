@@ -1033,7 +1033,7 @@ test.describe("as an admin, on a phone", () => {
     await expect(menu.locator("[data-menu='feed']")).toHaveAttribute("aria-current", "page");
     await expect(menu.locator("[data-menu-space='learn']")).toContainText("Flock talk");
     await expect(menu.locator("[data-menu-space='learn']")).toContainText("Questions, small wins, and everyday life with your birds");
-    await expect(menu.locator("[data-menu-space='start']")).toContainText("Say hello and ask your first questions");
+    await expect(menu.locator("[data-menu-space='start']")).toContainText("Introduce yourself and your birds");
     await expect(menu.locator("[data-menu-space='good']")).toContainText("Rescue, conservation, and ways to help");
     await expect(menu.locator("[data-menu='chapter']")).toHaveText("Great Lakes chapter");
     await expect(menu.locator("[data-menu='chapter']")).toHaveAttribute("href", "/flock/chapter");
@@ -2997,7 +2997,7 @@ test.describe("posts, comments and reactions (admin, phone)", () => {
     await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
     const chips = page.getByTestId("post-to").getByRole("button");
     await expect(chips.locator("[data-tile-name]")).toHaveText(["Flock talk", "Start here", "Do good", "Great Lakes chapter"]);
-    await expect(chips).toContainText(["Questions, small wins, and everyday life with your birds", "Say hello and ask your first questions", "Rescue, conservation, and ways to help", "Members near you"]);
+    await expect(chips).toContainText(["Questions, small wins, and everyday life with your birds", "Introduce yourself and your birds", "Rescue, conservation, and ways to help", "Members near you"]);
     await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByTestId("composer-post")).toBeDisabled();
     await expect(page.getByTestId("writing-card").getByTestId("add-photos")).toBeVisible();
@@ -7051,7 +7051,7 @@ test.describe("spaces: descriptions, pinned posts and the Start here hint", () =
   };
   const order = (page: Page) => page.locator("[data-post]").evaluateAll((els) => els.map((e) => e.getAttribute("data-post")));
   const LINES = {
-    start: ["Start here", "Say hello, introduce your birds, and ask your first questions."],
+    start: ["Start here", "Say hello, introduce yourself, and tell us about your birds."],
     learn: ["Flock talk", "Questions, small wins, and everyday life with your birds."],
     good: ["Do good", "Rescue, conservation, and ways to help parrots beyond your own home."],
   } as const;
@@ -7190,7 +7190,7 @@ test.describe("spaces: descriptions, pinned posts and the Start here hint", () =
     seed(state);
     state.pins.push({ post_id: id(1), space: "start", pinned_at: "2027-01-01T00:00:00Z" });
     await page.goto("/flock?space=start");
-    await expect(page.getByTestId("space-line")).toHaveText("Zeg hallo, vertel over je vogels en stel je eerste vragen.");
+    await expect(page.getByTestId("space-line")).toHaveText("Zeg hallo, stel jezelf voor en vertel ons over je vogels.");
     await expect(page.getByTestId("post-pinned")).toHaveText("Vastgezet");
     await shot(page, "phone-dutch-pinned");
     for (const width of [390, 360, 320]) {

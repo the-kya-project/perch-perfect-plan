@@ -7167,10 +7167,10 @@
   "flock.space.learnShort": "Vragen, kleine successen en het dagelijks leven met je vogels",
   // Start here
   "flock.space.start": "Begin hier",
-  // Say hello, introduce your birds, and ask your first questions.
-  "flock.space.startLine": "Zeg hallo, vertel over je vogels en stel je eerste vragen.",
-  // Say hello and ask your first questions
-  "flock.space.startShort": "Zeg hallo en stel je eerste vragen",
+  // Say hello, introduce yourself, and tell us about your birds.
+  "flock.space.startLine": "Zeg hallo, stel jezelf voor en vertel ons over je vogels.",
+  // Introduce yourself and your birds
+  "flock.space.startShort": "Stel jezelf en je vogels voor",
   // Close
   "flock.spaces.close": "Sluiten",
   // Pick a space and Today shows just that corner of the Flock.
@@ -7611,8 +7611,8 @@
   "flock.today.empty.learn": "Vragen, kleine successen en het dagelijks leven met de vogels van leden komen hier samen.",
   // Nothing here yet
   "flock.today.empty.learnTitle": "Hier staat nog niets",
-  // Introductions and first questions land here. It's the easiest place to begin once the Flock opens.
-  "flock.today.empty.start": "Kennismakingen en eerste vragen komen hier terecht. Het is de makkelijkste plek om te beginnen zodra de Flock opengaat.",
+  // Introductions land here. It's the easiest place to begin once the Flock opens.
+  "flock.today.empty.start": "Kennismakingen komen hier terecht. Het is de makkelijkste plek om te beginnen zodra de Flock opengaat.",
   // Say hello soon
   "flock.today.empty.startTitle": "Zeg straks hallo",
   // {{name}} learned {{skill}}!

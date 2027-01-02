@@ -18,7 +18,7 @@ export function spaceLabel(t: TFunction, s: FlockSpace): string {
 /** A space's description (Brittany's words), under its title and in the Spaces sheet. */
 export function spaceLine(t: TFunction, s: FlockSpace): string {
   switch (s) {
-    case "start": return t("flock.space.startLine", "Say hello, introduce your birds, and ask your first questions.");
+    case "start": return t("flock.space.startLine", "Say hello, introduce yourself, and tell us about your birds.");
     case "learn": return t("flock.space.learnLine", "Questions, small wins, and everyday life with your birds.");
     case "good": return t("flock.space.goodLine", "Rescue, conservation, and ways to help parrots beyond your own home.");
   }
@@ -28,7 +28,7 @@ export function spaceLine(t: TFunction, s: FlockSpace): string {
  *  sidebar and the Post to tiles. */
 export function spaceShortLine(t: TFunction, s: FlockSpace): string {
   switch (s) {
-    case "start": return t("flock.space.startShort", "Say hello and ask your first questions");
+    case "start": return t("flock.space.startShort", "Introduce yourself and your birds");
     case "learn": return t("flock.space.learnShort", "Questions, small wins, and everyday life with your birds");
     case "good": return t("flock.space.goodShort", "Rescue, conservation, and ways to help");
   }

@@ -27,6 +27,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 - **Outcome:** Merged at Brittany's request (Jan 2, 2027) once the checks passed. Part 1 of the Journeys screens redesign waits for this, and for its spec, which this cloud session can't reach.
 - **Problems:** none
 
+### 2027-01-02 EST · Start here is only for introductions (supervised session, not an hourly run)
+- **Built (at Brittany's request):** Start here's description, its shorter version and its empty message no longer mention questions; those go in Flock talk. Words only, English and Dutch. The Flock stays closed.
+- **PR:** [#708](https://github.com/the-kya-project/perch-perfect-plan/pull/708)
+- **Outcome:** Approved by Brittany (Jan 2, 2027) after the screenshots, to merge once every required check passes
+- **Problems:** none
+
 ### 2027-01-01 EST · Space descriptions, pinned posts and the Start here hint (supervised session, not an hourly run)
 - **Built (at Brittany's request):** each space shows its description under its title; admins can pin up to two posts to the top of Start here, Flock talk and Do good; a new post in Start here has a hint about introducing yourself. English and Dutch. The Flock stays closed.
 - **PR:** [#704](https://github.com/the-kya-project/perch-perfect-plan/pull/704)
