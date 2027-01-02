@@ -243,14 +243,14 @@ function ChapterResources() {
             ? g.places.map((p) => <PlaceCard key={p.place_id} place={p} />)
             : (
               <p className="m-0 rounded-[18px] bg-white px-4 py-3 text-[14px] leading-[1.45]" style={{ color: K.quiet }} data-testid="place-group-empty">
-                {t("flock.places.groupEmpty", "Know a good one nearby? Suggest it, and your chapter lead will add it.")}
+                {t("flock.places.groupEmpty", "Know a good one nearby? Suggest it, and we'll take a look.")}
               </p>
             )}
         </section>
       ))}
       {sent && (
         <p role="status" className="m-0 rounded-[18px] bg-white px-4 py-3 text-[14px] font-[700]" style={{ color: K.moss }} data-testid="place-sent">
-          {t("flock.places.sent", "Thanks! Your suggestion will show once your chapter lead has looked it over.")}
+          {t("flock.places.sent", "Thanks! Your suggestion will show once we've looked it over.")}
         </p>
       )}
       <button type="button" onClick={() => setSuggesting(true)} data-testid="suggest-place" data-takes-part
