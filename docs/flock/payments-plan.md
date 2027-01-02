@@ -274,7 +274,7 @@ Why this split:
 | **Avian vet review** of everything in the vet packet (`docs/flock/opening-scope.md` B7): the diet conversion weight rules, the vet-nudge phrase lists, the health check, the weight baseline values, and the safety content. The review runs in parallel and never blocks building. A health feature without approval stays switched off at opening; everything else opens. | your time: 1–2 hours; the vet's: days to weeks |
 | **Legal text:** community terms, Flock privacy, community guidelines, updated founding terms. Draft in `docs/legal/drafts/2026-11-flock-legal-update.md`. | 2–4 hours plus optional legal review |
 | **Specs** for the items under "Waiting on Brittany's spec" in `docs/BACKLOG.md` | 1–2 hours each |
-| **Approve copy and content:** journey templates and milestones, Today's ideas for the first two weeks after opening, the Library's opening items, the Start here posts, chapter collections | 4–6 hours |
+| **Approve copy and content:** journey templates and milestones, the Library's opening items, the Start here posts, chapter collections | 4–6 hours |
 
 ### When you decide to open
 

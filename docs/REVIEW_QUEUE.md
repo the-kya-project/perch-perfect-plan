@@ -903,6 +903,9 @@ Format:
 
 ## Held for Brittany
 
+### Branch `claude/weekly-ideas-tabled-0102` · Weekly ideas tabled until after launch (backlog only)
+- **Needs:** your OK to merge. Documents only: nothing in the app changes.
+
 ### Branch `claude/nail-trims-hidden-0102` · Nail trims hidden until an avian vet approves it
 - **Approved by Brittany (Jan 2, 2027)**, to merge after #704 once every check passes. Merge it before you approve the other 12 journeys: approving doesn't hide or show anything.
 - **Database change:** adds one switch, off; leaves Nail trims out of what members can read; refuses a start while it's hidden. No data is changed or removed.
