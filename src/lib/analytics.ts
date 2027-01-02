@@ -32,7 +32,7 @@
  */
 
 import { DEPLOY_ENV, POSTHOG_PROJECT_KEY } from "./deployEnv";
-import { sanitizeAnalyticsEvent, sanitizeAnalyticsProperties } from "./urlScrub";
+import { PRIVATE_KEY_RE, sanitizeAnalyticsEvent, sanitizeAnalyticsProperties } from "./urlScrub";
 import { scrubExceptionProperties } from "./errorScrub";
 import { hashUserId } from "./userHash";
 import { loadNativeAppTags, type NativeAppTags } from "./nativeAppInfo";
@@ -134,7 +134,6 @@ export type AnalyticsEventName =
   // Daily weight & health check box (bird page, one-bird Home, flock check)
   | "daily_check_viewed"
   | "daily_check_saved"
-  | "daily_check_different_opened"
   | "flock_check_completed"
   | "extra_weight_added"
   // The Founding 50 page (/founding): `source` is its ?src=, `region` the
@@ -231,7 +230,8 @@ function flush() {
   }
 }
 
-/** Drop any property whose value looks like it could be PII. */
+/** Drop any property whose value looks like it could be PII, or that holds a
+ *  health detail (PRIVATE_KEY_RE). Count that something happened, never what. */
 function scrub(props?: EventProps): EventProps {
   if (!props) return {};
   const out: EventProps = {};
@@ -239,6 +239,7 @@ function scrub(props?: EventProps): EventProps {
     if (v == null) continue;
     const lk = k.toLowerCase();
     if (/email|name|token|note|message|address|phone|url|path|file/.test(lk)) continue;
+    if (PRIVATE_KEY_RE.test(k)) continue; // a weight, a health check's result, search words
     if (typeof v === "string" && v.length > 80) continue; // long strings = likely user text
     out[k] = v;
   }

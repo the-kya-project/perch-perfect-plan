@@ -4529,6 +4529,8 @@
   // Kya's Crew is free until {{date}}, and nothing is due today. To continue after that at {{price}}, add a card before your trial ends. Without one, your membership will pause.
   "flock.confirm.lineBeta": "Je eerste jaar is gratis, tot {{date}}. Je hebt geen kaart nodig en we mailen je voordat het jaar voorbij is. Daarna blijf je lid voor {{price}}. Een kaart toevoegen kan tot die tijd altijd. Zonder kaart wordt je lidmaatschap gepauzeerd en betaal je niets.",
   "flock.confirm.lineCrew": "Kya's Crew is gratis tot {{date}}, en je betaalt vandaag niets. Wil je daarna doorgaan voor {{price}}, voeg dan een kaart toe voordat je proefperiode eindigt. Zonder kaart wordt je lidmaatschap gepauzeerd.",
+  // Your free trial runs until {{date}}, and nothing is due today. Your gift starts that day and runs until {{giftEnd}}. To stay after that, it's {{price}}, and you can add a card any time before then. Without one, your membership pauses and you aren't charged.
+  "flock.confirm.lineGift": "Je gratis proefperiode loopt tot {{date}}, en je betaalt vandaag niets. Die dag begint je cadeau, en dat loopt tot {{giftEnd}}. Wil je daarna blijven, dan kost het {{price}}. Een kaart toevoegen kan tot die tijd altijd. Zonder kaart wordt je lidmaatschap gepauzeerd en betaal je niets.",
   // {{count}} month free
   "flock.confirm.months_one": "{{count}} maand gratis",
   // {{count}} months free
@@ -4663,6 +4665,8 @@
   "flock.events.linkHint": "Alleen wie zegt te gaan ziet de link.",
   // The link appears once you say you're going.
   "flock.events.linkLater": "De link verschijnt zodra je zegt dat je gaat.",
+  // The link will be added soon.
+  "flock.events.linkSoon": "De link wordt binnenkort toegevoegd.",
   // In-person meetups open once {{chapter}} has {{count}} members. Online get-togethers are welcome anytime.
   "flock.events.locked_one": "Bijeenkomsten op locatie kunnen zodra {{chapter}} {{count}} lid heeft. Online bijeenkomsten zijn altijd welkom.",
   // In-person meetups open once {{chapter}} has {{count}} members. Online get-togethers are welcome anytime.
@@ -4675,6 +4679,12 @@
   "flock.events.missingTitle": "Evenement niet gevonden",
   // In person or online
   "flock.events.modeLabel": "Op locatie of online",
+  // This event needs a host.
+  "flock.events.needsHost": "Dit evenement heeft een gastheer of gastvrouw nodig.",
+  // The person who set it up has left.
+  "flock.events.needsHostLine": "Degene die het had opgezet, is vertrokken.",
+  // The person who set it up has left. Once you're the host, add a new meeting link.
+  "flock.events.needsHostOnline": "Degene die het had opgezet, is vertrokken. Neem je het over, voeg dan een nieuwe link toe.",
   // New event
   "flock.events.new": "Nieuw evenement",
   // Online
@@ -4713,6 +4723,8 @@
   "flock.events.status.pending": "Wacht op beoordeling",
   // Suggest an event
   "flock.events.suggest": "Stel een evenement voor",
+  // I'll host it
+  "flock.events.takeHost": "Ik neem het over",
   // Ends (optional)
   "flock.events.until": "Eindigt (optioneel)",
   // {{count}} went
@@ -4865,6 +4877,8 @@
   "flock.gift.runningPlain": "Je cadeaulidmaatschap loopt tot {{end}}.",
   // You're all set for after your gift.
   "flock.gift.set": "Voor na je cadeau is alles geregeld.",
+  // Your free trial first, then your gift
+  "flock.gift.startTitle": "Eerst je gratis proefperiode, dan je cadeau",
   // Your gift is saved, and none of it has been used. Once your payment goes through, it starts after the time you've paid for.
   "flock.gift.stuck": "Je cadeau is opgeslagen en er is nog niets van gebruikt. Zodra je betaling is gelukt, begint het na de tijd waarvoor je hebt betaald.",
   // Your gift is saved, and none of it has been used. It starts when the membership you have now ends.
@@ -6122,6 +6136,8 @@
   "flock.notif.people_other": "{{count}} mensen",
   // We removed something you posted.
   "flock.notif.removed": "We hebben iets verwijderd dat je had geplaatst.",
+  // Reason: {{reason}}.
+  "flock.notif.removedWhy": "Reden: {{reason}}.",
   // replied to your comment
   "flock.notif.repliedToYou": "antwoordde op je reactie",
   // Replies
@@ -6146,6 +6162,12 @@
   "flock.notif.unread": "Nieuw",
   // Founding member
   "flock.people.founder": "Oprichtend lid",
+  // Change the photo
+  "flock.photoNotice.change": "Foto wijzigen",
+  // We couldn't remove its location and camera details, so we don't show it in the Flock. Your photo is safe and still in the care app. To show one here, add a different photo.
+  "flock.photoNotice.line": "We konden de locatie- en cameragegevens niet verwijderen, dus we laten de foto niet zien in de Flock. Je foto is veilig en staat nog in de zorgapp. Wil je hier een foto laten zien, voeg dan een andere toe.",
+  // Members can't see {{name}}'s photo
+  "flock.photoNotice.title": "Leden kunnen de foto van {{name}} niet zien",
   // Add a listing
   "flock.places.add": "Voeg een vermelding toe",
   // Add listing
@@ -6908,10 +6930,14 @@
   "flock.review.remove": "Verwijderen",
   // A note for the author (optional)
   "flock.review.removeLabel": "Een notitie voor de auteur (optioneel)",
+  // Tell them why
+  "flock.review.removeLabelOther": "Vertel waarom",
   // Remove it
   "flock.review.removeSend": "Verwijderen",
   // Remove it
   "flock.review.removeTitle": "Verwijderen",
+  // Why are you removing it? We'll tell them.
+  "flock.review.removeWhy": "Waarom verwijder je het? We laten het diegene weten.",
   // Report · comment
   "flock.review.reportComment": "Melding · reactie",
   // Reported by {{count}} member
@@ -7471,8 +7497,8 @@
   "flock.store.holdFounder": "Je hebt een oprichtersplek, dus je hoeft hier niets te kopen. Mail naar {{email}} en we helpen je om je oprichterslidmaatschap te regelen.",
   // You have a gift membership, so there's nothing to buy. Your gift time starts on {{date}}. Want to join before then? Email {{email}} and we'll help you get in.
   "flock.store.holdGiftComing": "Je hebt een cadeaulidmaatschap, dus je hoeft niets te kopen. Je cadeau gaat in op {{date}}. Wil je eerder meedoen? Mail naar {{email}} en we helpen je om binnen te komen.",
-  // You have a gift membership, so there's nothing to buy. We'll email you when the Flock opens.
-  "flock.store.holdGiftNoDate": "Je hebt een cadeaulidmaatschap, dus je hoeft niets te kopen. We mailen je als de Flock opengaat.",
+  // You have a gift membership, so there's nothing to buy. Email {{email}} and we'll help you get started.
+  "flock.store.holdGiftNoDate": "Je hebt een cadeaulidmaatschap, dus je hoeft niets te kopen. Mail {{email}}, dan helpen we je op weg.",
   // Your gift membership covers you until {{date}}, so there's nothing to buy.
   "flock.store.holdGiftRunning": "Je cadeaulidmaatschap loopt tot {{date}}, dus je hoeft niets te kopen.",
   // Your rescue adoption is confirmed, so there's nothing to buy. Email {{email}} and we'll help you get started.
@@ -7867,6 +7893,8 @@
   "flock.welcome.title": "Welkom in de Flock, {{name}}",
   // Welcome to the Flock
   "flock.welcome.titleNoName": "Welkom in de Flock",
+  // Your free trial runs until {{trialEnd}}. Your gift starts that day and runs until {{giftEnd}}. There's nothing to pay, and we'll email you before then.
+  "flock.welcome.trialThenGift": "Je gratis proefperiode loopt tot {{trialEnd}}. Die dag begint je cadeau, en dat loopt tot {{giftEnd}}. Je hoeft niets te betalen, en we mailen je voor die tijd.",
   // Blocked members
   "flock.you.blocked": "Geblokkeerde leden",
   // See who you've blocked, and unblock
@@ -8585,10 +8613,10 @@
   "gift.sendOn": "Versturen op",
   // You can pick any day from today up to {{days}} days ahead. The email arrives that morning, Eastern time.
   "gift.sendOnHint": "Je kunt elke dag kiezen van vandaag tot {{days}} dagen vooruit. De e-mail komt die ochtend aan, Amerikaanse oostkusttijd.",
-  // A gift membership starts the day it's redeemed and runs for a year. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused. Gifts never expire.
-  "gift.timingFlock": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt een jaar. Wordt het ingewisseld voordat de Flock opengaat, of tijdens een gratis proefperiode of betaald lidmaatschap, dan begint het daarna, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
-  // A gift membership starts the day it's redeemed and runs for six months. If it's redeemed before the Flock opens, or during a free trial or a paid membership, it starts after that, so none of it goes unused. Gifts never expire.
-  "gift.timingFlockHalf": "Een cadeaulidmaatschap begint op de dag dat het wordt ingewisseld en loopt zes maanden. Wordt het ingewisseld voordat de Flock opengaat, of tijdens een gratis proefperiode of betaald lidmaatschap, dan begint het daarna, zodat er niets verloren gaat. Cadeaus verlopen nooit.",
+  // This gift is a full year in the Flock. When they join, they get their free trial first, and the gift year starts when the trial ends. If they've already had their trial, it starts the day they redeem it, or when the time they've already paid for ends. Gifts never expire.
+  "gift.timingFlock": "Dit cadeau is een heel jaar in de Flock. Bij het lid worden komt eerst de gratis proefperiode, en het cadeaujaar begint als die afloopt. Is de proefperiode al geweest, dan begint het op de dag van inwisselen, of als de tijd afloopt die al betaald is. Cadeaus verlopen nooit.",
+  // This gift is six full months in the Flock. When they join, they get their free trial first, and the six months start when the trial ends. If they've already had their trial, they start the day the gift is redeemed, or when the time they've already paid for ends. Gifts never expire.
+  "gift.timingFlockHalf": "Dit cadeau is zes volle maanden in de Flock. Bij het lid worden komt eerst de gratis proefperiode, en de zes maanden beginnen als die afloopt. Is de proefperiode al geweest, dan beginnen ze op de dag van inwisselen, of als de tijd afloopt die al betaald is. Cadeaus verlopen nooit.",
   // Give a gift membership
   "gift.title": "Geef een cadeaulidmaatschap",
   // Gifts are almost ready
@@ -10200,26 +10228,32 @@
   // Redeem a gift — The Kya Project
   "redeem.nextClosed": "De Flock is nog niet open. Je cadeau is bewaard bij je account, en we mailen je zodra we opengaan.",
   "redeem.nextJoin": "Hierna kun je lid worden van de Flock. Je leest onze richtlijnen en kiest je regiogroep.",
+  // There's nothing to buy and no card to add.
+  "redeem.nothingToBuy": "Je hoeft niets te kopen en geen kaart toe te voegen.",
   "redeem.pageTitle": "Een cadeau inwisselen — The Kya Project",
   // That's a lot of tries in a short time. Please wait an hour, then try again.
   "redeem.rateLimited": "Dat zijn veel pogingen in korte tijd. Wacht een uur en probeer het dan opnieuw.",
-  // Redeeming…
-  // I have an account
-  // Your gift is saved to your Kya & Co. account. Creating one is free and takes a minute, and you'll come straight back here.
-  // Sign in to redeem
-  // It starts when the time you already have ends, so none of it goes unused.
-  "redeem.startsAfter": "Het begint als de tijd die je al hebt afloopt, zodat er niets verloren gaat.",
-  // It starts today.
-  "redeem.startsToday": "Het begint vandaag.",
   // Redeem my gift
   // Redeem a gift
   "redeem.title": "Een cadeau inwisselen",
   // Go to Kya & Co.
   "redeem.toApp": "Naar Kya & Co.",
+  // It starts on {{giftStart}}, when the time you already have ends, and runs until {{giftEnd}}.
+  "redeem.whenAfter": "Het begint op {{giftStart}}, als de tijd die je al hebt afloopt, en loopt tot {{giftEnd}}.",
+  // You pay through Apple, so your gift starts when that membership ends. It won't expire while you wait.
+  "redeem.whenApple": "Je betaalt via Apple, dus je cadeau begint als dat lidmaatschap afloopt. Het verloopt niet terwijl je wacht.",
+  // You pay through Google Play, so your gift starts when that membership ends. It won't expire while you wait.
+  "redeem.whenGoogle": "Je betaalt via Google Play, dus je cadeau begint als dat lidmaatschap afloopt. Het verloopt niet terwijl je wacht.",
+  // When you join the Flock, you'll get your full free trial first, then your full gift.
+  "redeem.whenJoin": "Als je lid wordt van de Flock, krijg je eerst je volledige gratis proefperiode en daarna je volledige cadeau.",
   // It starts when the Flock opens.
   "redeem.whenOpen": "Het begint als de Flock opengaat.",
-  // Your dates: {{start}} to {{end}}.
-  "redeem.yourDates": "Je data: {{start}} tot {{end}}.",
+  // It starts on {{giftStart}}, when the time you've already paid for ends. Your next payment moves to {{giftEnd}}.
+  "redeem.whenPaid": "Het begint op {{giftStart}}, als de tijd afloopt die je al hebt betaald. Je volgende betaling verschuift naar {{giftEnd}}.",
+  // It starts today and runs until {{giftEnd}}.
+  "redeem.whenToday": "Het begint vandaag en loopt tot {{giftEnd}}.",
+  // Your free trial runs until {{trialEnd}}. Your gift starts that day and runs until {{giftEnd}}.
+  "redeem.whenTrial": "Je gratis proefperiode loopt tot {{trialEnd}}. Die dag begint je cadeau, en dat loopt tot {{giftEnd}}.",
   // always
   "remembering.always": "altijd",
   // Remembering {{name}}

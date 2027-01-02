@@ -28,7 +28,7 @@ jobs:
   hydration:
     name: iPhone hydration
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
 
@@ -146,6 +146,7 @@ jobs:
         run: |
           npm run test:account-deletion
           npm run test:account-files
+          npm run test:photo-clean
           npm run test:photo-erase
           npm run test:storage-orphans
 

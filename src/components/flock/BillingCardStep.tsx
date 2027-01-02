@@ -146,11 +146,11 @@ export function BillingCardStep({ returned, page, soon, join }: {
   }
   if (step.kind === "rescue") return <><BillingRescue state={step.state} months={data.rescueMonths} returning={data.returning} onStart={() => void startTrial("monthly")} />{confirm}</>;
   const beta = <BetaCodeCard beta={data.beta} regular={data.trialEnd ? { kind: "until", date: data.trialEnd } : null} />;
-  if (step.kind === "beta") {
+  if (step.kind === "beta" || step.kind === "gift") {
     return (
-      <BillingBeta onBack={join?.onBack}>
+      <BillingBeta kind={step.kind} onBack={join?.onBack}>
         <ChapterFirst joining={!!join} onNeeded={() => void navigate({ to: "/flock/join" })}>
-          <JoinConfirm inline choice="monthly" onClose={() => undefined}
+          <JoinConfirm inline={step.kind} choice="monthly" onClose={() => undefined}
             onStale={() => void qc.invalidateQueries({ queryKey: ["flock"] })}
             onJoined={() => { if (join) join.onJoined(); else void qc.invalidateQueries({ queryKey: ["flock"] }); }} />
         </ChapterFirst>

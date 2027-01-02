@@ -8,9 +8,10 @@ import { K, KyaHeading } from "@/components/kya";
 import { FlockSubPage } from "@/components/flock/FlockSubPage";
 import { FlockChips, FlockEmpty } from "@/components/flock/FlockChips";
 import { FlockAvatar } from "@/components/flock/FlockPeople";
+import { reasonLabel } from "@/components/flock/FlagSheets";
 import { timeAgo } from "@/components/flock/PostParts";
 import {
-  markNotificationsRead, moderationKeys, NOTIFICATION_FILTERS, notificationGroup, notificationTarget, useNotifications,
+  markNotificationsRead, moderationKeys, NOTIFICATION_FILTERS, notificationGroup, notificationTarget, removedReason, useNotifications,
   type FlockNotification, type NotificationFilter,
 } from "@/lib/flockModeration";
 import { pickOptional, chapterName } from "@/lib/flockNav";
@@ -85,6 +86,10 @@ function NotificationText({ n }: { n: FlockNotification }) {
       }
       return <>{b(`${n.region_name ? chapterName(t, n.region_name) : t("flock.notif.chapter", "My chapter")}:`)} {t("flock.notif.chapterPost", "{{name}} posted in your chapter", { name: who })}</>;
     case "notice":
+      if (n.detail?.startsWith("removed:")) {
+        const why = removedReason(n.detail);
+        return <>{b(t("flock.notif.removed", "We removed something you posted."))} {why && t("flock.notif.removedWhy", "Reason: {{reason}}.", { reason: reasonLabel(t, why) })} {n.note}</>;
+      }
       return <>{b(n.detail === "removed" ? t("flock.notif.removed", "We removed something you posted.") : t("flock.notif.notice", "A note from The Kya Project:"))} {n.note}</>;
   }
 }

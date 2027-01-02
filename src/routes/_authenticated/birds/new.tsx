@@ -16,6 +16,7 @@ import { PhotoCropper } from "@/components/PhotoCropper";
 import { SpeciesPicker, AgePicker, BirdField, OptionalDate } from "@/components/BirdPickers";
 import { compressImageToDataUrl, dataUrlBytes, MAX_UPLOAD_BYTES } from "@/lib/imageUpload";
 import { persistBirdPhoto } from "@/lib/birdPhoto";
+import { PARROT_SPECIES } from "@/lib/parrot-data";
 import { track } from "@/lib/analytics";
 import { z } from "zod";
 import { friendlyError } from "@/lib/errorMessage";
@@ -237,7 +238,8 @@ function NewBird() {
       createdIdRef.current = id;
       draft.clear();
       toast.success(t("newBird.added", "{{name}} added.", { name }));
-      track("bird_added", { species, is_foster: isFoster, has_photo: !!photo });
+      // "Other…" is typed in, so it goes as "other".
+      track("bird_added", { species: PARROT_SPECIES.includes(species) ? species : "other", is_foster: isFoster, has_photo: !!photo });
       // Offer to share the new bird with people already in the household. Only
       // on the FIRST pass: a retry (navigation failed earlier) has already been
       // asked, so it goes straight to setup rather than re-prompting.

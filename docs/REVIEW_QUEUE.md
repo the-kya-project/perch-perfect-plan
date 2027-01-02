@@ -32,6 +32,32 @@ Asked for by Brittany (Jan 1, 2027). The two pages and the notice are her words.
   - After (what gets deleted): "Everything you shared in the Flock, our community: your profile, posts, comments, photos, reactions, votes, and journeys and their clips. This includes posts and comments you had already deleted."
   - After (what we keep): "Membership payment records. Stripe, our payment provider, keeps the record of what you paid on our website, because it's needed for tax and accounting. If you joined through Apple or Google, they keep their own record, and so does RevenueCat, which connects store purchases to our app." / "Chapter events you created and places you suggested. They stay for your chapter, without your name. We take out any online meeting link you added." / "If we ever paused or removed you from the Flock. We keep the dates, what we did, and which admin did it, without your name. We erase the reasons and any notes. If you were removed, we also keep a coded version of your email address, so it can't be used to rejoin."
 
+### Branch `claude/legal-app-fixes-0101` · App fixes before the new terms and privacy policy
+Asked for by Brittany (Jan 1, 2027). The gift pages' rule uses the words she approved on Dec 23, 2026. All the Dutch needs a native read.
+- **Where:** after accepting a gift (each person sees only the line that's true for them)
+  - Before: "It starts today." / "It starts when the time you already have ends, so none of it goes unused." / "Your dates: {start} to {end}."
+  - After: "When you join the Flock, you'll get your full free trial first, then your full gift." / "Your free trial runs until {date}. Your gift starts that day and runs until {date}." / "It starts on {date}, when the time you've already paid for ends. Your next payment moves to {date}." / "It starts today and runs until {date}." / "It starts on {date}, when the time you already have ends, and runs until {date}." / "You pay through Apple, so your gift starts when that membership ends. It won't expire while you wait." (and Google Play) / "There's nothing to buy and no card to add."
+- **Where:** joining with a gift
+  - After (new): "Your free trial first, then your gift" / "Your free trial runs until {date}, and nothing is due today. Your gift starts that day and runs until {date}. To stay after that, it's {price}, and you can add a card any time before then. Without one, your membership pauses and you aren't charged."
+- **Where:** the welcome screen
+  - After (new): "Your free trial runs until {date}. Your gift starts that day and runs until {date}. There's nothing to pay, and we'll email you before then."
+- **Where:** Membership in the apps, a gift with no dates yet
+  - Before: "You have a gift membership, so there's nothing to buy. We'll email you when the Flock opens."
+  - After: "You have a gift membership, so there's nothing to buy. Email {email} and we'll help you get started."
+- **Where:** Membership summary, a gift not started
+  - After: "Gift membership · starts after your free trial"
+- **Where:** a chapter event whose creator deleted their account
+  - After (leads and admins): "This event needs a host." / "The person who set it up has left." / "Once you're the host, add a new meeting link." / "I'll host it"; (everyone) "The link will be added soon."
+  - After (email to Brittany): "A chapter event needs someone to take over"
+- **Where:** the review queue, Remove
+  - After: "Why are you removing it? We'll tell them." / "Tell them why"
+- **Where:** the person's updates
+  - After: "We removed something you posted. Reason: {reason}."
+- **Where:** Settings, for members
+  - After: "Membership and billing"
+- **Where:** the Feed (can be closed) and Edit profile, for the owner of a shown bird whose photo we couldn't clean
+  - After (new): "Members can't see {name}'s photo" / "We couldn't remove its location and camera details, so we don't show it in the Flock. Your photo is safe and still in the care app. To show one here, add a different photo." / "Change the photo"
+
 ### Branch `claude/scheduled-plan-switch-0101` · Moving to a cheaper plan waits for the paid time to end · **not merged yet**
 - **Where:** Your account, under the plan's name, while a switch is waiting
   - After (Brittany's words, Jan 1, 2027): "Switches to the Flock, yearly, on Jun 28, 2027" / "Switches to Kya's Crew, yearly, on Jun 28, 2027" (and "monthly")

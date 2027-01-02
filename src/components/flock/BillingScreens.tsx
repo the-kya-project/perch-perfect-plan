@@ -698,11 +698,11 @@ export function BillingTrial({ sub, prompt, busy, failed, onAddCard, onPromo, pr
 }
 
 /** A beta code is saved: the year they're about to start, and what happens after. */
-export function BillingBeta({ onBack, children }: { onBack?: () => void; children: ReactNode }) {
+export function BillingBeta({ kind, onBack, children }: { kind: "beta" | "gift"; onBack?: () => void; children: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <FlockSubPage title={<span className="block text-balance">{t("flock.beta.startTitle", "Your first year in the Flock is free")}</span>} fallback="/flock/you" onBack={onBack}>
-      <section data-testid="billing-beta" className="rounded-[20px] bg-white p-5">{children}</section>
+    <FlockSubPage title={<span className="block text-balance">{kind === "beta" ? t("flock.beta.startTitle", "Your first year in the Flock is free") : t("flock.gift.startTitle", "Your free trial first, then your gift")}</span>} fallback="/flock/you" onBack={onBack}>
+      <section data-testid={`billing-${kind}`} className="rounded-[20px] bg-white p-5">{children}</section>
     </FlockSubPage>
   );
 }

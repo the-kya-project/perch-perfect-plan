@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Camera } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { K, KyaLink } from "@/components/kya";
+import { BirdPhotoNotice } from "@/components/flock/BirdPhotoNotice";
 import { FlockSubPage } from "@/components/flock/FlockSubPage";
 import { BirdChips, FlockAvatar, FlockSection, RegionSheet } from "@/components/flock/FlockPeople";
 import { chapterLine } from "@/lib/flockNav";
@@ -151,6 +152,7 @@ function FlockEditProfile() {
       {/* Nobody to choose from without a bird. */}
       {(birds ?? []).length > 0 && <div id="birds">
         <FlockSection title={t("flock.setup.birds", "Which birds should members meet?")} hint={t("flock.setup.birdsHint", "Only their name, species, and photo. Care records stay private.")}>
+          <BirdPhotoNotice />
           <BirdChips birds={birds ?? []} photos={birdPhotos} selected={shown}
             onToggle={(id) => setShown((m) => new Map(m).set(id, !(m.get(id) ?? true)))} />
         </FlockSection>

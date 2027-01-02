@@ -107,7 +107,7 @@ function ScanPage() {
         },
       }),
     onSuccess: async (res, p) => {
-      track("health_scan_run", { severity: (res.triage as any)?.status ?? "unknown", had_photo: !!p.photoDataUrl });
+      track("health_scan_run", { had_photo: !!p.photoDataUrl });
       // Refresh the Today check card + the multi-bird dashboard so "Done at"
       // shows as soon as Today renders. The dashboard query isn't mounted on
       // this screen, so a plain invalidate would only mark it stale — Today

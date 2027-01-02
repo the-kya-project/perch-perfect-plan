@@ -15,8 +15,9 @@
  * failure so it can gate a merge. Every token below is a dummy.
  */
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import {
-  redactSecrets, redactTokenPaths, sanitizeAnalyticsEvent, sanitizeAnalyticsProperties, scrubUrl,
+  PRIVATE_KEY_RE, redactSecrets, redactTokenPaths, sanitizeAnalyticsEvent, sanitizeAnalyticsProperties, scrubUrl,
 } from "@/lib/urlScrub";
 import { ERROR_MESSAGE_MAX, scrubErrorMessage, scrubExceptionProperties } from "@/lib/errorScrub";
 import {
@@ -291,6 +292,33 @@ check("ordinary frames pass through unchanged", () => {
   const frame = { filename: `${ORIGIN}/assets/index-abc.js`, function: "getCurrentEndpoint", lineno: 9, colno: 77, in_app: true };
   const out = scrubExceptionProperties({ $exception_list: [{ type: "TypeError", value: "x", stacktrace: { type: "raw", frames: [frame] } }] });
   assert.deepEqual(out.$exception_list[0].stacktrace.frames[0], frame);
+});
+
+check("what someone typed in a search box never leaves, in any address", () => {
+  for (const u of [`${ORIGIN}/flock/library?q=plucking&type=guide`, `${ORIGIN}/flock/journeys/skills?sort=az&q=my%20bird%20plucking`, `${ORIGIN}/flock/agree?next=%2Fflock%2Flibrary%3Fq%3Dplucking%26type%3Dguide`, "/flock/library?q=plucking"]) {
+    const out = JSON.stringify(beforeSend({ event: "$pageview", properties: { $current_url: u, $prev_pageview_pathname: u, $set_once: { $initial_current_url: u } } }));
+    assert.ok(!out.includes("plucking"), out);
+    assert.ok(out.includes("/flock/"), "the page still counts");
+  }
+  assert.match(scrubUrl(`${ORIGIN}/flock/library?q=x&type=guide`), /q=REDACTED&type=guide$/, "filters stay");
+  assert.equal(scrubUrl(`${ORIGIN}/faq?sq=1`), `${ORIGIN}/faq?sq=1`);
+});
+
+check("a weight, a health check's result or search words are dropped, whoever sends them", () => {
+  const out = beforeSend({ event: "weight_logged", properties: { grams: 412, severity: "red", triage: "amber", ph_keyword: "sick parrot", $initial_ph_keyword: "sick parrot", source: "owner", had_weight: true }, $set: { weight: 412 } }) as any;
+  assert.deepEqual(out.properties, { source: "owner", had_weight: true });
+  assert.deepEqual(out.$set, {});
+});
+
+check("no event in the app carries one of those, or an error's own text", () => {
+  const files = readdirSync("src", { recursive: true }).map(String).filter((f) => /\.tsx?$/.test(f));
+  const calls = files.flatMap((f) => [...readFileSync(`src/${f}`, "utf8").matchAll(/\btrack\("(\w+)", \{([\s\S]*?)\}\);/g)].map((m) => [f, m[1], m[2]] as const));
+  assert.ok(calls.length > 40, `${calls.length} calls read`);
+  for (const [f, name, body] of calls) {
+    const keys = [...body.matchAll(/(?:^|[,{\s])(\w+)\s*(?=:|,|$)/g)].map((m) => m[1]);
+    assert.deepEqual(keys.filter((k) => PRIVATE_KEY_RE.test(k) || k === "result" && /check|scan/.test(name)), [], `${f} ${name}`);
+    assert.doesNotMatch(body, /e\.message|String\(e\)|res\?\.error/, `${f} ${name}: an error's text can hold an address or a name`);
+  }
 });
 
 console.log("server error helpers");

@@ -50,6 +50,7 @@ export function embed(table: string, rows: any[], select: string | null, tables:
   return rows.map((r) => {
     const o = { ...r };
     for (const { as, rel } of rels) {
+      if (r[as] !== undefined) continue; // made up with its own
       const child = tables[rel] ?? [];
       const parentKey = `${rel.replace(/s$/, "")}_id`;
       o[as] = parentKey in r ? child.find((c) => c.id === r[parentKey]) ?? null : child.filter((c) => c[fk] === r.id);

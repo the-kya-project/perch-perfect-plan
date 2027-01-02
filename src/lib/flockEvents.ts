@@ -102,6 +102,11 @@ export async function cancelEvent(id: string, note: string): Promise<void> {
   must(await sb.rpc("flock_event_cancel", { p_event_id: id, p_note: note.trim() || null }));
 }
 
+/** The host's account is gone: the chapter's lead or an admin runs it instead. */
+export async function takeHost(id: string): Promise<void> {
+  must(await sb.rpc("flock_event_take_host", { p_event_id: id }));
+}
+
 export function useInvalidateEvents() {
   const qc = useQueryClient();
   return () => Promise.all([

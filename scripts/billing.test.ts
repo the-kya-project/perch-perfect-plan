@@ -30,7 +30,8 @@ import {
   yearlySavingCents,
 } from "@/lib/billing";
 import { stripeDashboardUrl, stripeKeysMatch, stripeMode, WEB_BILLING_ONE_ACCOUNT, webBillingAccount, webBillingEnabled, webBillingFor } from "@/lib/webBillingAccess";
-import { applyFreeTime, giftCover, type ChargeMove, type FreeTimeDeps, type GiftMove, type Hold, type BetaMove, type RescueMove } from "@/lib/freeTime";
+import { releaseEvents } from "@/lib/releaseEvents.server";
+import { applyFreeTime, giftCover, giftsEnd, type ChargeMove, type FreeTimeDeps, type GiftMove, type Hold, type BetaMove, type RescueMove } from "@/lib/freeTime";
 import { cardAdded, handleBillingEvent, subscriptionIdOf, type BillingDeps, type BillingEventLike } from "@/lib/billingWebhook";
 import {
   addMonths, cardPrompt, DEFAULT_TRIAL_SETTINGS, foundingAvailable, FOUNDING_CAP, grantsAccess, inSeason, promoAllowedFor, reminderDue,
@@ -43,7 +44,7 @@ import { trialOfferFor } from "@/lib/joinSettings";
 import { joinOffer, runMembershipTrial, type StartTrialDeps, type TrialContext } from "@/lib/billingStart";
 import type { RefundAlert, RefundedCharge } from "@/lib/billingRefunds";
 import { paidForPeriod } from "@/lib/billingRefunds";
-import { buildFoundingFailureEmail, buildRefundKeptEmail, buildTrialReminderEmail, buildChargeNoticeEmail, buildNoticeAlertEmail, chargeNoticeCopy, foundingAlertTo, trialReminderCopy } from "@/lib/billingEmails";
+import { buildHostlessEventsEmail, buildFoundingFailureEmail, buildRefundKeptEmail, buildTrialReminderEmail, buildChargeNoticeEmail, buildNoticeAlertEmail, chargeNoticeCopy, foundingAlertTo, trialReminderCopy } from "@/lib/billingEmails";
 
 let passed = 0;
 async function check(name: string, fn: () => void | Promise<void>) {
@@ -1329,7 +1330,7 @@ await check("a founder with no founding price set: refused before Stripe, never 
 await check("the confirmation says what then starts: the same plan, price, length and end date", async () => {
   const w = trialDeps();
   const o = await joinOffer(w.deps, { choice: "crew_annual" });
-  assert.deepEqual(o, { ok: true, offer: { plan: "crew_annual", cents: 43900, trialEnd: "2027-09-01T15:00:00.000Z", length: { kind: "months", count: 6 }, rescue: null, promo: null, beta: null } });
+  assert.deepEqual(o, { ok: true, offer: { plan: "crew_annual", cents: 43900, trialEnd: "2027-09-01T15:00:00.000Z", length: { kind: "months", count: 6 }, rescue: null, promo: null, beta: null, gift: null } });
   assert.equal(w.created.length + w.recorded.length, 0, "reading it starts nothing");
   if (!o.ok) return;
   // Confirmed a few minutes later, in another minute: still the date they read.
@@ -1344,6 +1345,52 @@ await check("the confirmation says what then starts: the same plan, price, lengt
   // The trial changed between reading and confirming: nothing starts.
   assert.deepEqual(await runMembershipTrial(after.deps, { userId: "u", choice: "crew_annual", shown: o.offer }), { ok: false, reason: "changed" });
   assert.equal(after.created.length, 0);
+});
+await check("a gift they redeemed first: the whole trial, then the whole gift, with both dates shown before anything starts", async () => {
+  const at = async (more: Partial<TrialContext>, choice: "monthly" | "crew_annual" = "monthly") => {
+    const o = await joinOffer(trialDeps({ trialContext: async () => ({ settings: { ...DEFAULT_TRIAL_SETTINGS, seasonJoinsUntil: "2027-06-01T04:00:00Z" }, foundingOpen: false, foundingTaken: 0, rescueRedemptionId: null, rescueMonths: null, rescuePending: false, coveredUntil: null, ...more }) }).deps, { choice });
+    return o.ok ? [o.offer.trialEnd, o.offer.gift?.end ?? null] : o.reason;
+  };
+  // Joining March 1, 2027 at 10 AM Eastern, six months' trial: the same trial with and without a gift.
+  const trial = "2027-09-01T15:00:00.000Z";
+  assert.deepEqual(await at({}), [trial, null]);
+  assert.deepEqual(await at({ giftMonths: [6] }), [trial, "2028-03-01T16:00:00.000Z"], "11 AM in New York on both days");
+  assert.deepEqual(await at({ giftMonths: [12] }), [trial, "2028-09-01T15:00:00.000Z"]);
+  assert.deepEqual(await at({ giftMonths: [6, 12] }), [trial, "2029-03-01T16:00:00.000Z"], "two gifts, one after the other");
+  assert.deepEqual(await at({ giftMonths: [12], foundingOpen: true, foundingTaken: 3 }), [trial, "2028-09-01T15:00:00.000Z"], "a founder");
+  assert.deepEqual(await at({ giftMonths: [12], beta: { useId: "b", months: 12, problem: null } }), ["2028-03-01T15:00:00.000Z", "2029-03-01T15:00:00.000Z"], "a beta year");
+  assert.deepEqual(await at({ giftMonths: [6], rescueRedemptionId: "r", rescueMonths: 6 }), ["2028-03-01T15:00:00.000Z", "2028-09-01T14:00:00.000Z"], "the trial and the rescue's months");
+  // A month with no 31st, and across the clock change, as the database adds them.
+  assert.equal(giftsEnd(new Date("2027-08-31T16:00:00Z"), [6]).toISOString(), "2028-02-29T17:00:00.000Z");
+});
+await check("a gift holder who hasn't joined gets one page with nothing to choose or buy; a founder keeps theirs", () => {
+  const base = { enabled: true as const, foundingPriceOpen: false, prices: {}, foundingSpot: null, trialEnd: "2027-09-01T15:00:00Z", trialUsed: false, subscription: null };
+  assert.deepEqual(cardStep({ ...base, giftWaiting: true }, false), { kind: "gift" });
+  assert.equal(cardStep({ ...base, giftWaiting: false }, false).kind, "start");
+  assert.equal(cardStep({ ...base, giftWaiting: true, foundingPriceOpen: true }, false).kind, "start");
+  assert.equal(cardStep({ ...base, giftWaiting: true, beta: { months: 12 } }, false).kind, "beta", "the code's page names the gift's dates too");
+  assert.equal(cardStep({ ...base, giftWaiting: true, trialUsed: true }, false).kind, "start");
+  assert.equal(cardStep({ ...base, giftWaiting: true }, true).kind, "hidden", "never in the apps");
+});
+await check("chapter events left without a host: the email says what's needed and never who; a failure still tells Brittany", async () => {
+  const ev = { event_id: "e1", title: "Toy night", starts_at: "2027-03-10T00:00:00Z", region_name: "Great Lakes", online: true, going: 4, has_host: false };
+  const run = async (release: () => Promise<(typeof ev)[]>, fail = false) => {
+    const sent: unknown[] = [], logs: string[] = [];
+    await releaseEvents({ release, email: async (e) => { if (fail) throw new Error("not sent"); sent.push(e); }, logError: (l) => logs.push(l) }, "u1");
+    return { sent, logs };
+  };
+  assert.deepEqual(await run(async () => []), { sent: [], logs: [] }, "nothing to do, no email");
+  assert.deepEqual((await run(async () => [ev])).sent, [[ev]]);
+  const broke = await run(async () => { throw new Error("down"); });
+  assert.deepEqual([broke.sent, broke.logs.length], [[null], 1], "the deletion goes on, and she checks by hand");
+  assert.match((await run(async () => [ev], true)).logs[0], /e1/);
+  const mail = buildHostlessEventsEmail([ev]);
+  assert.equal(mail.subject, "A chapter event needs someone to take over");
+  assert.match(mail.text, /Toy night\nTue, Mar 9, 7:00 PM EST · Great Lakes · 4 going\nIt needs a host and a new meeting link\./);
+  assert.match(buildHostlessEventsEmail([{ ...ev, has_host: true }]).text, /It has a host, but needs a new meeting link/);
+  assert.match(buildHostlessEventsEmail(null).text, /we couldn't check/);
+  const account = readFileSync("src/lib/account.functions.ts", "utf8");
+  assert.ok(account.indexOf("releaseEventsForDeletion(userId)") > account.indexOf("deleteAccountMedia(") && account.indexOf("releaseEventsForDeletion(userId)") < account.indexOf('from("profiles").delete()'), "before the profile, which has the name to take out");
 });
 await check("the confirmation gives founders and adopters what they were promised, and says when a code doesn't work", async () => {
   const f = trialDeps({ trialContext: async () => ({ settings: DEFAULT_TRIAL_SETTINGS, foundingOpen: true, foundingTaken: 3, rescueRedemptionId: null, rescueMonths: null, rescuePending: false, coveredUntil: null }) });
@@ -1438,7 +1485,8 @@ await check("the join path never makes a second subscription, and does nothing w
 });
 await check("the server function and the join screen use these, not their own copies", () => {
   const fns = readFileSync("src/lib/billing.functions.ts", "utf8");
-  assert.match(fns, /return runMembershipTrial\(/);
+  assert.match(fns, /const r = await runMembershipTrial\(/);
+  assert.match(fns, /if \(r\.ok\) await \(await import\("\.\/freeTime\.server"\)\)\.settleFreeTimeQuietly\(ctx\.userId\)/, "a waiting gift moves the charge at once");
   assert.doesNotMatch(fns, /trialSubscriptionParams\(/, "the trial's settings are built only in runMembershipTrial");
   assert.match(fns, /return joinOffer\(/);
 });

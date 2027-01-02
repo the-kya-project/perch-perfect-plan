@@ -114,7 +114,7 @@ function OwnerScan() {
         }
       }
 
-      track("health_scan_run", { severity: triage.status, had_photo: !!p.photoDataUrl, source: scanSource, photo_fallback: photoFallback });
+      track("health_scan_run", { had_photo: !!p.photoDataUrl, source: scanSource, photo_fallback: photoFallback });
       setResult(triage);
       // Show up immediately in the Scans tab, Health history, the record-home
       // recent feed, today's check box and the weight timeline; a weigh-in also

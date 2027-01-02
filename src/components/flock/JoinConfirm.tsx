@@ -17,12 +17,12 @@ import { useBetaReason } from "@/components/flock/BetaCode";
 
 type Step = { at: "loading" | "unread" | "closed" } | { at: "ask" | "changed" | "failed"; offer: JoinOffer };
 
-/** `inline`: on the page itself, for someone with a beta code. They have no plan
- *  to choose, so there's no step before this one. */
+/** `inline`: on the page itself, for someone with a beta code or a gift. They
+ *  have no plan to choose, so there's no step before this one. */
 export function JoinConfirm({ choice, promo, inline, onClose, onJoined, onStale }: {
   choice: CheckoutChoice;
   promo?: string;
-  inline?: boolean;
+  inline?: "beta" | "gift";
   onClose: () => void;
   /** The membership has started, or one already had. */
   onJoined: () => void;
@@ -46,9 +46,9 @@ export function JoinConfirm({ choice, promo, inline, onClose, onJoined, onStale 
 
   const read = useCallback(async (at: "ask" | "changed") => {
     const r = await offerFn({ data: { choice, promo } }).catch(() => ({ ok: false as const, reason: "error" as const }));
-    // Their code stopped working while they read: the page itself goes back to
-    // the regular ways in, which say why.
-    if (inline && r.ok && !r.offer.beta?.applied) { onStale(); return; }
+    // Their code stopped working, or their gift was refunded, while they read:
+    // the page itself goes back to the regular ways in, which say why.
+    if (r.ok && ((inline === "beta" && !r.offer.beta?.applied) || (inline === "gift" && !r.offer.gift))) { onStale(); return; }
     const next = r.ok ? { at, offer: r.offer } : settle(r.reason);
     if (next) setStep(next);
   }, [choice, inline, offerFn, onStale, promo, settle]);
@@ -118,11 +118,13 @@ export function JoinConfirm({ choice, promo, inline, onClose, onJoined, onStale 
         {offer && (
           <>
             {step.at === "changed" && <p role="status" data-testid="join-changed" className={said}>{t("flock.confirm.changed", "Your trial dates have changed since you opened this. Here's what you'd get now.")}</p>}
-            <p data-testid="join-confirm-plan" className="m-0 text-[16px] font-[700] leading-[1.4]">{freeYear ? t("flock.cards.flock", "The Flock") : name}{length && ` · ${length}`}</p>
+            <p data-testid="join-confirm-plan" className="m-0 text-[16px] font-[700] leading-[1.4]">{freeYear || inline === "gift" ? t("flock.cards.flock", "The Flock") : name}{length && ` · ${length}`}</p>
             {beta && !beta.applied && <p role="status" data-testid="join-confirm-beta" className={said}>{betaReason(beta.why)} {t("flock.confirm.betaLost", "This is the free trial you'd get without it.")}</p>}
             {added && <p data-testid="join-confirm-rescue" className={said}>{added}</p>}
             <p data-testid="join-confirm-line" className={said}>
-              {freeYear
+              {offer.gift
+                ? t("flock.confirm.lineGift", "Your free trial runs until {{date}}, and nothing is due today. Your gift starts that day and runs until {{giftEnd}}. To stay after that, it's {{price}}, and you can add a card any time before then. Without one, your membership pauses and you aren't charged.", { date, giftEnd: longBillingDay(offer.gift.end, locale), price })
+                : freeYear
                 ? t("flock.confirm.lineBeta", "Your first year is free, until {{date}}. You don't need a card, and we'll email you before the year is up. To stay after that, it's {{price}}, and you can add a card any time before then. Without one, your membership pauses and you aren't charged.", { date, price })
                 : isCrewPlan(offer.plan)
                 ? t("flock.confirm.lineCrew", "Kya's Crew is free until {{date}}, and nothing is due today. To continue after that at {{price}}, add a card before your trial ends. Without one, your membership will pause.", { date, price })
