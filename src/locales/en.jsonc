@@ -3476,6 +3476,8 @@
   "flock.posts.gpsNote": "Photos lose their location data when you post.",
   "flock.posts.holdForMore": "Press and hold for more reactions",
   "flock.posts.justNow": "Just now",
+  "flock.posts.linkBrowser": "(opens in your browser)",
+  "flock.posts.linkNewTab": "(opens in a new tab)",
   "flock.posts.loading": "Loading…",
   "flock.posts.member": "A member",
   "flock.posts.menuTitle": "Post options",

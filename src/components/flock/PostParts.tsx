@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { K, KyaHeading, KyaSheet } from "@/components/kya";
 import { FlockAvatar } from "@/components/flock/FlockPeople";
+import { MemberText } from "@/components/flock/MemberText";
 import { reactionLabel } from "@/components/flock/JourneyBrowse";
 import { spaceLabel } from "@/components/flock/SpacesSheet";
 import type { FlockPhotoSrc } from "@/lib/flockData";
@@ -309,8 +310,8 @@ export function PostCard({ post, avatar, photos, birdPhoto, full = false, onMenu
         <p className="m-0 rounded-[12px] p-3 text-[14px] leading-[1.45]" style={{ background: K.mist, color: K.ink }} data-testid="review-note">{post.review_note}</p>
       )}
       <div {...hold} onClick={full ? undefined : () => open(false)} className={full ? "" : "cursor-pointer"} data-testid="post-body">
-        {post.title && <KyaHeading size={19} as="h3" className="mb-1">{post.title}</KyaHeading>}
-        <p className={`m-0 whitespace-pre-wrap text-[15px] leading-[1.45] ${full ? "" : "line-clamp-6"}`}>{post.body}</p>
+        {post.title && <KyaHeading size={19} as="h3" className="mb-1"><MemberText text={post.title} /></KyaHeading>}
+        <p className={`m-0 whitespace-pre-wrap text-[15px] leading-[1.45] ${full ? "" : "line-clamp-6"}`}><MemberText text={post.body} /></p>
       </div>
       <PhotoGrid photos={photos} count={post.photo_count} alt={t("flock.posts.photoAlt", "Photo from {{name}}", { name })} />
       {post.bird_name && (
@@ -403,8 +404,8 @@ export function PostCardCompact({ post, avatar, photos, birdPhoto, onMenu }: {
       )}
       <div {...hold} onClick={() => open(false)} className="flex cursor-pointer gap-3" data-testid="post-body">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          {post.title && <h3 className="m-0 text-[15px] font-[700] leading-[1.3]">{post.title}</h3>}
-          <p className="m-0 line-clamp-3 whitespace-pre-wrap text-[14px] leading-[1.35]" style={{ color: K.ink }}>{post.body}</p>
+          {post.title && <h3 className="m-0 text-[15px] font-[700] leading-[1.3]"><MemberText text={post.title} /></h3>}
+          <p className="m-0 line-clamp-3 whitespace-pre-wrap text-[14px] leading-[1.35]" style={{ color: K.ink }}><MemberText text={post.body} /></p>
         </div>
         {post.photo_count > 0 && (
           <div className="relative size-[92px] shrink-0 overflow-hidden rounded-[14px]" style={{ background: K.mist }} data-testid="post-thumb">

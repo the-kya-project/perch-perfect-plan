@@ -3,6 +3,7 @@ import { Camera, SendHorizontal, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { K, KyaHeading } from "@/components/kya";
 import { FlockAvatar } from "@/components/flock/FlockPeople";
+import { MemberText } from "@/components/flock/MemberText";
 import { reactionLabel } from "@/components/flock/JourneyBrowse";
 import { rateMessage } from "@/components/flock/PostCompose";
 import { ContentOptionsSheet, FlagSheet } from "@/components/flock/FlagSheets";
@@ -47,7 +48,7 @@ function CommentItem({ c, reply, avatar, photo, highlighted, onReply, onMenu, ca
         <div {...hold} className="select-none rounded-[16px] px-3 py-2 text-[14px] leading-[1.4] [-webkit-touch-callout:none]"
           style={{ background: highlighted ? "#e3f1d4" : K.mist, boxShadow: highlighted ? `0 0 0 2px ${K.moss}` : undefined }} data-testid="comment-bubble">
           <b>{name}{c.is_mine ? ` ${t("flock.posts.you", "(you)")}` : ""}</b>
-          <p className="m-0 whitespace-pre-wrap break-words">{c.body}</p>
+          <p className="m-0 whitespace-pre-wrap break-words"><MemberText text={c.body} /></p>
         </div>
         {c.has_photo && (
           <div className="w-52 overflow-hidden rounded-[12px]">
