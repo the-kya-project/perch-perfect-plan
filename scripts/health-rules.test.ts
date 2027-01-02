@@ -135,6 +135,7 @@ check("the switches: the database check, the migrations and healthFeatures.ts ag
     "supabase/migrations/20261122203000_health_features.sql",
     "supabase/migrations/20261125030000_diet_starting_weight.sql",
     "supabase/migrations/20270102030000_diet_conversion_hidden.sql",
+    "supabase/migrations/20270102130000_nail_trims_hidden.sql",
   ]
     .map((f) => readFileSync(f, "utf8"))
     .join("\n");

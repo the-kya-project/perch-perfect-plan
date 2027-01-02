@@ -30,6 +30,8 @@ export const HEALTH_FEATURES: readonly HealthFeature[] = [
   // database, not the app (20270102030000_diet_conversion_hidden.sql), so off
   // means it's in no list anywhere. Off until an avian vet approves it.
   { feature: "diet_conversion", startsAt: "off", wired: true },
+  // The same for the Nail trims journey (20270102130000_nail_trims_hidden.sql).
+  { feature: "nail_trims", startsAt: "off", wired: true },
   { feature: "vet_nudge", startsAt: "everyone", wired: false },
   // The weight page's usual range, celebration, alert cards and ideal weight
   // field (backlog D1.2, useHealthFeature). The shadow log runs for every

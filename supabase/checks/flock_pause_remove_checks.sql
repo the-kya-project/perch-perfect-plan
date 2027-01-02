@@ -168,6 +168,8 @@ begin
   declare jw uuid; jd uuid; t2 uuid; t3 uuid; i int;
   begin
     select id into t2 from public.journey_templates where slug = 'recall';
+    -- Hidden until a vet approves it (20270102130000); this only needs a finished journey.
+    update public.health_features set audience = 'everyone' where feature = 'nail_trims';
     select id into t3 from public.journey_templates where slug = 'nail-trims';
     if t3 is null then select id into t3 from public.journey_templates where slug not in ('recall', 'step-up') and category <> 'food' limit 1; end if;
     insert into public.journeys (bird_id, created_by, template_id, visibility, rhythm) values (bm, m, t2, 'private', 'most_days') returning id into jw;

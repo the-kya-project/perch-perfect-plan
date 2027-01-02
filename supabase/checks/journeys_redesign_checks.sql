@@ -45,8 +45,8 @@ declare
   passed int := 0; failed text[] := '{}';
   ok boolean; n int; denied boolean; r record; k int;
 begin
-  -- Hidden until a vet approves it (20270102030000); these checks are about it once it's on.
-  update public.health_features set audience = 'everyone' where feature = 'diet_conversion';
+  -- Hidden until a vet approves them (20270102030000, 20270102130000); these checks are about them once they're on.
+  update public.health_features set audience = 'everyone' where feature in ('diet_conversion', 'nail_trims');
   insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
   select '00000000-0000-0000-0000-000000000000', x, 'authenticated', 'authenticated', x::text || '@checks.invalid', '{}', '{}', now(), now()
   from unnest(array[m1, m2, fr, adm, st, hh]) as x;

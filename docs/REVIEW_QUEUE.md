@@ -889,6 +889,10 @@ Format:
 
 ## Held for Brittany
 
+### Branch `claude/nail-trims-hidden-0102` · Nail trims hidden until an avian vet approves it
+- **Needs:** your OK to merge, after #704. Merge it before you approve the other 12 journeys: approving doesn't hide or show anything.
+- **Database change:** adds one switch, off; leaves Nail trims out of what members can read; refuses a start while it's hidden. No data is changed or removed.
+
 ### Branch `claude/late-membership-0102` · A membership that starts while its account is being deleted
 - **Needs:** your OK to merge, and on the wording of two emails that go only to you (in the pull request).
 
