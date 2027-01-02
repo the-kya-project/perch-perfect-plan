@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { PenLine } from "lucide-react";
+import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { K } from "@/components/kya";
 import { FlockAvatar } from "@/components/flock/FlockPeople";
 import { useCardBirdPhotos } from "@/components/flock/JourneyBrowse";
+import { PinLimitSheet } from "@/components/flock/PinLimitSheet";
+import { spaceLabel } from "@/components/flock/SpacesSheet";
 import { ConfirmSheet, PostCard } from "@/components/flock/PostParts";
 import { ContentOptionsSheet, FlagSheet } from "@/components/flock/FlagSheets";
 import { BlockSheet } from "@/components/flock/BlockSheet";
-import { useAvatarUrls, useMyProfile, type FlockPhotoSrc } from "@/lib/flockData";
-import { deletePost, useInvalidatePosts, usePostPhotos, type FlockPost } from "@/lib/flockPostData";
-import type { PostSpace } from "@/lib/flockPosts";
+import { useAvatarUrls, useIsAdmin, useMyProfile, type FlockPhotoSrc } from "@/lib/flockData";
+import { deletePost, setPostPinned, useAdminPins, useInvalidatePosts, usePostPhotos, type FlockPost } from "@/lib/flockPostData";
+import { isPinLimit, isPinSpace, type PinSpace, type PostSpace } from "@/lib/flockPosts";
 
 /** Avatars, photos and attached birds for a list of posts. */
 export function usePostMedia(posts: FlockPost[]) {
@@ -26,7 +29,8 @@ export function usePostMedia(posts: FlockPost[]) {
 
 /** A post's ··· (or press-and-hold) sheet: Edit / Delete on your own; Flag
  *  and Block on others' (mockups 04–06). After a block, `onDeleted` runs too
- *  (the post is gone for you, so a post page leaves). `fromFeed`: the
+ *  (the post is gone for you, so a post page leaves). Admins also get Pin or
+ *  Unpin on a live post in one of the three spaces. `fromFeed`: the
  *  thank-you's button says "Back to the Feed". */
 export function PostMenus({ menuFor, setMenuFor, onDeleted, fromFeed }: {
   menuFor: FlockPost | null; setMenuFor: (p: FlockPost | null) => void; onDeleted?: () => void; fromFeed?: boolean;
@@ -39,15 +43,39 @@ export function PostMenus({ menuFor, setMenuFor, onDeleted, fromFeed }: {
   const [blockFor, setBlockFor] = useState<FlockPost | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pinFull, setPinFull] = useState<{ post: FlockPost; space: PinSpace } | null>(null);
+  const { data: isAdmin } = useIsAdmin();
+  const { data: pins } = useAdminPins(isAdmin === true);
   const p = menuFor;
+  const pinned = !!p && !!pins?.some((x) => x.post_id === p.post_id);
+
+  const togglePin = async (post: FlockPost, space: PinSpace, on: boolean) => {
+    setMenuFor(null);
+    try {
+      await setPostPinned(post.post_id, on);
+      toast.success(on ? t("flock.posts.pinDone", "Pinned to the top of {{space}}.", { space: spaceLabel(t, space) }) : t("flock.posts.unpinDone", "Unpinned."));
+    } catch (e) {
+      if (isPinLimit(e)) setPinFull({ post, space });
+      else toast.error(on ? t("flock.posts.pinError", "We couldn't pin that. Try again.") : t("flock.posts.unpinError", "We couldn't unpin that. Try again."));
+    }
+    // Refused or not, the lists may have changed since this menu opened.
+    await invalidate();
+  };
+
   return (
     <>
       {p && (p.is_mine || p.status === "live") && (
         <ContentOptionsSheet type="post" mine={p.is_mine} authorName={p.author_name} onClose={() => setMenuFor(null)}
+          pin={isAdmin && pins && isPinSpace(p.space) && (pinned || p.status === "live")
+            ? { pinned, space: spaceLabel(t, p.space), onToggle: () => { if (isPinSpace(p.space)) void togglePin(p, p.space, !pinned); } } : undefined}
           onEdit={() => { setMenuFor(null); void navigate({ to: "/flock/post/$postId/edit", params: { postId: p.post_id } }); }}
           onDelete={() => { setMenuFor(null); setConfirmFor(p); }}
           onFlag={() => { setMenuFor(null); setFlagFor(p); }}
           onBlock={p.author_id ? () => { setMenuFor(null); setBlockFor(p); } : undefined} />
+      )}
+      {pinFull && (
+        <PinLimitSheet space={pinFull.space} onClose={() => setPinFull(null)}
+          onPin={() => { const { post, space } = pinFull; setPinFull(null); void togglePin(post, space, true); }} />
       )}
       {flagFor && (
         <FlagSheet type="post" id={flagFor.post_id} authorName={flagFor.author_name} onClose={() => setFlagFor(null)}

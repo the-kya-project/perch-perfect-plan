@@ -58,6 +58,8 @@ type FlockState = {
   posts: Record<string, any>[];
   comments: Record<string, any>[];
   calls: { fn: string; args: Record<string, any> }[];
+  /** Pinned posts (flock_post_pins), the latest last. */
+  pins: { post_id: string; space: string; pinned_at: string }[];
   /** Make the next post or comment hit the hourly limit. */
   rateLimit: "posts" | "comments" | null;
   /** Step 4B: notifications and the review queue. */
@@ -129,7 +131,7 @@ type FlockState = {
   };
 };
 
-async function mockFlock(context: BrowserContext, userId: string, opts: { setupDone: boolean; region?: string }): Promise<FlockState> {
+async function mockFlock(context: BrowserContext, userId: string, opts: { setupDone: boolean; region?: string; admin?: boolean }): Promise<FlockState> {
   const state: FlockState = {
     profile: opts.setupDone || opts.region
       ? { user_id: userId, display_name: "Brittany K.", region_slug: opts.region ?? "great-lakes", bio: null, photo_path: null, setup_completed_at: opts.setupDone ? new Date().toISOString() : null }
@@ -143,6 +145,7 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
     rateLimit: null,
     notifications: [],
     menuCounts: { start: 0, learn: 0, good: 0, journeys: 0, chapter: 0 },
+    pins: [],
     queue: [],
     idea: null,
     schedule: [],
@@ -363,6 +366,24 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
         .sort((a, b) => b.created_at.localeCompare(a.created_at));
       return json(route, visible.map(postRow));
     }
+    if (fn === "flock_pinned_posts") {
+      const rows = state.pins.filter((x) => x.space === args.p_space).reverse()
+        .flatMap((x) => state.posts.filter((p) => p.post_id === x.post_id && p.status === "live" && !blocked(p.author_id)));
+      return json(route, rows.map(postRow));
+    }
+    if (fn === "admin_flock_pins" || fn === "admin_flock_post_pin") {
+      if (!opts.admin) return json(route, { code: "42501", message: "admins only" }, 403);
+      if (fn === "admin_flock_pins") {
+        return json(route, [...state.pins].reverse().flatMap((x) => state.posts.filter((p) => p.post_id === x.post_id).map((p) => ({
+          post_id: p.post_id, space: x.space, author_name: p.author_name, title: p.title ?? null, excerpt: p.body.slice(0, 140), status: p.status, shown: p.status === "live", pinned_at: x.pinned_at,
+        }))));
+      }
+      if (!args.p_on) { state.pins = state.pins.filter((x) => x.post_id !== args.p_post_id); return json(route, null); }
+      const p = state.posts.find((x) => x.post_id === args.p_post_id)!;
+      if (state.pins.filter((x) => x.space === p.space).length >= 2) return json(route, { code: "P0001", message: "pin_limit" }, 400);
+      state.pins.push({ post_id: p.post_id, space: p.space, pinned_at: ago(0) });
+      return json(route, null);
+    }
     if (fn === "flock_member_posts") {
       const theirs = state.posts.filter((p) => p.author_id === args.p_user_id && (p.status === "live" || p.author_id === userId) && !blocked(p.author_id))
         .sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -542,10 +563,10 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
   return state;
 }
 
-async function open(browser: Browser, baseURL: string, opts: { admin: boolean; membersOpen?: boolean; size?: keyof typeof SIZES; setupDone?: boolean; region?: string; storagePhotos?: boolean; journeys?: JourneyMockOpts }): Promise<{ context: BrowserContext; page: Page; flockChunks: string[]; state: FlockState; journeys: JourneyState }> {
+async function open(browser: Browser, baseURL: string, opts: { admin: boolean; membersOpen?: boolean; size?: keyof typeof SIZES; setupDone?: boolean; region?: string; storagePhotos?: boolean; locale?: string; journeys?: JourneyMockOpts }): Promise<{ context: BrowserContext; page: Page; flockChunks: string[]; state: FlockState; journeys: JourneyState }> {
   const context = await browser.newContext({
     ...SIZES[opts.size ?? "phone"],
-    locale: "en-US", serviceWorkers: "block", baseURL,
+    locale: opts.locale ?? "en-US", serviceWorkers: "block", baseURL,
   });
   const fx = duoFixture(baseURL, Date.now());
   // membersOpen: opening day set and the members switch on (build C), so the
@@ -555,7 +576,7 @@ async function open(browser: Browser, baseURL: string, opts: { admin: boolean; m
   if (opts.storagePhotos) storagePhotoPaths(fx);
   await mockDuo(context, fx);
   if (opts.storagePhotos) await storagePhotos(context, fx);
-  const state = await mockFlock(context, fx.user.id, { setupDone: opts.setupDone ?? true, region: opts.region });
+  const state = await mockFlock(context, fx.user.id, { setupDone: opts.setupDone ?? true, region: opts.region, admin: opts.admin });
   const journeys = await mockJourneys(context, opts.journeys ?? {}, (fx.tables as any).birds);
   // Hide the open-in-app strip on every page (a session-only choice).
   await context.addInitScript(() => { try { sessionStorage.setItem("kya:openInAppDismissed", "1"); } catch { /* ignore */ } });
@@ -1011,7 +1032,9 @@ test.describe("as an admin, on a phone", () => {
     await expect(menu.getByRole("link", { name: /Community guidelines/ })).toHaveAttribute("href", "/flock/guidelines");
     await expect(menu.locator("[data-menu='feed']")).toHaveAttribute("aria-current", "page");
     await expect(menu.locator("[data-menu-space='learn']")).toContainText("Flock talk");
-    await expect(menu.locator("[data-menu-space='learn']")).toContainText("Questions, wins, and everyday life with your bird");
+    await expect(menu.locator("[data-menu-space='learn']")).toContainText("Questions, small wins, and everyday life with your birds");
+    await expect(menu.locator("[data-menu-space='start']")).toContainText("Say hello and ask your first questions");
+    await expect(menu.locator("[data-menu-space='good']")).toContainText("Rescue, conservation, and ways to help");
     await expect(menu.locator("[data-menu='chapter']")).toHaveText("Great Lakes chapter");
     await expect(menu.locator("[data-menu='chapter']")).toHaveAttribute("href", "/flock/chapter");
     await expect(menu.locator("[data-menu='events']")).toHaveAttribute("href", "/flock/chapter?tab=events");
@@ -2975,7 +2998,7 @@ test.describe("posts, comments and reactions (admin, phone)", () => {
     await expect(page.locator("[data-flock-tab]")).toHaveCount(0);
     const chips = page.getByTestId("post-to").getByRole("button");
     await expect(chips.locator("[data-tile-name]")).toHaveText(["Flock talk", "Start here", "Do good", "Great Lakes chapter"]);
-    await expect(chips).toContainText(["Questions, wins, and everyday life with your bird", "Say hi and ask first questions", "Rescue needs and causes", "Members near you"]);
+    await expect(chips).toContainText(["Questions, small wins, and everyday life with your birds", "Say hello and ask your first questions", "Rescue, conservation, and ways to help", "Members near you"]);
     await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByTestId("composer-post")).toBeDisabled();
     await expect(page.getByTestId("writing-card").getByTestId("add-photos")).toBeVisible();
@@ -6909,4 +6932,177 @@ test.describe("Membership in the apps: nothing to buy when a membership is alrea
       await context.close();
     });
   }
+});
+
+// Space descriptions, pinned posts and the Start here hint (Jan 2027). The
+// database's rules are supabase/checks/flock_post_pins_checks.sql.
+// PIN_SHOTS=<folder> also saves the screenshots.
+test.describe("spaces: descriptions, pinned posts and the Start here hint", () => {
+  const id = (n: number) => `00000000-0000-4000-8000-0000000090${String(n).padStart(2, "0")}`;
+  const seed = (state: FlockState) => {
+    const add = (n: number, space: string, author_name: string, title: string | null, body: string, hours: number) =>
+      state.posts.push({ post_id: id(n), author_id: `00000000-0000-4000-8000-00000000f0${String(n).padStart(2, "0")}`, author_name, space, title, body, status: "live",
+        created_at: new Date(Date.now() - hours * 3_600_000).toISOString() });
+    add(1, "start", "Kya team", "Welcome to the Flock", "Start with a hello. Tell us who your birds are, and ask us anything.", 400);
+    add(2, "start", "Kya team", "How the Flock works", "Three spaces, your chapter, and your journeys. Here's where to find each.", 300);
+    add(3, "start", "Priya S.", null, "Hi, I'm Priya from Ann Arbor. Mango is a sun conure who came to us last spring.", 3);
+    add(4, "start", "Alex R.", null, "Hello! Kiwi and I are new here.", 2);
+    add(5, "learn", "Alex R.", "Recall treats", "What treat works best for recall?", 1);
+    add(6, "good", "Priya S.", "Pellets for the rescue", "Our local rescue is low on pellets this month.", 5);
+    add(7, "chapter", "Priya S.", null, "Anyone near Ann Arbor?", 6);
+  };
+  const shot = async (page: Page, name: string) => {
+    if (!process.env.PIN_SHOTS) return;
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: `${process.env.PIN_SHOTS}/${name}.png` });
+  };
+  const order = (page: Page) => page.locator("[data-post]").evaluateAll((els) => els.map((e) => e.getAttribute("data-post")));
+  const LINES = {
+    start: ["Start here", "Say hello, introduce your birds, and ask your first questions."],
+    learn: ["Flock talk", "Questions, small wins, and everyday life with your birds."],
+    good: ["Do good", "Rescue, conservation, and ways to help parrots beyond your own home."],
+  } as const;
+  const HINT = "New here? Tell us your name and roughly where you live, who your birds are and how they came to you, and what you're hoping to find in the Flock.";
+
+  for (const size of ["phone", "desktop-wide"] as const) {
+    test(`an admin pins, hits the limit, unpins one and pins again (${size})`, async ({ browser, baseURL }) => {
+      const { context, page, state } = await open(browser, baseURL!, { admin: true, size });
+      seed(state);
+      // Every space's description under its title, the Feed chip below it; nothing pinned yet.
+      for (const [space, [title, line]] of Object.entries(LINES)) {
+        await page.goto(`/flock?space=${space}`);
+        await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+        await expect(page.getByTestId("space-line")).toHaveText(line);
+        const [h, l, c] = await Promise.all([page.getByRole("heading", { level: 1 }), page.getByTestId("space-line"), page.getByTestId("feed-clear")].map((x) => x.boundingBox()));
+        expect(h!.y + h!.height).toBeLessThanOrEqual(l!.y + 1);
+        expect(l!.y + l!.height).toBeLessThanOrEqual(c!.y + 1);
+        await expect(page.locator("[data-post]").first()).toBeVisible();
+        await expect(page.getByTestId("post-pinned")).toHaveCount(0);
+        await shot(page, `${size}-heading-${space}-no-pins`);
+      }
+      const menu = async (n: number) => { await page.locator(`[data-post='${id(n)}']`).getByTestId("post-more").click(); return page.getByTestId("options-sheet"); };
+      const close = (sheet: Locator) => sheet.locator("[data-action='cancel']").click();
+
+      await page.goto("/flock?space=start");
+      let sheet = await menu(1);
+      await expect(sheet.locator("[data-action='pin']")).toHaveText("Pin to the top of Start here");
+      await shot(page, `${size}-admin-menu-pin`);
+      await sheet.locator("[data-action='pin']").click();
+      await expect(page.getByTestId("post-pinned")).toHaveText(["Pinned"]);
+      await (await menu(2)).locator("[data-action='pin']").click();
+      // The latest pin first, then the rest newest first, each once.
+      await expect.poll(() => order(page)).toEqual([2, 1, 4, 3].map(id));
+      await expect(page.getByTestId("post-pinned")).toHaveCount(2);
+      await shot(page, `${size}-pinned`);
+      sheet = await menu(2);
+      await expect(sheet.locator("[data-action='unpin']")).toHaveText("Unpin from Start here");
+      await shot(page, `${size}-admin-menu-unpin`);
+      await close(sheet);
+
+      // A third: unpin one first.
+      await (await menu(3)).locator("[data-action='pin']").click();
+      const full = page.getByTestId("pin-limit");
+      await expect(page.getByRole("heading", { name: "Unpin a post first" })).toBeVisible();
+      await expect(full.getByTestId("pin-now")).toBeDisabled();
+      await expect(full.locator("[data-pin]")).toHaveCount(2);
+      await shot(page, `${size}-pin-limit`);
+      await full.getByRole("button", { name: "Unpin Welcome to the Flock" }).click();
+      await expect(full.locator("[data-pin]")).toHaveCount(1);
+      await full.getByTestId("pin-now").click();
+      await expect.poll(() => order(page)).toEqual([3, 2, 4, 1].map(id));
+
+      // The whole Feed: usual places, no mark, each once. Its menu can still unpin.
+      await page.goto("/flock");
+      await expect.poll(() => order(page)).toEqual([5, 4, 3, 6, 7, 2, 1].map(id));
+      await expect(page.getByTestId("post-pinned")).toHaveCount(0);
+      sheet = await menu(3);
+      await expect(sheet.locator("[data-action='unpin']")).toBeVisible();
+      await close(sheet);
+      // A chapter post can't be pinned.
+      sheet = await menu(7);
+      await expect(sheet.locator("[data-action='flag']")).toBeVisible();
+      await expect(sheet.locator("[data-action='pin'], [data-action='unpin']")).toHaveCount(0);
+      await close(sheet);
+      await context.close();
+    });
+
+    test(`a member sees pinned posts and no pin option (${size})`, async ({ browser, baseURL }) => {
+      const { context, page, state } = await open(browser, baseURL!, { admin: false, membersOpen: true, size });
+      state.access = { ...state.access, member_now: true, has_membership: true, agreed: true, is_admin: false };
+      seed(state);
+      state.pins.push({ post_id: id(1), space: "start", pinned_at: "2027-01-01T00:00:00Z" });
+      await page.goto("/flock?space=start");
+      await expect.poll(() => order(page)).toEqual([1, 4, 3, 2].map(id));
+      await expect(page.locator(`[data-post='${id(1)}']`).getByTestId("post-pinned")).toHaveText("Pinned");
+      await shot(page, `${size}-member-pinned`);
+      await page.locator(`[data-post='${id(1)}']`).getByTestId("post-more").click();
+      const sheet = page.getByTestId("options-sheet");
+      await expect(sheet.locator("[data-action='flag']")).toBeVisible();
+      await expect(sheet.locator("[data-action='pin'], [data-action='unpin']")).toHaveCount(0);
+      await shot(page, `${size}-member-menu`);
+      await sheet.locator("[data-action='cancel']").click();
+      // A space with nothing pinned.
+      await page.goto("/flock?space=learn");
+      await expect.poll(() => order(page)).toEqual([id(5)]);
+      await expect(page.getByTestId("pinned-posts")).toHaveCount(0);
+      expect(state.calls.some((c) => c.fn.startsWith("admin_flock_p"))).toBe(false);
+      await context.close();
+    });
+
+    test(`the Start here hint: all of it shows, typing clears it, other spaces keep theirs (${size})`, async ({ browser, baseURL }) => {
+      const { context, page, state } = await open(browser, baseURL!, { admin: true, size });
+      await page.goto("/flock/post/new?space=start");
+      const box = page.getByTestId("post-body-input");
+      await expect(box).toHaveAttribute("placeholder", HINT);
+      await expect(box).toHaveValue("");
+      // Chromium counts the placeholder in scrollHeight, so this is "none of it is cut off".
+      expect(await box.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+      await shot(page, `${size}-hint-start`);
+      await expect(page.getByTestId("composer-post")).toBeDisabled();
+      for (const name of ["Flock talk", "Do good", "Great Lakes chapter"]) {
+        await page.getByTestId("post-to").getByRole("button", { name }).click();
+        await expect(box).toHaveAttribute("placeholder", "Ask a question, share what worked, or say hello.");
+      }
+      await page.getByTestId("post-to").getByRole("button", { name: "Start here" }).click();
+      await box.fill("Hi, I'm Brittany.");
+      await page.getByTestId("composer-post").click();
+      await expect.poll(() => state.calls.find((c) => c.fn === "flock_post_create")?.args.p_body).toBe("Hi, I'm Brittany.");
+      await context.close();
+    });
+  }
+
+  test("a pinned Do good post waiting for review: off the top, still counted, back once approved", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: true });
+    seed(state);
+    state.posts.push({ ...state.posts.find((p) => p.post_id === id(6))!, post_id: id(8), title: "Beach cleanup" }, { ...state.posts.find((p) => p.post_id === id(6))!, post_id: id(9), title: "Nest boxes" });
+    state.pins.push({ post_id: id(6), space: "good", pinned_at: "2027-01-01T00:00:00Z" }, { post_id: id(8), space: "good", pinned_at: "2027-01-01T01:00:00Z" });
+    const waiting = state.posts.find((p) => p.post_id === id(8))!;
+    waiting.status = "pending";
+    await page.goto("/flock?space=good");
+    await expect(page.getByTestId("post-pinned")).toHaveCount(1);
+    await page.locator(`[data-post='${id(9)}']`).getByTestId("post-more").click();
+    await page.getByTestId("options-sheet").locator("[data-action='pin']").click();
+    await expect(page.locator(`[data-pin='${id(8)}']`)).toContainText("Waiting for review");
+    await shot(page, "phone-pin-limit-waiting");
+    waiting.status = "live";
+    await page.goto("/flock?space=good");
+    await expect.poll(() => order(page)).toEqual([8, 6, 9].map(id));
+    await context.close();
+  });
+
+  test("Dutch, and the hint on a small phone", async ({ browser, baseURL }) => {
+    const { context, page, state } = await open(browser, baseURL!, { admin: true, locale: "nl-NL" });
+    seed(state);
+    state.pins.push({ post_id: id(1), space: "start", pinned_at: "2027-01-01T00:00:00Z" });
+    await page.goto("/flock?space=start");
+    await expect(page.getByTestId("space-line")).toHaveText("Zeg hallo, vertel over je vogels en stel je eerste vragen.");
+    await expect(page.getByTestId("post-pinned")).toHaveText("Vastgezet");
+    await shot(page, "phone-dutch-pinned");
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("/flock/post/new?space=start");
+    const box = page.getByTestId("post-body-input");
+    await expect(box).toHaveAttribute("placeholder", /^Nieuw hier\?/);
+    expect(await box.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+    await context.close();
+  });
 });

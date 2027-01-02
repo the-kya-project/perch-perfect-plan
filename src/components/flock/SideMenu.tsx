@@ -3,10 +3,9 @@ import { createPortal } from "react-dom";
 import { Link, useLocation } from "@tanstack/react-router";
 import { Bell, Calendar, CalendarDays, Home, MapPin, Route as RouteIcon, Rows2, Settings, ShieldCheck, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { K, SERIF, isTopmostDialog } from "@/components/kya";
 import { FlockAvatar } from "@/components/flock/FlockPeople";
-import { spaceLabel } from "@/components/flock/SpacesSheet";
+import { spaceLabel, spaceShortLine } from "@/components/flock/SpacesSheet";
 import { rememberMode } from "@/lib/flock";
 import { useAvatarUrls, useMyProfile, useRegions } from "@/lib/flockData";
 import { menuBadgeText, useMenuCounts } from "@/lib/flockMenuCounts";
@@ -14,14 +13,6 @@ import { FLOCK_SPACES, chapterName, type FlockSpace } from "@/lib/flockNav";
 
 /** Each space's dot (spec, "Space dots"). */
 export const SPACE_DOTS: Record<FlockSpace, string> = { start: K.lime, learn: K.gold, good: K.teal };
-
-export function menuSpaceLine(t: TFunction, s: FlockSpace): string {
-  switch (s) {
-    case "start": return t("flock.menu.startLine", "Introductions and first questions");
-    case "learn": return t("flock.space.learnLine", "Questions, wins, and everyday life with your bird");
-    case "good": return t("flock.menu.goodLine", "Rescue, conservation, ways to help");
-  }
-}
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 /** How far a leftward drag has to go before the drawer closes. */
@@ -181,7 +172,7 @@ export function SideMenu({ onClose }: { onClose: () => void }) {
                 <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: SPACE_DOTS[s] }} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className={`text-[15px] ${on ? "font-[700]" : ""}`}>{spaceLabel(t, s)}</span>
-                  <span className="text-[12px]" style={{ color: K.paleGreen }}>{menuSpaceLine(t, s)}</span>
+                  <span className="text-[12px]" style={{ color: K.paleGreen }}>{spaceShortLine(t, s)}</span>
                 </span>
                 <Badge n={counts?.[s]} id={s} />
               </Link>

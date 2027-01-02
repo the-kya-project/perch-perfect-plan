@@ -11,7 +11,7 @@ import { getLocalUser } from "@/integrations/supabase/currentUser";
 import { AvatarError, reencodeJpegSized } from "@/lib/flockAvatar";
 import { deleteFlockComment, deleteFlockPost, getFlockPostPhotos, type PostPhotoMap } from "@/lib/flockPostMedia.functions";
 import type { ReactionKind } from "@/lib/journeyData";
-import type { FeedSpace, PostRowSpace, PostSpace, PostStatus, VetSign } from "@/lib/flockPosts";
+import type { FeedSpace, PinSpace, PostRowSpace, PostSpace, PostStatus, VetSign } from "@/lib/flockPosts";
 import { trackFlock } from "@/lib/flockAnalytics";
 
 const sb = supabase as any;
@@ -43,6 +43,8 @@ export type Reactor = { user_id: string; display_name: string; region_name: stri
 export const postKeys = {
   all: ["flock", "posts"] as const,
   feed: (space: FeedSpace) => ["flock", "posts", "feed", space] as const,
+  pinned: (space: string) => ["flock", "posts", "pinned", space] as const,
+  adminPins: ["flock", "posts", "admin-pins"] as const,
   post: (id: string) => ["flock", "posts", "post", id] as const,
   member: (userId: string) => ["flock", "posts", "member", userId] as const,
   comments: (type: string, id: string) => ["flock", "posts", "comments", type, id] as const,
@@ -64,6 +66,31 @@ export function useFlockFeed(space: FeedSpace) {
     queryFn: async ({ pageParam }): Promise<FlockPost[]> =>
       asArray<FlockPost>(must(await sb.rpc("flock_feed", { p_space: space, p_before: pageParam, p_limit: PAGE }))).map(tidy),
     getNextPageParam: (last) => (last.length < PAGE ? undefined : last[last.length - 1].created_at),
+  });
+}
+
+/** A space's pinned posts, the most recent pin first (flock_pinned_posts). */
+export function usePinnedPosts(space: PinSpace | undefined) {
+  return useQuery({
+    queryKey: postKeys.pinned(space ?? ""),
+    enabled: !!space,
+    staleTime: STALE,
+    queryFn: async (): Promise<FlockPost[]> => asArray<FlockPost>(must(await sb.rpc("flock_pinned_posts", { p_space: space }))).map(tidy),
+  });
+}
+
+/** Every pin, for an admin's menus (admin_flock_pins). `shown`: at the top of
+ *  its space now; a pinned post waiting for review isn't, and still counts. */
+export type AdminPin = {
+  post_id: string; space: PinSpace; author_name: string | null; title: string | null; excerpt: string;
+  status: PostStatus; shown: boolean; pinned_at: string;
+};
+export function useAdminPins(isAdmin: boolean) {
+  return useQuery({
+    queryKey: postKeys.adminPins,
+    enabled: isAdmin,
+    staleTime: STALE,
+    queryFn: async (): Promise<AdminPin[]> => asArray<AdminPin>(must(await sb.rpc("admin_flock_pins"))),
   });
 }
 
@@ -202,6 +229,11 @@ export async function createPost(input: {
 
 export async function editPost(id: string, title: string, body: string): Promise<PostStatus> {
   return must(await sb.rpc("flock_post_edit", { p_post_id: id, p_title: title.trim() || null, p_body: body })) as PostStatus;
+}
+
+/** Pin a post to the top of its space, or unpin it. Admins only, checked by the database. */
+export async function setPostPinned(id: string, on: boolean): Promise<void> {
+  must(await sb.rpc("admin_flock_post_pin", { p_post_id: id, p_on: on }));
 }
 
 export async function deletePost(id: string): Promise<void> {

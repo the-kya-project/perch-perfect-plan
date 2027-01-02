@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Pin, PinOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { K, KyaHeading, KyaSheet } from "@/components/kya";
@@ -58,6 +59,8 @@ const BlockIcon = () => (
   </svg>
 );
 
+const PIN_ICON = { "aria-hidden": true, size: 22, strokeWidth: 1.8, color: K.moss, className: "shrink-0" } as const;
+
 function OptionRow({ action, icon, title, line, danger, onClick }: {
   action: string; icon?: ReactNode; title: string; line?: string; danger?: boolean; onClick: () => void;
 }) {
@@ -74,10 +77,11 @@ function OptionRow({ action, icon, title, line, danger, onClick }: {
   );
 }
 
-/** The ··· sheet. `mine`: Edit (when `onEdit` is given) and Delete. Otherwise
+/** The ··· sheet. `pin`, given only to an admin: Pin or Unpin, first. `mine`: Edit (when `onEdit` is given) and Delete. Otherwise
  *  Flag (when `onFlag` is given) and Block (when `onBlock` is given). */
-export function ContentOptionsSheet({ type, mine, authorName, onEdit, onDelete, onFlag, onBlock, onClose }: {
+export function ContentOptionsSheet({ type, mine, authorName, pin, onEdit, onDelete, onFlag, onBlock, onClose }: {
   type: ReportSubject; mine: boolean; authorName: string | null | undefined;
+  pin?: { pinned: boolean; space: string; onToggle: () => void };
   onEdit?: () => void; onDelete?: () => void; onFlag?: () => void; onBlock?: () => void; onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -88,6 +92,11 @@ export function ContentOptionsSheet({ type, mine, authorName, onEdit, onDelete, 
   return (
     <KyaSheet onClose={onClose} closeLabel={t("flock.region.close", "Close")} title={<span className="sr-only">{menuTitle}</span>}>
       <div className="flex flex-col gap-2.5" data-testid="options-sheet">
+        {pin && (
+          <OptionRow action={pin.pinned ? "unpin" : "pin"} icon={mine ? undefined : pin.pinned ? <PinOff {...PIN_ICON} /> : <Pin {...PIN_ICON} />}
+            title={pin.pinned ? t("flock.posts.unpin", "Unpin from {{space}}", { space: pin.space }) : t("flock.posts.pin", "Pin to the top of {{space}}", { space: pin.space })}
+            onClick={pin.onToggle} />
+        )}
         {mine ? (
           <>
             {onEdit && <OptionRow action="edit" title={t("flock.posts.edit", "Edit")} onClick={onEdit} />}

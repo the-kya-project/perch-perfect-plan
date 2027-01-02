@@ -297,13 +297,19 @@
   "auth.appleSignInDidNotWork": "Inloggen met Apple is niet gelukt. Probeer het opnieuw, of log in met je e-mailadres.",
   // Apple sign-in isn't working in this version of the app. Please sign in with email for now, or update the app.
   "auth.appleUnavailableInApp": "Inloggen met Apple werkt niet in deze versie van de app. Log voorlopig in met je e-mailadres, of werk de app bij.",
-  // Back to sign in
+  // Next, we'll bring you right back to claim your founding spot.
   "auth.arrival.founding": "Daarna brengen we je meteen terug om je founding-plek te claimen.",
+  // Your gift is saved. Your membership is waiting for you.
   "auth.arrival.gift": "Je cadeau is bewaard. Je lidmaatschap staat voor je klaar.",
+  // Already use the Kya & Co. app? <go>Sign in</go>
   "auth.arrival.haveApp": "Gebruik je de app Kya & Co. al? <go>Log in</go>",
+  // Your invite is saved. Your free year is waiting for you.
   "auth.arrival.invite": "Je uitnodiging is bewaard. Je gratis jaar staat voor je klaar.",
+  // You'll use it for the Flock and the free care app.
   "auth.arrival.line": "Je gebruikt het voor de Flock en voor de gratis zorgapp.",
+  // Create your free Kya & Co. account
   "auth.arrival.title": "Maak je gratis Kya & Co.-account aan",
+  // Back to sign in
   "auth.backToSignIn": "Terug naar inloggen",
   // Continue with Apple
   "auth.continueWithApple": "Doorgaan met Apple",
@@ -2653,8 +2659,9 @@
   "clipSlot.targeting": "Targeting & interactie",
   // Toys & foraging
   "clipSlot.toysForaging": "Speelgoed & foerageren",
-  // Back
+  // Close
   "common.close": "Sluiten",
+  // Back
   "concernFlow.back": "Terug",
   // Call {{ownerName}}
   "concernFlow.callOwner": "Bel {{ownerName}}",
@@ -2880,10 +2887,13 @@
   "dashboard.dailyHealthCheck": "Dagelijkse gezondheidscheck",
   // Start their living record — care plan, weight, moments, and more.
   "dashboard.emptyHomeBodyNoArrow": "Begin hun levende dossier — verzorgingsplan, gewicht, momenten en meer.",
-  // Grab a weight and a quick once-over of your birds.
+  // See the Flock
   "dashboard.flockCard.cta": "Bekijk de Flock",
+  // The Flock is our community, and it's right here in the app. You can try it free, and {{name}}'s care plan stays free either way.
   "dashboard.flockCard.line": "De Flock is onze community, en je vindt die gewoon hier in de app. Je kunt het gratis proberen, en het zorgplan van {{name}} blijft hoe dan ook gratis.",
+  // Meet other bird people
   "dashboard.flockCard.title": "Ontmoet andere vogelmensen",
+  // Grab a weight and a quick once-over of your birds.
   "dashboard.flockCheckBody": "Even wegen en snel een blik op je vogels.",
   // Weigh & check your flock
   "dashboard.flockCheckCta": "Weeg & check je vogels",
@@ -3307,28 +3317,49 @@
   "emergencySetup.you": "Jij",
   // Your phone
   "emergencySetup.yourPhone": "Je telefoon",
-  // Coming soon
+  // Accept your gift
   "entrance.acceptGift": "Neem je cadeau aan",
+  // Accept your invite
   "entrance.acceptInvite": "Neem je uitnodiging aan",
+  // About your invite
   "entrance.cantTitle": "Over je uitnodiging",
+  // Find your chapter
   "entrance.chapter": "Vind je regiogroep",
+  // Meet people in your part of the country.
   "entrance.chapterLine": "Ontmoet mensen bij jou in de buurt.",
+  // Keep your invite and try it again once we're open. Until then, you can use Kya & Co., our free bird care app.
   "entrance.closedLine": "Bewaar je uitnodiging en probeer het opnieuw zodra we open zijn. Tot die tijd kun je Kya & Co. gebruiken, onze gratis app voor vogelzorg.",
+  // The Flock isn't open yet
   "entrance.closedTitle": "De Flock is nog niet open",
+  // Your code worked. You'll see your new date under Membership and billing within a few minutes.
   "entrance.doneSoon": "Je code werkt. Binnen een paar minuten zie je je nieuwe datum bij Lidmaatschap en betaling.",
+  // It's a membership to the Flock, our community for people who love parrots.
   "entrance.giftLine": "Het is een lidmaatschap van de Flock, onze community voor mensen die van papegaaien houden.",
+  // Someone sent you a gift
   "entrance.giftTitle": "Iemand heeft je een cadeau gestuurd",
+  // Have a gift?
   "entrance.haveGift": "Heb je een cadeau gekregen?",
+  // It's our community for people who love parrots, and your first year is free.
   "entrance.inviteLine": "Het is onze community voor mensen die van papegaaien houden, en je eerste jaar is gratis.",
+  // You're invited to the Flock
   "entrance.inviteTitle": "Je bent uitgenodigd voor de Flock",
+  // Follow along on journeys
   "entrance.journeys": "Volg trajecten van anderen",
+  // See training and care goals, step by step.
   "entrance.journeysLine": "Bekijk trainings- en zorgdoelen, stap voor stap.",
+  // The Flock lives inside Kya & Co., our free bird care app. One free account gets you both.
   "entrance.lives": "De Flock zit in Kya & Co., onze gratis app voor vogelzorg. Met één gratis account heb je allebei.",
+  // Enter the code from your invite.
   "entrance.needCode": "Vul de code uit je uitnodiging in.",
+  // Next, you'll sign in or create a free Kya & Co. account. You don't need a card.
   "entrance.next": "Hierna log je in of maak je een gratis Kya & Co.-account aan. Je hebt geen betaalkaart nodig.",
+  // Talk with other bird people
   "entrance.talk": "Praat met andere vogelmensen",
+  // Ask questions and share how your birds are doing.
   "entrance.talkLine": "Stel vragen en vertel hoe het met je vogels gaat.",
+  // Try another code
   "entrance.tryAnother": "Probeer een andere code",
+  // Coming soon
   "explore.comingSoonTag": "Binnenkort",
   // Latest from the blog
   "explore.latestFromTheBlog": "Nieuw op de blog",
@@ -3548,14 +3579,6 @@
   "flock.account.cardEnding": "{{brand}} eindigend op {{last4}}",
   // Change plan
   "flock.account.changePlan": "Abonnement wijzigen",
-  // Switches to Kya's Crew, monthly, on {{date}}
-  "flock.account.switchCrewMonthly": "Gaat op {{date}} over op Kya's Crew, maandelijks",
-  // Switches to Kya's Crew, yearly, on {{date}}
-  "flock.account.switchCrewYearly": "Gaat op {{date}} over op Kya's Crew, jaarlijks",
-  // Switches to the Flock, monthly, on {{date}}
-  "flock.account.switchFlockMonthly": "Gaat op {{date}} over op de Flock, maandelijks",
-  // Switches to the Flock, yearly, on {{date}}
-  "flock.account.switchFlockYearly": "Gaat op {{date}} over op de Flock, jaarlijks",
   // To keep your account safe, this page closes after an hour. Nothing has changed. Sign in to open it again.
   "flock.account.endedLine": "Om je account veilig te houden, sluit deze pagina na een uur. Er is niets veranderd. Log in om de pagina weer te openen.",
   // Your membership ended on {{date}}. The care app is always free.
@@ -3602,6 +3625,14 @@
   "flock.account.signIn": "Inloggen",
   // Sign out
   "flock.account.signOut": "Uitloggen",
+  // Switches to Kya's Crew, monthly, on {{date}}
+  "flock.account.switchCrewMonthly": "Gaat op {{date}} over op Kya's Crew, maandelijks",
+  // Switches to Kya's Crew, yearly, on {{date}}
+  "flock.account.switchCrewYearly": "Gaat op {{date}} over op Kya's Crew, jaarlijks",
+  // Switches to the Flock, monthly, on {{date}}
+  "flock.account.switchFlockMonthly": "Gaat op {{date}} over op de Flock, maandelijks",
+  // Switches to the Flock, yearly, on {{date}}
+  "flock.account.switchFlockYearly": "Gaat op {{date}} over op de Flock, jaarlijks",
   // Your account
   "flock.account.title": "Je account",
   // Update
@@ -3740,34 +3771,61 @@
   "flock.badges.toggleHint": "Leden zien de Flock-badges die je hebt behaald op je profiel. Je kunt dit altijd wijzigen.",
   // Show my badges on my profile.
   "flock.badges.toggleLabel": "Toon mijn badges op mijn profiel.",
-  // Access until
+  // It makes your first year in the Flock free.
   "flock.beta.about": "Hiermee is je eerste jaar in de Flock gratis.",
+  // You've already used an invite code on this account.
   "flock.beta.alreadyUsed": "Je hebt op dit account al een uitnodigingscode gebruikt.",
+  // Checking…
   "flock.beta.checking": "Controleren…",
+  // This invite is for the Flock membership, so it can't be added to Kya's Crew.
   "flock.beta.crew": "Deze uitnodiging is voor het Flock-lidmaatschap en kan niet bij Kya's Crew worden gebruikt.",
+  // Your membership is now free until {{date}}.
   "flock.beta.done": "Je lidmaatschap is nu gratis tot {{date}}.",
+  // Your code worked. Your new date will show on this page within a few minutes.
   "flock.beta.doneSoon": "Je code werkt. Je nieuwe datum staat binnen een paar minuten op deze pagina.",
+  // Your free year is set
   "flock.beta.doneTitle": "Je gratis jaar staat klaar",
+  // This invite has ended.
   "flock.beta.ended": "Deze uitnodiging is afgelopen.",
+  // Your membership is set to end. Choose to keep it first, then add your code.
   "flock.beta.ending": "Je lidmaatschap loopt af. Kies er eerst voor om het te houden en voeg dan je code toe.",
+  // We couldn't check that just now. Check your connection and try again.
   "flock.beta.error": "We konden dat nu niet controleren. Controleer je verbinding en probeer het opnieuw.",
+  // Every spot for this invite has been taken.
   "flock.beta.full": "Alle plekken voor deze uitnodiging zijn bezet.",
+  // Have an invite code?
   "flock.beta.have": "Heb je een uitnodigingscode?",
+  // We couldn't find that code. Check the spelling and try again.
   "flock.beta.invalid": "We konden die code niet vinden. Controleer de spelling en probeer het opnieuw.",
+  // Invite code
   "flock.beta.label": "Uitnodigingscode",
+  // Invite codes are for people who are new to the Flock, so this one can't be added to your account.
   "flock.beta.member": "Uitnodigingscodes zijn voor mensen die nieuw zijn in de Flock, dus deze kan niet aan je account worden toegevoegd.",
+  // This invite isn't open right now.
   "flock.beta.paused": "Deze uitnodiging is op dit moment niet beschikbaar.",
+  // Your invite is saved
   "flock.beta.saved": "Je uitnodiging is opgeslagen",
+  // Your first year in the Flock is free, from the day you join.
   "flock.beta.savedLine": "Je eerste jaar in de Flock is gratis, vanaf de dag dat je lid wordt.",
+  // Enter your invite code
   "flock.beta.sheetTitle": "Vul je uitnodigingscode in",
+  // Your first year in the Flock is free
   "flock.beta.startTitle": "Je eerste jaar in de Flock is gratis",
+  // You can still join with {{count}} day free. You don't need a card.
   "flock.beta.stillDays_one": "Je kunt nog steeds {{count}} dag gratis lid worden. Je hebt geen kaart nodig.",
+  // You can still join with {{count}} days free. You don't need a card.
   "flock.beta.stillDays_other": "Je kunt nog steeds {{count}} dagen gratis lid worden. Je hebt geen kaart nodig.",
+  // You can still join with {{count}} month free. You don't need a card.
   "flock.beta.stillMonths_one": "Je kunt nog steeds {{count}} maand gratis lid worden. Je hebt geen kaart nodig.",
+  // You can still join with {{count}} months free. You don't need a card.
   "flock.beta.stillMonths_other": "Je kunt nog steeds {{count}} maanden gratis lid worden. Je hebt geen kaart nodig.",
+  // You can still join with a free trial until {{date}}. You don't need a card.
   "flock.beta.stillUntil": "Je kunt nog steeds gratis lid worden tot {{date}}. Je hebt geen kaart nodig.",
+  // That's a lot of tries. Wait an hour, then try again.
   "flock.beta.tooMany": "Dat zijn veel pogingen. Wacht een uur en probeer het dan opnieuw.",
+  // Use my code
   "flock.beta.use": "Mijn code gebruiken",
+  // Access until
   "flock.billing.accessUntil": "Toegang tot",
   // Cancel your membership, or see your card and receipts.
   "flock.billing.accountLine": "Zeg je lidmaatschap op, of bekijk je kaart en bonnen.",
@@ -4513,8 +4571,9 @@
   "flock.confirm.adoptionMonths_one": "{{count}} maand",
   // {{count}} months
   "flock.confirm.adoptionMonths_other": "{{count}} maanden",
-  // Your trial dates have changed since you opened this. Here's what you'd get now.
+  // This is the free trial you'd get without it.
   "flock.confirm.betaLost": "Dit is de gratis proefperiode die je zonder code krijgt.",
+  // Your trial dates have changed since you opened this. Here's what you'd get now.
   "flock.confirm.changed": "De data van je proefperiode zijn veranderd sinds je dit opende. Dit krijg je nu.",
   // We couldn't check your chapter
   "flock.confirm.chapterTitle": "We konden je afdeling niet controleren",
@@ -4526,8 +4585,9 @@
   "flock.confirm.failed": "Het lukte nu niet om je lidmaatschap te starten, en er is niets afgeschreven. Probeer het zo nog eens.",
   // The Flock is free until {{date}}, and nothing is due today. To continue after that at {{price}}, add a card before your trial ends. Without one, your membership will pause.
   "flock.confirm.line": "De Flock is gratis tot {{date}}, en je betaalt vandaag niets. Wil je daarna doorgaan voor {{price}}, voeg dan een kaart toe voordat je proefperiode eindigt. Zonder kaart wordt je lidmaatschap gepauzeerd.",
-  // Kya's Crew is free until {{date}}, and nothing is due today. To continue after that at {{price}}, add a card before your trial ends. Without one, your membership will pause.
+  // Your first year is free, until {{date}}. You don't need a card, and we'll email you before the year is up. To stay after that, it's {{price}}, and you can add a card any time before then. Without one, your membership pauses and you aren't charged.
   "flock.confirm.lineBeta": "Je eerste jaar is gratis, tot {{date}}. Je hebt geen kaart nodig en we mailen je voordat het jaar voorbij is. Daarna blijf je lid voor {{price}}. Een kaart toevoegen kan tot die tijd altijd. Zonder kaart wordt je lidmaatschap gepauzeerd en betaal je niets.",
+  // Kya's Crew is free until {{date}}, and nothing is due today. To continue after that at {{price}}, add a card before your trial ends. Without one, your membership will pause.
   "flock.confirm.lineCrew": "Kya's Crew is gratis tot {{date}}, en je betaalt vandaag niets. Wil je daarna doorgaan voor {{price}}, voeg dan een kaart toe voordat je proefperiode eindigt. Zonder kaart wordt je lidmaatschap gepauzeerd.",
   // Your free trial runs until {{date}}, and nothing is due today. Your gift starts that day and runs until {{giftEnd}}. To stay after that, it's {{price}}, and you can add a card any time before then. Without one, your membership pauses and you aren't charged.
   "flock.confirm.lineGift": "Je gratis proefperiode loopt tot {{date}}, en je betaalt vandaag niets. Die dag begint je cadeau, en dat loopt tot {{giftEnd}}. Wil je daarna blijven, dan kost het {{price}}. Een kaart toevoegen kan tot die tijd altijd. Zonder kaart wordt je lidmaatschap gepauzeerd en betaal je niets.",
@@ -4555,11 +4615,13 @@
   "flock.confirm.rescueOnly": "Dit is {{adoption}} voor je adoptie via de opvang.",
   // This is your free trial, with {{adoption}} added for your rescue adoption.
   "flock.confirm.rescueUntil": "Dit is je gratis proefperiode, met {{adoption}} extra voor je adoptie via de opvang.",
-  // Start your free trial?
+  // Start my free year
   "flock.confirm.startBeta": "Mijn gratis jaar starten",
+  // Start your free trial?
   "flock.confirm.title": "Je gratis proefperiode starten?",
-  // Start your founding membership?
+  // Start your free year?
   "flock.confirm.titleBeta": "Je gratis jaar starten?",
+  // Start your founding membership?
   "flock.confirm.titleFounding": "Je lidmaatschap als oprichtend lid starten?",
   // Start your free months?
   "flock.confirm.titleRescue": "Je gratis maanden starten?",
@@ -5031,15 +5093,15 @@
   "flock.join.lineNext": "Kies je afdeling en bevestig dat je 18 jaar of ouder bent. Daarna komt je lidmaatschap.",
   // Loading
   "flock.join.loading": "Laden",
-  // Please confirm you're 18 or older.
   // Choose your chapter first.
   "flock.join.needRegion": "Kies eerst je afdeling.",
   // Continue
   "flock.join.next": "Doorgaan",
   // Not chosen yet
   "flock.join.noRegion": "Nog niet gekozen",
-  // The Flock isn't open to new members yet.
+  // The Flock is for adults right now, but we're working on a way for teens to join. You can use the free Kya & Co. care app with your bird today. And if a parent or guardian joins, they can share your bird's journey with the Flock.
   "flock.join.notAdult": "De Flock is nu alleen voor volwassenen, maar we werken aan een manier waarop tieners mee kunnen doen. Je kunt vandaag al de gratis zorgapp Kya & Co. gebruiken met je vogel. En als een ouder of voogd lid wordt, kan die het traject van je vogel met de Flock delen.",
+  // The Flock isn't open to new members yet.
   "flock.join.notOpen": "De Flock is nog niet open voor nieuwe leden.",
   // The guidelines have just changed. Reload the page to read the new version.
   "flock.join.outdated": "De richtlijnen zijn net gewijzigd. Laad de pagina opnieuw om de nieuwe versie te lezen.",
@@ -6021,8 +6083,6 @@
   "flock.membership.billingSoon": "Betaalgegevens en wijzigingen vind je hier zodra betalingen starten.",
   // Close menu
   "flock.menu.close": "Menu sluiten",
-  // Rescue, conservation, ways to help
-  "flock.menu.goodLine": "Opvang, natuurbehoud, manieren om te helpen",
   // How we take care of each other
   "flock.menu.guidelinesLine": "Hoe we voor elkaar zorgen",
   // Home
@@ -6037,8 +6097,6 @@
   "flock.menu.sits": "Oppasperiodes",
   // Spaces
   "flock.menu.spaces": "Ruimtes",
-  // Introductions and first questions
-  "flock.menu.startLine": "Kennismaken en eerste vragen",
   // Your moment is saved. We couldn't share it with the community.
   "flock.momentShare.error": "Je moment is opgeslagen. We konden het niet delen met de community.",
   // Also share with the community
@@ -6071,10 +6129,13 @@
   "flock.nav.journeys": "Trajecten",
   // Library
   "flock.nav.library": "Bibliotheek",
-  // {{bird}} clip
+  // Add my bird
   "flock.noBird.add": "Mijn vogel toevoegen",
+  // Set up their free care plan, and introduce them to the Flock if you'd like.
   "flock.noBird.line": "Maak een gratis zorgplan en stel je vogel voor aan de Flock als je wilt.",
+  // Add your bird
   "flock.noBird.title": "Voeg je vogel toe",
+  // {{bird}} clip
   "flock.notif.aboutClip": "{{bird}} clip",
   // your comment
   "flock.notif.aboutComment": "je reactie",
@@ -6480,12 +6541,12 @@
   "flock.posts.editReviewHint": "Do good-berichten gaan na een bewerking terug voor een korte beoordeling.",
   // Edit post
   "flock.posts.editTitle": "Bericht bewerken",
-  // Rescue needs and causes
-  "flock.posts.goodTileLine": "Hulp voor opvangen en goede doelen",
   // Photos lose their location data when you post.
   "flock.posts.gpsNote": "Foto's verliezen hun locatiegegevens als je ze plaatst.",
   // Press and hold for more reactions
   "flock.posts.holdForMore": "Houd ingedrukt voor meer aanmoedigingen",
+  // New here? Tell us your name and roughly where you live, who your birds are and how they came to you, and what you're hoping to find in the Flock.
+  "flock.posts.introPlaceholder": "Nieuw hier? Vertel hoe je heet en waar je ongeveer woont, wie je vogels zijn en hoe ze bij je zijn gekomen, en wat je in de Flock hoopt te vinden.",
   // Just now
   "flock.posts.justNow": "Zojuist",
   // (opens in your browser)
@@ -6522,6 +6583,22 @@
   "flock.posts.photoMax": "Maximaal vier foto's per bericht.",
   // {{n}} of {{total}}
   "flock.posts.photoOf": "{{n}} van {{total}}",
+  // Pin to the top of {{space}}
+  "flock.posts.pin": "Zet bovenaan {{space}} vast",
+  // Pinned to the top of {{space}}.
+  "flock.posts.pinDone": "Bovenaan {{space}} vastgezet.",
+  // We couldn't pin that. Try again.
+  "flock.posts.pinError": "We konden dat niet vastzetten. Probeer het opnieuw.",
+  // {{space}} can have two pinned posts at a time. Unpin one to make room for this one.
+  "flock.posts.pinFullLine": "{{space}} kan twee vastgezette berichten tegelijk hebben. Maak er een los om plaats te maken voor dit bericht.",
+  // Unpin a post first
+  "flock.posts.pinFullTitle": "Maak eerst een bericht los",
+  // Not showing right now
+  "flock.posts.pinHidden": "Nu niet zichtbaar",
+  // Pinned
+  "flock.posts.pinned": "Vastgezet",
+  // Pin this post
+  "flock.posts.pinNow": "Zet dit bericht vast",
   // Post
   "flock.posts.post": "Plaatsen",
   // Posting…
@@ -6574,8 +6651,6 @@
   "flock.posts.sendForReview": "Ter beoordeling sturen",
   // Show more
   "flock.posts.showMore": "Meer tonen",
-  // Say hi and ask first questions
-  "flock.posts.startTileLine": "Zeg hallo en stel je eerste vragen",
   // Changes requested
   "flock.posts.status.changes": "Aanpassingen gevraagd",
   // Not approved
@@ -6586,6 +6661,16 @@
   "flock.posts.status.removed": "Verwijderd",
   // Title (optional)
   "flock.posts.titleLabel": "Titel (optioneel)",
+  // Unpin from {{space}}
+  "flock.posts.unpin": "Maak los van {{space}}",
+  // Unpin {{post}}
+  "flock.posts.unpinAria": "Maak {{post}} los",
+  // Unpinned.
+  "flock.posts.unpinDone": "Losgemaakt.",
+  // We couldn't unpin that. Try again.
+  "flock.posts.unpinError": "We konden dat niet losmaken. Probeer het opnieuw.",
+  // Unpin
+  "flock.posts.unpinShort": "Losmaken",
   // Post anyway, after I've called
   "flock.posts.vet.anyway": "Toch plaatsen, nadat ik heb gebeld",
   // Changes like these can be early signs a bird is unwell. Birds hide illness, so it's worth calling today rather than waiting on replies.
@@ -7072,11 +7157,8 @@
   "flock.setup.cta": "Naar de community",
   // We couldn't save that. Check your connection and try again.
   "flock.setup.error": "We konden dat niet opslaan. Controleer je verbinding en probeer het opnieuw.",
-  // Two quick choices, and you can change both any time.
-  // Setup progress
   // Saving…
   "flock.setup.saving": "Opslaan…",
-  // A minute to set up
   // Profile, membership, settings
   "flock.sidebar.accountLine": "Profiel, lidmaatschap, instellingen",
   // Add
@@ -7085,14 +7167,20 @@
   "flock.space.good": "Do good",
   // Rescue, conservation, and ways to help parrots beyond your own home.
   "flock.space.goodLine": "Opvang, natuurbehoud en manieren om papegaaien te helpen buiten je eigen huis.",
+  // Rescue, conservation, and ways to help
+  "flock.space.goodShort": "Opvang, natuurbehoud en manieren om te helpen",
   // Flock talk
   "flock.space.learn": "Flock talk",
-  // Questions, wins, and everyday life with your bird
-  "flock.space.learnLine": "Vragen, successen en het dagelijks leven met je vogel",
+  // Questions, small wins, and everyday life with your birds.
+  "flock.space.learnLine": "Vragen, kleine successen en het dagelijks leven met je vogels.",
+  // Questions, small wins, and everyday life with your birds
+  "flock.space.learnShort": "Vragen, kleine successen en het dagelijks leven met je vogels",
   // Start here
   "flock.space.start": "Begin hier",
-  // New to the Flock? Introductions, first questions, and finding your feet.
-  "flock.space.startLine": "Nieuw in de Flock? Kennismaken, eerste vragen en je weg vinden.",
+  // Say hello, introduce your birds, and ask your first questions.
+  "flock.space.startLine": "Zeg hallo, vertel over je vogels en stel je eerste vragen.",
+  // Say hello and ask your first questions
+  "flock.space.startShort": "Zeg hallo en stel je eerste vragen",
   // Close
   "flock.spaces.close": "Sluiten",
   // Pick a space and Today shows just that corner of the Flock.
@@ -7529,8 +7617,8 @@
   "flock.today.empty.good": "Opvangverhalen, nieuws over natuurbehoud en manieren om papegaaien te helpen komen hier samen.",
   // Nothing here yet
   "flock.today.empty.goodTitle": "Hier staat nog niets",
-  // Questions, wins, and everyday life with members' birds will gather here.
-  "flock.today.empty.learn": "Vragen, successen en het dagelijks leven met de vogels van leden komen hier samen.",
+  // Questions, small wins, and everyday life with members' birds will gather here.
+  "flock.today.empty.learn": "Vragen, kleine successen en het dagelijks leven met de vogels van leden komen hier samen.",
   // Nothing here yet
   "flock.today.empty.learnTitle": "Hier staat nog niets",
   // Introductions and first questions land here. It's the easiest place to begin once the Flock opens.
@@ -7877,22 +7965,28 @@
   "flock.walkthrough.two.vet": "We geven hier nooit medisch advies. Je mag delen wat voor jou heeft gewerkt, maar niemand van ons is vogeldierenarts, en berichten met medisch advies worden verwijderd.",
   // Health questions go to your vet
   "flock.walkthrough.two.vetTitle": "Met gezondheidsvragen ga je naar je dierenarts",
-  // Let's get you set up
-  // Founding member · {{n}} of 50
+  // Notice small changes in their health early.
   "flock.welcome.birdHealth": "Merk kleine veranderingen in de gezondheid vroeg op.",
+  // You can add a bird any time.
   "flock.welcome.birdLater": "Je kunt altijd nog een vogel toevoegen.",
+  // Kya & Co. is also a free care app, and it's yours to use as long as you like.
   "flock.welcome.birdLine": "Kya & Co. is ook een gratis zorgapp, en je kunt die gebruiken zolang je wilt.",
+  // Keep their routine, diet, and weight in one place.
   "flock.welcome.birdRoutine": "Bewaar routine, voeding en gewicht op één plek.",
+  // Share their care with a sitter or your family.
   "flock.welcome.birdShare": "Deel de zorg met een oppas of je familie.",
+  // Do you have a bird at home?
   "flock.welcome.birdTitle": "Heb je thuis een vogel?",
+  // Founding member · {{n}} of 50
   "flock.welcome.founding": "Oprichtend lid · {{n}} van 50",
-  // This is a place to learn alongside other bird people, share how your birds are doing, and do some good together.
+  // Your membership is free until {{date}}. There's nothing to pay, and we'll email you before then.
   "flock.welcome.freeUntil": "Je lidmaatschap is gratis tot {{date}}. Je hoeft niets te betalen, en we mailen je voor die tijd.",
+  // Your membership is free until {{date}}.
   "flock.welcome.freeUntilCard": "Je lidmaatschap is gratis tot {{date}}.",
+  // Your membership is a gift, and it runs until {{date}}. There's nothing to pay.
   "flock.welcome.gift": "Je lidmaatschap is een cadeau en loopt tot {{date}}. Je hoeft niets te betalen.",
+  // This is a place to learn alongside other bird people, share how your birds are doing, and do some good together.
   "flock.welcome.line": "Hier leer je samen met andere vogelmensen, deel je hoe het met je vogels gaat en doen we samen iets goeds.",
-  // Member
-  // Takes about a minute
   // Welcome to the Flock, {{name}}
   "flock.welcome.title": "Welkom in de Flock, {{name}}",
   // Welcome to the Flock
@@ -9403,8 +9497,9 @@
   "landing.addYourFirstBird": "Voeg je eerste vogel toe",
   // I already have an account
   "landing.alreadyHaveAccountButton": "Ik heb al een account",
-  // Everything it takes to care for your parrots, in one place you can share
+  // Have a Flock invite or gift? <go>Start here</go>
   "landing.flockLine": "Heb je een uitnodiging of cadeau voor de Flock? <go>Begin hier</go>",
+  // Everything it takes to care for your parrots, in one place you can share
   "landing.headlineV2": "Alles wat de zorg voor je papegaaien vraagt, op één plek die je kunt delen",
   // Invited by someone? Open the link they sent you.
   "landing.invitedHintV2": "Uitgenodigd door iemand? Open de link die je hebt gekregen.",
@@ -10210,34 +10305,34 @@
   "pushSetup.noSubscription": "De browser gaf geen bruikbaar abonnement terug.",
   // Gift code
   "redeem.codeLabel": "Cadeaucode",
-  // Create a free account
   // A year in the Flock is yours.
   "redeem.doneFlock": "Een jaar in de Flock is van jou.",
   // Six months in the Flock are yours.
   "redeem.doneFlockHalf": "Zes maanden in de Flock zijn van jou.",
-  // There's nothing else you need to do.
   // Your gift is saved.
   "redeem.doneTitle": "Je cadeau is opgeslagen.",
   // Enter the gift code from your card or email.
   "redeem.enterCode": "Vul de cadeaucode van je kaart of e-mail in.",
   // We couldn't redeem that just now. Please try again.
   "redeem.error": "We konden dat nu niet inwisselen. Probeer het opnieuw.",
-  // That code didn't work. Check it against your card or email and try again.
+  // I have a Kya & Co. account
   "redeem.haveAccount": "Ik heb een Kya & Co.-account",
+  // That code didn't work. Check it against your card or email and try again.
   "redeem.invalid": "Die code werkte niet. Vergelijk hem met je kaart of e-mail en probeer het opnieuw.",
   // Someone gave you a membership in the Flock. Enter your code to save it to your account.
   "redeem.line": "Iemand heeft je een lidmaatschap van de Flock gegeven. Vul je code in om het op je account op te slaan.",
   // Loading
   "redeem.loading": "Laden",
-  // Redeem a gift — The Kya Project
+  // The Flock isn't open yet. Your gift is saved to your account, and we'll email you when it opens.
   "redeem.nextClosed": "De Flock is nog niet open. Je cadeau is bewaard bij je account, en we mailen je zodra we opengaan.",
+  // Next, join the Flock. You'll read our guidelines and choose your chapter.
   "redeem.nextJoin": "Hierna kun je lid worden van de Flock. Je leest onze richtlijnen en kiest je regiogroep.",
   // There's nothing to buy and no card to add.
   "redeem.nothingToBuy": "Je hoeft niets te kopen en geen kaart toe te voegen.",
+  // Redeem a gift — The Kya Project
   "redeem.pageTitle": "Een cadeau inwisselen — The Kya Project",
   // That's a lot of tries in a short time. Please wait an hour, then try again.
   "redeem.rateLimited": "Dat zijn veel pogingen in korte tijd. Wacht een uur en probeer het dan opnieuw.",
-  // Redeem my gift
   // Redeem a gift
   "redeem.title": "Een cadeau inwisselen",
   // Go to Kya & Co.
