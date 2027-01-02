@@ -321,7 +321,8 @@ begin
                  'flock_remove_reported', 'flock_rescue_seen', 'flock_resolve_report', 'flock_review_event', 'flock_review_post', 'flock_set_badges_shown', 'claim_founding_spot',
                  'founding_set_show', 'redeem_gift', 'journey_delete', 'journey_finish', 'journey_reach_milestone', 'journey_resume_after_vet', 'journey_set_status',
                  'journey_set_vet_check', 'journey_share_milestone', 'journey_start_member_skill', 'journey_story_mark_seen', 'journey_weight_check',
-                 'admin_flock_pause', 'admin_flock_end_pause', 'admin_flock_remove', 'admin_flock_let_back_in', 'admin_flock_let_back_in_email'])) then
+                 'admin_flock_pause', 'admin_flock_end_pause', 'admin_flock_remove', 'admin_flock_let_back_in', 'admin_flock_let_back_in_email',
+                 'admin_flock_post_pin'])) then
         failed := array_append(failed, 'NEW WRITE not covered here: ' || f.proname);
       end if;
       continue;

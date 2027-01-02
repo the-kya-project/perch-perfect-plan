@@ -20,6 +20,12 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ## Runs
 
+### 2027-01-01 EST · Space descriptions, pinned posts and the Start here hint (supervised session, not an hourly run)
+- **Built (at Brittany's request):** each space shows its description under its title; admins can pin up to two posts to the top of Start here, Flock talk and Do good; a new post in Start here has a hint about introducing yourself. English and Dutch. The Flock stays closed.
+- **PR:** [#704](https://github.com/the-kya-project/perch-perfect-plan/pull/704)
+- **Outcome:** Held: Brittany asked to see the screenshots and the database change before it merges
+- **Problems:** none
+
 ### 2026-12-23 19:22 EST · Delete some of your data and keep your account (supervised session, not an hourly run)
 - **Built (at Brittany's request):** a section on the Delete your account page (English and Dutch), with its own link for Google Play, listing what people can delete themselves: a bird, a journal entry, a weight, a health check, a care plan clip, a sit and their saved emergency contacts.
 - **PR:** [#671](https://github.com/the-kya-project/perch-perfect-plan/pull/671)

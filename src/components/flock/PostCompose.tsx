@@ -252,7 +252,7 @@ export function PostComposer({ initialSpace, editing, pod, challenge, onDone }: 
               : introducing
                 ? t("flock.posts.introPlaceholder", "New here? Tell us your name and roughly where you live, who your birds are and how they came to you, and what you're hoping to find in the Flock.")
                 : t("flock.posts.bodyPlaceholder", "Ask a question, share what worked, or say hello.")} data-testid="post-body-input"
-            className={`${introducing ? "min-h-[196px]" : "min-h-[96px]"} w-full resize-none bg-transparent text-[16px] leading-[1.45] outline-none placeholder:text-[#8a958d]`} />
+            className={`${introducing ? "min-h-[196px] min-[360px]:min-h-[150px]" : "min-h-[96px]"} w-full resize-none bg-transparent text-[16px] leading-[1.45] outline-none placeholder:text-[#8a958d]`} />
           {!editing && photos.length > 0 && (
             <div className="flex flex-wrap gap-2" data-testid="composer-photos">
               {photos.map((p) => (

@@ -227,6 +227,19 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
     const fn = new URL(route.request().url()).pathname.split("/").pop()!;
     const args = (route.request().postDataJSON() ?? {}) as Record<string, any>;
     state.calls.push({ fn, args });
+    if (fn === "admin_flock_pins" || fn === "admin_flock_post_pin") {
+      if (!opts.admin) return json(route, { code: "42501", message: "admins only" }, 403);
+      if (fn === "admin_flock_pins") {
+        return json(route, [...state.pins].reverse().flatMap((x) => state.posts.filter((p) => p.post_id === x.post_id).map((p) => ({
+          post_id: p.post_id, space: x.space, author_name: p.author_name, title: p.title ?? null, excerpt: p.body.slice(0, 140), status: p.status, shown: p.status === "live", pinned_at: x.pinned_at,
+        }))));
+      }
+      if (!args.p_on) { state.pins = state.pins.filter((x) => x.post_id !== args.p_post_id); return json(route, null); }
+      const p = state.posts.find((x) => x.post_id === args.p_post_id)!;
+      if (state.pins.filter((x) => x.space === p.space).length >= 2) return json(route, { code: "P0001", message: "pin_limit" }, 400);
+      state.pins.push({ post_id: p.post_id, space: p.space, pinned_at: new Date().toISOString() });
+      return json(route, null);
+    }
     if (fn === "admin_flock_person") return json(route, state.person);
     if (fn === "admin_flock_standing_list") return json(route, state.standingList);
     if (fn === "admin_flock_standing_history") return json(route, args.p_before ? [] : state.standingHistory);
@@ -370,19 +383,6 @@ async function mockFlock(context: BrowserContext, userId: string, opts: { setupD
       const rows = state.pins.filter((x) => x.space === args.p_space).reverse()
         .flatMap((x) => state.posts.filter((p) => p.post_id === x.post_id && p.status === "live" && !blocked(p.author_id)));
       return json(route, rows.map(postRow));
-    }
-    if (fn === "admin_flock_pins" || fn === "admin_flock_post_pin") {
-      if (!opts.admin) return json(route, { code: "42501", message: "admins only" }, 403);
-      if (fn === "admin_flock_pins") {
-        return json(route, [...state.pins].reverse().flatMap((x) => state.posts.filter((p) => p.post_id === x.post_id).map((p) => ({
-          post_id: p.post_id, space: x.space, author_name: p.author_name, title: p.title ?? null, excerpt: p.body.slice(0, 140), status: p.status, shown: p.status === "live", pinned_at: x.pinned_at,
-        }))));
-      }
-      if (!args.p_on) { state.pins = state.pins.filter((x) => x.post_id !== args.p_post_id); return json(route, null); }
-      const p = state.posts.find((x) => x.post_id === args.p_post_id)!;
-      if (state.pins.filter((x) => x.space === p.space).length >= 2) return json(route, { code: "P0001", message: "pin_limit" }, 400);
-      state.pins.push({ post_id: p.post_id, space: p.space, pinned_at: ago(0) });
-      return json(route, null);
     }
     if (fn === "flock_member_posts") {
       const theirs = state.posts.filter((p) => p.author_id === args.p_user_id && (p.status === "live" || p.author_id === userId) && !blocked(p.author_id))
@@ -573,6 +573,7 @@ async function open(browser: Browser, baseURL: string, opts: { admin: boolean; m
   // door is open to a signed-in non-admin too.
   fx.rpc.flock_enabled = opts.admin || !!opts.membersOpen;
   fx.rpc.is_admin = opts.admin;
+  if (opts.locale === "nl-NL") for (const p of fx.tables.profiles) p.locale = "nl";
   if (opts.storagePhotos) storagePhotoPaths(fx);
   await mockDuo(context, fx);
   if (opts.storagePhotos) await storagePhotos(context, fx);
@@ -6993,6 +6994,8 @@ test.describe("spaces: descriptions, pinned posts and the Start here hint", () =
       // The latest pin first, then the rest newest first, each once.
       await expect.poll(() => order(page)).toEqual([2, 1, 4, 3].map(id));
       await expect(page.getByTestId("post-pinned")).toHaveCount(2);
+      await page.reload();
+      await expect.poll(() => order(page)).toEqual([2, 1, 4, 3].map(id));
       await shot(page, `${size}-pinned`);
       sheet = await menu(2);
       await expect(sheet.locator("[data-action='unpin']")).toHaveText("Unpin from Start here");
@@ -7098,11 +7101,13 @@ test.describe("spaces: descriptions, pinned posts and the Start here hint", () =
     await expect(page.getByTestId("space-line")).toHaveText("Zeg hallo, vertel over je vogels en stel je eerste vragen.");
     await expect(page.getByTestId("post-pinned")).toHaveText("Vastgezet");
     await shot(page, "phone-dutch-pinned");
-    await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto("/flock/post/new?space=start");
-    const box = page.getByTestId("post-body-input");
-    await expect(box).toHaveAttribute("placeholder", /^Nieuw hier\?/);
-    expect(await box.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+    for (const width of [390, 360, 320]) {
+      await page.setViewportSize({ width, height: 640 });
+      await page.goto("/flock/post/new?space=start");
+      const box = page.getByTestId("post-body-input");
+      await expect(box).toHaveAttribute("placeholder", /^Nieuw hier\?/);
+      expect(await box.evaluate((e) => e.scrollHeight - e.clientHeight), `${width}px`).toBeLessThanOrEqual(0);
+    }
     await context.close();
   });
 });
