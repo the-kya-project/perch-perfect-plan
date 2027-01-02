@@ -22,8 +22,8 @@ Copy this, fill it in, and put it at the top of "Runs", above the latest entry.
 
 ### 2027-01-02 EST · Start here is only for introductions (supervised session, not an hourly run)
 - **Built (at Brittany's request):** Start here's description, its shorter version and its empty message no longer mention questions; those go in Flock talk. Words only, English and Dutch. The Flock stays closed.
-- **PR:** branch `claude/start-here-introductions-20270102`
-- **Outcome:** Held: Brittany's go-ahead after the screenshots
+- **PR:** [#708](https://github.com/the-kya-project/perch-perfect-plan/pull/708)
+- **Outcome:** Approved by Brittany (Jan 2, 2027) after the screenshots, to merge once every required check passes
 - **Problems:** none
 
 ### 2027-01-01 EST · Space descriptions, pinned posts and the Start here hint (supervised session, not an hourly run)

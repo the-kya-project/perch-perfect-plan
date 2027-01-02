@@ -21,7 +21,7 @@ Format:
 
 **Cleared Dec 12, 2026:** Brittany approved every item that was here. What's left is Dutch only: each item below waits for a native speaker's read.
 
-### Branch `claude/start-here-introductions-20270102` · Start here is only for introductions
+### [#708](https://github.com/the-kya-project/perch-perfect-plan/pull/708) · Start here is only for introductions
 Asked for by Brittany (Jan 2, 2027). The English is her words. The Dutch needs a native read.
 - **Where:** under Start here's title
   - Before: "Say hello, introduce your birds, and ask your first questions."
